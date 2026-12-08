@@ -1,0 +1,17 @@
+# replicationd 的 key=value 配置（systemd 用 --config 读它）。
+# 所有路径必须在 /var/lib/replicationd 之下（unit 里 ReadWritePaths 只放开了这个目录）。
+node_id=0
+port=7000
+peers=0:7000,1:7001,2:7002
+
+data_dir=/var/lib/replicationd/wal
+snapshot_dir=/var/lib/replicationd/snapshot
+hard_state=/var/lib/replicationd/hard_state
+
+state_machine=kv
+wal_segment_bytes=67108864
+snapshot_interval_ms=600000
+metrics_port=9100
+
+election_timeout_ms=300
+heartbeat_ms=50

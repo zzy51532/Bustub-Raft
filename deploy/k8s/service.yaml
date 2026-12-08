@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: replication
+  labels:
+    app: replicationd
+spec:
+  # headless：Pod 直接用 DNS 名互相访问（replication-0.replication...）
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: replicationd
+  ports:
+    - name: raft
+      port: 7000
+      targetPort: raft
+    - name: metrics
+      port: 9100
+      targetPort: metrics
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: replicationd
+spec:
+  # 3 副本容忍 1 个不可用：节点维护/滚动升级不会把多数派一起打掉
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: replicationd

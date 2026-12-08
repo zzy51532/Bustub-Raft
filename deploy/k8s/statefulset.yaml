@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: replication
+  labels:
+    app: replicationd
+spec:
+  serviceName: replication
+  replicas: 3
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: replicationd
+  template:
+    metadata:
+      labels:
+        app: replicationd
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9100"
+    spec:
+      # 每个 Pod 一个 PVC；headless Service 提供稳定 DNS
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: replicationd
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: replicationd
+          image: replicationd:0.4.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              # Pod 名 replication-N → 节点 id 与端口
+              id="${HOSTNAME##*-}"
+              port=$((7000 + id))
+              peers=""
+              for i in 0 1 2; do
+                [ -n "$peers" ] && peers="$peers,"
+                peers="${peers}${i}:replication-${i}.replication.$(cat /var/run/secrets/kubernetes.io/serviceaccount/namespace).svc.cluster.local:$((7000 + i))"
+              done
+              exec /usr/local/bin/replicationd \
+                --id "$id" --port "$port" --bind 0.0.0.0 --peers "$peers" \
+                --data-dir /var/lib/replicationd/wal \
+                --snapshot-dir /var/lib/replicationd/snapshot \
+                --hard-state /var/lib/replicationd/hard_state \
+                --state-machine kv \
+                --snapshot-interval-ms 600000 \
+                --metrics-port 9100 --log-json
+          ports:
+            - name: raft
+              containerPort: 7000
+            - name: metrics
+              containerPort: 9100
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            initialDelaySeconds: 2
+            periodSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/replicationd
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 20Gi

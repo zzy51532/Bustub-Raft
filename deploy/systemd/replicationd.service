@@ -1,0 +1,42 @@
+[Unit]
+Description=replicationd (Raft WAL replica)
+Documentation=https://example.invalid/replicationd
+After=network-online.target
+Wants=network-online.target
+# 只允许重启 5 次/分钟，避免配置错误导致无限 crash loop 把日志刷爆
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=replication
+Group=replication
+WorkingDirectory=/var/lib/replicationd
+EnvironmentFile=-/etc/replicationd/replicationd.env
+ExecStartPre=/usr/local/bin/replicationd --config /etc/replicationd/config --check-config
+ExecStart=/usr/local/bin/replicationd --config /etc/replicationd/config --log-json
+# SIGTERM → 停 Raft/监听 → 排空组提交 → exit 0
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=30
+Restart=always
+RestartSec=2
+
+# 落盘是主要工作：给足 fd，限制写放大
+LimitNOFILE=65536
+LimitCORE=0
+Nice=0
+IOSchedulingClass=best-effort
+IOSchedulingPriority=4
+
+# 只允许写自己的数据目录
+ReadWritePaths=/var/lib/replicationd
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
