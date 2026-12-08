@@ -1,7 +1,8 @@
 # 私有仓库使用说明
 
-> 目的：把完整项目代码放在 **GitHub 私有仓库**，面试时邀请面试官或提供压缩包。
+> 目的：把完整项目代码与证据放在 **GitHub 私有仓库**，面试时邀请面试官或提供 bundle/压缩包。
 > 不要公开：BusTub 课程实现、`artifacts/`、`面试资料/`、`.resume-workbench/`。
+> 当前本地仓库已初始化并提交；`.git` 打包后约 22MB，工作树含 artifacts 约 180MB。
 
 ## 1. 当前仓库包含什么
 
@@ -12,18 +13,20 @@ src/ test/ tools/ scripts/ docs/ demo-site/ third_party/
 build_support/ annotations/ .github/
 CMakeLists.txt README.md HOW_TO_RUN.md LICENSE
 .clang-format .clang-tidy .gitattributes .dockerignore
-evidence/ PRIVATE_REPO.md
+artifacts/              # 完整证据与回滚副本（私有仓库可见）
+evidence/               # 快速阅读摘要
+concurrency-tools/ deploy/ gdb-tools/ handwrite-practice/ logo/
+PRIVATE_REPO.md
 ```
 
 不纳入 Git：
 
 ```text
 build/ build-*/
-artifacts/
 面试资料/
 .resume-workbench/
 .vscode/
-*.pdf *.docx b.log
+*.pdf *.docx *.log
 ```
 
 ## 2. 在 GitHub 创建私有仓库
@@ -65,23 +68,25 @@ git push -u origin main
 
 ```bash
 git archive --format=zip --output ../bustub-sql-replication.zip HEAD
+# 或只导出可移植 bundle（含提交历史）：
+git bundle create ../bustub-sql-replication.bundle --all
 ```
 
-压缩包不包含 `.git`，适合邮件发送；不要包含 `artifacts/` 和 `面试资料/`。
+压缩包/bundle 不包含 `面试资料/`；`artifacts/` 是私有证据，会包含在压缩包中。
 
 ## 5. 验证
 
 ```bash
 git ls-files | wc -l
-git ls-files | grep -E 'build-|artifacts/|面试资料|resume-workbench' || echo "clean"
+git ls-files | grep -E '^build-|面试资料|resume-workbench|\.vscode' || echo "clean"
 du -sh .git
 ```
 
 预期：
 
-- `git ls-files` 只有源码/文档/脚本/evidence；
-- 不出现 `build-*`、`artifacts/`、`面试资料/`；
-- `.git` 体积远小于完整工作目录。
+- `git ls-files` 约 12k 个文件，包含源码/文档/脚本/artifacts/evidence；
+- 不出现 `build-*`、`面试资料/`、`.resume-workbench/`、`.vscode/`；
+- `.git` 打包后约 22MB，远小于完整工作目录。
 
 ## 6. 注意
 
