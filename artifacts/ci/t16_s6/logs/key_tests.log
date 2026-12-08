@@ -1,0 +1,5 @@
+election_test                    exit=0 passed=4 duration=2s
+multi_node_test                  exit=0 passed=6 duration=3s
+linearizability_test             exit=0 passed=7 duration=0s
+chunked_snapshot_test            exit=0 passed=9 duration=1s
+log_replication_test             exit=0 passed=9 duration=0s

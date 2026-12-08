@@ -1,0 +1,61 @@
+===== T02 FULL CI RERUN =====
+START: 2026-11-27 09:00:30 +0800
+HOST:  Linux MM-202312111726 6.18.40.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Fri Jul 31 22:12:15 UTC 2026 x86_64 GNU/Linux
+PWD:   /home/administrator/bustub
+GCC:   g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+CMAKE: cmake version 4.2.3
+NINJA: 1.13.2
+NPROC: 16
+=======================
+
+== build (RelWithDebInfo) ==
+
+== unit tests ==
+
+== layer check ==
+[layers] ok：core 不依赖 test harness
+
+== docs check ==
+[docs-lint] ok：61 个文件，链接/围栏/符号引用通过
+
+== format check ==
+[format] skipped：clang-format 未安装（建议 clang-format >= 15）
+
+== online backup ==
+
+== p4 deployment drills ==
+
+== p5 fault injection + soak ==
+
+== stress (repeat + shuffle) ==
+
+== ASan (Debug) ==
+
+== TSan (data races) ==
+
+== UBSan (undefined behavior) ==
+
+== valgrind (memcheck) ==
+
+== coverage (src/replication) ==
+
+===== CI summary =====
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok
+online backup          ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   ok
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage                 lines.......: 79.8% (4021 of 5040 lines)   functions...: 92.6% (349 of 377 functions) 
+
+RESULT: PASS
+===== T02 FULL CI RERUN END =====
+END: 2026-11-27 09:03:53 +0800
+RC: 0

@@ -1,0 +1,136 @@
+===== RUN2 STAGE HEADERS =====
+== build (RelWithDebInfo) ==
+== unit tests ==
+== layer check ==
+== docs check ==
+== format check ==
+== online backup ==
+== p4 deployment drills ==
+== p5 fault injection + soak ==
+== stress (repeat + shuffle) ==
+== ASan (Debug) ==
+== TSan (data races) ==
+== UBSan (undefined behavior) ==
+== valgrind (memcheck) ==
+== coverage (src/replication) ==
+
+===== RUN2 CI SUMMARY =====
+===== CI summary =====
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok
+online backup          ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   ok
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage                 lines.......: 79.8% (4021 of 5040 lines)   functions...: 92.6% (349 of 377 functions) 
+
+RESULT: PASS
+===== T02 FULL CI RERUN END =====
+END: 2026-11-27 09:03:53 +0800
+RC: 0
+
+===== FAILED TARGET LINES (stdout) =====
+(none)
+
+===== ASAN: sanitizer reports =====
+(none)
+
+===== ASAN: logs without gtest PASSED marker =====
+
+===== TSan: warnings =====
+(none)
+
+===== UBSan: runtime errors =====
+(none)
+
+===== COVERAGE SUMMARY =====
+coverage                 lines.......: 79.8% (4021 of 5040 lines)   functions...: 92.6% (349 of 377 functions) 
+
+===== FILE INVENTORY (copied) =====
+/mnt/c/Users/Administrator/AppData/Local/Temp/phase4_t02/run2:
+total 4428
+drwxrwxrwx 1 administrator administrator    4096 Nov 27 09:03 .
+drwxrwxrwx 1 administrator administrator    4096 Nov 27 09:00 ..
+-rwxrwxrwx 1 administrator administrator    1375 Nov 27 09:03 analysis.txt
+-rwxrwxrwx 1 administrator administrator    1143 Nov 27 09:03 ci_backup.log
+-rwxrwxrwx 1 administrator administrator      22 Nov 27 09:03 ci_build_build-asan.log
+-rwxrwxrwx 1 administrator administrator      22 Nov 27 09:03 ci_build_build-cov.log
+-rwxrwxrwx 1 administrator administrator      22 Nov 27 09:03 ci_build_build-linux.log
+-rwxrwxrwx 1 administrator administrator      22 Nov 27 09:03 ci_build_build-tsan.log
+-rwxrwxrwx 1 administrator administrator      22 Nov 27 09:03 ci_build_build-ubsan.log
+-rwxrwxrwx 1 administrator administrator 4301065 Nov 27 09:03 ci_cov.info
+-rwxrwxrwx 1 administrator administrator  200786 Nov 27 09:03 ci_cov_repl.info
+-rwxrwxrwx 1 administrator administrator    1457 Nov 27 09:03 ci_full_stdout.log
+-rwxrwxrwx 1 administrator administrator     681 Nov 27 09:03 ci_p4.log
+-rwxrwxrwx 1 administrator administrator    1277 Nov 27 09:03 ci_p5.log
+-rwxrwxrwx 1 administrator administrator    1708 Nov 27 09:03 ci_stress.log
+-rwxrwxrwx 1 administrator administrator     690 Nov 27 09:03 ci_valgrind.log
+-rwxrwxrwx 1 administrator administrator     117 Nov 27 09:03 ci_valgrind_run.log
+drwxrwxrwx 1 administrator administrator    4096 Nov 27 09:03 tmp_logs
+
+/mnt/c/Users/Administrator/AppData/Local/Temp/phase4_t02/run2/tmp_logs:
+total 48
+drwxrwxrwx 1 administrator administrator 4096 Nov 27 09:03 .
+drwxrwxrwx 1 administrator administrator 4096 Nov 27 09:03 ..
+-rwxrwxrwx 1 administrator administrator  116 Nov 27 09:03 ci_asan_append_batch_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_auth_test.log
+-rwxrwxrwx 1 administrator administrator  116 Nov 27 09:03 ci_asan_chunked_snapshot_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_cluster_faults_test.log
+-rwxrwxrwx 1 administrator administrator  115 Nov 27 09:03 ci_asan_compaction_test.log
+-rwxrwxrwx 1 administrator administrator  114 Nov 27 09:03 ci_asan_crash_matrix_test.log
+-rwxrwxrwx 1 administrator administrator  115 Nov 27 09:03 ci_asan_dst_test.log
+-rwxrwxrwx 1 administrator administrator  115 Nov 27 09:03 ci_asan_durability_test.log
+-rwxrwxrwx 1 administrator administrator  116 Nov 27 09:03 ci_asan_election_test.log
+-rwxrwxrwx 1 administrator administrator  317 Nov 27 09:03 ci_asan_fault_injection_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_fault_rpc_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_file_util_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_idempotency_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_linearizability_test.log
+-rwxrwxrwx 1 administrator administrator 1230 Nov 27 09:03 ci_asan_log_replication_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_log_store_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_log_test.log
+-rwxrwxrwx 1 administrator administrator  115 Nov 27 09:03 ci_asan_metrics_test.log
+-rwxrwxrwx 1 administrator administrator 1691 Nov 27 09:03 ci_asan_multi_node_test.log
+-rwxrwxrwx 1 administrator administrator  114 Nov 27 09:03 ci_asan_partition_test.log
+-rwxrwxrwx 1 administrator administrator  116 Nov 27 09:03 ci_asan_prevote_test.log
+-rwxrwxrwx 1 administrator administrator  115 Nov 27 09:03 ci_asan_raft_node_test.log
+-rwxrwxrwx 1 administrator administrator  203 Nov 27 09:03 ci_asan_raft_p0_regression_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_raft_state_test.log
+-rwxrwxrwx 1 administrator administrator  114 Nov 27 09:03 ci_asan_replication_concurrency_test.log
+-rwxrwxrwx 1 administrator administrator  117 Nov 27 09:03 ci_asan_replication_protocol_test.log
+-rwxrwxrwx 1 administrator administrator  117 Nov 27 09:03 ci_asan_snapshot_state_test.log
+-rwxrwxrwx 1 administrator administrator  112 Nov 27 09:03 ci_asan_snapshot_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_sql_command_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_sql_replica_service_test.log
+-rwxrwxrwx 1 administrator administrator  378 Nov 27 09:03 ci_asan_sql_state_machine_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_startup_test.log
+-rwxrwxrwx 1 administrator administrator  114 Nov 27 09:03 ci_asan_symmetric_raft_test.log
+-rwxrwxrwx 1 administrator administrator  115 Nov 27 09:03 ci_asan_tcp_robustness_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_transport_port_test.log
+-rwxrwxrwx 1 administrator administrator  155 Nov 27 09:03 ci_asan_wal_file_test.log
+-rwxrwxrwx 1 administrator administrator  116 Nov 27 09:03 ci_asan_wal_log_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_asan_wal_record_test.log
+-rwxrwxrwx 1 administrator administrator 1143 Nov 27 09:03 ci_backup.log
+-rwxrwxrwx 1 administrator administrator  115 Nov 27 09:03 ci_base_append_batch_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_base_auth_test.log
+-rwxrwxrwx 1 administrator administrator  326 Nov 27 09:03 ci_base_chunked_snapshot_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_base_cluster_faults_test.log
+-rwxrwxrwx 1 administrator administrator  115 Nov 27 09:03 ci_base_compaction_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_base_crash_matrix_test.log
+-rwxrwxrwx 1 administrator administrator  114 Nov 27 09:03 ci_base_dst_test.log
+-rwxrwxrwx 1 administrator administrator  115 Nov 27 09:03 ci_base_durability_test.log
+-rwxrwxrwx 1 administrator administrator  116 Nov 27 09:03 ci_base_election_test.log
+-rwxrwxrwx 1 administrator administrator  317 Nov 27 09:03 ci_base_fault_injection_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_base_fault_rpc_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_base_file_util_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_base_idempotency_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_base_linearizability_test.log
+-rwxrwxrwx 1 administrator administrator 1229 Nov 27 09:03 ci_base_log_replication_test.log
+-rwxrwxrwx 1 administrator administrator  113 Nov 27 09:03 ci_base_log_store_test.log

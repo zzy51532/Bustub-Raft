@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="1" failures="0" disabled="0" errors="0" time="0." timestamp="2026-11-30T00:07:38.167" name="AllTests">
+  <testsuite name="ReplicationProtocolTest" tests="1" failures="0" disabled="0" skipped="1" errors="0" time="0." timestamp="2026-11-30T00:07:38.167">
+    <testcase name="PosixOnly" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/replication_protocol_test.cpp" line="524" status="run" result="skipped" time="0." timestamp="2026-11-30T00:07:38.167" classname="ReplicationProtocolTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/replication_protocol_test.cpp:524&#x0A;raw socket 测试只在 POSIX 上跑&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/replication_protocol_test.cpp:524
+raw socket 测试只在 POSIX 上跑
+]]></skipped>
+    </testcase>
+  </testsuite>
+</testsuites>

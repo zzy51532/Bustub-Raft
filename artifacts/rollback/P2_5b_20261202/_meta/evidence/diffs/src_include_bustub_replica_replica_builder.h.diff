@@ -1,0 +1,37 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_5b_20261202/files/src/include/bustub_replica/replica_builder.h	2026-11-30 20:07:54.000000000 +0800
++++ src/include/bustub_replica/replica_builder.h	2026-12-02 09:43:31.933468800 +0800
+@@ -47,15 +47,15 @@
+   kServerCreateFailed,    ///< ReplicaServer 构造抛异常（仅资源不足等异常路径）
+   kAlreadyBuilt,          ///< 一次性 Build 已经成功过
+   // ── WithOwnedRuntime（生产/工具路径）的失败分类 ────────────────────────
+-  kOwnedRuntimeUnsupported,  ///< owned 模式只支持 state_machine == "sql"
+-  kStateMachineCreateFailed, ///< SQL 状态机构造抛异常
+-  kWal,                      ///< 分段 WAL 打开失败
+-  kSnapshot,                 ///< 快照存储初始化失败
+-  kHardState,                ///< 硬状态加载失败
+-  kRecovery,                 ///< RecoverFromWal / LoadHardState 失败
+-  kTransport,                ///< TcpTransport / FaultyRaftTransport 构造失败
+-  kSqlService,               ///< SqlReplicaService / SQL handler 装配失败
+-  kHttp,                     ///< HttpServer 构造失败
++  kOwnedRuntimeUnsupported,   ///< owned 模式只支持 state_machine == "sql"
++  kStateMachineCreateFailed,  ///< SQL 状态机构造抛异常
++  kWal,                       ///< 分段 WAL 打开失败
++  kSnapshot,                  ///< 快照存储初始化失败
++  kHardState,                 ///< 硬状态加载失败
++  kRecovery,                  ///< RecoverFromWal / LoadHardState 失败
++  kTransport,                 ///< TcpTransport / FaultyRaftTransport 构造失败
++  kSqlService,                ///< SqlReplicaService / SQL handler 装配失败
++  kHttp,                      ///< HttpServer 构造失败
+   // ── 对象存储归档（只在 object_store_uri 非空时可能触发）─────────────────
+   kObjectStore,  ///< ObjectStore 创建失败（URI 非法 / s3 在本 build 显式 unsupported）
+ };
+@@ -200,8 +200,7 @@
+   auto BuildArchiveComponents(const replication::ReplicaConfig &config,
+                               std::unique_ptr<replication::ObjectStore> *object_store,
+                               std::unique_ptr<ReplicaArchiveService> *archive_service, std::string *error) -> bool;
+-  auto Fail(std::string *error, ReplicaBuildFailure failure, const std::string &message)
+-      -> std::unique_ptr<ReplicaApp>;
++  auto Fail(std::string *error, ReplicaBuildFailure failure, const std::string &message) -> std::unique_ptr<ReplicaApp>;
+ 
+   replication::ReplicaConfig config_;
+   bool has_config_{false};

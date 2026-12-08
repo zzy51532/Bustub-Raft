@@ -1,0 +1,5 @@
+== command: cmake --build build -j 8 --target $(cat targets39.txt)  [39 targets]
+== started: 2026-11-27 20:19:34
+== finished: 2026-11-27 20:20:20
+== elapsed_sec: 46
+== exit_code: 0

@@ -1,0 +1,7 @@
+[wsl-gnu] patch --version: GNU patch 2.8
+[wsl-gnu] forward: cd fwd && patch -p1 --batch < R0b_to_R3.full.patch
+[wsl-gnu] forward rc=0 files=227 (期望 227)
+[wsl-gnu] reverse: cd rev && patch -R -p1 --batch < R0b_to_R3.full.patch
+[wsl-gnu] reverse rc=0 files=226 (期望 226)
+[wsl-gnu] RESULT forward_ok=227/227 forward_bad=0 reverse_ok=226/226 reverse_bad=0
+[wsl-gnu] PASS（GNU patch 正向 227/227、反向 226/226 逐字节一致）

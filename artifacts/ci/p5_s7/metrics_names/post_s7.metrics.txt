@@ -1,0 +1,300 @@
+# TYPE sql_select_total counter
+sql_select_total{node="0"} 0
+# TYPE sql_write_total counter
+sql_write_total{node="0"} 0
+# TYPE sql_error_total counter
+sql_error_total{node="0"} 0
+# TYPE sql_fence_total counter
+sql_fence_total{node="0"} 0
+# TYPE sql_follower_read_total counter
+sql_follower_read_total{node="0"} 0
+# TYPE sql_follower_not_ready_total counter
+sql_follower_not_ready_total{node="0"} 0
+# TYPE sql_leader_read_index_total counter
+sql_leader_read_index_total{node="0"} 0
+# TYPE sql_stale_read_total counter
+sql_stale_read_total{node="0"} 0
+# TYPE sql_request_seconds histogram
+sql_request_seconds_bucket{node="0",le="0.001"} 0
+sql_request_seconds_bucket{node="0",le="0.005"} 0
+sql_request_seconds_bucket{node="0",le="0.01"} 0
+sql_request_seconds_bucket{node="0",le="0.05"} 0
+sql_request_seconds_bucket{node="0",le="0.1"} 0
+sql_request_seconds_bucket{node="0",le="0.5"} 0
+sql_request_seconds_bucket{node="0",le="1"} 0
+sql_request_seconds_bucket{node="0",le="5"} 0
+sql_request_seconds_bucket{node="0",le="+Inf"} 0
+sql_request_seconds_sum{node="0"} 0
+sql_request_seconds_count{node="0"} 0
+# TYPE sql_fenced gauge
+sql_fenced{node="0"} 0
+# TYPE sql_apply_lag gauge
+sql_apply_lag{node="0"} 0
+# TYPE raft_term gauge
+raft_term{node="0"} 1
+# TYPE raft_role gauge
+raft_role{node="0"} 2
+# TYPE raft_leader_id gauge
+raft_leader_id{node="0"} 0
+# TYPE raft_log_last_index gauge
+raft_log_last_index{node="0"} 1
+# TYPE raft_commit_index gauge
+raft_commit_index{node="0"} 1
+# TYPE raft_last_applied gauge
+raft_last_applied{node="0"} 1
+# TYPE raft_snapshot_index gauge
+raft_snapshot_index{node="0"} 0
+# TYPE raft_snapshot_bytes gauge
+raft_snapshot_bytes{node="0"} 0
+# TYPE raft_snapshots_total counter
+raft_snapshots_total{node="0"} 0
+# TYPE raft_install_snapshots_total counter
+raft_install_snapshots_total{node="0"} 0
+# TYPE raft_snapshot_chunks_total counter
+raft_snapshot_chunks_total{node="0"} 0
+# TYPE raft_snapshot_bytes_sent_total counter
+raft_snapshot_bytes_sent_total{node="0"} 0
+# TYPE raft_install_snapshot_seconds histogram
+raft_install_snapshot_seconds_bucket{node="0",le="0.005"} 0
+raft_install_snapshot_seconds_bucket{node="0",le="0.01"} 0
+raft_install_snapshot_seconds_bucket{node="0",le="0.05"} 0
+raft_install_snapshot_seconds_bucket{node="0",le="0.1"} 0
+raft_install_snapshot_seconds_bucket{node="0",le="0.5"} 0
+raft_install_snapshot_seconds_bucket{node="0",le="1"} 0
+raft_install_snapshot_seconds_bucket{node="0",le="5"} 0
+raft_install_snapshot_seconds_bucket{node="0",le="+Inf"} 0
+raft_install_snapshot_seconds_sum{node="0"} 0
+raft_install_snapshot_seconds_count{node="0"} 0
+# TYPE raft_appends_total counter
+raft_appends_total{node="0"} 0
+# TYPE raft_append_rejects_total counter
+raft_append_rejects_total{node="0"} 0
+# TYPE raft_elections_total counter
+raft_elections_total{node="0"} 1
+# TYPE raft_leader_changes_total counter
+raft_leader_changes_total{node="0"} 1
+# TYPE raft_propose_latency_seconds histogram
+raft_propose_latency_seconds_bucket{node="0",le="0.001"} 0
+raft_propose_latency_seconds_bucket{node="0",le="0.005"} 0
+raft_propose_latency_seconds_bucket{node="0",le="0.01"} 0
+raft_propose_latency_seconds_bucket{node="0",le="0.05"} 0
+raft_propose_latency_seconds_bucket{node="0",le="0.1"} 0
+raft_propose_latency_seconds_bucket{node="0",le="0.5"} 0
+raft_propose_latency_seconds_bucket{node="0",le="1"} 0
+raft_propose_latency_seconds_bucket{node="0",le="2"} 0
+raft_propose_latency_seconds_bucket{node="0",le="5"} 0
+raft_propose_latency_seconds_bucket{node="0",le="+Inf"} 0
+raft_propose_latency_seconds_sum{node="0"} 0
+raft_propose_latency_seconds_count{node="0"} 0
+# TYPE tcp_connections gauge
+tcp_connections{node="0"} 0
+# TYPE wal_fsync_total gauge
+wal_fsync_total{node="0"} 2
+# TYPE raft_wal_base_index gauge
+raft_wal_base_index{node="0"} 0
+# TYPE raft_persist_errors gauge
+raft_persist_errors{node="0"} 0
+# TYPE wal_bytes gauge
+wal_bytes{node="0"} 48
+# TYPE wal_segments gauge
+wal_segments{node="0"} 1
+# TYPE wal_records gauge
+wal_records{node="0"} 1
+# TYPE raft_wal_compactions_total counter
+raft_wal_compactions_total{node="0"} 0
+# TYPE raft_propose_failures_total counter
+raft_propose_failures_total{node="0"} 0
+# TYPE raft_apply_lag gauge
+raft_apply_lag{node="0"} 0
+# TYPE raft_wal_append_seconds histogram
+raft_wal_append_seconds_bucket{node="0",le="0.001"} 0
+raft_wal_append_seconds_bucket{node="0",le="0.005"} 0
+raft_wal_append_seconds_bucket{node="0",le="0.01"} 0
+raft_wal_append_seconds_bucket{node="0",le="0.05"} 0
+raft_wal_append_seconds_bucket{node="0",le="0.1"} 0
+raft_wal_append_seconds_bucket{node="0",le="0.5"} 0
+raft_wal_append_seconds_bucket{node="0",le="1"} 0
+raft_wal_append_seconds_bucket{node="0",le="5"} 0
+raft_wal_append_seconds_bucket{node="0",le="+Inf"} 0
+raft_wal_append_seconds_sum{node="0"} 0
+raft_wal_append_seconds_count{node="0"} 0
+# TYPE raft_snapshot_send_seconds histogram
+raft_snapshot_send_seconds_bucket{node="0",le="0.001"} 0
+raft_snapshot_send_seconds_bucket{node="0",le="0.005"} 0
+raft_snapshot_send_seconds_bucket{node="0",le="0.01"} 0
+raft_snapshot_send_seconds_bucket{node="0",le="0.05"} 0
+raft_snapshot_send_seconds_bucket{node="0",le="0.1"} 0
+raft_snapshot_send_seconds_bucket{node="0",le="0.5"} 0
+raft_snapshot_send_seconds_bucket{node="0",le="1"} 0
+raft_snapshot_send_seconds_bucket{node="0",le="5"} 0
+raft_snapshot_send_seconds_bucket{node="0",le="+Inf"} 0
+raft_snapshot_send_seconds_sum{node="0"} 0
+raft_snapshot_send_seconds_count{node="0"} 0
+# TYPE raft_lease_renewals_total counter
+raft_lease_renewals_total{node="0"} 0
+# TYPE raft_lease_reads_total counter
+raft_lease_reads_total{node="0"} 0
+# TYPE raft_readindex_fallbacks_total counter
+raft_readindex_fallbacks_total{node="0"} 0
+# TYPE raft_lease_valid gauge
+raft_lease_valid{node="0"} 0
+# TYPE raft_rpc_requests_total counter
+raft_rpc_requests_total{node="0",type="append_entries"} 0
+# TYPE raft_rpc_errors_total counter
+raft_rpc_errors_total{node="0",type="append_entries"} 0
+# TYPE raft_rpc_latency_seconds histogram
+raft_rpc_latency_seconds_bucket{node="0",type="append_entries",le="0.001"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="append_entries",le="0.005"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="append_entries",le="0.01"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="append_entries",le="0.05"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="append_entries",le="0.1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="append_entries",le="0.5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="append_entries",le="1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="append_entries",le="5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="append_entries",le="+Inf"} 0
+raft_rpc_latency_seconds_sum{node="0",type="append_entries"} 0
+raft_rpc_latency_seconds_count{node="0",type="append_entries"} 0
+# TYPE raft_rpc_requests_total counter
+raft_rpc_requests_total{node="0",type="request_vote"} 0
+# TYPE raft_rpc_errors_total counter
+raft_rpc_errors_total{node="0",type="request_vote"} 0
+# TYPE raft_rpc_latency_seconds histogram
+raft_rpc_latency_seconds_bucket{node="0",type="request_vote",le="0.001"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="request_vote",le="0.005"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="request_vote",le="0.01"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="request_vote",le="0.05"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="request_vote",le="0.1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="request_vote",le="0.5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="request_vote",le="1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="request_vote",le="5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="request_vote",le="+Inf"} 0
+raft_rpc_latency_seconds_sum{node="0",type="request_vote"} 0
+raft_rpc_latency_seconds_count{node="0",type="request_vote"} 0
+# TYPE raft_rpc_requests_total counter
+raft_rpc_requests_total{node="0",type="install_snapshot"} 0
+# TYPE raft_rpc_errors_total counter
+raft_rpc_errors_total{node="0",type="install_snapshot"} 0
+# TYPE raft_rpc_latency_seconds histogram
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot",le="0.001"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot",le="0.005"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot",le="0.01"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot",le="0.05"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot",le="0.1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot",le="0.5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot",le="1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot",le="5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot",le="+Inf"} 0
+raft_rpc_latency_seconds_sum{node="0",type="install_snapshot"} 0
+raft_rpc_latency_seconds_count{node="0",type="install_snapshot"} 0
+# TYPE raft_rpc_requests_total counter
+raft_rpc_requests_total{node="0",type="install_snapshot_chunk"} 0
+# TYPE raft_rpc_errors_total counter
+raft_rpc_errors_total{node="0",type="install_snapshot_chunk"} 0
+# TYPE raft_rpc_latency_seconds histogram
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot_chunk",le="0.001"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot_chunk",le="0.005"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot_chunk",le="0.01"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot_chunk",le="0.05"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot_chunk",le="0.1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot_chunk",le="0.5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot_chunk",le="1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot_chunk",le="5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="install_snapshot_chunk",le="+Inf"} 0
+raft_rpc_latency_seconds_sum{node="0",type="install_snapshot_chunk"} 0
+raft_rpc_latency_seconds_count{node="0",type="install_snapshot_chunk"} 0
+# TYPE raft_rpc_requests_total counter
+raft_rpc_requests_total{node="0",type="propose"} 0
+# TYPE raft_rpc_errors_total counter
+raft_rpc_errors_total{node="0",type="propose"} 0
+# TYPE raft_rpc_latency_seconds histogram
+raft_rpc_latency_seconds_bucket{node="0",type="propose",le="0.001"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="propose",le="0.005"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="propose",le="0.01"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="propose",le="0.05"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="propose",le="0.1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="propose",le="0.5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="propose",le="1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="propose",le="5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="propose",le="+Inf"} 0
+raft_rpc_latency_seconds_sum{node="0",type="propose"} 0
+raft_rpc_latency_seconds_count{node="0",type="propose"} 0
+# TYPE raft_rpc_requests_total counter
+raft_rpc_requests_total{node="0",type="query"} 0
+# TYPE raft_rpc_errors_total counter
+raft_rpc_errors_total{node="0",type="query"} 0
+# TYPE raft_rpc_latency_seconds histogram
+raft_rpc_latency_seconds_bucket{node="0",type="query",le="0.001"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="query",le="0.005"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="query",le="0.01"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="query",le="0.05"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="query",le="0.1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="query",le="0.5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="query",le="1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="query",le="5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="query",le="+Inf"} 0
+raft_rpc_latency_seconds_sum{node="0",type="query"} 0
+raft_rpc_latency_seconds_count{node="0",type="query"} 0
+# TYPE raft_rpc_requests_total counter
+raft_rpc_requests_total{node="0",type="status"} 0
+# TYPE raft_rpc_errors_total counter
+raft_rpc_errors_total{node="0",type="status"} 0
+# TYPE raft_rpc_latency_seconds histogram
+raft_rpc_latency_seconds_bucket{node="0",type="status",le="0.001"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="status",le="0.005"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="status",le="0.01"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="status",le="0.05"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="status",le="0.1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="status",le="0.5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="status",le="1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="status",le="5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="status",le="+Inf"} 0
+raft_rpc_latency_seconds_sum{node="0",type="status"} 0
+raft_rpc_latency_seconds_count{node="0",type="status"} 0
+# TYPE raft_rpc_requests_total counter
+raft_rpc_requests_total{node="0",type="take_snapshot"} 0
+# TYPE raft_rpc_errors_total counter
+raft_rpc_errors_total{node="0",type="take_snapshot"} 0
+# TYPE raft_rpc_latency_seconds histogram
+raft_rpc_latency_seconds_bucket{node="0",type="take_snapshot",le="0.001"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="take_snapshot",le="0.005"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="take_snapshot",le="0.01"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="take_snapshot",le="0.05"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="take_snapshot",le="0.1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="take_snapshot",le="0.5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="take_snapshot",le="1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="take_snapshot",le="5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="take_snapshot",le="+Inf"} 0
+raft_rpc_latency_seconds_sum{node="0",type="take_snapshot"} 0
+raft_rpc_latency_seconds_count{node="0",type="take_snapshot"} 0
+# TYPE raft_rpc_requests_total counter
+raft_rpc_requests_total{node="0",type="peer_faults"} 0
+# TYPE raft_rpc_errors_total counter
+raft_rpc_errors_total{node="0",type="peer_faults"} 0
+# TYPE raft_rpc_latency_seconds histogram
+raft_rpc_latency_seconds_bucket{node="0",type="peer_faults",le="0.001"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="peer_faults",le="0.005"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="peer_faults",le="0.01"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="peer_faults",le="0.05"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="peer_faults",le="0.1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="peer_faults",le="0.5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="peer_faults",le="1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="peer_faults",le="5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="peer_faults",le="+Inf"} 0
+raft_rpc_latency_seconds_sum{node="0",type="peer_faults"} 0
+raft_rpc_latency_seconds_count{node="0",type="peer_faults"} 0
+# TYPE raft_rpc_requests_total counter
+raft_rpc_requests_total{node="0",type="sql"} 0
+# TYPE raft_rpc_errors_total counter
+raft_rpc_errors_total{node="0",type="sql"} 0
+# TYPE raft_rpc_latency_seconds histogram
+raft_rpc_latency_seconds_bucket{node="0",type="sql",le="0.001"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="sql",le="0.005"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="sql",le="0.01"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="sql",le="0.05"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="sql",le="0.1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="sql",le="0.5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="sql",le="1"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="sql",le="5"} 0
+raft_rpc_latency_seconds_bucket{node="0",type="sql",le="+Inf"} 0
+raft_rpc_latency_seconds_sum{node="0",type="sql"} 0
+raft_rpc_latency_seconds_count{node="0",type="sql"} 0

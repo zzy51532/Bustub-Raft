@@ -1,0 +1,19 @@
+== build ==
+== 1. --check-config rejects a bad config ==
+[p4] bad config rejected
+[p4] valid config accepted
+== 2. start a 3-node cluster and commit ==
+[p4] leader elected
+[p4] 20 entries committed on all 3 nodes
+== 3. SIGTERM follower: exit code 0, nothing lost after restart ==
+[p4] node 2 exited 0 on SIGTERM
+[p4] restarted node recovered 20 committed entries
+== 4. kill the leader and measure re-election ==
+[p4] current leader is node 0 (port 23000)
+[p4] new leader in 307ms after kill -9
+== 5. rolling restart ==
+[p4] rolling restart kept a leader throughout
+== 6. backup/restore drill ==
+23500 role=2 leader=0 term=6 log=35 commit=35
+[p4] restored node has log=35
+[p4] PASS

@@ -1,0 +1,22 @@
+Running main() from gmock_main.cc
+2026-12-02T04:34:12.226Z warn node=0 event=wal_torn_tail segment=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\torn\wal-000000001.log records=5 dropped_bytes=13
+2026-12-02T04:34:12.410Z error node=0 event=recovery_fence reason=snapshot_fence: snapshot is older than the compacted wal (snapshot=4, wal=5)
+2026-12-02T04:34:12.765Z error node=0 event=wal_segment_remove_failed operation=reset segment=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\reset-remove-fail\wal-000000001.log error=injected
+2026-12-02T04:34:12.821Z error node=0 event=wal_segment_remove_failed operation=reset segment=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\reset-remove-fence\wal-000000001.log error=injected
+2026-12-02T04:34:12.821Z error node=0 event=recovery_fence reason=wal_fence: cannot rebase wal to snapshot base: cannot remove wal segment during reset: C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\reset-remove-fence\wal-000000001.log: injected remove failure
+2026-12-02T04:34:12.988Z error node=0 event=wal_segment_remove_failed operation=reset segment=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\reset-remove-blocked\wal-000000001.log error=另一个程序正在使用此文件，进程无法访问。
+
+2026-12-02T04:34:13.028Z error node=0 event=wal_segment_remove_failed operation=truncate segment=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\gc-remove-fail\wal-000000001.log error=injected
+2026-12-02T04:34:13.074Z error node=0 event=wal_segment_remove_failed operation=rewind segment=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\rewind-remove-fail\wal-000000003.log error=injected
+[==========] 20 tests from 1 test suite ran. (1198 ms total)
+[  PASSED  ] 20 tests.
+[filesystem_retry] remove_all failed (attempt 1/5) path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\reset-remove-blocked\wal-000000001.log: 另一个程序正在使用此文件，进程无法访问。
+ (os error 32)
+[filesystem_retry] remove_all failed (attempt 2/5) path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\reset-remove-blocked\wal-000000001.log: 另一个程序正在使用此文件，进程无法访问。
+ (os error 32)
+[filesystem_retry] remove_all failed (attempt 3/5) path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\reset-remove-blocked\wal-000000001.log: 另一个程序正在使用此文件，进程无法访问。
+ (os error 32)
+[filesystem_retry] remove_all failed (attempt 4/5) path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\reset-remove-blocked\wal-000000001.log: 另一个程序正在使用此文件，进程无法访问。
+ (os error 32)
+[filesystem_retry] remove_all failed (attempt 5/5) path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_log_test\bustub_wal_log_test\reset-remove-blocked\wal-000000001.log: 另一个程序正在使用此文件，进程无法访问。
+ (os error 32)

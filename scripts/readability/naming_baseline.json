@@ -1,0 +1,180 @@
+{
+  "files": {
+    "src/include/replication/metrics.h": {
+      "allow": [
+        {
+          "kind": "enum_value",
+          "name": "COUNTER"
+        },
+        {
+          "kind": "enum_value",
+          "name": "GAUGE"
+        },
+        {
+          "kind": "enum_value",
+          "name": "HISTOGRAM"
+        }
+      ],
+      "sha256": "afced4952aabc74f0e638354a0a092e6d683cd5973f73c04f80e1befbf6084d5"
+    },
+    "src/include/replication/raft_types.h": {
+      "allow": [
+        {
+          "kind": "enum_value",
+          "name": "FOLLOWER"
+        },
+        {
+          "kind": "enum_value",
+          "name": "CANDIDATE"
+        },
+        {
+          "kind": "enum_value",
+          "name": "LEADER"
+        }
+      ],
+      "sha256": "cf746923c9626d3568406b256f12e8af91297a82a83adeccda04c81356c299d2"
+    },
+    "src/include/replication/status.h": {
+      "allow": [
+        {
+          "kind": "function_name",
+          "name": "ok"
+        },
+        {
+          "kind": "function_name",
+          "name": "code"
+        },
+        {
+          "kind": "function_name",
+          "name": "message"
+        }
+      ],
+      "sha256": "fbacfe193531fb0a4a8cc3d67a187e3224b1be561aca96eb80913c0b0b63e5c8"
+    },
+    "src/replication/local_object_store.cpp": {
+      "allow": [
+        {
+          "kind": "constant",
+          "name": "system_minus_file_epoch"
+        }
+      ],
+      "sha256": "d7c26a1372e7cd5ae906be7b34ba8fee1c0bf8e23a03e890beca1060342e0902"
+    },
+    "test/recovery/recovery_determinism_test.cpp": {
+      "allow": [
+        {
+          "kind": "constant",
+          "name": "root"
+        }
+      ],
+      "sha256": "ed70f60827b1f2b0e7f567ebeddeecd0814f73f4e32659c99f3788763189653e"
+    },
+    "test/recovery/snapshot_state_test.cpp": {
+      "allow": [
+        {
+          "kind": "constant",
+          "name": "root"
+        }
+      ],
+      "sha256": "f9c347fd4b8f52b5d47b68ac52dc560eeb76112f91bfe8bd71facc1d577587ae"
+    },
+    "test/replica/archive_coordinator_test.cpp": {
+      "allow": [
+        {
+          "kind": "constant",
+          "name": "root"
+        }
+      ],
+      "sha256": "c3a246d8791fb6b6af4fa5363ccfe3f87ab48a61a9950ec437ee99dfda4f5394"
+    },
+    "test/replica/archive_metrics_test.cpp": {
+      "allow": [
+        {
+          "kind": "constant",
+          "name": "root"
+        }
+      ],
+      "sha256": "e865939b044e09134b713e54dfcaf6192c70e75ba42b1848810295763c9d078f"
+    },
+    "test/replica/object_store_test.cpp": {
+      "allow": [
+        {
+          "kind": "constant",
+          "name": "root"
+        }
+      ],
+      "sha256": "29cbd77257ddc2cd05f98b20bf16552c6dc1f9453006cbff10828b2b9f3c45ed"
+    },
+    "test/replica/replica_archive_service_test.cpp": {
+      "allow": [
+        {
+          "kind": "constant",
+          "name": "root"
+        }
+      ],
+      "sha256": "91af63bac1bbceed4b04bc4938c2d2ce60702143650621c793d269a861416607"
+    },
+    "test/replica/snapshot_archiver_test.cpp": {
+      "allow": [
+        {
+          "kind": "constant",
+          "name": "root"
+        }
+      ],
+      "sha256": "579dd4b6e0863906bde71ade949ea93a9cac0adac868d5fb2e2c22fa205c40d8"
+    },
+    "test/replica/wal_archive_test.cpp": {
+      "allow": [
+        {
+          "kind": "constant",
+          "name": "root"
+        }
+      ],
+      "sha256": "e4d7f04755addb6feee077ee94e5fd34ae677654c889dd23e636275f2b5de7af"
+    },
+    "test/support/crash_point.cpp": {
+      "allow": [
+        {
+          "kind": "constant",
+          "name": "points"
+        }
+      ],
+      "sha256": "3c2bfbd2848e31634943664d6c6f85232b242429057c87468e193d403e02f498"
+    }
+  },
+  "generated_by": "scripts/readability/naming_check.py --update-baseline",
+  "rules": {
+    "constant": "kCamel",
+    "enum_value": "kCamel",
+    "file_name": "snake_case",
+    "function": "PascalCase",
+    "namespace": "lower_snake",
+    "type": "PascalCase",
+    "variable": "snake_case"
+  },
+  "schema": 1,
+  "scope": {
+    "excluded": [
+      "/legacy/"
+    ],
+    "patterns": [
+      "src/replication/**/*.cpp",
+      "src/include/replication/**/*.h",
+      "src/bustub_replica/**/*.cpp",
+      "src/include/bustub_replica/**/*.h",
+      "test/replica/**/*.cpp",
+      "test/recovery/**/*.cpp",
+      "test/support/**/*.cpp",
+      "test/support/**/*.h"
+    ]
+  },
+  "summary": {
+    "allow_files": 13,
+    "allow_total": 19,
+    "kinds": {
+      "constant": 10,
+      "enum_value": 6,
+      "function_name": 3
+    }
+  }
+}

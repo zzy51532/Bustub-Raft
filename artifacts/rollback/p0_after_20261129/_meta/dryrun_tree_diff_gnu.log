@@ -1,0 +1,4 @@
+== C) GNU diff -r -q（files/ vs 临时恢复树；权威目录级复核） ==
+$ diff -r -q files $TMP/repo
+diff_rc=0
+restore_tree_files=108

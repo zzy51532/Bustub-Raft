@@ -1,0 +1,8 @@
+2026-11-29T14:25:50.083Z info node=0 event=recovered snapshot=0 base=0 tail=0 truncated_bytes=0 last_term=0
+2026-11-29T14:25:50.084Z info node=0 event=wal_timeline_config path=/tmp/p0_5_replicationd.WbCcvM/raft/wal_timeline.jsonl fsync=false
+2026-11-29T14:25:50.085Z info node=0 event=metrics_listening port=34921
+2026-11-29T14:25:50.085Z info node=0 event=listening port=34821 log=0 term=0 mode=symmetric wal=segmented snapshot=off state_machine=log bind=127.0.0.1 lease_read=off version=0.4.0
+2026-11-29T14:25:50.388Z info node=0 event=election_start proposed_term=1 last_index=0 last_term=0
+2026-11-29T14:25:50.390Z info node=0 event=election_win term=1 elapsed_ms=2
+2026-11-29T14:25:50.486Z info node=0 event=shutdown_begin reason=signal log=1 commit=1
+2026-11-29T14:25:50.527Z info node=0 event=shutdown_complete

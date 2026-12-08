@@ -1,0 +1,12 @@
+Running main() from gmock_main.cc
+2026-11-27T11:07:38.383Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T11:07:38.709Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T11:07:38.710Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T11:07:38.711Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T11:07:38.711Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T11:07:39.068Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T11:07:39.069Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T11:07:39.071Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T11:07:39.071Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2108 ms total)
+[  PASSED  ] 6 tests.

@@ -1,0 +1,395 @@
+--- /tmp/dir1_c6_backup/src/replication/tcp_transport.cpp
++++ C:\Users\Administrator\Desktop\bustub-master\src\replication\tcp_transport.cpp	2026-11-29 03:37:49.475731100 +0800
+@@ -1,3 +323,11 @@
+   kTakeSnapshotReply = 20,
+   kSqlQuery = 21,
+   kSqlQueryReply = 22,
++  // C6：SQL RPC 版本协商（只追加新类型；既有 1..22 与帧头 kProtocolVersion=3 一个不动）。
++  //   kProtocolHello = client 声明支持区间 [min,max]
++  //   kProtocolReply = server 回交集上界（min(client.max, server.max)）或明确错误
++  kProtocolHello = 23,
++  kProtocolReply = 24,
+@@ -841,6 +846,62 @@
+   reply->term = term;
+   reply->index = index;
+   reply->success = success != 0;
++  return reader.AtEnd();
++}
++
++//===----------------------------------------------------------------------===//
++// C6：SQL RPC 协议版本协商的编解码
++//===----------------------------------------------------------------------===//
++//
++// 协商消息只走 MsgType::kProtocolHello / kProtocolReply（新类型），不改变任何既有帧：
++//   hello  body := min_version(u32) | max_version(u32)
++//   reply  body := ok(u8) | agreed_version(u32) | server_min(u32) | server_max(u32)
++//                  | error_len(u32) | error(...)
++// 约定 agreed_version = min(client.max_version, server.max_version)，且必须落在 client
++// 声明的 [min,max] 内；无交集时 ok=0 并把原因写进 error（不允许静默降级）。
++//
++// SqlRequest/SqlReply 的 protocol_version 是【体尾追加】的 u32：
++//   - 编码：protocol_version >= 2 才写，v1 编码与 C6 之前逐字节一致；
++//   - 解码：体尾没有该字段按 1 处理（新 server 读旧 client 的请求）；有则必须是
++//     完整的 u32（多/少字节都算畸形帧，返回 false，绝不猜）。
++
++auto EncodeProtocolHello(const ProtocolHelloRequest &request, ByteWriter *body) -> void {
++  body->PutU32(request.min_version);
++  body->PutU32(request.max_version);
++}
++
++auto DecodeProtocolHello(const std::vector<char> &body, ProtocolHelloRequest *request) -> bool {
++  ByteReader reader{body.data(), body.size()};
++  if (!reader.GetU32(&request->min_version) || !reader.GetU32(&request->max_version)) {
++    return false;
++  }
++  return reader.AtEnd();
++}
++
++auto EncodeProtocolReply(const ProtocolHelloReply &reply, ByteWriter *body) -> void {
++  body->PutU8(reply.ok ? 1 : 0);
++  body->PutU32(reply.agreed_version);
++  body->PutU32(reply.server_min_version);
++  body->PutU32(reply.server_max_version);
++  body->PutU32(static_cast<uint32_t>(reply.error.size()));
++  if (!reply.error.empty()) {
++    body->PutBytes(reply.error.data(), reply.error.size());
++  }
++}
++
++auto DecodeProtocolReply(const std::vector<char> &body, ProtocolHelloReply *reply) -> bool {
++  ByteReader reader{body.data(), body.size()};
++  uint8_t ok = 0;
++  uint32_t error_length = 0;
++  if (!reader.GetU8(&ok) || !reader.GetU32(&reply->agreed_version) || !reader.GetU32(&reply->server_min_version) ||
++      !reader.GetU32(&reply->server_max_version) || !reader.GetU32(&error_length) || error_length > 4096) {
++    return false;
++  }
++  reply->ok = ok != 0;
++  reply->error.resize(error_length);
++  if (error_length != 0 && !reader.GetBytes(reply->error.data(), error_length)) {
++    return false;
++  }
+   return reader.AtEnd();
+ }
+ 
+@@ -862,6 +923,10 @@
+   body->PutU32(static_cast<uint32_t>(request.sql.size()));
+   if (!request.sql.empty()) {
+     body->PutBytes(request.sql.data(), request.sql.size());
++  }
++  // C6：v2 才在体尾追加版本；v1 编码与旧格式逐字节一致（旧 server 的严格解码可通过）。
++  if (request.protocol_version >= kSqlRpcProtocolVersionV2) {
++    body->PutU32(request.protocol_version);
+   }
+ }
+ 
+@@ -903,6 +968,17 @@
+   request->sql.resize(length);
+   if (length != 0 && !reader.GetBytes(request->sql.data(), length)) {
+     return false;
++  }
++  // C6：体尾可选 protocol_version；缺失 = 1（兼容旧 client / legacy 请求）。
++  if (reader.AtEnd()) {
++    request->protocol_version = kSqlRpcProtocolVersionV1;
++    return true;
++  }
++  uint32_t version = 0;
++  if (!reader.GetU32(&version)) {
++    return false;  // 尾部残缺：畸形帧，不猜
+   }
++  request->protocol_version = version;
+   return reader.AtEnd();
+ }
+@@ -928,6 +1003,11 @@
+   body->PutU32(static_cast<uint32_t>(reply.error.size()));
+   if (!reply.error.empty()) {
+     body->PutBytes(reply.error.data(), reply.error.size());
++  }
++  // C6：只有协商 v2 的应答才追加版本；legacy 应答保持旧字节，旧 client 的
++  // "读完必须到 body 尾" 解码仍通过（老 client ↔ 新 server 兼容的关键）。
++  if (reply.protocol_version >= kSqlRpcProtocolVersionV2) {
++    body->PutU32(reply.protocol_version);
+   }
+ }
+ 
+@@ -968,6 +1048,18 @@
+   }
+   reply->error.resize(error_length);
+   if (error_length != 0 && !reader.GetBytes(reply->error.data(), error_length)) {
++    return false;
++  }
++  // C6：体尾可选 protocol_version；缺失 = 1（旧 server / legacy 应答）。
++  if (reader.AtEnd()) {
++    reply->protocol_version = kSqlRpcProtocolVersionV1;
++    return true;
++  }
++  uint32_t version = 0;
++  if (!reader.GetU32(&version)) {
+     return false;
+   }
++  reply->protocol_version = version;
+   return reader.AtEnd();
+@@ -1779,6 +1869,24 @@
+       return;
+     }
+   }
++  //===--------------------------------------------------------------------===//
++  // C6：SQL RPC 协议会话状态（每个连接独立，worker 线程私有）
++  //   - 没收到 kProtocolHello 的连接按 legacy v1 处理（旧 client 逐字节兼容）；
++  //   - hello 成功后，后续 kSqlQuery 必须声明与协商版本一致，否则回明确错误并关连接。
++  // 注意：Raft/控制面消息不经过这里，仍按原有固定编码，行为不变。
++  //===--------------------------------------------------------------------===//
++  std::uint32_t sql_session_version = kSqlRpcProtocolVersionV1;
++  bool sql_protocol_negotiated = false;
++  /** 给 kSqlQuery 写一个"明确错误"应答：encode_version 决定是否带 v2 尾字段。 */
++  auto write_sql_error = [&](const std::string &error, std::uint32_t encode_version) -> bool {
++    SqlReply error_reply;
++    error_reply.success = false;
++    error_reply.error = error;
++    error_reply.protocol_version = encode_version;
++    ByteWriter reply_body;
++    EncodeSqlReply(error_reply, &reply_body);
++    return WriteFrame(connection, MsgType::kSqlQueryReply, reply_body);
++  };
+   while (!stop_) {
+     MsgType type{};
+     std::vector<char> body;
+@@ -1787,6 +1895,53 @@
+     }
+     requests_++;
+     requests_total_.Inc();
++    if (type == MsgType::kProtocolHello) {
++      // C6：连接级版本协商。畸形 / 无交集 / 重复协商都回明确错误，然后关连接
++      // （不能假装成功继续，否则后续 SqlRequest 的版本语义不可判定 = 静默错位）。
++      ProtocolHelloRequest hello;
++      ProtocolHelloReply hello_reply;
++      hello_reply.server_min_version = kSqlRpcProtocolVersionMin;
++      hello_reply.server_max_version = kSqlRpcProtocolVersionMax;
++      if (!DecodeProtocolHello(body, &hello)) {
++        hello_reply.ok = false;
++        hello_reply.error = "malformed protocol hello frame: expect min_version(u32)+max_version(u32)";
++      } else if (hello.min_version < kSqlRpcProtocolVersionMin || hello.min_version > hello.max_version) {
++        hello_reply.ok = false;
++        hello_reply.error = "invalid protocol version range: client [" + std::to_string(hello.min_version) + "," +
++                            std::to_string(hello.max_version) + "], server [" +
++                            std::to_string(kSqlRpcProtocolVersionMin) + "," +
++                            std::to_string(kSqlRpcProtocolVersionMax) + "]";
++      } else if (sql_protocol_negotiated) {
++        hello_reply.ok = false;
++        hello_reply.error = "duplicate protocol hello on one connection: already negotiated v" +
++                            std::to_string(sql_session_version);
++      } else {
++        const auto overlap_hi = std::min(hello.max_version, kSqlRpcProtocolVersionMax);
++        if (overlap_hi < hello.min_version) {
++          // server 区间与 client 区间无交集：明确报错，不猜测对方能接受哪个版本。
++          hello_reply.ok = false;
++          hello_reply.error = "no overlapping sql rpc protocol version: client [" +
++                              std::to_string(hello.min_version) + "," + std::to_string(hello.max_version) +
++                              "], server [" + std::to_string(kSqlRpcProtocolVersionMin) + "," +
++                              std::to_string(kSqlRpcProtocolVersionMax) + "]";
++        } else {
++          // "server 返回 min"：取双方上界的较小值，且已保证落在 client 区间内。
++          hello_reply.ok = true;
++          hello_reply.agreed_version = overlap_hi;
++          sql_session_version = overlap_hi;
++          sql_protocol_negotiated = true;
++        }
++      }
++      ByteWriter reply_body;
++      EncodeProtocolReply(hello_reply, &reply_body);
++      if (!WriteFrame(connection, MsgType::kProtocolReply, reply_body)) {
++        break;
++      }
++      if (!hello_reply.ok) {
++        break;  // 明确错误已送达；不继续用未知版本语义
++      }
++      continue;
++    }
+     if (type == MsgType::kStatusRequest) {
+       const auto stats = Stats();
+       ByteWriter reply;
+@@ -1892,7 +2043,43 @@
+       continue;
+     }
+     if (type == MsgType::kSqlQuery) {
++      // C6：版本判定规则（任何不匹配都必须回明确错误，禁止静默错位）：
++      //   1) 未协商（老 client 或没发 hello）→ 只接受 legacy v1（缺失=1），回 legacy 应答；
++      //   2) 已协商 vN → 请求声明版本必须恰好等于 N（v2 客户端一定带尾字段；缺失=1 说明
++      //      对方以为是 v1，属于不匹配）；
++      //   3) 请求体畸形 → 回 "malformed sql request" 错误后关连接。
++      // 错误应答的编码版本用"本连接协商版本"（未协商=1），保证对方用同一套解码能读出 error。
+       if (!DecodeSqlRequest(body, &request)) {
+       if (!DecodeSqlRequest(body, &request)) {
++        // 畸形请求：给明确错误（老 client 解 legacy 应答也读得懂 error）；然后关连接。
++        write_sql_error("malformed sql request frame: body does not match any supported layout", sql_session_version);
+         break;
+       }
+-      const auto reply = HandleSql(request);
++      const auto encode_version = sql_protocol_negotiated ? sql_session_version : kSqlRpcProtocolVersionV1;
++      if (!sql_protocol_negotiated && request.protocol_version != kSqlRpcProtocolVersionV1) {
++        write_sql_error("sql rpc protocol version mismatch: request declares v" +
++                            std::to_string(request.protocol_version) + " but this connection did not negotiate",
++                        encode_version);
++        break;
++      }
++      if (sql_protocol_negotiated && request.protocol_version != sql_session_version) {
++        write_sql_error("sql rpc protocol version mismatch: negotiated v" + std::to_string(sql_session_version) +
++                            " but request declares v" + std::to_string(request.protocol_version),
++                        encode_version);
++        break;
++      }
++      if (request.protocol_version < kSqlRpcProtocolVersionMin ||
++          request.protocol_version > kSqlRpcProtocolVersionMax) {
++        // 理论上前面两条已覆盖；保留为防御（未知版本绝不按当前语义执行）。
++        write_sql_error("unsupported sql rpc protocol version " + std::to_string(request.protocol_version) +
++                            " (supported [" + std::to_string(kSqlRpcProtocolVersionMin) + "," +
++                            std::to_string(kSqlRpcProtocolVersionMax) + "])",
++                        encode_version);
++        break;
++      }
++      request.protocol_version = encode_version;  // handler 也能看到"本连接实际使用的版本"
++      auto reply = HandleSql(request);
++      reply.protocol_version = encode_version;
+       ByteWriter reply_body;
+       EncodeSqlReply(reply, &reply_body);
+       if (!WriteFrame(connection, MsgType::kSqlQueryReply, reply_body)) {
+@@ -1939,6 +2126,7 @@
+       hosts_(ports_.size(), "127.0.0.1"),
+       sockets_(ports_.size()),
+       locks_(ports_.size()),
++      sql_protocol_versions_(ports_.size(), 0),
+       faults_(ports_.size()),
+       fault_counters_(ports_.size(), 0) {
+   EnsureWinsock();
+@@ -2069,6 +2257,8 @@
+     return 0;
+   }
+   sockets_[follower].Reset(static_cast<std::uintptr_t>(connection));
++  // C6：新连接上的 SQL 协议版本未知（0），首次 SqlQuery 时再协商；老连接复用已有结果。
++  sql_protocol_versions_[follower] = 0;
+   if (!auth_token_.empty()) {
+     ByteWriter auth_body;
+     EncodeAuth(auth_token_, &auth_body);
+@@ -2078,6 +2268,71 @@
+     }
+   }
+   return sockets_[follower].Get();
++}
++
++auto TcpTransport::EnsureSqlProtocolVersion(int node, std::uintptr_t connection_value, SqlReply *reply)
++    -> std::uintptr_t {
++  auto &version_slot = sql_protocol_versions_[static_cast<std::size_t>(node)];
++  if (version_slot != 0) {
++    return connection_value;  // 本连接已协商过（1=legacy 回退，2=v2）
++  }
++  const auto connection = static_cast<Socket>(connection_value);
++  auto fail_with = [&](std::string message) -> std::uintptr_t {
++    if (reply != nullptr) {
++      reply->success = false;
++      reply->error = std::move(message);
++    }
++    return 0;
++  };
++
++  ProtocolHelloRequest hello;
++  hello.min_version = kSqlRpcProtocolVersionMin;
++  hello.max_version = kSqlRpcProtocolVersionMax;
++  ByteWriter hello_body;
++  EncodeProtocolHello(hello, &hello_body);
++  if (!WriteFrame(connection, MsgType::kProtocolHello, hello_body)) {
++    sockets_[node].Reset();
++    version_slot = 0;
++    return fail_with("protocol hello write failed: cannot start sql rpc protocol negotiation");
++  }
++
++  MsgType reply_type{};
++  std::vector<char> reply_body;
++  if (!ReadFrame(connection, &reply_type, &reply_body) || reply_type != MsgType::kProtocolReply) {
++    // 老 server 不认识 kProtocolHello：按旧行为直接关连接。重建连接并回退 legacy v1
++    // （v1 编码与 C6 之前逐字节一致，老 server 的严格解码可以继续工作）。
++    sockets_[node].Reset();
++    version_slot = 0;
++    const auto reconnected = Connect(node);
++    if (reconnected == 0) {
++      return fail_with("protocol negotiation failed: legacy fallback reconnect failed");
++    }
++    version_slot = static_cast<int>(kSqlRpcProtocolVersionV1);
++    return reconnected;
++  }
++
++  ProtocolHelloReply hello_reply;
++  if (!DecodeProtocolReply(reply_body, &hello_reply)) {
++    sockets_[node].Reset();
++    version_slot = 0;
++    return fail_with("malformed protocol reply: server response is not a valid kProtocolReply body");
++  }
++  if (!hello_reply.ok) {
++    // 新 server 明确拒绝（无交集/重复协商等）：直接上报，绝不静默降级成 v1。
++    sockets_[node].Reset();
++    version_slot = 0;
++    return fail_with(hello_reply.error.empty() ? std::string("protocol version mismatch: server rejected negotiation")
++                                               : "protocol version mismatch: " + hello_reply.error);
++  }
++  if (hello_reply.agreed_version < hello.min_version || hello_reply.agreed_version > hello.max_version) {
++    sockets_[node].Reset();
++    version_slot = 0;
++    return fail_with("protocol version mismatch: server agreed v" + std::to_string(hello_reply.agreed_version) +
++                     " outside client range [" + std::to_string(hello.min_version) + "," +
++                     std::to_string(hello.max_version) + "]");
++  }
++  version_slot = static_cast<int>(hello_reply.agreed_version);
++  return connection_value;
+ }
+ 
+ void TcpTransport::Warmup() {
+@@ -2351,7 +2606,7 @@
+ 
+ auto TcpTransport::SqlQuery(int node, const SqlRequest &request, SqlReply *reply) -> bool {
+   RpcScope rpc_scope{this, RpcKind::kSql};
+-  if (node < 0 || node >= static_cast<int>(ports_.size())) {
++  if (node < 0 || node >= static_cast<int>(ports_.size()) || reply == nullptr) {
+     rpc_scope.Fail();
+     return false;
+   }
+@@ -2365,9 +2620,23 @@
+     rpc_scope.Fail();
+     return false;
+   }
+-  const auto connection = static_cast<Socket>(socket_value);
++  // C6：首次使用本连接前做版本协商；老 server 会回退 v1，新 server 协商 v2。
++  // 回退路径会重建连接，因此必须使用返回的 socket，不能继续用上面的 socket_value。
++  const auto negotiated_socket = EnsureSqlProtocolVersion(node, socket_value, reply);
++  if (negotiated_socket == 0) {
++    rpc_scope.Fail();
++    return false;
++  }
++  const auto negotiated = sql_protocol_versions_[node];
++  // 版本由连接协商决定；调用方填的 protocol_version 不参与编码（避免"声明一套、发另一套"）。
++  SqlRequest effective_request = request;
++  effective_request.protocol_version = static_cast<std::uint32_t>(negotiated);
++  const auto connection = static_cast<Socket>(negotiated_socket);
+   ByteWriter body;
+-  EncodeSqlRequest(request, &body);
++  EncodeSqlRequest(effective_request, &body);
+   if (!WriteFrame(connection, MsgType::kSqlQuery, body)) {
+     sockets_[node].Reset();
++    sql_protocol_versions_[node] = 0;
+     rpc_scope.Fail();
+@@ -2377,6 +2644,18 @@
+   std::vector<char> reply_body;
+   if (!ReadFrame(connection, &type, &reply_body) || type != MsgType::kSqlQueryReply ||
+       !DecodeSqlReply(reply_body, reply)) {
++    sockets_[node].Reset();
++    sql_protocol_versions_[node] = 0;
++    rpc_scope.Fail();
++    return false;
++  }
++  // C6：应答版本必须与本连接协商版本一致；否则明确报错（不静默使用错位解析结果）。
++  if (static_cast<std::uint32_t>(negotiated) != reply->protocol_version) {
++    reply->success = false;
++    reply->error = "sql rpc protocol version mismatch: connection negotiated v" + std::to_string(negotiated) +
++                   " but reply declares v" + std::to_string(reply->protocol_version);
+     sockets_[node].Reset();
++    sql_protocol_versions_[node] = 0;
+     rpc_scope.Fail();
+     return false;

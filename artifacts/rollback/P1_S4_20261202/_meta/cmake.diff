@@ -1,0 +1,14 @@
+--- a/src/replication/CMakeLists.txt
++++ b/src/replication/CMakeLists.txt
+@@ -42,6 +42,10 @@
+   # 已移入独立静态库 `bustub_legacy_replication`（见 src/CMakeLists.txt）；
+   # 生产 target `bustub` 不再编译/链接它，只有显式链接 legacy 库的测试目标才包含其符号。
+   raft_node.cpp
++  # P1-S4（49b §3.6）：RaftNode 的持久化 / 启动恢复 / apply 从 raft_node.cpp 拆出两个 TU；
++  # InvokeTestHook 模板移入 raft_node_internal.h（namespace raft_internal），raft_node.h 零改动。
++  raft_recovery.cpp
++  raft_apply.cpp
+   tcp_transport.cpp
+   # P1-S3（49b §3.5）：ReplicaServer 服务端从 tcp_transport.cpp 拆出（装配/生命周期 +
+   # 入站 RPC 分发两个 TU）；线程归属标记在 replica_server_internal.h（inline thread_local）。
+

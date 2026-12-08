@@ -1,0 +1,5 @@
+Running main() from gmock_main.cc
+2026-11-28T21:40:39.226Z warn node=0 event=wal_torn_tail segment=/tmp/bustub_wal_log_test/torn/wal-000000001.log records=5 dropped_bytes=13
+2026-11-28T21:40:39.278Z error node=0 event=recovery_fence reason=snapshot_fence: snapshot is older than the compacted wal (snapshot=4, wal=5)
+[==========] 15 tests from 1 test suite ran. (85 ms total)
+[  PASSED  ] 15 tests.

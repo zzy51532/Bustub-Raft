@@ -1,0 +1,4 @@
+replication_concurrency_test  RC=0  PASS  tsan_warnings=0  5x[PASSED]
+partition_test  RC=0  PASS  tsan_warnings=0  5x[PASSED]
+cluster_faults_test  RC=0  PASS  tsan_warnings=0  5x[PASSED]
+TSAN_RC=0

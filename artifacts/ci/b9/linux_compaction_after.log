@@ -1,0 +1,17 @@
+Running main() from gmock_main.cc
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from CompactionTest
+[ RUN      ] CompactionTest.LeaderCompactsCommittedPrefix
+[       OK ] CompactionTest.LeaderCompactsCommittedPrefix (362 ms)
+[ RUN      ] CompactionTest.SnapshotAfterCompactionRestoresFreshFollower
+[       OK ] CompactionTest.SnapshotAfterCompactionRestoresFreshFollower (322 ms)
+[ RUN      ] CompactionTest.LaggingFollowerGetsCompactedSnapshotAutomatically
+[       OK ] CompactionTest.LaggingFollowerGetsCompactedSnapshotAutomatically (282 ms)
+[ RUN      ] CompactionTest.RestartKeepsCompactedLogAndTruncatedWal
+[       OK ] CompactionTest.RestartKeepsCompactedLogAndTruncatedWal (784 ms)
+[----------] 4 tests from CompactionTest (1752 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (1752 ms total)
+[  PASSED  ] 4 tests.

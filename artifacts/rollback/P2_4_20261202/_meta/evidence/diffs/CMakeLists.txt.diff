@@ -1,0 +1,33 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/CMakeLists.txt	2026-04-02 06:46:00.000000000 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/CMakeLists.txt	2026-12-02 10:25:42.757501400 +0800
+@@ -16,6 +16,30 @@
+         set(CMAKE_BUILD_TYPE "Debug")
+ endif()
+ 
++# #####################################################################################################################
++# P2-4（docs/整合/_drafts/49c_readability_p2.md §5）：legacy 进程内 Raft harness 编译开关
++# #####################################################################################################################
++#
++# `ReplicatedWal`（src/include/legacy/replication/replicated_wal.h，[[deprecated]]）是 P4b
++# 退场的 test-only harness：生产路径是 RaftNode + TcpTransport + WalWriter。P4b 已把它从
++# 生产库 `bustub` 摘到独立静态库 `bustub_legacy_replication`；P2-4 再把源码移入
++# `src/legacy/replication/`，并用本开关决定是否构建 legacy 库与 8 个 legacy 测试。
++#
++#   ON  = legacy job（35 用例）：构建 `bustub_legacy_replication` + 8 个 legacy 测试，
++#         `LogManager` 暴露 AttachReplicatedWal 测试后门（行为与 P4b 后完全一致）；
++#   OFF = 默认生产构建：不编译 legacy 源、不生成 legacy 库/测试，`LogManager` 里没有任何
++#         legacy 端口依赖（AttachReplicatedWal 整个符号不存在），生产 target 无 legacy 依赖。
++#
++# 不变量：不改 wire 帧格式/协议版本、不改 disk 字节格式、不改 ReplicaServer 61 兼容 API。
++option(BUSTUB_ENABLE_LEGACY_REPLICATION
++        "P2-4: build the legacy in-process Raft harness (ReplicatedWal, test-only; OFF = production build without legacy code)"
++        OFF)
++if (BUSTUB_ENABLE_LEGACY_REPLICATION)
++        # 供 src/include/recovery/log_manager.h 收口：只有 legacy 构建才暴露
++        # AttachReplicatedWal 测试后门（OFF 构建连该符号都不存在）。
++        add_definitions(-DBUSTUB_ENABLE_LEGACY_REPLICATION=1)
++endif ()
++
+ if(EMSCRIPTEN)
+         add_compile_options(-fexceptions)
+         add_link_options(-fexceptions)

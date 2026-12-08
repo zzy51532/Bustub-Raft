@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="8" failures="0" disabled="0" errors="0" time="0.217" timestamp="2026-11-27T09:55:47.544" name="AllTests">
+  <testsuite name="DstTest" tests="8" failures="0" disabled="0" skipped="0" errors="0" time="0.217" timestamp="2026-11-27T09:55:47.544">
+    <testcase name="SingleNodeElectsAndCommits" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/dst_test.cpp" line="54" status="run" result="completed" time="0." timestamp="2026-11-27T09:55:47.544" classname="DstTest" />
+    <testcase name="ThreeNodesConvergeWithoutFaults" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/dst_test.cpp" line="66" status="run" result="completed" time="0.003" timestamp="2026-11-27T09:55:47.544" classname="DstTest" />
+    <testcase name="PartitionedMinorityCannotCommit" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/dst_test.cpp" line="88" status="run" result="completed" time="0.002" timestamp="2026-11-27T09:55:47.548" classname="DstTest" />
+    <testcase name="CrashedNodeRecoversCommittedEntries" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/dst_test.cpp" line="124" status="run" result="completed" time="0.003" timestamp="2026-11-27T09:55:47.550" classname="DstTest" />
+    <testcase name="TornLastWriteIsRepairedByReplication" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/dst_test.cpp" line="160" status="run" result="completed" time="0.003" timestamp="2026-11-27T09:55:47.553" classname="DstTest" />
+    <testcase name="SeededChaosKeepsInvariants" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/dst_test.cpp" line="187" status="run" result="completed" time="0.106" timestamp="2026-11-27T09:55:47.556" classname="DstTest" />
+    <testcase name="MutationCommitAnythingIsCaught" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/dst_test.cpp" line="240" status="run" result="completed" time="0.094" timestamp="2026-11-27T09:55:47.663" classname="DstTest" />
+    <testcase name="SameSeedProducesIdenticalRun" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/dst_test.cpp" line="283" status="run" result="completed" time="0.003" timestamp="2026-11-27T09:55:47.757" classname="DstTest" />
+  </testsuite>
+</testsuites>

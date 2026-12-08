@@ -1,0 +1,23 @@
+P2-4 最终状态检查（2026-12-02）
+
+[1] 旧 include 残留（应为 0）:
+0
+[2] 新 include 使用（8 legacy 测试 + 1 legacy cpp）:
+src/legacy/replication/replicated_wal.cpp
+test/recovery/compaction_test.cpp
+test/recovery/election_test.cpp
+test/recovery/idempotency_test.cpp
+test/recovery/log_replication_test.cpp
+test/recovery/partition_test.cpp
+test/recovery/replication_concurrency_test.cpp
+test/recovery/snapshot_test.cpp
+test/recovery/wal_file_test.cpp
+[3] 构建脚本/CMake 旧路径残影（精确匹配旧路径，应为 0）:
+0
+[4] 迁移文件存在:
+src/include/legacy/replication/replicated_wal.h 14964
+src/legacy/replication/replicated_wal.cpp 38335
+[5] 默认构建 configure 开关:
+BUSTUB_ENABLE_LEGACY_REPLICATION:BOOL=OFF
+[6] 默认构建 target help 中 legacy 目标（应为 0）:
+0

@@ -1,0 +1,3 @@
+[1/3] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.o
+[2/3] Linking CXX static library lib/libbustub.a
+[3/3] Linking CXX executable test/query_read_index_test

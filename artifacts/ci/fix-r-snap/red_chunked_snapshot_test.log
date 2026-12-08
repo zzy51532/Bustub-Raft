@@ -1,0 +1,53 @@
+Running main() from gmock_main.cc
+Note: Google Test filter = ChunkedSnapshotTest.AdoptFailureCarriesFollowerCurrentTerm:ChunkedSnapshotTest.RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart:ChunkedSnapshotTest.AdoptLeaderCalledOncePerInstallStage
+[==========] Running 3 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 3 tests from ChunkedSnapshotTest
+[ RUN      ] ChunkedSnapshotTest.AdoptFailureCarriesFollowerCurrentTerm
+/home/administrator/bustub/test/recovery/chunked_snapshot_test.cpp:261: Failure
+Expected equality of these values:
+  reply.term
+    Which is: 0
+  5
+adopt 失败必须带出 follower 的真实 term（B4 残留：旧实现回 0）
+
+[  FAILED  ] ChunkedSnapshotTest.AdoptFailureCarriesFollowerCurrentTerm (20 ms)
+[ RUN      ] ChunkedSnapshotTest.RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart
+/home/administrator/bustub/test/recovery/chunked_snapshot_test.cpp:275: Failure
+Expected equality of these values:
+  node.store->LatestIndex()
+    Which is: 5
+  0
+R-SNAP-04：restore 失败绝不能 publish 快照
+
+/home/administrator/bustub/test/recovery/chunked_snapshot_test.cpp:279: Failure
+Expected: (node.server->PersistErrors()) >= (1), actual: 0 vs 1
+R-SNAP-08：install 失败要计数
+
+/home/administrator/bustub/test/recovery/chunked_snapshot_test.cpp:296: Failure
+Value of: server.RecoverFromWal(&error)
+  Actual: false
+Expected: true
+state machine rejected snapshot payload
+
+[  FAILED  ] ChunkedSnapshotTest.RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart (21 ms)
+[ RUN      ] ChunkedSnapshotTest.AdoptLeaderCalledOncePerInstallStage
+/home/administrator/bustub/test/recovery/chunked_snapshot_test.cpp:353: Failure
+Expected equality of these values:
+  adopt_calls
+    Which is: 3
+  1
+R-SNAP-02：同 term 的多块安装只能 adopt 一次（每块 fsync 会放大 ACK 延迟）
+
+[  FAILED  ] ChunkedSnapshotTest.AdoptLeaderCalledOncePerInstallStage (0 ms)
+[----------] 3 tests from ChunkedSnapshotTest (46 ms total)
+
+[----------] Global test environment tear-down
+[==========] 3 tests from 1 test suite ran. (47 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 3 tests, listed below:
+[  FAILED  ] ChunkedSnapshotTest.AdoptFailureCarriesFollowerCurrentTerm
+[  FAILED  ] ChunkedSnapshotTest.RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart
+[  FAILED  ] ChunkedSnapshotTest.AdoptLeaderCalledOncePerInstallStage
+
+ 3 FAILED TESTS

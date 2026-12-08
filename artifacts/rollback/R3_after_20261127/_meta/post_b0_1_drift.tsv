@@ -1,0 +1,4 @@
+relpath	kind	sha_r3	sha_now	mtime_now
+src/include/replication/tcp_transport.h	MODIFIED	1c5fc1c3312e0a6eded733c633410c8f4e981c5a229b38c35dc90d2f6d625ec9	998675bbbd714c4d14c3c9a8e5f8b4e381ce2611ab5f3647bf86602e9e682616	2026-11-27 15:25:04.266446800 +0800
+src/replication/tcp_transport.cpp	MODIFIED	980829554c4a6ff8acdb70ffdd40a9608a13fbca899c2e00233e27d7849cef2b	39c21d7c4ada5ffbd4d7816e5362935829a8cf8dd0a57af8e5bfcf12302bee66	2026-11-27 15:25:33.890955900 +0800
+test/replica/s4_lifecycle_regression_test.cpp	ADDED	—	1b57b815308e01dc68d8255e10509b04e2e5f0e120245de1a1042be462fc1f5b	2026-11-27 15:30:41.527045500 +0800

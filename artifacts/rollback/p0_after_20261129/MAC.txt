@@ -1,0 +1,18 @@
+# MAC.txt — P0-4 after 基线记录完整性链（Manifest Authenticity Chain）
+#
+# 说明：本文件是“校验和的校验和”，用于发现基线目录内记录被单点篡改/丢失；
+# 它不是密钥型 MAC（本仓没有密钥管理），因此只提供**完整性**证据，不提供**真实性**。
+# 生成时间：2026-11-29 23:27:24 +0800
+# 生成工具：baseline.py seal（python3 hashlib）
+#
+# 复核方式（在基线目录执行）：
+#   python3 _meta/baseline.py verify
+#
+# 格式：mac <sha256>  <相对基线目录的路径>
+
+mac 2a6816dab8e85d0633333ee71e30abdd3914596ac481e35a6c64d8a39b14413c  SHA256SUMS
+mac 7d22f0a38b72c62084631857514bcbedba4920c34d52809b47899dfa5f963f2d  FILELIST.tsv
+mac 920794c0568183e0ab78725040cf32310dc05ede6bbe7948a63318c3d6d80a7d  GROUPS.tsv
+mac 7c53c6f5379b857149611f368488ebec030be867d5b2272336475079b9741042  TREE.sha256
+mac 3e2568e34b7d1769ea5409f1a9b6e7c34fd10c9d771a02784d0e957b1d2fc765  MANIFEST.md
+mac 3654bc67456baff261f3c4ea9c023daaf5928f791ca91f105eb83c446c314d9a  DRYRUN.log

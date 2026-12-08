@@ -1,0 +1,52 @@
+===== query_read_index_test =====
+Running main() from gmock_main.cc
+[==========] 4 tests from 1 test suite ran. (2786 ms total)
+[  PASSED  ] 4 tests.
+===== query_read_index_test exit=0 =====
+===== snapshot_atomicity_test =====
+Running main() from gmock_main.cc
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:347: Skipped
+child-only：本用例只由 CrashHarness 以 --gtest_filter=SnapshotAtomicityTest.ChildCrashWorkload 调度
+
+2026-11-28T18:02:03.296Z error node=0 event=snapshot_fail stage=save index=2 error=injected snapshot save failure
+[==========] 11 tests from 1 test suite ran. (36 ms total)
+[  PASSED  ] 10 tests.
+[  SKIPPED ] 1 test.
+===== snapshot_atomicity_test exit=0 =====
+===== install_atomicity_test =====
+Running main() from gmock_main.cc
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:390: Skipped
+child-only：本用例只由 CrashHarness 以 --gtest_filter=InstallAtomicityTest.ChildCrashWorkload 调度
+
+2026-11-28T18:02:03.340Z error node=0 event=install_fail stage=wal_reset index=3
+2026-11-28T18:02:03.340Z error node=0 event=install_fenced reason=install_base wal reset failed at index 3
+2026-11-28T18:02:03.341Z error node=0 event=install_fail stage=install_base index=3
+2026-11-28T18:02:03.341Z error node=0 event=snapshot_fail stage=fenced
+2026-11-28T18:02:03.341Z warn node=0 event=wal_rebase_on_recovery base=3 next=4
+2026-11-28T18:02:03.343Z error node=0 event=install_fail stage=publish index=3 error=injected snapshot save failure
+2026-11-28T18:02:03.367Z warn node=0 event=wal_rebase_on_recovery base=3 next=4
+2026-11-28T18:02:03.373Z warn node=0 event=wal_rebase_on_recovery base=3 next=4
+[==========] 10 tests from 1 test suite ran. (51 ms total)
+[  PASSED  ] 9 tests.
+[  SKIPPED ] 1 test.
+===== install_atomicity_test exit=0 =====
+===== chunked_snapshot_test =====
+Running main() from gmock_main.cc
+2026-11-28T18:02:03.503Z error node=0 event=install_fail stage=restore index=5
+[==========] 9 tests from 2 test suites ran. (896 ms total)
+[  PASSED  ] 9 tests.
+===== chunked_snapshot_test exit=0 =====
+===== snapshot_state_test =====
+Running main() from gmock_main.cc
+[==========] 10 tests from 3 test suites ran. (66 ms total)
+[  PASSED  ] 10 tests.
+===== snapshot_state_test exit=0 =====
+===== crash_matrix_smoke_test =====
+Running main() from gmock_main.cc
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:152: Skipped
+child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashMatrixSmokeTest.ChildCrashWorkload 调度；正常运行（含 CTest/gtest_discover_tests）时跳过
+
+[==========] 8 tests from 1 test suite ran. (28 ms total)
+[  PASSED  ] 7 tests.
+[  SKIPPED ] 1 test.
+===== crash_matrix_smoke_test exit=0 =====

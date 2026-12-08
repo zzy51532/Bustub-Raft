@@ -1,0 +1,47 @@
+Running main() from gmock_main.cc
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:134: Failure
+Expected equality of these values:
+  store.LatestIndex()
+    Which is: 0
+  7
+
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:135: Failure
+Expected equality of these values:
+  store.GenerationCount()
+    Which is: 0
+  1U
+    Which is: 1
+
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:136: Failure
+Expected: (store.SizeBytes()) > (5U), actual: 0 vs 5
+
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:141: Failure
+Value of: store.Load(&index, &term, &loaded, &error)
+  Actual: false
+Expected: true
+no snapshot generation in /home/administrator/t17f_shared_old/bustub_snapshot_state_test/roundtrip
+
+[  FAILED  ] SnapshotStoreTest.SaveAndLoadRoundTrip (23 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:152: Failure
+Value of: store.Save(i, 1, std::vector<char>{static_cast<char>('0' + i)}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.KeepsOnlyLatestGenerations (11 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:171: Failure
+Value of: store.Save(3, 1, std::vector<char>{'a', 'b', 'c'}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.RejectsCorruptState (8 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:204: Failure
+Value of: store.Load(&index, &term, &loaded, &error)
+  Actual: false
+Expected: true
+no snapshot generation in /home/administrator/t17f_shared_old/bustub_snapshot_state_test/broken
+
+[  FAILED  ] SnapshotStoreTest.RejectsMissingManifestAndIncompleteTmp (17 ms)
+[==========] 6 tests from 1 test suite ran. (97 ms total)
+[  PASSED  ] 2 tests.

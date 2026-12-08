@@ -1,0 +1,1 @@
+[layers] ok：core 不依赖 legacy harness（新路径 src/legacy/replication）；下层不依赖 bustub_replica/*

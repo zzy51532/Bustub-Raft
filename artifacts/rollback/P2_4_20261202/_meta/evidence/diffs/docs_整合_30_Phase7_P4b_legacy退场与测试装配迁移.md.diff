@@ -1,0 +1,24 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/docs/整合/30_Phase7_P4b_legacy退场与测试装配迁移.md	2026-11-28 19:34:02.108204900 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/docs/整合/30_Phase7_P4b_legacy退场与测试装配迁移.md	2026-12-02 10:20:17.967421600 +0800
+@@ -253,3 +253,21 @@
+   `src/include/replication/replicated_log_port.h`（P4b 文档可选保留），然后在
+   `build-linux` 重新 `cmake .` + `ninja <targets>` 即可（无数据库/磁盘格式变更，无需数据迁移）。
+ - 未触碰 `build/`：所有构建都在 `build-linux/` 内完成。
++
++---
++
++## 附：P2-4（2026-12-02）后续迁移
++
++> 本文主体是 P4b（把 legacy 移出生产库、编独立 `bustub_legacy_replication`）的历史记录；
++> P2-4（49c §5）在其上又推进了一步，路径与构建面以 P2-4 后为准：
++
++1. **源码迁移**：`src/replication/replicated_wal.cpp` → `src/legacy/replication/replicated_wal.cpp`；
++   `src/include/replication/replicated_wal.h` → `src/include/legacy/replication/replicated_wal.h`
++   （include 变为 `#include "legacy/replication/replicated_wal.h"`）。
++2. **编译开关**：根 `CMakeLists.txt` 新增 `BUSTUB_ENABLE_LEGACY_REPLICATION`（**默认 OFF**）：
++   ON 时才构建 `bustub_legacy_replication` 与 8 个 legacy 测试（35 用例）；OFF 时这 8 个 target
++   不生成，`LogManager::AttachReplicatedWal` 测试后门整个符号不存在，生产 target 无 legacy 依赖。
++3. **CI**：默认 `TARGETS` 66→58（8 个 legacy target 移出快速档）；full 档新增
++   `scripts/linux/ci_legacy.sh`（ON，独立 `build-legacy/`）运行 8 target/35 用例；另新增
++   `scripts/linux/build_nolegacy_check.sh` 验证 OFF 生产构建与 0 legacy 符号。
++4. **回滚点**：`artifacts/rollback/P2_4_20261202/`（31 文件 + `MANIFEST.md`）。

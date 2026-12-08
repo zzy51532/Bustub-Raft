@@ -1,0 +1,20 @@
+Running main() from gmock_main.cc
+2026-11-27T01:08:19.894Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T01:08:19.894Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:20.338Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:20.338Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:20.338Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:20.763Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:20.763Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:20.763Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:20.763Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:21.188Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:21.188Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:21.188Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:21.612Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:21.613Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T01:08:22.037Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:22.037Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T01:08:22.037Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[==========] 6 tests from 1 test suite ran. (2629 ms total)
+[  PASSED  ] 6 tests.

@@ -1,0 +1,28 @@
+Running main() from gmock_main.cc
+Note: Google Test filter = QueryReadIndexTest.QueryReplyExposesReadIndex
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from QueryReadIndexTest
+[ RUN      ] QueryReadIndexTest.QueryReplyExposesReadIndex
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/query_read_index_test.cpp:231: Failure
+Expected: (reply.read_index) > (0), actual: -1 vs 0
+G11：QueryReply.read_index 必须回填（否则客户端两步 follower 读退化为陈旧读）
+
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/query_read_index_test.cpp:232: Failure
+Expected equality of these values:
+  reply.read_index
+    Which is: -1
+  commit_index
+    Which is: 3
+读点应等于多数派确认之后重新读取的 commit_index
+
+[  FAILED  ] QueryReadIndexTest.QueryReplyExposesReadIndex (63 ms)
+[----------] 1 test from QueryReadIndexTest (64 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (66 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] QueryReadIndexTest.QueryReplyExposesReadIndex
+
+ 1 FAILED TEST

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="1" failures="0" disabled="0" errors="0" time="16.888" timestamp="2026-12-02T03:55:01.805" name="AllTests">
+  <testsuite name="ReplicaSqlE2ETest" tests="1" failures="0" disabled="0" skipped="0" errors="0" time="16.888" timestamp="2026-12-02T03:55:01.805">
+    <testcase name="ThreeNodesReplicateSqlAndCatchUpBySnapshot" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_sql_e2e_test.cpp" line="307" status="run" result="completed" time="16.888" timestamp="2026-12-02T03:55:01.805" classname="ReplicaSqlE2ETest" />
+  </testsuite>
+</testsuites>

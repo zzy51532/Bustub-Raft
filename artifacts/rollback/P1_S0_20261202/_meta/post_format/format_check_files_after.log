@@ -1,0 +1,2 @@
+[format] ok（--files 指定文件）：2 个文件符合 .clang-format — clang-format version 19.1.5
+format_check_files_after rc=0

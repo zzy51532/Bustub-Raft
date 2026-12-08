@@ -1,0 +1,17 @@
+# P1-S7 token 账（与 P1-S6 同一词法器）
+
+before raft_node.cpp tokens           = 3496
+after  raft_node.cpp tokens           = 2464
+被删 3 段 tokens                      = 1032
+check: before == after + deleted      = True
+
+11 个函数体 tokens 合计                = 1032
+check: 被删段 tokens == 函数体 tokens   = True
+
+raft_snapshot.cpp tokens              = 1087
+  = 被搬函数 1032 + 脚手架 55
+
+行数账: 610 = 425 + 185              = True
+snapshot 行数                         = 227（11 个函数体 174 行 + 函数之间空行 10 行 = 184 行 + 脚手架 43 行）
+
+参考（P1-S6 口径）：before 610 行 / 3496 tokens；被删 185 行 / 1032 tokens。

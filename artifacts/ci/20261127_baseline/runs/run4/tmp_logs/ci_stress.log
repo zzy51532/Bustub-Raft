@@ -1,0 +1,42 @@
+Running main() from gmock_main.cc
+[==========] 3 tests from 1 test suite ran. (375 ms total)
+[  PASSED  ] 3 tests.
+[==========] 3 tests from 1 test suite ran. (372 ms total)
+[  PASSED  ] 3 tests.
+[==========] 3 tests from 1 test suite ran. (373 ms total)
+[  PASSED  ] 3 tests.
+[==========] 3 tests from 1 test suite ran. (353 ms total)
+[  PASSED  ] 3 tests.
+[==========] 3 tests from 1 test suite ran. (372 ms total)
+[  PASSED  ] 3 tests.
+[==========] 3 tests from 1 test suite ran. (374 ms total)
+[  PASSED  ] 3 tests.
+[==========] 3 tests from 1 test suite ran. (353 ms total)
+[  PASSED  ] 3 tests.
+[==========] 3 tests from 1 test suite ran. (372 ms total)
+[  PASSED  ] 3 tests.
+[==========] 3 tests from 1 test suite ran. (372 ms total)
+[  PASSED  ] 3 tests.
+[==========] 3 tests from 1 test suite ran. (373 ms total)
+[  PASSED  ] 3 tests.
+Running main() from gmock_main.cc
+[==========] 10 tests from 1 test suite ran. (184 ms total)
+[  PASSED  ] 10 tests.
+[==========] 10 tests from 1 test suite ran. (205 ms total)
+[  PASSED  ] 10 tests.
+[==========] 10 tests from 1 test suite ran. (184 ms total)
+[  PASSED  ] 10 tests.
+[==========] 10 tests from 1 test suite ran. (184 ms total)
+[  PASSED  ] 10 tests.
+[==========] 10 tests from 1 test suite ran. (185 ms total)
+[  PASSED  ] 10 tests.
+[==========] 10 tests from 1 test suite ran. (184 ms total)
+[  PASSED  ] 10 tests.
+[==========] 10 tests from 1 test suite ran. (184 ms total)
+[  PASSED  ] 10 tests.
+[==========] 10 tests from 1 test suite ran. (184 ms total)
+[  PASSED  ] 10 tests.
+[==========] 10 tests from 1 test suite ran. (184 ms total)
+[  PASSED  ] 10 tests.
+[==========] 10 tests from 1 test suite ran. (185 ms total)
+[  PASSED  ] 10 tests.

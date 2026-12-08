@@ -1,0 +1,21 @@
+--- artifacts/rollback/P1_S0_20261202/files/scripts/linux/format_baseline.txt	2026-11-30 09:56:28.000000000 +0800
++++ scripts/linux/format_baseline.txt	2026-12-02 00:24:10.701204000 +0800
+@@ -80,7 +80,7 @@
+ clean 969b841ef97a536c77445683c5c720679a044cfb3234cfc8f4a23b82ff14d72f src/replication/log.cpp
+ clean 6c1ce8593472a6954a932b7277038944108588b92c211af91631f00ed92d39f6 src/replication/metrics.cpp
+ debt 98f5ddbf15feda51e2948a66636a26df05ebb275a6658110980652e5bf33f1ec src/replication/object_store.cpp
+-debt 30c59783a164ec20e45772f392066edd49413b56415f2b30eba71bbf4b158021 src/replication/raft_node.cpp
++clean 48f83422ca3593e20f7ea7ae816a689eb1fdf0c5bf88ef736b03af2bbb020303 src/replication/raft_node.cpp
+ clean 6a7137f36c0dd91847e1c75985961cf5fa44fc7c27e3622c4206bd19606850e1 src/replication/readiness.cpp
+ clean c405af10fa238bc3c4b2469fe52348ef03cab65eed6407017d52c543fcd8fdeb src/replication/replicated_wal.cpp
+ debt f1302540699c090f8afaf1f28fd515ac2c71710f01aa00dc3e0453b7df0c97d2 src/replication/s3_object_store.cpp
+@@ -94,7 +94,7 @@
+ debt b21c5b6f482b0226ae06534ef582dd20030e66099241bbc4c9b658062d033125 src/replication/snapshot_store.cpp
+ debt ead45ad74985853f91e34379e67c1106d600ac2b42aeac166ba8f3b0837e006a src/replication/startup.cpp
+ clean 22eae658f0891f68d7049dcc019d5240fea06f4c46d6332e723b456a7651c818 src/replication/state_machine_host.cpp
+-debt 5129b716a849ff7d27c6641ebb8c39c2f903658dcfd8cc8a4ee7e241918d1f60 src/replication/tcp_transport.cpp
++clean 653dcf271140c1554602f472a338e5d6a87a9826dbf7d5c0eec02dfc1893ca0d src/replication/tcp_transport.cpp
+ debt a6070a4b7117672bfcd6434e3a2dc51164628c47e55aedeefd1d0962b4365a47 src/replication/wal_archive.cpp
+ clean 82e867533d20446377693d29871029054a5dfefd66b5acda6b0cb5803cca3b9a src/replication/wal_file.cpp
+ debt d812d1fca03937abfa7716a60ff1c2fcc8d85a7fa95b6d12a0c993a4fc07a349 src/replication/wal_log.cpp
+DIFF_RC=1

@@ -1,0 +1,15 @@
+Running main() from gmock_main.cc
+[==========] Running 3 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 3 tests from PartitionTest
+[ RUN      ] PartitionTest.MinorityCannotCommit
+[       OK ] PartitionTest.MinorityCannotCommit (0 ms)
+[ RUN      ] PartitionTest.CrashedFollowerCatchesUpFromWal
+[       OK ] PartitionTest.CrashedFollowerCatchesUpFromWal (61 ms)
+[ RUN      ] PartitionTest.RepeatedCrashesKeepCommittedPrefix
+[       OK ] PartitionTest.RepeatedCrashesKeepCommittedPrefix (0 ms)
+[----------] 3 tests from PartitionTest (61 ms total)
+
+[----------] Global test environment tear-down
+[==========] 3 tests from 1 test suite ran. (61 ms total)
+[  PASSED  ] 3 tests.

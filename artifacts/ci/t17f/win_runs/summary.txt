@@ -1,0 +1,26 @@
+== A. 10x sequential, independent fresh %TEMP% ==
+iso_run1  rc=0 passed=10 failed_lines=0
+iso_run2  rc=0 passed=10 failed_lines=0
+iso_run3  rc=0 passed=10 failed_lines=0
+iso_run4  rc=0 passed=10 failed_lines=0
+iso_run5  rc=0 passed=10 failed_lines=0
+iso_run6  rc=0 passed=10 failed_lines=0
+iso_run7  rc=0 passed=10 failed_lines=0
+iso_run8  rc=0 passed=10 failed_lines=0
+iso_run9  rc=0 passed=10 failed_lines=0
+iso_run10 rc=0 passed=10 failed_lines=0
+== B. 5 rounds x 2 concurrent processes, shared single %TEMP% ==
+conc_r1 a_rc=1 b_rc=1
+conc_r2 a_rc=1 b_rc=1
+conc_r3 a_rc=1 b_rc=1
+conc_r4 a_rc=1 b_rc=1
+conc_r5 a_rc=1 b_rc=1
+== retry/error log lines in all logs ==
+      1 [snapshot_store] rename failed (attempt 1/4) path=C:\Users\Administrator\AppData\Local\Temp\t17f_iso\temp_run10\bustub_snapshot_state_test_p68976\roundtrip\snap-7.tmp -> C:\Users\Administrator\AppData\Local\Temp\t17f_iso\temp_run10\bustub_snapshot_state_test_p68976\roundtrip\snap-7: Permission denied (os error 13)
+      1 [snapshot_store] rename failed (attempt 1/4) path=C:\Users\Administrator\AppData\Local\Temp\t17f_iso\temp_run2\bustub_snapshot_state_test_p72852\broken\snap-4.tmp -> C:\Users\Administrator\AppData\Local\Temp\t17f_iso\temp_run2\bustub_snapshot_state_test_p72852\broken\snap-4: Permission denied (os error 13)
+      1 [snapshot_store] rename failed (attempt 1/4) path=C:\Users\Administrator\AppData\Local\Temp\t17f_iso\temp_run5\bustub_snapshot_state_test_p62208\tail-replay\snap\snap-3.tmp -> C:\Users\Administrator\AppData\Local\Temp\t17f_iso\temp_run5\bustub_snapshot_state_test_p62208\tail-replay\snap\snap-3: Permission denied (os error 13)
+      1 [snapshot_store] rename failed (attempt 1/4) path=C:\Users\Administrator\AppData\Local\Temp\t17f_shared_green\bustub_snapshot_state_test_p55632\generations\snap-5.tmp -> C:\Users\Administrator\AppData\Local\Temp\t17f_shared_green\bustub_snapshot_state_test_p55632\generations\snap-5: Permission denied (os error 13)
+      1 [snapshot_store] rename failed (attempt 2/4) path=C:\Users\Administrator\AppData\Local\Temp\t17f_shared_green\bustub_snapshot_state_test_p55632\generations\snap-5.tmp -> C:\Users\Administrator\AppData\Local\Temp\t17f_shared_green\bustub_snapshot_state_test_p55632\generations\snap-5: Permission denied (os error 13)
+      1 [snapshot_store] rename failed (attempt 3/4) path=C:\Users\Administrator\AppData\Local\Temp\t17f_shared_green\bustub_snapshot_state_test_p55632\generations\snap-5.tmp -> C:\Users\Administrator\AppData\Local\Temp\t17f_shared_green\bustub_snapshot_state_test_p55632\generations\snap-5: Permission denied (os error 13)
+      1 [snapshot_store] rename failed (attempt 4/4) path=C:\Users\Administrator\AppData\Local\Temp\t17f_shared_green\bustub_snapshot_state_test_p55632\generations\snap-5.tmp -> C:\Users\Administrator\AppData\Local\Temp\t17f_shared_green\bustub_snapshot_state_test_p55632\generations\snap-5: Permission denied (os error 13)
+== done 2026-11-27 10:21:48 ==

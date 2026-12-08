@@ -1,0 +1,54 @@
+Running main() from gmock_main.cc
+
+Repeating all tests (iteration 1) . . .
+
+Note: Google Test filter = InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from InstallAtomicityTest
+[ RUN      ] InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart
+2026-11-29T13:34:09.233Z error node=0 event=install_fail stage=wal_reset index=3
+2026-11-29T13:34:09.234Z error node=0 event=install_fenced reason=install_base wal reset failed at index 3
+2026-11-29T13:34:09.234Z error node=0 event=install_fail stage=install_base index=3
+2026-11-29T13:34:09.235Z error node=0 event=snapshot_fail stage=fenced
+2026-11-29T13:34:09.235Z warn node=0 event=wal_rebase_on_recovery base=3 next=4
+[       OK ] InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart (9 ms)
+[----------] 1 test from InstallAtomicityTest (10 ms total)
+
+[==========] 1 test from 1 test suite ran. (12 ms total)
+[  PASSED  ] 1 test.
+
+Repeating all tests (iteration 2) . . .
+
+Note: Google Test filter = InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart
+[==========] Running 1 test from 1 test suite.
+[----------] 1 test from InstallAtomicityTest
+[ RUN      ] InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart
+2026-11-29T13:34:09.242Z error node=0 event=install_fail stage=wal_reset index=3
+2026-11-29T13:34:09.243Z error node=0 event=install_fenced reason=install_base wal reset failed at index 3
+2026-11-29T13:34:09.243Z error node=0 event=install_fail stage=install_base index=3
+2026-11-29T13:34:09.244Z error node=0 event=snapshot_fail stage=fenced
+2026-11-29T13:34:09.245Z warn node=0 event=wal_rebase_on_recovery base=3 next=4
+[       OK ] InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart (6 ms)
+[----------] 1 test from InstallAtomicityTest (7 ms total)
+
+[==========] 1 test from 1 test suite ran. (9 ms total)
+[  PASSED  ] 1 test.
+
+Repeating all tests (iteration 3) . . .
+
+Note: Google Test filter = InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart
+[==========] Running 1 test from 1 test suite.
+[----------] 1 test from InstallAtomicityTest
+[ RUN      ] InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart
+2026-11-29T13:34:09.253Z error node=0 event=install_fail stage=wal_reset index=3
+2026-11-29T13:34:09.254Z error node=0 event=install_fenced reason=install_base wal reset failed at index 3
+2026-11-29T13:34:09.255Z error node=0 event=install_fail stage=install_base index=3
+2026-11-29T13:34:09.255Z error node=0 event=snapshot_fail stage=fenced
+2026-11-29T13:34:09.256Z warn node=0 event=wal_rebase_on_recovery base=3 next=4
+[       OK ] InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart (6 ms)
+[----------] 1 test from InstallAtomicityTest (7 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (10 ms total)
+[  PASSED  ] 1 test.

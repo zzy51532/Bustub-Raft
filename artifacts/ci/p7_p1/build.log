@@ -1,0 +1,11 @@
+ninja: Entering directory `build-linux'
+[1/10] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/archive_coordinator.cpp.o
+[2/10] Linking CXX static library lib/libbustub.a
+[3/10] Linking CXX executable test/archive_coordinator_test
+[4/10] Linking CXX executable test/replica_archive_service_test
+[5/10] Linking CXX executable test/s4_lifecycle_regression_test
+[6/10] Linking CXX executable bin/bustub-replica
+[7/10] Linking CXX executable test/replica_no_setter_after_start_test
+[8/10] Linking CXX executable test/replica_embedded_test
+[9/10] Linking CXX executable test/replica_app_test
+[10/10] Linking CXX executable test/replica_builder_test

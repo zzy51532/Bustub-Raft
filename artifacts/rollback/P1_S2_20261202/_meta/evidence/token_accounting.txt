@@ -1,0 +1,9 @@
+removed_range = 第 59-958 行（含块后 1 个空行，共 900 行）
+43 纯 wire 函数 tokens = 5761；46 函数总 tokens = 6193
+verify_dir1.sh diff: -  local transport="src/replication/tcp_transport.cpp"; +  # P1-S2（49b §3.4）：wire 编解码已搬到 wire_codec.cpp；本组断言条件不变，只重指读取路径。; +  local transport="src/replication/wire_codec.cpp"; -    { ok=0; fail "S5b tcp_transport.cpp 的 kMagic 不等于 0x314C5242"; }; +    { ok=0; fail "S5b wire_codec.cpp 的 kMagic 不等于 0x314C5242"; }; -    { ok=0; fail "S5c tcp_transport.cpp 的 wire kProtocolVersion 不等于 3"; }; +    { ok=0; fail "S5c wire_codec.cpp 的 wire kProtocolVersion 不等于 3"; }
+tcp_transport.cpp before: 行=2561 字节=101057 tokens=17650
+tcp_transport.cpp after : 行=1712 字节=70755 tokens=10798
+wire 块 removed        : 行=899 字节=32369 tokens=7095
+wire_codec.cpp         : 行=876 字节=31659 tokens=6786
+wire_codec_internal.h  : 行=145 字节=7350 tokens=1227
+新文件 token 合计 = 8013（wire_codec.cpp=6786 + wire_codec_internal.h=1227）

@@ -1,0 +1,15 @@
+Running main() from gmock_main.cc
+[==========] Running 3 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 3 tests from TcpRobustnessTest
+[ RUN      ] TcpRobustnessTest.ProbeClosedPortReturnsFast
+[       OK ] TcpRobustnessTest.ProbeClosedPortReturnsFast (300 ms)
+[ RUN      ] TcpRobustnessTest.QueryStatusAfterServerStopFailsFast
+[       OK ] TcpRobustnessTest.QueryStatusAfterServerStopFailsFast (21 ms)
+[ RUN      ] TcpRobustnessTest.StatusQueriesRecycleConnectionsAndThreads
+[       OK ] TcpRobustnessTest.StatusQueriesRecycleConnectionsAndThreads (51 ms)
+[----------] 3 tests from TcpRobustnessTest (376 ms total)
+
+[----------] Global test environment tear-down
+[==========] 3 tests from 1 test suite ran. (379 ms total)
+[  PASSED  ] 3 tests.

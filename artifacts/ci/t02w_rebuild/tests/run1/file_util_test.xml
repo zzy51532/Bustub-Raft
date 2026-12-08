@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="3" failures="0" disabled="0" errors="0" time="0.012" timestamp="2026-11-27T11:03:43.336" name="AllTests">
+  <testsuite name="FileUtilTest" tests="3" failures="0" disabled="0" skipped="0" errors="0" time="0.012" timestamp="2026-11-27T11:03:43.336">
+    <testcase name="AtomicWritePublishesAndLeavesNoTmp" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/file_util_test.cpp" line="45" status="run" result="completed" time="0.004" timestamp="2026-11-27T11:03:43.336" classname="FileUtilTest" />
+    <testcase name="AtomicOverwriteReplacesExistingFile" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/file_util_test.cpp" line="54" status="run" result="completed" time="0.006" timestamp="2026-11-27T11:03:43.340" classname="FileUtilTest" />
+    <testcase name="SizeTruncateAndExactIo" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/file_util_test.cpp" line="62" status="run" result="completed" time="0.001" timestamp="2026-11-27T11:03:43.347" classname="FileUtilTest" />
+  </testsuite>
+</testsuites>

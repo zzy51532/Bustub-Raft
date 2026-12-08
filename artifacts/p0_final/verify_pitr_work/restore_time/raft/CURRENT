@@ -1,0 +1,3 @@
+version=1
+base_index=13
+segment=14:/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_final/verify_pitr_work/restore_time/raft/wal-000000014.log

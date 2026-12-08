@@ -1,0 +1,7 @@
+=== 修改文件：diff -u 基线 → 当前（行数统计）===
+src_include_replication_client_messages.h.patch: +70 / -1 lines
+src_include_replication_tcp_transport.h.patch: +28 / -2 lines
+src_replication_tcp_transport.cpp.patch: +283 / -5 lines
+
+=== 新增测试文件 ===
+1106 C:\Users\Administrator\Desktop\bustub-master\test\replica\sql_rpc_version_test.cpp

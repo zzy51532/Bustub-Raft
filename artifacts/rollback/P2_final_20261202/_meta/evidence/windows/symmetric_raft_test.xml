@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="1" failures="0" disabled="0" errors="0" time="0." timestamp="2026-12-02T12:33:53.594" name="AllTests">
+  <testsuite name="SymmetricRaftTest" tests="1" failures="0" disabled="0" skipped="1" errors="0" time="0." timestamp="2026-12-02T12:33:53.594">
+    <testcase name="ThreeNodesElectReplicateAndFailover" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/symmetric_raft_test.cpp" line="80" status="run" result="skipped" time="0." timestamp="2026-12-02T12:33:53.594" classname="SymmetricRaftTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/symmetric_raft_test.cpp:82&#x0A;对称 Raft 目前只在 Linux 上验证（Windows 走 ReplicatedWal 那条路径）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/symmetric_raft_test.cpp:82
+对称 Raft 目前只在 Linux 上验证（Windows 走 ReplicatedWal 那条路径）
+]]></skipped>
+    </testcase>
+  </testsuite>
+</testsuites>

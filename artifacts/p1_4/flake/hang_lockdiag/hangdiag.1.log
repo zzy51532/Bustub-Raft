@@ -1,0 +1,20 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/x86_64-linux-gnu/libthread_db.so.1".
+Running main() from gmock_main.cc
+[==========] 2 tests from 1 test suite ran. (547 ms total)
+[  PASSED  ] 2 tests.
+[Inferior 1 (process 460) exited normally]
+Unknown thread 1.
+No registers.
+No symbol "this" in current context.
+No symbol "this" in current context.
+No symbol "this" in current context.
+No symbol "this" in current context.
+No symbol "this" in current context.
+No stack.
+Unknown thread 6.
+No registers.
+No symbol "this" in current context.
+No symbol "this" in current context.
+No symbol "this" in current context.
+No stack.

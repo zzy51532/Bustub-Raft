@@ -1,0 +1,26 @@
+== 1) 当前仓库 PASS（shape / naming / C1 / self-test）==
+[selftest] repo: code_shape rc=0 naming rc=0 c1 rc=0 naming-self rc=0 c1-self rc=0 shape-self rc=0
+
+== 2) /tmp 命名违规样例（应红）==
+[selftest] naming fixture rc=1（期望 1）
+== 命中 kind 汇总 ==
+Counter({'constant': 2, 'file_name': 1, 'type_name': 1, 'function_name': 1, 'parameter': 1, 'variable': 1})
+[selftest] naming kind type_name -> 红 OK
+[selftest] naming kind constant -> 红 OK
+[selftest] naming kind function_name -> 红 OK
+[selftest] naming kind variable -> 红 OK
+[selftest] naming kind file_name -> 红 OK
+[selftest] naming 合规样例 rc=0（期望 0）
+
+== 3) /tmp C1 违规样例（应红）==
+[selftest] c1 fixture rc=1（期望 1）
+[selftest] c1 kind c1_include -> 红 OK
+[selftest] c1 kind c1_symbol -> 红 OK
+
+== 4) --update-baseline 只减不增（加一条 allow 应被拒绝，rc=2）==
+[selftest] 已临时从基线删除 1 条 allow（模拟少登记债务）： {'kind': 'constant', 'name': 'points'}
+[selftest] --update-baseline rc=2（期望 2 = 拒绝加债）
+[selftest] 基线已还原：sha256=ab1b6487d4d6c32dfc14d286cbfc8aff48c124f5d4f307c62fe8eb3a333ed662（与改前一致=yes）
+
+== 自测结论：ALL PASS（rc_all=0）==
+临时夹具目录：C:/Users/Administrator/AppData/Local/Temp/tmp.ljsiialmns（已删除）

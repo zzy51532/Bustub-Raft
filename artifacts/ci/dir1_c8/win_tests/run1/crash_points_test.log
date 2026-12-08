@@ -1,0 +1,96 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:688: Skipped
+child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashPointsTest.ChildCrashWorkload 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:975: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:994: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1012: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1036: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1062: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1085: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1113: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1135: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1158: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1183: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1208: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1231: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1254: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1274: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1303: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1329: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1358: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1394: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1413: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1432: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1453: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1482: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1512: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1536: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1563: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1591: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1616: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1644: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1784: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+
+2026-11-28T21:41:31.085Z error node=0 event=wal_recover_reject reason=wal hole: segment C:\Users\Administrator\AppData\Local\Temp\dir1_c8_win\run1\crash_points_test\bustub_crash_points\wal_gap\wal\wal-000000005.log starts at 5, expected 3 (previous segment C:\Users\Administrator\AppData\Local\Temp\dir1_c8_win\run1\crash_points_test\bustub_crash_points\wal_gap\wal\wal-000000001.log ends at 2)
+2026-11-28T21:41:31.108Z error node=0 event=recovery_fence reason=term_fence: wal term regression at index 3 (term=2 < previous=3)
+[==========] 34 tests from 1 test suite ran. (69 ms total)
+[  PASSED  ] 4 tests.
+[  SKIPPED ] 30 tests.

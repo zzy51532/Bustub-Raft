@@ -1,0 +1,40 @@
+--- artifacts/ci/p0_1/before/wal_log.h	2026-11-29 02:30:16.319496200 +0800
++++ src/include/replication/wal_log.h	2026-11-29 21:18:25.456071800 +0800
+@@ -1,3 +98,16 @@
+ 
+   /** 方向一 C4：WAL 重置/回收中途探针（默认 nullptr；生产装配方永不设置）。 */
+   void SetTestResetHook(void (*hook)(WalLogTestStage)) { test_reset_hook_ = hook; }
++
++  /**
++   * 方向一 P0-1（`docs/整合/37` §2）：删除旧段失败注入探针（默认 nullptr；生产装配方永不设置）。
++   *
++   * `hook(path)` 返回 true = 本次删除"失败"（不真正调用 filesystem，直接走失败路径）。
++   * 目的：Windows（打开句柄占用）与 POSIX（权限/只读挂载）的真实失败注入方式不同，
++   * 用这个探针可以在两个平台上确定性地覆盖"删旧段失败 → 拒绝继续"的错误路径与
++   * "失败时绝不创建新段制造 wal hole"的不变量。
++   */
++  void SetTestRemoveFailureHook(bool (*hook)(const std::string &path)) { test_remove_failure_hook_ = hook; }
+@@ -165,6 +175,14 @@
+       -> bool;
+   /** 把一段截断到恰好 keep 条记录（只重写这一段的文件尾，不动前面的段）。 */
+   auto TruncateSegmentTo(Segment &segment, std::size_t keep, std::string *error) -> bool;
++  /**
++   * 方向一 P0-1（`docs/整合/37` §2）：删除单个 WAL 段文件。
++   *
++   * 删除失败**不得静默忽略**：用 `filesystem_retry`（Windows 有限次退避重试；POSIX 单次）
++   * 重试仍失败时返回 false + error，并由调用方决定 FENCE/拒绝启动。调用方必须在"全部旧段
++   * 删干净"之前禁止创建新段，否则磁盘上"旧段 + 新段"并存会让下次恢复判 wal hole。
++   */
++  auto RemoveSegmentFile(const std::string &path, const char *operation, std::string *error) -> bool;
+   /** 方向一 C4：调用 `test_reset_hook_`（默认 nullptr = 零行为变化）。 */
+   void NotifyTestReset(WalLogTestStage stage);
+ 
+@@ -184,6 +202,8 @@
+   std::atomic<std::uint64_t> tracked_bytes_{0};
+   std::atomic<std::size_t> tracked_segments_{0};
+   void (*test_reset_hook_)(WalLogTestStage){nullptr};  // 方向一 C4：I-5/S-5 探针
++  /** 方向一 P0-1：删除旧段失败注入探针（默认 nullptr；返回 true = 注入一次删除失败）。 */
++  bool (*test_remove_failure_hook_)(const std::string &path){nullptr};
+   /** 方向一 C4：恢复诊断（Open/Recover 在启动期单线程写；访问器只拷贝）。 */
+   WalRecoveryDiagnostics recovery_diag_{};
+ };

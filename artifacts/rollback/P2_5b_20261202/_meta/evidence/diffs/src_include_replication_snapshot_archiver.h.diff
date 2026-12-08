@@ -1,0 +1,55 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_5b_20261202/files/src/include/replication/snapshot_archiver.h	2026-11-30 20:08:38.000000000 +0800
++++ src/include/replication/snapshot_archiver.h	2026-12-02 09:43:31.986326700 +0800
+@@ -38,13 +38,13 @@
+ /** 一代归档的元数据（= ARCHIVE_META 的解析结果；object_bytes 仅 ListArchived 回填）。
+  * ARCHIVE_META 是 `key=value` 文本（version/index/term/bytes/state_crc/created_at，顺序固定）。 */
+ struct SnapshotArchiveInfo {
+-  int version{0};                   ///< 归档格式版本（当前 = SnapshotArchiver::kArchiveFormatVersion）
+-  int index{0};                     ///< 快照 index（= 本地目录名 `snap-<index>`）
+-  int term{0};                      ///< 快照的 last_term
+-  std::uint64_t state_bytes{0};     ///< state.bin 字节数
+-  std::uint32_t state_crc{0};       ///< state.bin 的 CRC32（与 SnapshotStore MANIFEST 同多项式）
+-  std::int64_t created_at_ms{0};    ///< 归档时间（Unix epoch 毫秒，UTC）
+-  std::uint64_t object_bytes{0};    ///< MANIFEST + state.bin + ARCHIVE_META 字节数（仅 ListArchived 回填）
++  int version{0};                 ///< 归档格式版本（当前 = SnapshotArchiver::kArchiveFormatVersion）
++  int index{0};                   ///< 快照 index（= 本地目录名 `snap-<index>`）
++  int term{0};                    ///< 快照的 last_term
++  std::uint64_t state_bytes{0};   ///< state.bin 字节数
++  std::uint32_t state_crc{0};     ///< state.bin 的 CRC32（与 SnapshotStore MANIFEST 同多项式）
++  std::int64_t created_at_ms{0};  ///< 归档时间（Unix epoch 毫秒，UTC）
++  std::uint64_t object_bytes{0};  ///< MANIFEST + state.bin + ARCHIVE_META 字节数（仅 ListArchived 回填）
+ };
+ 
+ /**
+@@ -70,8 +70,7 @@
+    * @param object_store       对象存储（借用；不拥有）
+    * @param options            归档选项（key_prefix / verify_remote）
+    */
+-  SnapshotArchiver(std::string snapshot_store_dir, ObjectStore *object_store,
+-                   SnapshotArchiverOptions options = {});
++  SnapshotArchiver(std::string snapshot_store_dir, ObjectStore *object_store, SnapshotArchiverOptions options = {});
+ 
+   SnapshotArchiver(const SnapshotArchiver &) = delete;
+   auto operator=(const SnapshotArchiver &) -> SnapshotArchiver & = delete;
+@@ -158,8 +157,8 @@
+   auto ReadLocalGeneration(int index, LocalGeneration *generation, std::string *error) const -> bool;
+ 
+   /** 整文件读取（小文件）；失败按上下文分类。 */
+-  auto ReadFileText(const std::string &path, const std::string &context, std::string *text,
+-                    std::string *error) const -> bool;
++  auto ReadFileText(const std::string &path, const std::string &context, std::string *text, std::string *error) const
++      -> bool;
+ 
+   /** 远端是否已有与本地一代完全一致的归档；*matches=false 表示需要（重）上传。 */
+   auto RemoteArchiveMatches(const LocalGeneration &local, bool *matches, std::string *error) const -> bool;
+@@ -168,8 +167,8 @@
+    * 读远端 MANIFEST + ARCHIVE_META 并交叉校验；回填 info 与 MANIFEST 原始字节。
+    * 失败：对象不存在 = not found；内容非法 = io/unsupported；两者不一致 = checksum mismatch。
+    */
+-  auto ReadRemoteMetadata(int index, SnapshotArchiveInfo *info, std::string *manifest_bytes,
+-                          std::string *error) const -> bool;
++  auto ReadRemoteMetadata(int index, SnapshotArchiveInfo *info, std::string *manifest_bytes, std::string *error) const
++      -> bool;
+ 
+   /** 下载 state.bin 到 dest_path，并校验大小/CRC 与 info 一致。 */
+   auto DownloadStateObject(int index, const SnapshotArchiveInfo &info, const std::string &dest_path,

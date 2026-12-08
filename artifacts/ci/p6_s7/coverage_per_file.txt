@@ -1,0 +1,7 @@
+Filename                     |Rate     Num|Rate    Num|Rate     Num
+local_object_store.cpp       |68.2%    512| 100%    26|32.7%   1058
+object_store.cpp             |90.6%    298| 100%    28|60.6%    485
+s3_object_store.cpp          | 100%     16| 100%     3|63.6%     22
+snapshot_archiver.cpp        |70.3%    735| 100%    34|33.5%   1686
+wal_archive.cpp              |76.4%    774| 100%    32|38.9%   1398
+                       Total:|81.2%   7875|95.0%   559|46.4%  12096

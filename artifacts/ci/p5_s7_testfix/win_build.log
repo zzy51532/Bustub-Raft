@@ -1,0 +1,4 @@
+[1/4] Building CXX object test/CMakeFiles/s4_lifecycle_regression_test.dir/replica/s4_lifecycle_regression_test.cpp.obj
+[2/4] Building CXX object test/CMakeFiles/replica_app_test.dir/replica/replica_app_test.cpp.obj
+[3/4] Linking CXX executable test\s4_lifecycle_regression_test.exe
+[4/4] Linking CXX executable test\replica_app_test.exe

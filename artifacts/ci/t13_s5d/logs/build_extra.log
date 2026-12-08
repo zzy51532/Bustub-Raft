@@ -1,0 +1,6 @@
+[1/6] Building CXX object test/CMakeFiles/raft_p0_regression_test.dir/replica/raft_p0_regression_test.cpp.o
+[2/6] Building CXX object test/CMakeFiles/s4_lifecycle_regression_test.dir/replica/s4_lifecycle_regression_test.cpp.o
+[3/6] Building CXX object test/CMakeFiles/chunked_snapshot_test.dir/recovery/chunked_snapshot_test.cpp.o
+[4/6] Linking CXX executable test/raft_p0_regression_test
+[5/6] Linking CXX executable test/s4_lifecycle_regression_test
+[6/6] Linking CXX executable test/chunked_snapshot_test

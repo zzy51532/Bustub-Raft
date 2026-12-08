@@ -1,0 +1,5 @@
+chunked_snapshot_test exit=0 elapsed=1s ok=9 failed=0
+snapshot_test exit=0 elapsed=0s ok=1 failed=0
+snapshot_state_test exit=0 elapsed=0s ok=10 failed=0
+log_replication_test exit=0 elapsed=0s ok=9 failed=0
+fault_injection_test exit=0 elapsed=0s ok=5 failed=0

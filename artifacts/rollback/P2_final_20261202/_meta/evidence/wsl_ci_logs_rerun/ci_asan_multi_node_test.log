@@ -1,0 +1,19 @@
+Running main() from gmock_main.cc
+2026-12-02T04:39:23.728Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:23.729Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:23.729Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:24.087Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:24.087Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:24.087Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:24.443Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:24.443Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:24.444Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-12-02T04:39:24.444Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-12-02T04:39:24.854Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:24.854Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:25.211Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:25.211Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:25.211Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T04:39:25.453Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (2748 ms total)
+[  PASSED  ] 8 tests.

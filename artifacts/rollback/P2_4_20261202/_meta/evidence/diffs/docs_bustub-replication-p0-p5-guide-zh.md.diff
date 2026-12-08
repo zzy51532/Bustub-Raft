@@ -1,0 +1,29 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/docs/bustub-replication-p0-p5-guide-zh.md	2026-11-26 17:29:10.318670100 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/docs/bustub-replication-p0-p5-guide-zh.md	2026-12-02 10:34:37.122959900 +0800
+@@ -869,7 +869,7 @@
+ ## B.13 去重（在 in-process 的 `ReplicatedWal` 里，不在 daemon 路径）
+ 
+ **纠正一个容易混淆的点**：去重不在每进程的 `ReplicaServer::Propose` 里，而在
+-`ReplicatedWal::AppendInternal`（`replicated_wal.cpp:1049`）——它是“一个进程模拟整个集群”的
++`ReplicatedWal::AppendInternal`（`src/legacy/replication/replicated_wal.cpp:1049`，P2-4 迁移后路径）——它是“一个进程模拟整个集群”的
+ 测试/演示 harness，被 `replication-demo` 的 leader 侧和部分测试使用。
+ 
+ ```cpp
+@@ -2388,7 +2388,7 @@
+ 它只能证明链路可用，P3 换成状态机快照之后才真正节省空间（见 M.4）。
+ 
+ ### M.1.23 去重（`ReplicatedWal` 路径）
+-`src/replication/replicated_wal.cpp:1067-1076`
++`src/legacy/replication/replicated_wal.cpp:1067-1076`（P2-4 迁移后路径）
+ 
+ ```cpp
+ if (dedup_enabled) {
+@@ -4005,7 +4005,7 @@
+ | hard state | `hard_state.cpp` | `durability_test` |
+ | 选举/PreVote/CheckQuorum | `tcp_transport.cpp:StartElection/Vote/RaftLoop` | `election_test`、`symmetric_raft_test` |
+ | 提交规则 | `AdvanceCommitLocked` | `log_replication_test`、`dst_test` |
+-| 去重 | `replicated_wal.cpp` | `idempotency_test` |
++| 去重 | `src/legacy/replication/replicated_wal.cpp`（P2-4 迁移） | `idempotency_test` |
+ | 指标/HTTP/配置 | `metrics/http_server/config` | `metrics_test`、`startup_test` |
+ | 分段 WAL/切段/GC | `wal_log.cpp` | `wal_log_test`（15 项） |
+ | 段内回退 | `RewindTo/TruncateSegmentTo` | `wal_log_test.RewindToOnlyTruncatesAffectedSegment` |

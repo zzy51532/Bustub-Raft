@@ -1,0 +1,154 @@
+===============================================================================
+T10 / S5a：ReplicaServer 观测 / 配置 / lease 方法体迁移到 RaftNode —— 验证记录
+生成：2026-11-27 16:45 CST（Asia/Shanghai）
+环境：WSL2 Ubuntu（Linux 6.18.40.1-microsoft-standard-WSL2，16 vCPU），g++ 15，CMake + Ninja
+构建：build-linux / RelWithDebInfo
+基线：R5a_before = 当前 S4b 完成树（4 个文件 SHA256 与 artifacts/ci/t08_s4b 的 after 完全一致）
+===============================================================================
+
+## 0. 结果（一句话）
+
+build-linux 全量编译通过（197/197，exit 0）；指定 6 个 target 全绿（54 个用例），
+额外回归 s4_lifecycle_regression_test 7/7、metrics_test 3/3 全绿；**未触发回滚**。
+只改了 4 个文件：raft_node.h/.cpp（方法体迁入）+ tcp_transport.h/.cpp（同名一行转发）；
+不迁 RaftLoop / Apply / Propose / 快照 / wire / disk，未触碰 build/、snapshot_service、CMake。
+
+## 1. 改动文件与哈希（before = S4b 完成树）
+
+| 文件 | before SHA256[:12] / 行数 | after SHA256[:12] / 行数 |
+|---|---|---|
+| src/include/replication/tcp_transport.h | bafa2b3518f4 / 670 | 655e239349e4 / 671 |
+| src/include/replication/raft_node.h        | fbde94673cc4 / 298 | 9fa64f9bfb2c / 350 |
+| src/replication/raft_node.cpp              | 1d94c155902b / 127 | e654f8216158 / 241 |
+| src/replication/tcp_transport.cpp          | 47f8373eb3a3 / 3613 | 8c44a7ec345a / 3557 |
+
+- before 4 个哈希 = T08/S4b 完成树 after 哈希（证明基线就是 S4b 完成树）：
+  artifacts/ci/t10_s5a/before/SHA256SUMS.txt（完整哈希见 before.sha256 / after.sha256）。
+- `find src test tools -newermt "2026-11-27 16:29:00" -type f` 只有上面 4 个文件（见 §4）。
+- `raft_core_` 引用数：tcp_transport.cpp 492 → 442（-50），tcp_transport.h 66 → 64（-2）。
+
+## 2. 迁移明细
+
+### 2.1 方法体迁到 RaftNode（src/replication/raft_node.cpp，行号为 after 树）
+
+   49  RaftNode::CommitIndex()            （原 ReplicaServer::CommitIndex，加锁语义不变）
+   54  RaftNode::LastApplied()            （原 ReplicaServer::LastApplied）
+   83  RaftNode::InvalidateLeaseLocked()  （私有；SetClusterPorts / SetLeaseReadEnabled 复用）
+   85  RaftNode::GetRole()                （原 ReplicaServer::GetRole）
+   90  RaftNode::LeaderId()               （原 ReplicaServer::LeaderId）
+   95  RaftNode::Term()                   （原 ReplicaServer::Term）
+  100  RaftNode::LogSize()                （原 ReplicaServer::LogSize）
+  105  RaftNode::InMemoryLogSize()        （原 ReplicaServer::InMemoryLogSize）
+  110  RaftNode::CurrentTermCommitted()   （原 ReplicaServer::CurrentTermCommitted）
+  117  RaftNode::SetClusterPorts()        （原 ReplicaServer::SetClusterPorts 的锁内段）
+  128  RaftNode::SetHeartbeatMs()         （原 ReplicaServer 头文件内联体）
+  133  RaftNode::SetElectionTimeoutMs()   （原 ReplicaServer 头文件内联体）
+  138  RaftNode::SetLeaseReadEnabled()    （原 ReplicaServer::SetLeaseReadEnabled 的锁内段）
+  146  RaftNode::SetLeaseDurationMs()     （原 … 的 std::max(1, ms)）
+  151  RaftNode::SetMaxClockDriftMs()     （原 … 的 std::max(0, ms)）
+  156  RaftNode::LeaseValid()             （原 ReplicaServer::LeaseValid，五段条件逐字保留）
+  162  RaftNode::PeerMatchIndex()         （原 ReplicaServer::PeerMatchIndex）
+  170  RaftNode::PeerNextIndex()         （原 ReplicaServer::PeerNextIndex）
+  178  RaftNode::PeerLastAckSeconds()     （原 ReplicaServer::PeerLastAckSeconds）
+
+锁语义：每个方法都在方法体内 `std::scoped_lock lock(core_.latch_)`，与搬迁前
+ReplicaServer 实现是**同一把 mutex 对象**（core_.latch_ = 原 raft_core_.latch_ 别名所指），
+临界区范围逐字保留；没有新增锁、没有锁序变化（C15-1 / C15-2 不变）。
+
+### 2.2 ReplicaServer 保留同名一行转发（src/replication/tcp_transport.cpp / .h）
+
+  1605  auto ReplicaServer::LastApplied() -> int { return raft_node_.LastApplied(); }
+  1607  auto ReplicaServer::CurrentTermCommitted() -> bool { return raft_node_.CurrentTermCommitted(); }
+  1789  auto ReplicaServer::PeerMatchIndex(int peer) -> int { return raft_node_.PeerMatchIndex(peer); }
+  1791  auto ReplicaServer::PeerNextIndex(int peer) -> int { return raft_node_.PeerNextIndex(peer); }
+  1793  auto ReplicaServer::PeerLastAckSeconds(int peer) -> double { return raft_node_.PeerLastAckSeconds(peer); }
+  1797  ReplicaServer::SetClusterPorts：WarnSetterAfterStart(...) + raft_node_.SetClusterPorts(std::move(ports));
+  1818  ReplicaServer::SetLeaseReadEnabled：WarnSetterAfterStart(...) + raft_node_.SetLeaseReadEnabled(enabled);
+  1823  ReplicaServer::SetLeaseDurationMs：WarnSetterAfterStart(...) + raft_node_.SetLeaseDurationMs(ms);
+  1828  ReplicaServer::SetMaxClockDriftMs：WarnSetterAfterStart(...) + raft_node_.SetMaxClockDriftMs(ms);
+  1831  auto ReplicaServer::LeaseValid() -> bool { return raft_node_.LeaseValid(); }
+  1894  auto ReplicaServer::GetRole() -> Role { return raft_node_.GetRole(); }
+  1896  auto ReplicaServer::LeaderId() -> int { return raft_node_.LeaderId(); }
+  2647  auto ReplicaServer::LogSize() -> int { return raft_node_.LogSize(); }
+  2649  auto ReplicaServer::InMemoryLogSize() -> std::size_t { return raft_node_.InMemoryLogSize(); }
+  2651  auto ReplicaServer::CommitIndex() -> int { return raft_node_.CommitIndex(); }
+  2653  auto ReplicaServer::Term() -> int { return raft_node_.Term(); }
+  tcp_transport.h:355-356  SetHeartbeatMs / SetElectionTimeoutMs 内联体 → raft_node_.SetHeartbeatMs/SetElectionTimeoutMs
+
+C15-8 说明：4 个配置 setter 的 `WarnSetterAfterStart`（运行期 setter 只告警、不改行为）
+属于 Facade 生命周期诊断，仍保留在 ReplicaServer 转发函数里；s4_lifecycle_regression_test
+的 C3SetterAfterStartWarnsWithoutChangingBehavior 仍断言"Start 后 4 次 setter_after_start"并通过。
+
+### 2.3 RaftNode 单测兼容
+
+raft_node_test 仍 23/23 通过。`RaftNode::CommitIndex()/LastApplied()` 由 const 无锁访问器
+改为加锁访问器（原 ReplicaServer getter 的语义）；单测调用方不持锁，行为不变。
+
+## 3. 未触碰范围（用户约束逐条核对）
+
+- 只改 4 个文件：`find src test tools -newermt "2026-11-27 16:29" -type f` 输出恰好这 4 个。
+- build/（Windows 产物目录）16:29 之后被修改文件数 = **0**。
+- snapshot_service：`src/replication/snapshot_service.cpp` 11:00、`src/include/replication/snapshot_service.h` 09:57、
+  `snapshot_store.cpp` 10:20、`snapshot_store.h` 10:49 —— mtime 均早于本次改动，未触碰。
+- CMake：根 CMakeLists.txt（04-02）、src/replication/CMakeLists.txt（11-26 22:39）、test/CMakeLists.txt（11-02）mtime 未变。
+- 方法体不迁：RaftLoop / Apply / Vote / StartElection / ReplicateOnce / Propose / Query /
+  InstallSnapshot（v1/v2）/ RecoverFromWal / ApplyCommitted / Encode*/Decode* / WAL、hard-state 磁盘路径 —— 全部零改动。
+  证据：tcp_transport.cpp 的 diff 只有 **5 个 hunk**，全部落在观测/配置/lease 方法区：
+    @@ -1601,17 +1601,10 @@   (LastApplied / CurrentTermCommitted)
+    @@ -1792,40 +1785,16 @@   (PeerMatchIndex/NextIndex/LastAckSeconds、SetClusterPorts)
+    @@ -1845,30 +1812,23 @@   (lease setters / LeaseValid)
+    @@ -1930,15 +1890,10 @@   (GetRole / LeaderId)
+    @@ -2688,25 +2643,14 @@   (LogSize / InMemoryLogSize / CommitIndex / Term)
+  tcp_transport.h 的 diff 只有 1 个 hunk（SetHeartbeatMs/SetElectionTimeoutMs 内联体 → 转发）。
+
+## 4. 构建证据
+
+    cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      → Configuring done (19.4s) / Generating done (11.0s)，exit 0
+    cmake --build build-linux -j16 --target election_test multi_node_test partition_test \
+        chunked_snapshot_test log_replication_test raft_node_test
+      → 全量 197/197 步编译链接完成，exit 0（16:34:24–16:36:55 CST）
+    最终验收构建（artifacts/ci/t10_s5a/logs/build.log）：BUILD_EXIT=0，ninja: no work to do
+
+测试二进制（build-linux/test，16:36 构建，SHA256 见 logs/binaries.sha256）：
+  election_test 0add9fc4ccb1… / multi_node_test 4b4dee0b218f… / partition_test c1d1b015311f…
+  chunked_snapshot_test db00bc090093… / log_replication_test c24e03737df1… / raft_node_test d284059f897b…
+
+## 5. 测试结果（最终验收运行：artifacts/ci/t10_s5a/run_tests.sh，OVERALL_FAIL=0）
+
+| target | 用例数 | 结果 | 日志 |
+|---|---|---|---|
+| election_test            | 4  | PASSED | logs/election_test.log |
+| multi_node_test          | 6  | PASSED | logs/multi_node_test.log |
+| partition_test           | 3  | PASSED | logs/partition_test.log |
+| chunked_snapshot_test    | 9  | PASSED | logs/chunked_snapshot_test.log |
+| log_replication_test     | 9  | PASSED | logs/log_replication_test.log |
+| raft_node_test           | 23 | PASSED | logs/raft_node_test.log |
+| 额外：s4_lifecycle_regression_test | 7 | PASSED | logs/s4_lifecycle_regression_test.log（setter_after_start 仍 4 次） |
+| 额外：metrics_test       | 3  | PASSED | logs/metrics_test.log（Peer* gauge 正常） |
+
+合计 6 个指定 target = 54 个用例全绿。
+
+附加静态检查：`bash scripts/linux/check_layers.sh` → `[layers] ok：core 不依赖 test harness`（exit 0）。
+
+## 6. 已知偶发（诚实记录；复跑 40 次未再现，判定为原有用例时序敏感，非 S5a 回归）
+
+第一次 consolidated 运行（2026-11-27T08:39:52Z）中
+`MultiNodeTest.LeaseReadFastPathAndPartitionFallback` 单次失败：
+  multi_node_test.cpp:372-374  healed_reply.success / found / value 断言失败
+（分区恢复、WaitLeader 后立即 Query 的一次性竞态；该用例依赖 250ms 选举 / 50ms 心跳 / 60ms lease 的真实时序，
+且 Query / RaftLoop 等本次零改动）。
+同一二进制随后：
+  - multi_node_test 连续 10 次全绿（logs/multi_node_repeat/，10 PASS / 0 FAIL）；
+  - 该用例单独连续 30 次全绿（logs/lease_flake_soak/，30 PASS / 0 FAIL）；
+  - 最终验收运行 multi_node_test 6/6。
+结论：单次偶发，40 次连续复跑无法再现；不构成本次迁移的回滚条件（基线 CI 记录 multi_node ×20 0 失败，属低速 WSL/9p 冷启动下的调度抖动）。
+
+## 7. 备份与回滚
+
+- 备份目录（用户指定）：`%TEMP%\t10_backup`（= C:\Users\Administrator\AppData\Local\Temp\t10_backup）
+  含 tcp_transport.h / tcp_transport.cpp / raft_node.h / raft_node.cpp 的 before 副本、
+  before.sha256、after.sha256。
+- 同份 before 副本另存：artifacts/ci/t10_s5a/before/（+ SHA256SUMS.txt）。
+- 回滚方法（本次未触发）：把 before 4 个文件覆盖回原位，重新
+  `cmake --build build-linux -j16 --target <6 target>` 即可回到 R5a_before。

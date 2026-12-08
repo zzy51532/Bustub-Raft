@@ -1,0 +1,23 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/test/recovery/election_test.cpp	2026-11-28 19:17:50.622852800 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/election_test.cpp	2026-12-02 10:18:10.710374600 +0800
+@@ -19,7 +19,7 @@
+ #include <vector>
+ 
+ #include "gtest/gtest.h"
+-#include "replication/replicated_wal.h"
++#include "legacy/replication/replicated_wal.h"
+ #include "replication/tcp_transport.h"
+ 
+ // P4b：本文件回归的是 legacy 的进程内 Raft harness `ReplicatedWal`（已标 [[deprecated]]：
+@@ -157,7 +157,7 @@
+ }
+ 
+ }  // namespace bustub::replication
+-
+-#if defined(__GNUC__)
+-#pragma GCC diagnostic pop
+-#endif
++
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif

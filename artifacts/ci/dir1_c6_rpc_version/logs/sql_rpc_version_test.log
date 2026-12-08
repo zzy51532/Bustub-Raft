@@ -1,0 +1,90 @@
+Running main() from gmock_main.cc
+
+Repeating all tests (iteration 1) . . .
+
+[==========] Running 10 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 10 tests from SqlRpcVersionTest
+[ RUN      ] SqlRpcVersionTest.NewClientNewServerNegotiatesMinVersionAndServesSqlV2
+[       OK ] SqlRpcVersionTest.NewClientNewServerNegotiatesMinVersionAndServesSqlV2 (23 ms)
+[ RUN      ] SqlRpcVersionTest.NewClientFallsBackToV1WhenOldServerRejectsHello
+[       OK ] SqlRpcVersionTest.NewClientFallsBackToV1WhenOldServerRejectsHello (0 ms)
+[ RUN      ] SqlRpcVersionTest.NewClientHonorsNegotiatedV1FromV1OnlyServer
+[       OK ] SqlRpcVersionTest.NewClientHonorsNegotiatedV1FromV1OnlyServer (0 ms)
+[ RUN      ] SqlRpcVersionTest.OldClientLegacySqlStillWorksAgainstNewServer
+[       OK ] SqlRpcVersionTest.OldClientLegacySqlStillWorksAgainstNewServer (20 ms)
+[ RUN      ] SqlRpcVersionTest.UnknownProtocolVersionRangeRejectedExplicitly
+[       OK ] SqlRpcVersionTest.UnknownProtocolVersionRangeRejectedExplicitly (20 ms)
+[ RUN      ] SqlRpcVersionTest.UnsupportedRequestVersionReturnsExplicitErrorNotMisparse
+[       OK ] SqlRpcVersionTest.UnsupportedRequestVersionReturnsExplicitErrorNotMisparse (20 ms)
+[ RUN      ] SqlRpcVersionTest.MalformedHelloGetsExplicitError
+[       OK ] SqlRpcVersionTest.MalformedHelloGetsExplicitError (20 ms)
+[ RUN      ] SqlRpcVersionTest.MalformedSqlBodyGetsExplicitError
+[       OK ] SqlRpcVersionTest.MalformedSqlBodyGetsExplicitError (20 ms)
+[ RUN      ] SqlRpcVersionTest.BadMagicOrOversizedFrameClosesConnectionWithoutParsing
+[       OK ] SqlRpcVersionTest.BadMagicOrOversizedFrameClosesConnectionWithoutParsing (20 ms)
+[ RUN      ] SqlRpcVersionTest.NegotiatedV2KeepsRepeatedSqlRoundTripsAligned
+[       OK ] SqlRpcVersionTest.NegotiatedV2KeepsRepeatedSqlRoundTripsAligned (20 ms)
+[----------] 10 tests from SqlRpcVersionTest (179 ms total)
+
+[==========] 10 tests from 1 test suite ran. (181 ms total)
+[  PASSED  ] 10 tests.
+
+Repeating all tests (iteration 2) . . .
+
+[==========] Running 10 tests from 1 test suite.
+[----------] 10 tests from SqlRpcVersionTest
+[ RUN      ] SqlRpcVersionTest.NewClientNewServerNegotiatesMinVersionAndServesSqlV2
+[       OK ] SqlRpcVersionTest.NewClientNewServerNegotiatesMinVersionAndServesSqlV2 (20 ms)
+[ RUN      ] SqlRpcVersionTest.NewClientFallsBackToV1WhenOldServerRejectsHello
+[       OK ] SqlRpcVersionTest.NewClientFallsBackToV1WhenOldServerRejectsHello (0 ms)
+[ RUN      ] SqlRpcVersionTest.NewClientHonorsNegotiatedV1FromV1OnlyServer
+[       OK ] SqlRpcVersionTest.NewClientHonorsNegotiatedV1FromV1OnlyServer (0 ms)
+[ RUN      ] SqlRpcVersionTest.OldClientLegacySqlStillWorksAgainstNewServer
+[       OK ] SqlRpcVersionTest.OldClientLegacySqlStillWorksAgainstNewServer (20 ms)
+[ RUN      ] SqlRpcVersionTest.UnknownProtocolVersionRangeRejectedExplicitly
+[       OK ] SqlRpcVersionTest.UnknownProtocolVersionRangeRejectedExplicitly (20 ms)
+[ RUN      ] SqlRpcVersionTest.UnsupportedRequestVersionReturnsExplicitErrorNotMisparse
+[       OK ] SqlRpcVersionTest.UnsupportedRequestVersionReturnsExplicitErrorNotMisparse (20 ms)
+[ RUN      ] SqlRpcVersionTest.MalformedHelloGetsExplicitError
+[       OK ] SqlRpcVersionTest.MalformedHelloGetsExplicitError (20 ms)
+[ RUN      ] SqlRpcVersionTest.MalformedSqlBodyGetsExplicitError
+[       OK ] SqlRpcVersionTest.MalformedSqlBodyGetsExplicitError (20 ms)
+[ RUN      ] SqlRpcVersionTest.BadMagicOrOversizedFrameClosesConnectionWithoutParsing
+[       OK ] SqlRpcVersionTest.BadMagicOrOversizedFrameClosesConnectionWithoutParsing (20 ms)
+[ RUN      ] SqlRpcVersionTest.NegotiatedV2KeepsRepeatedSqlRoundTripsAligned
+[       OK ] SqlRpcVersionTest.NegotiatedV2KeepsRepeatedSqlRoundTripsAligned (20 ms)
+[----------] 10 tests from SqlRpcVersionTest (176 ms total)
+
+[==========] 10 tests from 1 test suite ran. (177 ms total)
+[  PASSED  ] 10 tests.
+
+Repeating all tests (iteration 3) . . .
+
+[==========] Running 10 tests from 1 test suite.
+[----------] 10 tests from SqlRpcVersionTest
+[ RUN      ] SqlRpcVersionTest.NewClientNewServerNegotiatesMinVersionAndServesSqlV2
+[       OK ] SqlRpcVersionTest.NewClientNewServerNegotiatesMinVersionAndServesSqlV2 (20 ms)
+[ RUN      ] SqlRpcVersionTest.NewClientFallsBackToV1WhenOldServerRejectsHello
+[       OK ] SqlRpcVersionTest.NewClientFallsBackToV1WhenOldServerRejectsHello (0 ms)
+[ RUN      ] SqlRpcVersionTest.NewClientHonorsNegotiatedV1FromV1OnlyServer
+[       OK ] SqlRpcVersionTest.NewClientHonorsNegotiatedV1FromV1OnlyServer (0 ms)
+[ RUN      ] SqlRpcVersionTest.OldClientLegacySqlStillWorksAgainstNewServer
+[       OK ] SqlRpcVersionTest.OldClientLegacySqlStillWorksAgainstNewServer (20 ms)
+[ RUN      ] SqlRpcVersionTest.UnknownProtocolVersionRangeRejectedExplicitly
+[       OK ] SqlRpcVersionTest.UnknownProtocolVersionRangeRejectedExplicitly (20 ms)
+[ RUN      ] SqlRpcVersionTest.UnsupportedRequestVersionReturnsExplicitErrorNotMisparse
+[       OK ] SqlRpcVersionTest.UnsupportedRequestVersionReturnsExplicitErrorNotMisparse (20 ms)
+[ RUN      ] SqlRpcVersionTest.MalformedHelloGetsExplicitError
+[       OK ] SqlRpcVersionTest.MalformedHelloGetsExplicitError (20 ms)
+[ RUN      ] SqlRpcVersionTest.MalformedSqlBodyGetsExplicitError
+[       OK ] SqlRpcVersionTest.MalformedSqlBodyGetsExplicitError (20 ms)
+[ RUN      ] SqlRpcVersionTest.BadMagicOrOversizedFrameClosesConnectionWithoutParsing
+[       OK ] SqlRpcVersionTest.BadMagicOrOversizedFrameClosesConnectionWithoutParsing (20 ms)
+[ RUN      ] SqlRpcVersionTest.NegotiatedV2KeepsRepeatedSqlRoundTripsAligned
+[       OK ] SqlRpcVersionTest.NegotiatedV2KeepsRepeatedSqlRoundTripsAligned (20 ms)
+[----------] 10 tests from SqlRpcVersionTest (174 ms total)
+
+[----------] Global test environment tear-down
+[==========] 10 tests from 1 test suite ran. (176 ms total)
+[  PASSED  ] 10 tests.

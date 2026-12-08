@@ -1,0 +1,17 @@
+COV_RC=0
+---- final_cov_repl.info
+  lines.......: 84.8% (7659 of 9030 lines)
+  functions...: 93.5% (621 of 664 functions)
+  branches....: 51.2% (7000 of 13682 branches)
+---- final_cov_replica.info
+  lines.......: 76.4% (2190 of 2866 lines)
+  functions...: 91.1% (184 of 202 functions)
+  branches....: 43.1% (1890 of 4390 branches)
+---- final_cov_combined.info
+  lines.......: 82.8% (9849 of 11896 lines)
+  functions...: 93.0% (805 of 866 functions)
+  branches....: 49.2% (8890 of 18072 branches)
+---- final_cov_new.info
+  lines.......: 90.5% (3210 of 3547 lines)
+  functions...: 100.0% (217 of 217 functions)
+  branches....: 53.0% (3408 of 6427 branches)

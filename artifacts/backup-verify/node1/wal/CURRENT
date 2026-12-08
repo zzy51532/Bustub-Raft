@@ -1,0 +1,3 @@
+version=1
+base_index=12
+segment=1:/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/node1/wal/wal-000000001.log

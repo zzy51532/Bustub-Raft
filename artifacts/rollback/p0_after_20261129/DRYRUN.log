@@ -1,0 +1,92 @@
+# p0_after_20261129 恢复 dry-run / 校验记录（P0-4 after 基线）
+
+> 本文件是**证据**，记录"用本基线把 108 个关键文件恢复回工作区"这条路径是否真的可行。
+> 恢复 dry-run 全程只写临时目录，**没有覆盖工作区任何文件**。
+> 生成方式：`python3 artifacts/rollback/p0_after_20261129/_meta/baseline.py capture`
+> （2026-11-29 23:16:08 +0800）+ `verify_after_baseline.sh`（WSL）+ `baseline.py verify`。
+> 完整逐文件明细见 `_meta/workspace_compare.log`、`_meta/dryrun_diff.log`、`_meta/sha256sum_c.log`、
+> `_meta/restore_dryrun_shell.log`。
+
+## 1. 基线自校验（副本内部逐文件）
+
+```bash
+cd artifacts/rollback/p0_after_20261129
+sha256sum -c SHA256SUMS          # Linux / GNU coreutils（WSL 实测）
+python3 _meta/baseline.py verify # 本机 Windows 口径（hashlib）
+```
+
+实测（`_meta/sha256sum_c.log` + `_meta/stepA.log`）：
+
+```text
+sha256sum_c_rc=0  OK=108  FAILED=0
+sha256_self_check = OK:108 FAILED:0
+```
+
+- 108 行全部 OK、0 FAILED；`SHA256SUMS` 路径前缀为 `files/`，行尾 LF（非 CRLF）。
+- 校验清单与 `FILELIST.tsv`（108 行，path/bytes/mtime/sha256）逐行一致。
+
+## 2. 工作区对账（基线副本 vs capture 时刻工作区）
+
+```text
+workspace_compare = SAME:108 DIFF:0 ABSENT:0
+```
+
+- 判据：对 108 个文件逐个比较 sha256（不是只比大小/mtime）。
+- 结果：108/108 与 capture 时刻工作区逐字节相同 → 基线就是当时的树，不是历史版本。
+- 逐文件明细：`_meta/workspace_compare.log`（`SAME<TAB>相对路径`）。
+
+## 3. 恢复 dry-run（files/ → 临时目录 → 与基线逐字节比较）
+
+恢复语义：恢复 = 把 `files/` 下的相对路径**覆盖回仓库根**（`files/src/...` → `src/...`）。
+dry-run 用临时目录模拟仓库根，验证"复制回去之后与基线逐字节一致"。
+
+### 3.1 Python dry-run（capture 内建；跨平台）
+
+```text
+restore_dryrun = SAME:108 DIFF:0
+dryrun_tree_diff = rc=0
+```
+
+- `_meta/dryrun_diff.log`：108 行 `SAME<TAB>path`；
+- `_meta/dryrun_tree_diff.log`：Windows diff（winuxcmd 移植版）的原始输出——即便无差异也会逐文件
+  打印 "diff ..." 比较行，故该文件只保留原始记录、**不作为判据**；rc=0 记录在 `_meta/stepA.log`；
+- `_meta/dryrun_tree_diff_gnu.log`：WSL GNU `diff -r -q files <tmp>` **diff_rc=0 / 108 文件**，
+  为目录级一致性的**权威复核**。
+
+### 3.2 独立 shell dry-run（WSL Ubuntu；GNU cp/diff/sha256sum，实测原始输出）
+
+命令与输出（`_meta/restore_dryrun_shell.log` 全文）：
+
+```bash
+$ cd artifacts/rollback/p0_after_20261129
+$ cp -a files/. $TMP/repo/          # 恢复 = files/ 按相对路径覆盖仓库根
+$ diff -r -q files $TMP/repo
+diff_rc=0
+$ (cd $TMP/repo && sha256sum -c <SHA256SUMS with files/ prefix stripped>)
+restore_sha256sum_c_rc=0  OK=108  FAILED=0
+restore_tree_files=108
+restore_tree_bytes=2052882
+```
+
+判据与结论：
+
+- `diff -r -q` **rc=0**：临时恢复树与基线 `files/` 无任何差异（逐字节）；
+- 在临时树内再次 `sha256sum -c`（把 `files/` 前缀去掉后的清单）→ **108/108 OK**；
+- 临时树文件数 108、字节数 2052882，与 `FILELIST.tsv` 合计一致。
+
+## 4. 与 C0 基线 / patch 的交叉对账
+
+- C0 66 文件对当前树：`same=45 / changed=21 / missing=0 / added_in_scope=0`（见
+  `../patches/dir1_c0_to_p0.FILELIST.tsv`）；
+- `../patches/dir1_c0_to_p0.patch` 的临时树演练（C0 → `patch -p1` → 66/66 与当前一致 → 静态门禁
+  PASS=6 FAIL=0）完整日志见 `../patches/dir1_c0_to_p0.DRILL.log`，结果摘要 `PASS=12 FAIL=0`。
+
+## 5. 工具说明
+
+| 工具 | 版本/来源 | 用途 |
+|---|---|---|
+| python3（Windows） | 3.14.7（MinGW，gdb 自带） | capture/seal/verify（hashlib；规避 winuxcmd `sha256sum -c` 偏差） |
+| sha256sum（WSL Ubuntu） | uutils coreutils 0.10.0 | GNU 格式 `-c` 复核 108/108 OK |
+| GNU diff（WSL Ubuntu） | diffutils 3.12 | 目录级 `diff -r -q` rc=0 |
+| GNU patch（WSL Ubuntu） | patch 2.8 | 回滚演练 `patch -p1` / `patch -R -p1` |
+| bash | WSL Ubuntu / Git Bash | 脚本与演练 |

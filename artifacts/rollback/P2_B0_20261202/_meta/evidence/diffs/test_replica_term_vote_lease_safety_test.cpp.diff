@@ -1,0 +1,35 @@
+--- a/test/replica/term_vote_lease_safety_test.cpp
++++ b/test/replica/term_vote_lease_safety_test.cpp
+@@ -50,9 +50,9 @@
+ #include "replication/log_store.h"
+ #include "replication/raft_messages.h"
+ #include "replication/raft_node.h"
++#include "replication/startup.h"
+ #include "replication/state_machine.h"
+ #include "replication/state_machine_host.h"
+-#include "replication/startup.h"
+ #include "replication/wal_entry.h"
+ 
+ #include "../support/faulty_clock.h"
+@@ -438,8 +438,8 @@
+   // 显式重新开启（此时配置安全）→ 下一轮心跳续约后 lease 有效。
+   harness.Node()->SetLeaseReadEnabled(true);
+   harness.Node()->StartRaft();
+-  ASSERT_TRUE(harness.AdvanceUntil([&harness] { return harness.Node()->LeaseValid(); },
+-                                   std::chrono::milliseconds(10), 5000))
++  ASSERT_TRUE(
++      harness.AdvanceUntil([&harness] { return harness.Node()->LeaseValid(); }, std::chrono::milliseconds(10), 5000))
+       << "配置安全且显式开启后，心跳续约应让 lease 有效";
+   harness.Node()->StopRaft();
+ }
+@@ -724,8 +724,8 @@
+                                    std::chrono::milliseconds(100), 5000));
+   ASSERT_TRUE(harness.AdvanceUntil([&harness] { return harness.Node()->CurrentTermCommitted(); },
+                                    std::chrono::milliseconds(10), 5000));
+-  ASSERT_TRUE(harness.AdvanceUntil([&harness] { return harness.Node()->LeaseValid(); },
+-                                   std::chrono::milliseconds(10), 5000));
++  ASSERT_TRUE(
++      harness.AdvanceUntil([&harness] { return harness.Node()->LeaseValid(); }, std::chrono::milliseconds(10), 5000));
+   const int leader_term = harness.Node()->Term();
+ 
+   // 隔离所有出站方向（一个分区里的旧 leader）。

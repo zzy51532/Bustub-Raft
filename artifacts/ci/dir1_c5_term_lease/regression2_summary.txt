@@ -1,0 +1,5 @@
+PASS replica_no_setter_after_start_test  [==========] 2 tests from 1 test suite ran. (497 ms total)
+PASS replica_config_test  [==========] 18 tests from 2 test suites ran. (1 ms total)
+PASS startup_test  [==========] 11 tests from 1 test suite ran. (5 ms total)
+PASS sql_replica_service_test  [==========] 2 tests from 1 test suite ran. (14 ms total)
+SUMMARY fail=0

@@ -1,0 +1,5 @@
+ci_sh_syntax_rc=0
+scripts/readability/code_shape_check.sh rc=0
+scripts/readability/naming_check.sh rc=0
+scripts/readability/c1_static_gate.sh rc=0
+py_compile_rc=0

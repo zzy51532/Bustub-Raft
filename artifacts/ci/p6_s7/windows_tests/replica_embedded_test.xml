@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="3" failures="0" disabled="0" errors="0" time="1.365" timestamp="2026-11-28T10:38:57.637" name="AllTests">
+  <testsuite name="ReplicaEmbeddedTest" tests="3" failures="0" disabled="0" skipped="0" errors="0" time="1.365" timestamp="2026-11-28T10:38:57.637">
+    <testcase name="KvAppBuildStartProposeQueryStop" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_embedded_test.cpp" line="254" status="run" result="completed" time="0.359" timestamp="2026-11-28T10:38:57.637" classname="ReplicaEmbeddedTest" />
+    <testcase name="KvAppRecoversFromWalAfterRestart" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_embedded_test.cpp" line="328" status="run" result="completed" time="0.621" timestamp="2026-11-28T10:38:57.996" classname="ReplicaEmbeddedTest" />
+    <testcase name="SqlAppHandlesSqlAndRunOneShot" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_embedded_test.cpp" line="401" status="run" result="completed" time="0.384" timestamp="2026-11-28T10:38:58.618" classname="ReplicaEmbeddedTest" />
+  </testsuite>
+</testsuites>

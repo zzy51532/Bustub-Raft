@@ -1,0 +1,11 @@
+      PersistTermVoteLocked: 21 行 / 1230 B / 150 tokens
+      PersistHardStateLocked: 9 行 / 473 B / 45 tokens
+      LoadHardState: 12 行 / 341 B / 82 tokens
+      CompactWal: 19 行 / 699 B / 157 tokens
+      WalFsyncCount: 3 行 / 132 B / 30 tokens
+      RecoverFromWal: 215 行 / 11858 B / 1361 tokens
+      RecoveryDiag: 4 行 / 114 B / 21 tokens
+      FailRecovery: 9 行 / 306 B / 69 tokens
+      FinishRecovery: 10 行 / 560 B / 100 tokens
+      ApplyCommitted: 83 行 / 4729 B / 377 tokens
+== collect_state: OK ==

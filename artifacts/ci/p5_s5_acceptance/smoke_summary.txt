@@ -1,0 +1,18 @@
+bin_new=b513cd1ee51925fcc87f2fc2a66eb9d37572889e5480f08e4dba3e2cea00be4c
+bin_golden=eb278d1bcb829203db932a0e91d72697d50a1298b5e07720c75ef35dd7294237
+g1 code=2 (golden=2)
+g2 code=2 (golden=2)
+g3 code=2 (golden=2)
+g4 code=0 (golden=0)
+g5 code=0 (golden=0)
+g6 code=0 (golden=0)
+g7 code=0 (golden=0)
+c1 code=0 out=bustub-replica: config ok (node=0 port=28102 peers=1 state_machine=sql)
+c2 code=2 err=bustub-replica: --port is required
+c3 code=2
+h1 code=0 h2 code=0 out=bustub-replica 0.4.0 (protocol v4) h3 code=0
+x1 code=0 x2 code=0 x3 code=0
+x4 code=1 err=bustub-replica: replica app: cannot bind port 28109
+x5 readyz=ready healthz_code=200 pidfile=637 bgpid=637
+x5 metrics sql_fenced=2 sql_apply_lag=2
+x5 out=<TS> info node=0 event=election_start proposed_term=1 last_index=0 last_term=0|<TS> info node=0 event=election_win term=1 elapsed_ms=13|LEADER id=0 port=28110|

@@ -1,0 +1,5 @@
+[pitr] restored snapshot=12 (term=2) target=12 last_index=12 to /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_snapshot
+[pitr] mode=snapshot_only records_replayed=0 segments_emitted=0 hard_state_term=2 voted_for=-1
+[pitr] layout: /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_snapshot/snap/snap-12/ (kept) + /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_snapshot/raft/ (CURRENT.base_index=12) + /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_snapshot/hard_state.bin (term=2 voted_for=-1)
+[pitr] start with: replicationd --id 0 --port <PORT> --peers 0:127.0.0.1:<PORT> \
+[pitr]   --data-dir '/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_snapshot/raft' --snapshot-dir '/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_snapshot/snap' --hard-state '/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_snapshot/hard_state.bin' --state-machine 'kv'

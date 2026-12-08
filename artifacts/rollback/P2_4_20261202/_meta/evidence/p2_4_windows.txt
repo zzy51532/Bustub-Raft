@@ -1,0 +1,29 @@
+P2-4 Windows（MinGW g++ 13.2 + Ninja）构建验证
+================================================
+
+环境：
+  - Windows：cmake 3.31.6-msvc6（Visual Studio 2022 自带）
+  - 生成器：Ninja（VS2022 自带）
+  - 编译器：C:/mingw/mingw-w64-gcc-13.2-stable-r40/bin/g++.exe（build/CMakeCache.txt 既有配置）
+  - 构建目录：build/（既有 Windows MinGW 构建目录）
+
+命令：
+  cmake -S . -B build -DBUSTUB_ENABLE_LEGACY_REPLICATION=OFF
+  ninja -C build -j 8 bustub bustub-replica replicationd
+  ninja -C build -j 8 startup_test && ./build/test/startup_test.exe --gtest_brief=1
+
+结果：
+  - configure rc=0；配置输出确认 "legacy replication harness OFF -> excluded 8 legacy test targets"
+  - build rc=0（102 步）：libbustub.a、bin/bustub-replica.exe、bin/replicationd.exe 全部生成
+  - nm -C build/lib/libbustub.a | grep -E "ReplicatedWal|AttachReplicatedWal|ReplicatedLogPort" -> 0
+  - nm -C build/bin/bustub-replica.exe | 同上 -> 0
+  - cmake --build build --target help | grep bustub_legacy_replication -> 0（target 不存在）
+  - startup_test.exe：11 tests PASSED（23 ms），run rc=0
+  - 旧构建残留的 build/lib/libbustub_legacy_replication.a 与 8 个 legacy test exe 已清理（生成物，
+    不属于源码交付面）
+
+证据：
+  - _meta/evidence/p2_4_win_build.log（Windows build 全量日志）
+  - _meta/evidence/p2_4_win_configure.log（configure 日志）
+
+结论：Windows 侧至少"build"验收通过（生产 target 全量编译 + 0 legacy 符号 + 1 个非 legacy 测试可运行）。

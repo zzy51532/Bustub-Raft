@@ -1,0 +1,140 @@
+[0/1] Re-running CMake...
+CMake Warning at CMakeLists.txt:54 (message):
+  !! We recommend that you use clang-15 for developing BusTub.  You're using
+  GNU 15.2.0, which is not clang.
+
+
+CMake Warning at CMakeLists.txt:72 (message):
+  BusTub/main couldn't find clang-format.
+
+
+CMake Warning at CMakeLists.txt:83 (message):
+  BusTub/main couldn't find clang-tidy.
+
+
+CMake Warning at CMakeLists.txt:95 (message):
+  BusTub/main couldn't find clang-apply-replacements.
+
+
+-- BusTub/main found cpplint at /mnt/c/Users/Administrator/Desktop/bustub-master/build_support/cpplint.py
+Build mode: RelWithDebInfo
+address sanitizer will be enabled in debug mode.
+-- CMAKE_CXX_FLAGS: -fsanitize=thread -g -O1
+-- CMAKE_CXX_FLAGS_DEBUG: -g -Wall -Wextra -Werror -Wno-unused-parameter -Wno-attributes -O0 -ggdb -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
+-- CMAKE_EXE_LINKER_FLAGS: -fsanitize=thread
+-- CMAKE_SHARED_LINKER_FLAGS: 
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find LibElf (missing: LIBELF_LIBRARIES LIBELF_INCLUDE_DIRS) 
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find LibElf (missing: LIBELF_LIBRARIES LIBELF_INCLUDE_DIRS) 
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find LibDwarf (missing: LIBELF_FOUND LIBDWARF_LIBRARIES LIBDWARF_INCLUDE_DIRS) 
+-- libdwarf uses char* type
+-- libdwarf does not have dwarf_producer_init_c, using dwarf_producer_init
+CMake Deprecation Warning at third_party/murmur3/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Deprecation Warning at third_party/libpg_query/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- {fmt} version: 11.1.3
+-- Build type: RelWithDebInfo
+CMake Deprecation Warning at third_party/linenoise/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Deprecation Warning at third_party/libfort/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- libfort build options:  wchar support = ON;  build type = common
+CMake Deprecation Warning at third_party/utf8proc/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Deprecation Warning at third_party/backward-cpp/CMakeLists.txt:23 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- Could NOT find libdw (missing: LIBDW_LIBRARY LIBDW_INCLUDE_DIR) 
+-- Could NOT find libbfd (missing: LIBBFD_LIBRARY LIBBFD_INCLUDE_DIR) 
+-- Could NOT find libdwarf (missing: LIBDWARF_LIBRARY LIBDWARF_INCLUDE_DIR LIBELF_LIBRARY LIBELF_INCLUDE_DIR) 
+CMake Deprecation Warning at third_party/readerwriterqueue/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- Configuring done (13.0s)
+-- Generating done (11.7s)
+-- Build files have been written to: /mnt/c/Users/Administrator/Desktop/bustub-master/build-tsan
+[1/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/socket_posix.cpp.o
+[2/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/s3_object_store.cpp.o
+[3/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_read.cpp.o
+[4/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/readiness.cpp.o
+[5/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_apply.cpp.o
+[6/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wire_codec.cpp.o
+[7/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_replication.cpp.o
+[8/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_writer.cpp.o
+[9/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_election.cpp.o
+[10/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replica_server_serve.cpp.o
+[11/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[12/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_recovery.cpp.o
+[13/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.o
+[14/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/filesystem_retry.cpp.o
+[15/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_store.cpp.o
+[16/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replica_server.cpp.o
+[17/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_log.cpp.o
+[18/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_archiver.cpp.o
+[19/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_service.cpp.o
+[20/36] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_archive_service.cpp.o
+[21/36] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_readiness.cpp.o
+[22/36] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_archive.cpp.o
+[23/36] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_app.cpp.o
+[24/36] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/sql_state_machine.cpp.o
+[25/36] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/archive_coordinator.cpp.o
+[26/36] Building CXX object src/CMakeFiles/bustub_legacy_replication.dir/replication/replicated_wal.cpp.o
+[27/36] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_builder.cpp.o
+[28/36] Building CXX object test/CMakeFiles/replication_concurrency_test.dir/recovery/replication_concurrency_test.cpp.o
+[29/36] Building CXX object test/CMakeFiles/partition_test.dir/recovery/partition_test.cpp.o
+[30/36] Building CXX object test/CMakeFiles/cluster_faults_test.dir/recovery/cluster_faults_test.cpp.o
+[31/36] Linking CXX static library lib/libbustub.a
+[32/36] Linking CXX static library lib/libbustub_legacy_replication.a
+[33/36] Linking CXX executable test/replication_concurrency_test
+[34/36] Linking CXX executable test/cluster_faults_test
+[35/36] Linking CXX executable test/partition_test

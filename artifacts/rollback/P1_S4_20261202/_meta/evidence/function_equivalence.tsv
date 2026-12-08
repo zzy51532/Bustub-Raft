@@ -1,0 +1,11 @@
+name	file	after_start_line	verbatim	body_tokens	before_lines	after_lines	sha256
+PersistTermVoteLocked	raft_recovery.cpp	44	byte+token	150	319-339	44-64	fe12428b73e9b741d35880917950c0d00276532c6ded13d12bf473d99c8e8b87
+PersistHardStateLocked	raft_recovery.cpp	66	byte+token	45	341-349	66-74	0f1a3d460b69417b3879fa557385776f89560b97689a251b1eb4aa3b40de7b13
+LoadHardState	raft_recovery.cpp	76	byte+token	82	351-362	76-87	316da1bf78d836ceb5abe5b3e2ddc3d1de1eca22f583f0e267620facbff032e2
+CompactWal	raft_recovery.cpp	89	byte+token	157	364-382	89-107	ec8aa67d2875702433b1dd64b73f4101a21ddd7954c2932b028b2c3819d31a1b
+WalFsyncCount	raft_recovery.cpp	109	byte+token	30	384-386	109-111	7beec71aff79d586e108c5c9f2f432d70d39d49ef29a140f5170089d17ac2de4
+RecoverFromWal	raft_recovery.cpp	113	byte+token	1361	388-602	113-327	b4a654d626ff66db417666a1224d12514bdbc0c6ef70769650c7067475ea282e
+RecoveryDiag	raft_recovery.cpp	329	byte+token	21	604-607	329-332	ea723ac959d79d3ed2c62258ed95ec9bc08341a66582746f9b356465113ec692
+FailRecovery	raft_recovery.cpp	334	byte+token	69	609-617	334-342	8914243f16e5153610cbb31f310bdf1b6430d5ca436cf1511e12f3dff12d87bb
+FinishRecovery	raft_recovery.cpp	344	byte+token	100	619-628	344-353	da676461b122f2b9da2e509258e8c705ebd78209c8000125785b95eb5109b836
+ApplyCommitted	raft_apply.cpp	37	byte+token	377	630-712	37-119	c2af97916d3dd29229e92d69e51acd61f4b802ee0d639519e16187c81760384b

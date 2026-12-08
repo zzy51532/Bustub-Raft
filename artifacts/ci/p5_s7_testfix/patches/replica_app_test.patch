@@ -1,0 +1,152 @@
+--- C:\Users\Administrator\AppData\Local\Temp\p5_wintest_backup\replica_app_test.cpp.orig	2026-11-28 00:05:03.549856300 +0800
++++ test/replica/replica_app_test.cpp	2026-11-28 02:12:13.401472600 +0800
+@@ -1,3 +19,10 @@
+ //
+ // 测试边界：所有 App 都由 ReplicaBuilder 构造，依赖对象声明在 App 之前（借用生命周期约定）；
+ // 每个用例用独立端口段，避免与既有 socket 测试互相抢端口。
++//
++// 平台差异（S7 补）：Windows 的 SO_REUSEADDR 允许两个监听 socket 重复 bind 同一地址（后 bind 者接管），
++// 因此"先用 ReplicaServer/HttpServer 占住端口、再让 App bind 失败"在 Windows 上不成立；_WIN32 分支改用
++// SO_EXCLUSIVEADDRUSE 的原生 socket 独占端口（ExclusivePortBlocker），失败语义与 Linux 等价。
+@@ -35,6 +39,12 @@
+ #include <thread>  // NOLINT
+ #include <utility>
+ #include <vector>
++
++#if defined(_WIN32)
++#include <winsock2.h>
++
++#include <ws2tcpip.h>
++#endif
+ 
+ #include "bustub_replica/replica_app.h"
+ #include "bustub_replica/replica_builder.h"
+@@ -170,6 +180,78 @@
+   std::string what_;
+   std::atomic<bool> done_{false};
+   std::thread thread_;
++};
++
++#if defined(_WIN32)
++/**
++ * Windows 专用端口独占占位器（S7 平台适配）。
++ *
++ * 平台语义差异：Linux 下监听 socket 设了 SO_REUSEADDR（tcp_transport.cpp / http_server.cpp），第二个
++ * bind 同端口仍会 EADDRINUSE；Windows 的 SO_REUSEADDR 却允许两个 socket 重复 bind 同一地址（后 bind
++ * 者"接管"端口），所以用 ReplicaServer/HttpServer 做 blocker 构造不出"端口被占用"。这里用
++ * SO_EXCLUSIVEADDRUSE 的原生 socket 独占 127.0.0.1:port：此后应用侧带 SO_REUSEADDR 的 bind 会失败
++ * （实测 WSAGetLastError()=WSAEACCES），与 Linux 上 blocker 的效果一致。
++ */
++class ExclusivePortBlocker {
++ public:
++  explicit ExclusivePortBlocker(int port) : port_(port) {}
++  ~ExclusivePortBlocker() { Close(); }
++  ExclusivePortBlocker(const ExclusivePortBlocker &) = delete;
++  auto operator=(const ExclusivePortBlocker &) -> ExclusivePortBlocker & = delete;
++
++  auto Start() -> bool {
++    if (socket_ != INVALID_SOCKET) {
++      return true;
++    }
++    WSADATA data;
++    if (WSAStartup(MAKEWORD(2, 2), &data) != 0) {
++      error_ = "WSAStartup failed";
++      return false;
++    }
++    socket_ = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
++    if (socket_ == INVALID_SOCKET) {
++      error_ = "socket() failed: " + std::to_string(WSAGetLastError());
++      return false;
++    }
++    BOOL exclusive = TRUE;
++    if (setsockopt(socket_, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const char *>(&exclusive),
++                   sizeof(exclusive)) != 0) {
++      error_ = "setsockopt(SO_EXCLUSIVEADDRUSE) failed: " + std::to_string(WSAGetLastError());
++      Close();
++      return false;
++    }
++    sockaddr_in address{};
++    address.sin_family = AF_INET;
++    address.sin_port = htons(static_cast<u_short>(port_));
++    inet_pton(AF_INET, "127.0.0.1", &address.sin_addr);
++    if (bind(socket_, reinterpret_cast<sockaddr *>(&address), sizeof(address)) != 0) {
++      error_ = "bind(127.0.0.1:" + std::to_string(port_) + ") failed: " + std::to_string(WSAGetLastError());
++      Close();
++      return false;
++    }
++    if (listen(socket_, 4) != 0) {
++      error_ = "listen() failed: " + std::to_string(WSAGetLastError());
++      Close();
++      return false;
++    }
++    return true;
++  }
++
++  auto Error() const -> const std::string & { return error_; }
++
++  void Close() {
++    if (socket_ != INVALID_SOCKET) {
++      closesocket(socket_);
++      socket_ = INVALID_SOCKET;
++    }
++  }
++
++ private:
++  int port_;
++  SOCKET socket_{INVALID_SOCKET};
++  std::string error_;
+ };
++#endif  // defined(_WIN32)
+ 
+ /** 最小合法单节点配置（kv 状态机、无持久化）。 */
+@@ -340,6 +421,15 @@
+   const int port = PickFreePort(28450);
+   ASSERT_GT(port, 0);
+ 
++#if defined(_WIN32)
++  // Windows 的 SO_REUSEADDR 允许重复 bind（见 ExclusivePortBlocker 注释）：用独占 socket 占住端口，
++  // 让 S1 的 bind 真正失败，保持"端口占用 → 回滚到 kFailed"的用例语义。
++  ExclusivePortBlocker blocker(port);
++  ASSERT_TRUE(blocker.Start()) << blocker.Error();
++#else
+   replication::ReplicaServer blocker{0, port};
+   ASSERT_TRUE(blocker.Start());
++#endif
+ 
+@@ -363,6 +451,11 @@
+   EXPECT_EQ(app->State(), ReplicaAppState::kStopped);
+   app->Stop();
+ 
++#if defined(_WIN32)
++  blocker.Close();
++#else
+   blocker.Shutdown();
++#endif
+ }
+ 
+@@ -378,6 +470,17 @@
+   ASSERT_NE(port, metrics_port);
+ 
+   // 占住 metrics 端口，让 App 的 HttpServer::Start 失败。
++#if defined(_WIN32)
++  // 同 StartFailureOnBoundPortRollsBackToFailed：Windows 的 SO_REUSEADDR 会让 HttpServer blocker 与应用侧
++  // 重复 bind 成功，这里用独占 socket 占住 metrics 端口，让 S3 的 HttpServer::Start 真正失败。
++  ExclusivePortBlocker blocker(metrics_port);
++  ASSERT_TRUE(blocker.Start()) << blocker.Error();
++#else
+   replication::HttpServer blocker(metrics_port);
+   blocker.Route("/healthz", []() { return replication::HttpResponse{200, "ok\n"}; });
+   std::string blocker_error;
+   ASSERT_TRUE(blocker.Start(&blocker_error)) << blocker_error;
++#endif
+@@ -408,6 +507,11 @@
+ 
+   app->Stop();
+   EXPECT_EQ(app->State(), ReplicaAppState::kStopped);
++#if defined(_WIN32)
++  blocker.Close();
++#else
+   blocker.Stop();
++#endif
+ }
+ 

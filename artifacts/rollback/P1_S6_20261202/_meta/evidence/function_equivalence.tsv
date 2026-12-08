@@ -1,0 +1,7 @@
+function	target	before_lines	before_tokens	after_lines	after_tokens	bytes_equal	tokens_equal	lock_tokens_equal	lock_tokens
+MajorityIndexLocked	raft_replication.cpp	387-394	39	42-49	39	True	True	True	0
+AdvanceCommitLocked	raft_replication.cpp	396-405	54	51-60	54	True	True	True	0
+AppendEntries	raft_replication.cpp	413-612	1116	68-267	1116	True	True	True	scoped_lock=6, latch_=5, apply_latch_=1
+ReplicateOnce	raft_replication.cpp	620-737	761	275-392	761	True	True	True	scoped_lock=3, latch_=3
+Propose	raft_replication.cpp	739-893	1048	394-548	1048	True	True	True	scoped_lock=9, latch_=8, log_append_latch_=1
+Query	raft_read.cpp	895-1047	822	36-188	822	True	True	True	scoped_lock=7, latch_=7

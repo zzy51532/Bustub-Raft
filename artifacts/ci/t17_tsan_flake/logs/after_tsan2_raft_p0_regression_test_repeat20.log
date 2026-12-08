@@ -1,0 +1,221 @@
+Running main() from gmock_main.cc
+2026-11-27T12:23:41.356Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:23:41.997Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:41.998Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:41.998Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:41.999Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:42.357Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:42.449Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:42.467Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:42.496Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2109 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:23:43.148Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:23:43.476Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:43.477Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:43.477Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:43.478Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:44.461Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:44.462Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:44.463Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:44.463Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2104 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:23:45.254Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:23:45.617Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:45.618Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:45.618Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:45.620Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:45.976Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:45.977Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:45.978Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:45.979Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2144 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:23:46.970Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:46.986Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:47.002Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:47.005Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:47.646Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:47.646Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:47.647Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:47.647Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:48.752Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+[==========] 6 tests from 1 test suite ran. (2117 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:23:49.524Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:23:49.889Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:49.893Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:49.907Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:49.909Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:50.876Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:50.877Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:50.877Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:50.878Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2145 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:23:51.737Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:23:52.073Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:52.073Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:52.074Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:52.074Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:52.744Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:52.780Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:52.824Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:52.840Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2115 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:23:53.418Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:53.419Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:53.419Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:53.420Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:53.776Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:53.777Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:53.777Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:53.778Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:55.198Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+[==========] 6 tests from 1 test suite ran. (2105 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:23:55.526Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:55.526Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:55.527Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:55.528Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:56.631Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:23:57.280Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:57.325Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:57.341Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:57.373Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2112 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:23:58.074Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:23:58.713Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:58.719Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:58.720Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:58.722Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:23:59.070Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:59.070Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:59.071Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:59.071Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2101 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:23:59.742Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:23:59.743Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:23:59.743Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:23:59.744Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:00.414Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:00.430Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:00.437Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:00.444Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:01.523Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+[==========] 6 tests from 1 test suite ran. (2106 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:24:02.921Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:24:03.622Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:03.623Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:03.624Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:03.624Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:03.980Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:03.980Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:03.981Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:03.981Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2478 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:24:04.337Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:04.338Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:04.338Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:04.339Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:05.008Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:05.008Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:05.009Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:05.009Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:05.799Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+[==========] 6 tests from 1 test suite ran. (2100 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:24:06.438Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:06.439Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:06.439Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:06.440Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:07.545Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:24:07.871Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:07.872Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:07.873Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:07.873Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2104 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:24:08.543Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:08.544Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:08.544Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:08.544Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:09.967Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:24:10.293Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:10.293Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:10.294Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:10.294Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2106 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:24:10.964Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:10.965Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:10.965Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:10.965Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:11.755Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:24:12.081Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:12.120Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:12.138Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:12.153Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2104 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:24:13.070Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:13.070Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:13.071Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:13.071Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:13.741Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:13.741Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:13.742Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:13.742Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:14.532Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+[==========] 6 tests from 1 test suite ran. (2101 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:24:15.203Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:15.226Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:15.240Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:15.253Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:16.306Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:24:16.660Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:16.668Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:16.674Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:16.684Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2124 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:24:17.449Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:24:17.774Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:17.774Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:17.775Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:17.776Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:18.446Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:18.447Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:18.447Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:18.448Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2105 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:24:19.868Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:24:20.193Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:20.194Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:20.195Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:20.195Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:20.868Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:20.869Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:20.870Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:20.870Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2107 ms total)
+[  PASSED  ] 6 tests.
+2026-11-27T12:24:21.228Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:21.228Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:21.229Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:21.231Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:24:22.335Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:24:22.976Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:24:22.977Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:24:22.977Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:24:22.978Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2105 ms total)
+[  PASSED  ] 6 tests.

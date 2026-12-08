@@ -1,0 +1,46 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:352: Failure
+Value of: app->Start(&error)
+  Actual: true
+Expected: false
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:355: Failure
+Expected equality of these values:
+  app->State()
+    Which is: 1-byte object <04>
+  ReplicaAppState::kFailed
+    Which is: 1-byte object <07>
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:356: Failure
+Expected equality of these values:
+  app->StateName()
+    Which is: "RUNNING"
+  "FAILED"
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:357: Failure
+Expected: (error.find("bind port")) != (std::string::npos), actual: 4294967295 vs 4294967295
+
+[  FAILED  ] ReplicaAppTest.StartFailureOnBoundPortRollsBackToFailed (79 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:396: Failure
+Value of: app->Start(&error)
+  Actual: true
+Expected: false
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:399: Failure
+Expected equality of these values:
+  app->State()
+    Which is: 1-byte object <04>
+  ReplicaAppState::kFailed
+    Which is: 1-byte object <07>
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:400: Failure
+Expected: (error.find("http")) != (std::string::npos), actual: 4294967295 vs 4294967295
+
+[  FAILED  ] ReplicaAppTest.HttpStartFailureRollsBackStartedServer (210 ms)
+replica app: Run() requires RUNNING state (current=READY)
+run modes require sql state machine
+LEADER id=0 port=28800
+OK
+Table created with id = 0	
+[==========] 10 tests from 1 test suite ran. (929 ms total)
+[  PASSED  ] 8 tests.

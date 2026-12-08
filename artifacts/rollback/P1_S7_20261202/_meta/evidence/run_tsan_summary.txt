@@ -1,0 +1,12 @@
+# P1-S7 TSan 证据（49b §3.9：TSan 跑 chunked_snapshot_test / snapshot_atomicity_test）
+
+构建：cmake --build build-tsan -j16 --target chunked_snapshot_test snapshot_atomicity_test → RC=0
+      （raft_snapshot.cpp.o / raft_node.cpp.o 在 -fsanitize=thread -g -O1 下实际重编，见 build_tsan.log）
+运行：--gtest_repeat=5 --gtest_brief=1（每个 target 5 轮）
+
+| target | 轮数 | 每轮用例 | 结果 | ThreadSanitizer 告警 |
+|---|---:|---:|---|---:|
+| chunked_snapshot_test | 5 | 9 | PASS ×5（45 例次） | 0 |
+| snapshot_atomicity_test | 5 | 11（10 PASS + 1 child-only SKIP） | PASS ×5（50 PASS + 5 SKIP） | 0 |
+
+判据：0 个 `WARNING: ThreadSanitizer`；5 个 PASSED 行/日志（每轮一行）。

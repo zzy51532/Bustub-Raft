@@ -1,0 +1,50 @@
+===== [1] online backup x10 09:12:31 =====
+backup iter 1: PASS
+backup iter 2: PASS
+backup iter 3: PASS
+backup iter 4: PASS
+backup iter 5: PASS
+backup iter 6: PASS
+backup iter 7: PASS
+backup iter 8: PASS
+backup iter 9: PASS
+backup iter 10: PASS
+backup x10: fail=0/10
+
+===== [2] ASan test stage x10 09:12:44 =====
+asan iter 1: PASS (38/38)
+asan iter 2: PASS (38/38)
+asan iter 3: PASS (38/38)
+asan iter 4: PASS (38/38)
+asan iter 5: PASS (38/38)
+asan iter 6: PASS (38/38)
+asan iter 7: PASS (38/38)
+asan iter 8: PASS (38/38)
+asan iter 9: PASS (38/38)
+asan iter 10: PASS (38/38)
+asan x10: fail=0/10
+
+===== [3] TSan test stage x3 09:15:39 =====
+tsan iter 1: PASS (0 races, 38/38)
+tsan iter 2: PASS (0 races, 38/38)
+tsan iter 3: PASS (0 races, 38/38)
+tsan x3: fail=0/3
+
+===== [4] log_recovery_test (not in ci.sh TARGETS) 09:16:43 =====
+log_recovery_test rc=0
+    [STEP] run recovery
+    [STEP] redo done
+    [STEP] undo done
+    [STEP] verify
+    [STEP] flush + shutdown
+    [STEP] done
+    [==========] 1 test from 1 test suite ran. (6 ms total)
+    [  PASSED  ] 1 test.
+
+===== [5] flake baseline 09:16:43 =====
+flake multi_node x20: fail=0/20 (54.88s)
+flake multi_node_leader_noop x10: fail=0/10 (4.28s)
+flake tcp_robustness x10: fail=0/10 (3.74s)
+flake symmetric_raft x3: fail=0/3 (3.18s)
+
+===== DONE 09:17:49 =====

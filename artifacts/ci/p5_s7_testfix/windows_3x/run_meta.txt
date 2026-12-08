@@ -1,0 +1,9 @@
+== win run start=2026-11-28 02:13:30 ==
+== host=MSYS_NT-10.0-26200 g++=g++.exe (GCC) 13.2.0
+== exe sha256:
+d028817fb9dfc7def947147e988aa1ab264c614fc6badb5942c0bca7f67b7160  build/test/replica_app_test.exe
+59b626477f20ca5e0a79702d602ca94586b0cb3bb2207bc271ff8ae3d2191ac2  build/test/s4_lifecycle_regression_test.exe
+== test src sha256:
+0e773fc0401fde7c3f5e1a4f902c0db96d185c949c5e2dea70ee3e0669043c61  test/replica/replica_app_test.cpp
+c6c2c68ca0101a9ca76c71a877e9e787010dae4a482b2f24756dcfa5c445275b  test/replica/s4_lifecycle_regression_test.cpp
+== timeout=240s, fresh TEMP per (round,target)

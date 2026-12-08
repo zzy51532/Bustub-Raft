@@ -1,0 +1,38 @@
+Running main() from gmock_main.cc
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:133: Failure
+Value of: store.Save(7, 3, state, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.SaveAndLoadRoundTrip (9 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:152: Failure
+Value of: store.Save(i, 1, std::vector<char>{static_cast<char>('0' + i)}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.KeepsOnlyLatestGenerations (8 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:192: Failure
+Value of: store.Save(4, 2, std::vector<char>{'x'}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.RejectsMissingManifestAndIncompleteTmp (16 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:218: Failure
+Value of: store.Save(6, 1, std::vector<char>{'q'}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.RejectsManifestIndexMismatch (17 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:242: Failure
+Value of: v1.Write(4, 2, entries, &error)
+  Actual: false
+Expected: true
+write/fsync/rename failed: /home/administrator/t17f_shared_old/bustub_snapshot_state_test/migrate-v1/legacy.snapshot
+
+[  FAILED  ] SnapshotStoreTest.V1SnapshotCanBeMigratedToV2Generation (12 ms)
+[==========] 6 tests from 1 test suite ran. (86 ms total)
+[  PASSED  ] 1 test.

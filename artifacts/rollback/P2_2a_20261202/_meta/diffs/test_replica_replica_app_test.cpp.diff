@@ -1,0 +1,43 @@
+--- artifacts/rollback/P2_2a_20261202/files/test/replica/replica_app_test.cpp	2026-12-02 08:20:28.059879300 +0800
++++ C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp	2026-12-02 09:05:12.516364300 +0800
+@@ -1,3 +63,7 @@
+ #include "replication/metrics.h"
+ #include "replication/raft_transport.h"
+ #include "replication/readiness.h"
++#include "replication/replica_probe.h"
+@@ -911,6 +912,35 @@
+   EXPECT_FALSE(readiness.ready);
+   EXPECT_EQ(readiness.reason, ReadinessReason::kProcessNotAlive);
+   EXPECT_EQ(readiness.Body(), "process not alive\n");
++}
++
++// P2-2a：friend 探针收敛到 replica_probe.{h,cpp} 后，探针仍能读到 Raft 的三个只读信号。
++TEST(ReplicaAppTest, ReplicaProbeReportsLeaderAndStarted) {
++  const int port = PickFreePort(29100);
++  ASSERT_GT(port, 0);
++  const auto root = TempDir("replica_probe");
++
++  ReplicaBuilder builder;
++  builder.WithConfig(MakeOwnedSqlConfig(root, port, 0)).WithOwnedRuntime();
++  std::string error;
++  auto app = builder.Build(&error);
++  ASSERT_NE(app, nullptr) << error;
++  ASSERT_TRUE(app->Start(&error)) << error;
++
++  // 单节点在有限时间内选出 leader；探针只读，不改任何生命周期状态。
++  ASSERT_TRUE(WaitUntil([&] { return app->Server().LeaderId() >= 0; }, 10000));
++  const auto probe = replication::ProbeReplicaServer(app->Server());
++  EXPECT_FALSE(probe.fenced) << "初始不应处于安装失败 fence";
++  EXPECT_TRUE(probe.raft_started) << "StartRaft 成功后 RaftStarted 必须为 true";
++  EXPECT_TRUE(probe.has_leader) << "单节点应已选出 leader";
++
++  // 类入口与兼容自由函数同源（同一实现，结果逐项相等）。
++  const auto via_class = replication::ReplicaProbe(app->Server()).Collect();
++  EXPECT_EQ(via_class.fenced, probe.fenced);
++  EXPECT_EQ(via_class.raft_started, probe.raft_started);
++  EXPECT_EQ(via_class.has_leader, probe.has_leader);
++
++  app->Stop();
+ }
+ 
+ TEST(ReplicaAppTest, ReadyzProductionRouteReportsReadyFencedNoLeaderAndNotStarted) {

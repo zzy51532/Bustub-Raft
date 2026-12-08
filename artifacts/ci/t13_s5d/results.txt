@@ -1,0 +1,19 @@
+run_at=2026-11-27T17:43:10,078523217+08:00
+tree_sha256:
+daa6376a72d65ac5399d4314d5494d83abf5760bdf7666fb121bfe267106663c  src/include/replication/tcp_transport.h
+54b77ce72fb1ca117b03f4dbbb23ffb2723ac87a2a0039b51e92f0edad3e4c18  src/replication/tcp_transport.cpp
+bd6067fd0f3617b173cf0cafb89816fec7aafd1df913c7e48b5754d74748fa29  src/include/replication/raft_node.h
+d85dbdbf1aeac851d402c2bd110e8e5902a042495141820cf3a775f936089e27  src/replication/raft_node.cpp
+targets: exit_code passed_count
+election_test                  exit=0 passed=4
+prevote_test                   exit=0 passed=2
+multi_node_test                exit=0 passed=6
+partition_test                 exit=0 passed=3
+log_replication_test           exit=0 passed=9
+symmetric_raft_test            exit=0 passed=1
+linearizability_test           exit=0 passed=7
+raft_p0_regression_test        exit=0 passed=6
+s4_lifecycle_regression_test   exit=0 passed=7
+chunked_snapshot_test          exit=0 passed=9
+multi_node_test(repeat10)      exit=0 passed_runs=10/10
+OVERALL_FAIL=0

@@ -1,0 +1,495 @@
+=== build-tests (ALL test targets) 2026-11-27 09:57:16 ===
+[1/65] Building CXX object test/CMakeFiles/extendible_htable_test.dir/container/disk/hash/extendible_htable_test.cpp.obj
+[2/65] Building CXX object test/CMakeFiles/b_plus_tree_delete_test.dir/storage/b_plus_tree_delete_test.cpp.obj
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_delete_test.cpp: In member function 'virtual void bustub::BPlusTreeTests_OptimisticDeleteTest_Test::TestBody()':
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_delete_test.cpp:110:36: warning: right shift count >= width of type [-Wshift-count-overflow]
+  110 |     rid.Set(static_cast<int32_t>(i >> 32), value);
+      |                                  ~~^~~~~
+[3/65] Building CXX object test/CMakeFiles/b_plus_tree_sequential_scale_test.dir/storage/b_plus_tree_sequential_scale_test.cpp.obj
+[4/65] Building CXX object test/CMakeFiles/b_plus_tree_insert_test.dir/storage/b_plus_tree_insert_test.cpp.obj
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_insert_test.cpp: In member function 'virtual void bustub::BPlusTreeTests_OptimisticInsertTest_Test::TestBody()':
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_insert_test.cpp:86:36: warning: right shift count >= width of type [-Wshift-count-overflow]
+   86 |     rid.Set(static_cast<int32_t>(i >> 32), value);
+      |                                  ~~^~~~~
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_insert_test.cpp:106:42: warning: right shift count >= width of type [-Wshift-count-overflow]
+  106 |   rid.Set(static_cast<int32_t>(to_insert >> 32), value);
+      |                                ~~~~~~~~~~^~~~~
+[5/65] Building CXX object test/CMakeFiles/buffer_pool_manager_test.dir/buffer/buffer_pool_manager_test.cpp.obj
+[6/65] Building CXX object test/CMakeFiles/extendible_htable_concurrent_test.dir/container/disk/hash/extendible_htable_concurrent_test.cpp.obj
+[7/65] Building CXX object test/CMakeFiles/external_merge_sort_test.dir/execution/external_merge_sort_test.cpp.obj
+[8/65] Building CXX object test/CMakeFiles/tmp_tuple_page_test.dir/storage/tmp_tuple_page_test.cpp.obj
+[9/65] Building CXX object test/CMakeFiles/binder_test.dir/binder/binder_test.cpp.obj
+[10/65] Building CXX object test/CMakeFiles/extendible_htable_page_test.dir/storage/extendible_htable_page_test.cpp.obj
+[11/65] Building CXX object test/CMakeFiles/page_guard_test.dir/storage/page_guard_test.cpp.obj
+[12/65] Building CXX object test/CMakeFiles/b_plus_tree_concurrent_test.dir/storage/b_plus_tree_concurrent_test.cpp.obj
+[13/65] Building CXX object test/CMakeFiles/tuple_test.dir/table/tuple_test.cpp.obj
+[14/65] Building CXX object test/CMakeFiles/b_plus_tree_tombstone_test.dir/storage/b_plus_tree_tombstone_test.cpp.obj
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_tombstone_test.cpp: In member function 'virtual void bustub::BPlusTreeTests_TombstoneBasicTest_Test::TestBody()':
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_tombstone_test.cpp:37:36: warning: right shift count >= width of type [-Wshift-count-overflow]
+   37 |     rid.Set(static_cast<int32_t>(i >> 32), value);
+      |                                  ~~^~~~~
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_tombstone_test.cpp: In member function 'virtual void bustub::BPlusTreeTests_TombstoneSplitTest_Test::TestBody()':
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_tombstone_test.cpp:175:36: warning: right shift count >= width of type [-Wshift-count-overflow]
+  175 |     rid.Set(static_cast<int32_t>(i >> 32), value);
+      |                                  ~~^~~~~
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_tombstone_test.cpp:192:36: warning: right shift count >= width of type [-Wshift-count-overflow]
+  192 |     rid.Set(static_cast<int32_t>(i >> 32), value);
+      |                                  ~~^~~~~
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_tombstone_test.cpp: In member function 'virtual void bustub::BPlusTreeTests_TombstoneBorrowTest_Test::TestBody()':
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_tombstone_test.cpp:239:36: warning: right shift count >= width of type [-Wshift-count-overflow]
+  239 |     rid.Set(static_cast<int32_t>(i >> 32), value);
+      |                                  ~~^~~~~
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_tombstone_test.cpp: In member function 'virtual void bustub::BPlusTreeTests_TombstoneCoalesceTest_Test::TestBody()':
+C:/Users/Administrator/Desktop/bustub-master/test/storage/b_plus_tree_tombstone_test.cpp:301:36: warning: right shift count >= width of type [-Wshift-count-overflow]
+  301 |     rid.Set(static_cast<int32_t>(i >> 32), value);
+      |                                  ~~^~~~~
+[15/65] Linking CXX executable test\crash_test.exe
+[16/65] Building CXX object test/CMakeFiles/txn_timestamp_test.dir/txn/txn_timestamp_test.cpp.obj
+[17/65] Linking CXX executable test\arc_replacer_performance_test.exe
+[18/65] Linking CXX executable test\arc_replacer_test.exe
+[19/65] Linking CXX executable test\binder_test.exe
+[20/65] Linking CXX executable test\buffer_pool_manager_test.exe
+[21/65] Linking CXX executable test\clock_replacer_test.exe
+[22/65] Building CXX object test/CMakeFiles/concurrency_experiment_test.dir/txn/concurrency_experiment_test.cpp.obj
+[23/65] Building CXX object test/CMakeFiles/txn_index_test.dir/txn/txn_index_test.cpp.obj
+[24/65] Building CXX object test/CMakeFiles/txn_abort_serializable_test.dir/txn/txn_abort_serializable_test.cpp.obj
+[25/65] Building CXX object test/CMakeFiles/txn_index_concurrent_test.dir/txn/txn_index_concurrent_test.cpp.obj
+[26/65] Linking CXX executable test\lru_k_replacer_test.exe
+[27/65] Linking CXX executable test\lru_replacer_test.exe
+[28/65] Linking CXX executable test\rwlatch_test.exe
+[29/65] Linking CXX executable test\hash_table_page_test.exe
+[30/65] Linking CXX executable test\hash_table_test.exe
+[31/65] Linking CXX executable test\extendible_htable_test.exe
+[32/65] Linking CXX executable test\hyperloglog_test.exe
+[33/65] Linking CXX executable test\orset_test.exe
+[34/65] Building CXX object test/CMakeFiles/txn_scan_test.dir/txn/txn_scan_test.cpp.obj
+[35/65] Linking CXX executable test\trie_debug_test.exe
+[36/65] Linking CXX executable test\count_min_sketch_test.exe
+[37/65] Linking CXX executable test\extendible_htable_concurrent_test.exe
+[38/65] Linking CXX executable test\skiplist_test.exe
+[39/65] Linking CXX executable test\trie_noncopy_test.exe
+[40/65] Linking CXX executable test\hll_accuracy_probe_test.exe
+[41/65] Linking CXX executable test\trie_store_test.exe
+[42/65] Linking CXX executable test\trie_test.exe
+[43/65] Building CXX object test/CMakeFiles/txn_executor_test.dir/txn/txn_executor_test.cpp.obj
+[44/65] Linking CXX executable test\trie_store_noncopy_test.exe
+[45/65] Linking CXX executable test\b_plus_tree_insert_test.exe
+[46/65] Linking CXX executable test\b_plus_tree_delete_test.exe
+[47/65] Linking CXX executable test\disk_manager_test.exe
+[48/65] Linking CXX executable test\disk_scheduler_test.exe
+[49/65] Linking CXX executable test\b_plus_tree_concurrent_test.exe
+[50/65] Linking CXX executable test\external_merge_sort_test.exe
+[51/65] Linking CXX executable test\tmp_tuple_page_test.exe
+[52/65] Linking CXX executable test\page_guard_test.exe
+[53/65] Linking CXX executable test\extendible_htable_page_test.exe
+[54/65] Linking CXX executable test\b_plus_tree_tombstone_test.exe
+[55/65] Linking CXX executable test\tuple_test.exe
+[56/65] Linking CXX executable test\b_plus_tree_sequential_scale_test.exe
+[57/65] Linking CXX executable test\type_test.exe
+[58/65] Linking CXX executable test\txn_scan_test.exe
+[59/65] Linking CXX executable test\txn_timestamp_test.exe
+[60/65] Linking CXX executable test\concurrency_experiment_test.exe
+[61/65] Linking CXX executable test\txn_abort_serializable_test.exe
+[62/65] Linking CXX executable test\txn_index_test.exe
+[63/65] Linking CXX executable test\txn_index_concurrent_test.exe
+[64/65] Linking CXX executable test\txn_executor_test.exe
+[65/65] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\Users\Administrator\Desktop\bustub-master\build\test && "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\ctest.exe" --show-only"
+Test project C:/Users/Administrator/Desktop/bustub-master/build/test
+  Test   #1: CrashTest.PtrAccess (Disabled)
+  Test   #2: CrashTest.GtestAssert (Disabled)
+  Test   #3: CrashTest.Assert (Disabled)
+  Test   #4: CrashTest.Ensure (Disabled)
+  Test   #5: CrashTest.Throw
+  Test   #6: BinderTest.BindSelectValue
+  Test   #7: BinderTest.BindSelectFrom
+  Test   #8: BinderTest.BindSelectFromWhere
+  Test   #9: BinderTest.BindSelectFromStar
+  Test  #10: BinderTest.BindSelectFromMultipleCol
+  Test  #11: BinderTest.BindSelectExpr
+  Test  #12: BinderTest.BindAgg
+  Test  #13: BinderTest.BindCrossJoin
+  Test  #14: BinderTest.BindCrossThreeWayJoin
+  Test  #15: BinderTest.BindJoin
+  Test  #16: BinderTest.BindThreeWayJoin
+  Test  #17: BinderTest.BindSelectStar
+  Test  #18: BinderTest.BindCountStar
+  Test  #19: BinderTest.BindSelectTableColumn
+  Test  #20: BinderTest.FailBindUnknownColumn
+  Test  #21: BinderTest.BindCreateTable
+  Test  #22: BinderTest.BindInsert
+  Test  #23: BinderTest.BindInsertSelect
+  Test  #24: BinderTest.BindVarchar
+  Test  #25: BinderTest.BindAliasInAgg
+  Test  #26: BinderTest.BindAlias
+  Test  #27: BinderTest.BindUnaryOp
+  Test  #28: BinderTest.BindBinaryOp
+  Test  #29: BinderTest.BindUncorrelatedSubquery (Disabled)
+  Test  #30: BinderTest.BindUpdate (Disabled)
+  Test  #31: BinderTest.BindDelete (Disabled)
+  Test  #32: ArcReplacerPerformanceTest.RecordAccessPerformanceTest
+  Test  #33: ArcReplacerTest.SampleTest
+  Test  #34: ArcReplacerTest.SampleTest2
+  Test  #35: ArcReplacerTest.RemoveBehaviorTest
+  Test  #36: BufferPoolManagerTest.VeryBasicTest
+  Test  #37: BufferPoolManagerTest.PagePinEasyTest
+  Test  #38: BufferPoolManagerTest.PagePinMediumTest
+  Test  #39: BufferPoolManagerTest.PageAccessTest
+  Test  #40: BufferPoolManagerTest.ContentionTest
+  Test  #41: BufferPoolManagerTest.DeadlockTest
+  Test  #42: BufferPoolManagerTest.EvictableTest
+  Test  #43: ClockReplacerTest.SampleTest
+  Test  #44: LRUKReplacerTest.SampleTest
+  Test  #45: LRUReplacerTest.SampleTest
+  Test  #46: RWLatchTest.BasicTest
+  Test  #47: ExtendibleHTableConcurrentTest.InsertTest1
+  Test  #48: ExtendibleHTableConcurrentTest.InsertTest2
+  Test  #49: ExtendibleHTableConcurrentTest.DeleteTest1
+  Test  #50: ExtendibleHTableConcurrentTest.DeleteTest2
+  Test  #51: ExtendibleHTableConcurrentTest.MixTest1
+  Test  #52: ExtendibleHTableConcurrentTest.MixTest2
+  Test  #53: ExtendibleHTableTest.InsertTest1
+  Test  #54: ExtendibleHTableTest.InsertTest2
+  Test  #55: ExtendibleHTableTest.RemoveTest1
+  Test  #56: ExternalMergeSortTest.SpillAndMerge
+  Test  #57: ExternalMergeSortTest.EdgeCases
+  Test  #58: ExternalMergeSortTest.OrderByDescWithSpill
+  Test  #59: CountMinSketchTest.BasicTest1
+  Test  #60: CountMinSketchTest.BasicTest2
+  Test  #61: CountMinSketchTest.EdgeTest1
+  Test  #62: CountMinSketchTest.EdgeTest2
+  Test  #63: CountMinSketchTest.MoveTest
+  Test  #64: CountMinSketchTest.ClearTest
+  Test  #65: CountMinSketchTest.MergeTest
+  Test  #66: CountMinSketchTest.ParallelTest
+  Test  #67: CountMinSketchTest.ComplexParallelTest
+  Test  #68: CountMinSketchTest.TopKBasicTest
+  Test  #69: CountMinSketchTest.TopKDynamicTest
+  Test  #70: CountMinSketchTest.TopKComprehensiveTest
+  Test  #71: CountMinSketchTest.ContentionRatioTest
+  Test  #72: HllAccuracyProbe.RatioAcrossCardinalities
+  Test  #73: HllAccuracyProbe.HashEntropy
+  Test  #74: HyperLogLogTest.BasicTest1 (Disabled)
+  Test  #75: HyperLogLogTest.BasicTest2 (Disabled)
+  Test  #76: HyperLogLogTest.EdgeTest1 (Disabled)
+  Test  #77: HyperLogLogTest.EdgeTest2 (Disabled)
+  Test  #78: HyperLogLogTest.BasicParallelTest (Disabled)
+  Test  #79: HyperLogLogTest.ParallelTest1 (Disabled)
+  Test  #80: HyperLogLogTest.PrestoBasicTest1 (Disabled)
+  Test  #81: HyperLogLogTest.PrestoCase1 (Disabled)
+  Test  #82: HyperLogLogTest.PrestoCase2 (Disabled)
+  Test  #83: HyperLogLogTest.PrestoEdgeCase (Disabled)
+  Test  #84: ORSetTest.AddRemoveTest
+  Test  #85: ORSetTest.MergeTest
+  Test  #86: ORSetTest.AddWinsTest
+  Test  #87: ORSetTest.DoubleMergeTest
+  Test  #88: ORSetDriverTest.AddRemoveTest
+  Test  #89: ORSetDriverTest.MergeTest
+  Test  #90: ORSetDriverTest.AddBackAgainTest
+  Test  #91: ORSetDriverTest.AddWinsALotTest
+  Test  #92: ORSetDriverTest.NetworkLostTest
+  Test  #93: SkipListTest.IntegrityCheckTest
+  Test  #94: SkipListTest.InsertContainsTest1
+  Test  #95: SkipListTest.InsertContainsTest2
+  Test  #96: SkipListTest.InsertAndEraseTest
+  Test  #97: SkipListTest.EraseNonExistingElement
+  Test  #98: SkipListTest.ConcurrentInsertTest
+  Test  #99: SkipListTest.ConcurrentEraseTest
+  Test #100: SkipListTest.ConcurrentInsertAndEraseTest
+  Test #101: SkipListTest.ConcurrentReadTest
+  Test #102: TrieDebugger.TestCase
+  Test #103: TrieTest.NonCopyableTest
+  Test #104: TrieStoreTest.NonCopyableTest
+  Test #105: TrieStoreTest.ReadWriteTest
+  Test #106: TrieStoreTest.BasicTest
+  Test #107: TrieStoreTest.GuardTest
+  Test #108: TrieStoreTest.MixedTest
+  Test #109: TrieStoreTest.MixedConcurrentTest
+  Test #110: TrieTest.ConstructorTest
+  Test #111: TrieTest.BasicPutTest
+  Test #112: TrieTest.TrieStructureCheck
+  Test #113: TrieTest.BasicPutGetTest
+  Test #114: TrieTest.PutGetOnePath
+  Test #115: TrieTest.BasicRemoveTest1
+  Test #116: TrieTest.BasicRemoveTest2
+  Test #117: TrieTest.RemoveFreeTest
+  Test #118: TrieTest.MismatchTypeTest
+  Test #119: TrieTest.CopyOnWriteTest1
+  Test #120: TrieTest.CopyOnWriteTest2
+  Test #121: TrieTest.CopyOnWriteTest3
+  Test #122: TrieTest.MixedTest
+  Test #123: TrieTest.PointerStability
+  Test #124: ChunkedSnapshotTest.InstallsInChunksAndResetsLog
+  Test #125: ChunkedSnapshotTest.OutOfOrderChunkGetsResumeOffset
+  Test #126: ChunkedSnapshotTest.CorruptChunkIsRejectedWithoutSideEffects
+  Test #127: ChunkedSnapshotTest.ReinstallWhenAlreadyCaughtUpIsIdempotent
+  Test #128: ChunkedSnapshotTest.ContinuesAppendingAfterInstallAndSurvivesRestart
+  Test #129: CompactionTest.LeaderCompactsCommittedPrefix
+  Test #130: CompactionTest.SnapshotAfterCompactionRestoresFreshFollower
+  Test #131: CompactionTest.LaggingFollowerGetsCompactedSnapshotAutomatically
+  Test #132: CompactionTest.RestartKeepsCompactedLogAndTruncatedWal
+  Test #133: DstTest.SingleNodeElectsAndCommits
+  Test #134: DstTest.ThreeNodesConvergeWithoutFaults
+  Test #135: DstTest.PartitionedMinorityCannotCommit
+  Test #136: DstTest.CrashedNodeRecoversCommittedEntries
+  Test #137: DstTest.TornLastWriteIsRepairedByReplication
+  Test #138: DstTest.SeededChaosKeepsInvariants
+  Test #139: DstTest.MutationCommitAnythingIsCaught
+  Test #140: DstTest.SameSeedProducesIdenticalRun
+  Test #141: DurabilityTest.FollowerPersistsBeforeAck
+  Test #142: DurabilityTest.FollowerWalTruncatesOnConflict
+  Test #143: DurabilityTest.VotePersistsTermAndVoteBeforeReply
+  Test #144: DurabilityTest.AppendEntriesTermIsPersisted
+  Test #145: ElectionTest.ElectionUsesRequestVoteRpc
+  Test #146: ElectionTest.PreVoteDoesNotChangeTerm
+  Test #147: ElectionTest.LeaderStepsDownWithoutQuorum
+  Test #148: ElectionTest.HeartbeatKeepsLeaderAlive
+  Test #149: FaultInjectionTest.AppendFailureIsNotAcknowledgedAndNotPersisted
+  Test #150: FaultInjectionTest.RecoverFailureRefusesToStart
+  Test #151: FaultInjectionTest.SnapshotSaveFailureDoesNotCompactWalOrAdvanceIndex
+  Test #152: FaultInjectionTest.InstallChunkSaveFailureKeepsLocalLogIntact
+  Test #153: FileUtilTest.AtomicWritePublishesAndLeavesNoTmp
+  Test #154: FileUtilTest.AtomicOverwriteReplacesExistingFile
+  Test #155: FileUtilTest.SizeTruncateAndExactIo
+  Test #156: IdempotencyTest.DuplicateSeqReturnsSameIndexAndDoesNotGrowLog
+  Test #157: IdempotencyTest.NextSeqAppendsNewEntry
+  Test #158: IdempotencyTest.DifferentClientsDoNotCollide
+  Test #159: IdempotencyTest.DedupWorksInAsyncMode
+  Test #160: LinearizabilityTest.SequentialWritesAndReadsAreLinearizable
+  Test #161: LinearizabilityTest.StaleReadIsRejected
+  Test #162: LinearizabilityTest.OverlappingWritesAllowEitherOrder
+  Test #163: LinearizabilityTest.ReadBeforeWriteSeesInitialValue
+  Test #164: LinearizabilityTest.EmptyHistoryIsLinearizable
+  Test #165: LinearizabilityTest.ReadOfValueNeverWrittenIsRejected
+  Test #166: LinearizabilityTest.ManyOperationsStillTerminate
+  Test #167: LogRecoveryTest.RedoCommittedAndUndoUncommitted
+  Test #168: LogReplicationTest.AppendsAreReplicatedToMajority
+  Test #169: LogReplicationTest.LeaderFailoverKeepsCommittedLog
+  Test #170: LogReplicationTest.RestartedFollowerCatchesUp
+  Test #171: LogReplicationTest.NoMajorityMeansNoCommit
+  Test #172: LogReplicationTest.TransactionCommitWaitsForReplication
+  Test #173: LogReplicationTest.AsyncReplicationCommitsAfterWait
+  Test #174: LogReplicationTest.AsyncBatchesReplicationRounds
+  Test #175: LogReplicationTest.TcpReplicationCommitsOnMajority
+  Test #176: LogReplicationTest.TcpAsyncBatchingBeatsSync
+  Test #177: LogStoreTest.AppendAndTruncate
+  Test #178: LogStoreTest.CompactDropsPrefixButKeepsLogicalIndex
+  Test #179: LogStoreTest.ResetToBaseRepresentsSnapshot
+  Test #180: LogTest.LevelFilterAndTextFields
+  Test #181: LogTest.JsonFieldTypesAndEscaping
+  Test #182: LogTest.ParseLevelAndMinLevel
+  Test #183: MetricsTest.ConfigParsesKnownKeysAndRejectsUnknown
+  Test #184: PartitionTest.MinorityCannotCommit
+  Test #185: ReplicationConcurrencyTest.StatusQueryNotBlockedBySlowFollower
+  Test #186: ReplicationProtocolTest.PosixOnly
+  Test #187: StateMachineTest.LogPrefixRoundTrip
+  Test #188: StateMachineTest.KvStateCompactsManyLogEntriesIntoFewKeys
+  Test #189: SnapshotStoreTest.SaveAndLoadRoundTrip
+  Test #190: SnapshotStoreTest.KeepsOnlyLatestGenerations
+  Test #191: SnapshotStoreTest.RejectsCorruptState
+  Test #192: SnapshotStoreTest.RejectsMissingManifestAndIncompleteTmp
+  Test #193: SnapshotStoreTest.RejectsManifestIndexMismatch
+  Test #194: SnapshotStoreTest.V1SnapshotCanBeMigratedToV2Generation
+  Test #195: SnapshotServerTest.AppliesCommittedEntriesAndSnapshotsThenRecovers
+  Test #196: SnapshotServerTest.ReplaysWalTailAfterSnapshotOnRecovery
+  Test #197: SnapshotTest.InstallSnapshotRestoresFreshFollower
+  Test #198: StartupTest.AcceptsAValidConfigAndCreatesDirectories
+  Test #199: StartupTest.RejectsMonitoringOnTheRaftPort
+  Test #200: StartupTest.RejectsUnknownStateMachineAndMissingSnapshotDir
+  Test #201: StartupTest.RejectsDuplicatePeerPortsAndOutOfRangeNode
+  Test #202: StartupTest.WarnsWhenElectionTimeoutIsTooCloseToHeartbeat
+  Test #203: StartupTest.ProbeRejectsAPathThatIsAFile
+  Test #204: SymmetricRaftTest.ThreeNodesElectReplicateAndFailover
+  Test #205: TcpRobustnessTest.ProbeClosedPortReturnsFast
+  Test #206: TcpRobustnessTest.QueryStatusAfterServerStopFailsFast
+  Test #207: TcpRobustnessTest.StatusQueriesRecycleConnectionsAndThreads
+  Test #208: WalFileTest.AppendAndRecoverRoundTrip
+  Test #209: WalFileTest.TruncatedTailIsDropped
+  Test #210: WalFileTest.CorruptCrcIsDropped
+  Test #211: WalFileTest.AppendAfterRecoveryStillWorks
+  Test #212: WalFileTest.GroupCommitBatchesFsyncs
+  Test #213: WalFileTest.OpenFailsForDirectoryPath
+  Test #214: WalFileTest.AppendAfterCloseFails
+  Test #215: WalCrashTest.KillNineLeavesRecoverablePrefix
+  Test #216: WalCrashTest.ReplicatedWalRestoresCommittedPrefix
+  Test #217: WalLogTest.AppendAndRecoverRoundTrip
+  Test #218: WalLogTest.RotatesWhenSegmentIsFull
+  Test #219: WalLogTest.SegmentsSurviveReopen
+  Test #220: WalLogTest.RecoverSkipsRecordsCoveredBySnapshot
+  Test #221: WalLogTest.TruncateBeforeDeletesWholeSegments
+  Test #222: WalLogTest.RewindToKeepsPrefixAndKeepsAppending
+  Test #223: WalLogTest.TornTailIsTruncated
+  Test #224: WalLogTest.CorruptMiddleSegmentIsRejected
+  Test #225: WalLogTest.ServerRecoversSegmentedLogAfterRestart
+  Test #226: WalLogTest.SnapshotBaseIndexSkipsCompactedSegments
+  Test #227: WalLogTest.RecoveryRejectsSnapshotOlderThanCompactedWal
+  Test #228: WalLogTest.ServerCompactsWholeSegmentsAndExposesMetrics
+  Test #229: WalLogTest.RewindToOnlyTruncatesAffectedSegment
+  Test #230: WalLogTest.RewindToZeroResetsToBaseBoundary
+  Test #231: WalLogTest.ResetStartsAtSnapshotBoundary
+  Test #232: WalRecordTest.GoldenBytesWal1
+  Test #233: WalRecordTest.GoldenBytesWalR
+  Test #234: WalRecordTest.DecodeRoundTripAndCorruption
+  Test #235: RaftNodeTest.MajorityIndexWithEmptyPeersReturnsSelfLastIndex
+  Test #236: RaftNodeTest.MajorityIndexSingleNodeReturnsSelfLastIndex
+  Test #237: RaftNodeTest.MajorityIndexThreeNodesPicksMedian
+  Test #238: RaftNodeTest.MajorityIndexHandlesUnsortedMatches
+  Test #239: RaftNodeTest.MajorityIndexUsesSelfLastIndexInsteadOfMatchSlot
+  Test #240: RaftNodeTest.MajorityIndexFiveNodesUsesMiddleElement
+  Test #241: RaftNodeTest.MajorityIndexFourNodesNeedsThirdLargest
+  Test #242: RaftNodeTest.MajorityIndexLeaderNotAtIndexZero
+  Test #243: RaftNodeTest.AdvanceCommitIndexAdvancesOnCurrentTermEntry
+  Test #244: RaftNodeTest.AdvanceCommitIndexScansDownToCurrentTermEntry
+  Test #245: RaftNodeTest.AdvanceCommitIndexDoesNotCommitOldTermEntries
+  Test #246: RaftNodeTest.AdvanceCommitIndexNeverRegressesCommitIndex
+  Test #247: RaftNodeTest.AdvanceCommitIndexCandidateEqualsCommitStillChecksCurrentTerm
+  Test #248: RaftNodeTest.AdvanceCommitIndexCommitAtBaseDoesNotMarkTermCommitted
+  Test #249: RaftNodeTest.AdvanceCommitIndexKeepsExistingTermCommittedFlag
+  Test #250: RaftNodeTest.AdvanceCommitIndexClampsCandidateToLocalLastIndex
+  Test #251: RaftNodeTest.ResetElectionDeadlineStaysInPerNodeWindow
+  Test #252: RaftNodeTest.ResetElectionDeadlineOffsetSeparatesNodes
+  Test #253: RaftNodeTest.ResetElectionDeadlineIsRandomized
+  Test #254: RaftNodeTest.ResetElectionDeadlineClampsIllegalConfig
+  Test #255: RaftNodeTest.DefaultsAreEmptyFollowerWithNoDeps
+  Test #256: RaftNodeTest.HoldsLogByReference
+  Test #257: RaftNodeTest.SetClusterSizeInitializesPeerProgress
+  Test #258: RaftP0RegressionTest.LeaderStepsDownOnHigherTermRequestVote
+  Test #259: RaftP0RegressionTest.HigherTermVoteOnFollowerKeepsNoLeader
+  Test #260: RaftP0RegressionTest.CheckQuorumStepDownClearsTermCommitment
+  Test #261: RaftP0RegressionTest.SameTermAppendEntriesStepsDownLeaderAndClearsCommit
+  Test #262: RaftP0RegressionTest.HigherTermAppendEntriesStepsDownAndClearsCommit
+  Test #263: RaftP0RegressionTest.SnapshotAdoptSameTermClearsLeaderContract
+  Test #264: RaftStateTest.DefaultsAreFollower
+  Test #265: RaftStateTest.SetAndGetRoundTrip
+  Test #266: RaftStateTest.SettersOnlyTouchTheirOwnField
+  Test #267: RaftStateTest.StepDownClearsVoteAndUpdatesTermAndLeader
+  Test #268: RaftStateTest.StepDownClearsCandidateSelfVote
+  Test #269: RaftStateTest.RepeatedStepDownAppliesLatestTermAndLeader
+  Test #270: RaftStateTest.SnapshotHardStateDefaults
+  Test #271: RaftStateTest.SnapshotHardStateReflectsTermAndVote
+  Test #272: RaftStateTest.SnapshotHardStateIsReadOnlyAndSeesStepDown
+  Test #273: SqlCommandTest.RoundTrip
+  Test #274: SqlCommandTest.DecodesV2LegacyCommand
+  Test #275: SqlCommandTest.RejectsCorruption
+  Test #276: SqlCommandTest.RejectsTruncated
+  Test #277: SqlCommandTest.ReadOnlyDetection
+  Test #278: SqlReplicaServiceTest.ExtractedServiceHandlesDdlAndInsert
+  Test #279: SqlReplicaServiceTest.ExtractedServiceReturnsNotLeader
+  Test #280: SqlStateMachineTest.ApplyCommandsAndReadBack
+  Test #281: SqlStateMachineTest.DuplicateApplyIsIdempotent
+  Test #282: SqlStateMachineTest.LeaderDuplicateRequestUsesExecutedCache
+  Test #283: SqlStateMachineTest.SnapshotRestoreKeepsRequestDedup
+  Test #284: SqlStateMachineTest.TransactionCommandsApplyInOrder
+  Test #285: SqlStateMachineTest.FenceStopsFurtherCommands
+  Test #286: SqlStateMachineTest.FileSnapshotStreamsDatabase
+  Test #287: SqlStateMachineTest.SnapshotRestoreKeepsIndexes
+  Test #288: SqlStateMachineTest.SnapshotRestoreDoesNotClearFence
+  Test #289: SqlStateMachineTest.TxnIdTracksBeginAndCommit
+  Test #290: SqlStateMachineTest.TxnAbortRollsBack
+  Test #291: SqlStateMachineTest.TwoTxnsAreIndependent
+  Test #292: SqlStateMachineTest.CompletedTxnStatusSurvivesSnapshot
+  Test #293: SqlStateMachineTest.CommitRetryAfterCompletedIsIdempotent
+  Test #294: SqlStateMachineTest.LegacySqp3SnapshotRestores
+  Test #295: SqlStateMachineTest.FenceSurvivesRestartUntilReset
+  Test #296: SqlStateMachineTest.IgnoresEmptyNoopPayload
+  Test #297: TransportPortTest.TcpTransportImplementsRaftTransport
+  Test #298: TransportPortTest.FakeRaftTransportIsUsableThroughPort
+  Test #299: TransportPortTest.InMemoryTransportRecordsCalls
+  Test #300: TransportPortTest.FaultyProxyDropsPartition
+  Test #301: BPlusTreeConcurrentTest.InsertTest1
+  Test #302: BPlusTreeConcurrentTest.InsertTest2
+  Test #303: BPlusTreeConcurrentTest.DeleteTest1
+  Test #304: BPlusTreeConcurrentTest.DeleteTest2
+  Test #305: BPlusTreeConcurrentTest.MixTest1
+  Test #306: BPlusTreeConcurrentTest.MixTest2
+  Test #307: BPlusTreeTests.DeleteTestNoIterator
+  Test #308: BPlusTreeTests.OptimisticDeleteTest
+  Test #309: BPlusTreeTests.SequentialEdgeMixTest
+  Test #310: BPlusTreeTests.BasicInsertTest
+  Test #311: BPlusTreeTests.OptimisticInsertTest
+  Test #312: BPlusTreeTests.InsertTest1NoIterator
+  Test #313: BPlusTreeTests.InsertTest2
+  Test #314: BPlusTreeTests.BasicScaleTest
+  Test #315: BPlusTreeTests.TombstoneBasicTest
+  Test #316: BPlusTreeTests.TombstoneSplitTest
+  Test #317: BPlusTreeTests.TombstoneBorrowTest
+  Test #318: BPlusTreeTests.TombstoneCoalesceTest
+  Test #319: DiskManagerTest.ReadWritePageTest
+  Test #320: DiskManagerTest.ReadWriteLogTest
+  Test #321: DiskManagerTest.DeletePageTest
+  Test #322: DiskManagerTest.ThrowBadFileTest
+  Test #323: DiskSchedulerTest.ScheduleWriteReadPageTest
+  Test #324: ExtendibleHTableTest.BucketPageSampleTest
+  Test #325: ExtendibleHTableTest.HeaderDirectoryPageSampleTest
+  Test #326: PageGuardTest.DropTest
+  Test #327: PageGuardTest.MoveTest
+  Test #328: TmpTuplePageTest.BasicTest
+  Test #329: TupleTest.TableHeapTest
+  Test #330: ConcurrencyExperimentTest.ReadOnlyScan
+  Test #331: ConcurrencyExperimentTest.DisjointInsert
+  Test #332: ConcurrencyExperimentTest.DisjointUpdate
+  Test #333: ConcurrencyExperimentTest.HotRowUpdate
+  Test #334: ConcurrencyExperimentTest.SameKeyInsertRace
+  Test #335: ConcurrencyExperimentTest.BufferPoolFetchScalability
+  Test #336: TxnSerializableTest.SerializableTest
+  Test #337: TxnSerializableTest.ConcurrentSerializableTest
+  Test #338: TxnAbortTest.SimpleAbortTest
+  Test #339: TxnAbortTest.AbortIndexTest
+  Test #340: TxnExecutorTest.InsertTest
+  Test #341: TxnExecutorTest.InsertCommitTest
+  Test #342: TxnExecutorTest.InsertDeleteTest
+  Test #343: TxnExecutorTest.InsertDeleteConflictTest
+  Test #344: TxnExecutorTest.GenerateUndoLogTest
+  Test #345: TxnExecutorTest.UpdateTest1
+  Test #346: TxnExecutorTest.UpdateTest2
+  Test #347: TxnExecutorTest.UpdateTestWithUndoLog
+  Test #348: TxnExecutorTest.UpdateConflict
+  Test #349: TxnExecutorTest.GarbageCollection
+  Test #350: TxnExecutorTest.GarbageCollectionWithTainted
+  Test #351: TxnIndexTest.IndexConcurrentInsertTest
+  Test #352: TxnIndexTest.IndexConcurrentUpdateTest
+  Test #353: TxnAbortTest.IndexConcurrentUpdateAbortTest
+  Test #354: TxnIndexTest.IndexInsertTest
+  Test #355: TxnIndexTest.InsertDeleteTest
+  Test #356: TxnIndexTest.UpdateTest
+  Test #357: TxnIndexTest.UpdatePrimaryKeyTest
+  Test #358: GradingTxnIndexTest.IndexUpdateConflictTest
+  Test #359: TxnScanTest.TupleReconstructTest
+  Test #360: TxnScanTest.CollectUndoLogTest
+  Test #361: TxnScanTest.ScanTest
+  Test #362: TxnTsTest.WatermarkPerformance
+  Test #363: TxnTsTest.TimestampTracking
+  Test #364: TypeTests.InvalidTypeTest
+  Test #365: TypeTests.GetInstanceTest
+  Test #366: TypeTests.MaxValueTest
+  Test #367: TypeTests.MinValueTest
+  Test #368: TypeTests.TemplateTest
+  Test #369: SQLLogicTest.p0.01-lower-upper
+  Test #370: SQLLogicTest.p0.02-function-error
+  Test #371: SQLLogicTest.p0.03-string-scan
+  Test #372: SQLLogicTest.p3.01-seqscan
+  Test #373: SQLLogicTest.p3.02-insert
+  Test #374: SQLLogicTest.p3.03-update
+  Test #375: SQLLogicTest.p3.04-delete
+  Test #376: SQLLogicTest.p3.05-index-scan-btree
+  Test #377: SQLLogicTest.p3.06-empty-table
+  Test #378: SQLLogicTest.p3.07-simple-agg
+  Test #379: SQLLogicTest.p3.08-group-agg-1
+  Test #380: SQLLogicTest.p3.09-group-agg-2
+  Test #381: SQLLogicTest.p3.10-simple-join
+  Test #382: SQLLogicTest.p3.11-multi-way-join
+  Test #383: SQLLogicTest.p3.12-repeat-execute
+  Test #384: SQLLogicTest.p3.13-nested-index-join
+  Test #385: SQLLogicTest.p3.14-hash-join
+  Test #386: SQLLogicTest.p3.15-multi-way-hash-join
+  Test #387: SQLLogicTest.p3.16-sort-limit
+  Test #388: SQLLogicTest.p3.17-topn
+  Test #389: SQLLogicTest.p3.18-integration-1
+  Test #390: SQLLogicTest.p3.19-integration-2
+  Test #391: SQLLogicTest.p3.20-window-function
+  Test #392: SQLLogicTest.p3.leaderboard-q1
+  Test #393: SQLLogicTest.p3.leaderboard-q2
+  Test #394: SQLLogicTest.p3.leaderboard-q3
+
+Total Tests: 394
+BUILD_TESTS_ALL_EXIT=0
+=== end 2026-11-27 09:58:39 ===

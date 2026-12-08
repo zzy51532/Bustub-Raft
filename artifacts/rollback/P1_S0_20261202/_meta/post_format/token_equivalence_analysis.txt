@@ -1,0 +1,15 @@
+========================================================================
+== tcp_transport.cpp
+== includes: before=32 after=32; multiset_equal=True; order_equal=True
+== non-include token stream: EQUAL (18777 / 18777 tokens)
+== whole-file token stream (include order unchanged): EQUAL
+
+========================================================================
+== raft_node.cpp
+== includes: before=25 after=25; multiset_equal=True; order_equal=False
+   order: before='#include <thread>' after='#include <string>'
+   order: before='#include <string>' after='#include <thread>'
+== non-include token stream: EQUAL (12317 / 12317 tokens)
+== whole-file token stream after restoring before include order: EQUAL
+
+PASS: 差异仅为空白/换行/对齐 + include 块内标准库头排序，代码 token 与 include 集合不变

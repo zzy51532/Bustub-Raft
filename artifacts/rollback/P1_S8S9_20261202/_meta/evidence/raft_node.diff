@@ -1,0 +1,20 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P1_S8S9_20261202/files/src/replication/raft_node.cpp	2026-12-02 03:26:15.171301400 +0800
++++ src/replication/raft_node.cpp	2026-12-02 03:37:11.976328800 +0800
+@@ -30,7 +30,6 @@
+ #include "replication/hard_state.h"
+ #include "replication/log.h"
+ #include "replication/raft_messages.h"
+-#include "replication/raft_node_internal.h"
+ #include "replication/snapshot_file.h"
+ #include "replication/snapshot_service.h"
+ #include "replication/snapshot_store.h"
+@@ -40,9 +39,6 @@
+ #include "replication/wal_writer.h"
+ 
+ namespace bustub::replication {
+-// P1-S4（49b §3.6）：InvokeTestHook 模板移入 raft_node_internal.h；
+-// 显式 using 保持其余 12 处调用点逐字不变。
+-using raft_internal::InvokeTestHook;
+ 
+ //===----------------------------------------------------------------------===//
+ // 构造 / 装配

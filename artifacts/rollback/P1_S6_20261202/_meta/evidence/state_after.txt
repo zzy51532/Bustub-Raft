@@ -1,0 +1,6 @@
+== P1-S6 after ==
+src/replication/raft_node.cpp	610 行	25589 B	350ba24694eda833d8af42b6305f4d8c7cddb86cbbcf928478d18e37f185a834	70 个定义
+src/replication/raft_replication.cpp（新）	550 行	26573 B	5a5a8aca9dff81469b8310527e7519959f31fb7b5af3a3e97785185372e41b3b	5 个定义
+src/replication/raft_read.cpp（新）	190 行	8723 B	5c853143daa7c972611409bfd07927eef814ea4738e3923c7dce4e3545c528e3	1 个定义
+src/replication/CMakeLists.txt	120 行	5771 B	ebc67e510dd7dca80bc71b97e98c4557ce736165b7d1d3d25a0fa61e2142414d
+src/include/replication/raft_node.h	889 行	50003 B	5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e（零 diff）

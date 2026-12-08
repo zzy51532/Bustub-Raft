@@ -1,0 +1,140 @@
+{
+  "passed": 20,
+  "total": 20,
+  "changed_vs_t18": [
+    "src/bustub_replica/CMakeLists.txt",
+    "src/include/replication/config.h",
+    "src/include/replication/in_memory_raft_transport.h",
+    "src/include/replication/raft_node.h",
+    "src/include/replication/snapshot_service.h",
+    "src/include/replication/startup.h",
+    "src/include/replication/tcp_transport.h",
+    "src/replication/config.cpp",
+    "src/replication/raft_node.cpp",
+    "src/replication/snapshot_service.cpp",
+    "src/replication/startup.cpp",
+    "src/replication/tcp_transport.cpp",
+    "test/recovery/multi_node_test.cpp",
+    "test/recovery/startup_test.cpp",
+    "test/replica/raft_p0_regression_test.cpp",
+    "tools/bustub-replica/CMakeLists.txt",
+    "tools/bustub-replica/main.cpp"
+  ],
+  "added_vs_t18": [
+    "src/bustub_replica/replica_app.cpp",
+    "src/bustub_replica/replica_builder.cpp",
+    "src/include/bustub_replica/replica_app.h",
+    "src/include/bustub_replica/replica_builder.h",
+    "test/replica/replica_app_test.cpp",
+    "test/replica/replica_builder_test.cpp",
+    "test/replica/replica_config_test.cpp",
+    "test/replica/replica_embedded_test.cpp",
+    "test/replica/replica_no_setter_after_start_test.cpp",
+    "test/replica/replica_sql_e2e_test.cpp",
+    "tools/bustub-replica/options.cpp",
+    "tools/bustub-replica/options.h"
+  ],
+  "missing_vs_t18": [],
+  "checks": [
+    {
+      "name": "A1 ReplicaServer 公有声明 = 65 条",
+      "pass": true,
+      "detail": "cur=65"
+    },
+    {
+      "name": "A2 公有声明逐字等于 T16/S1 基线",
+      "pass": true,
+      "detail": "65 vs 65"
+    },
+    {
+      "name": "A3 兼容 API = 61（65-4）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "B1 P0/T09/T14 冻结 6 文件哈希不变",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C1 U3 disk 格式 26 文件哈希不变",
+      "pass": true,
+      "detail": "25 files; bad="
+    },
+    {
+      "name": "D1 U6 根/其它 CMakeLists 不变（仅 replica 两处允许新增源文件）",
+      "pass": true,
+      "detail": "changed=src/bustub_replica/CMakeLists.txt,tools/bustub-replica/CMakeLists.txt"
+    },
+    {
+      "name": "D2 根 CMakeLists.txt 未变",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "D3 test/CMakeLists.txt 未变",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "E1 wire 常量/帧头 5 处逐字存在",
+      "pass": true,
+      "detail": "missing="
+    },
+    {
+      "name": "E2 kReplicationVersion 记录（D5 决策项）",
+      "pass": true,
+      "detail": "0.4.0"
+    },
+    {
+      "name": "E3 version.h kProtocolVersion = 4（快照分块协议，非 wire）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "F1 main.cpp <= 120 行",
+      "pass": true,
+      "detail": "76 lines"
+    },
+    {
+      "name": "F2 S5 前 15 个 CLI flag 全部保留",
+      "pass": true,
+      "detail": "missing="
+    },
+    {
+      "name": "G1 全仓 struct ReplicaConfig 仅 1 处定义",
+      "pass": true,
+      "detail": "src/include/replication/config.h"
+    },
+    {
+      "name": "H1 ci.sh TARGETS = 46",
+      "pass": true,
+      "detail": "n=46"
+    },
+    {
+      "name": "H2 ci.sh TARGETS 无重复",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H3 TARGETS = S1 的 38 + 8 个 P5 新增",
+      "pass": true,
+      "detail": "added=['log_recovery_test', 'replica_app_test', 'replica_builder_test', 'replica_config_test', 'replica_embedded_test', 'replica_no_setter_after_start_test', 'replica_sql_e2e_test', 's4_lifecycle_regression_test'] removed=[]"
+    },
+    {
+      "name": "I1 相对 T18 快照无源码缺失",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "I2 变更集 ⊆ Phase5+P0 白名单（U8 diff 审查）",
+      "pass": true,
+      "detail": "changed=17 unexpected="
+    },
+    {
+      "name": "I3 新增文件 ⊆ 白名单（含 options.*）",
+      "pass": true,
+      "detail": "added=12 unexpected="
+    }
+  ]
+}

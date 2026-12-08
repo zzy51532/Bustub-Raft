@@ -1,0 +1,15 @@
+P1-S6 测试口径汇总（2026-12-02）
+==================================
+Linux（WSL build-linux，g++ 15.2.0）：
+  targets      : 14
+  PASSED cases : 125
+  SKIPPED cases: 2（wal_ack_durability 1 个 "child-only" 守护用例 + crash_points 1 个 child-only 守护用例）
+  FAILED cases : 0
+  说明：crash_points_test 的 PASSED 含 1 个 harness 父用例 + 33 个子用例；28 个崩溃点
+        （P1-P6 / F1-F6 / S1-S5 / I1-I7 / A1-A4 各 1）全部在 --gtest_list_tests 中且全量执行。
+
+TSan（build-tsan，-fsanitize=thread -O1）：
+  targets      : 3（replication_concurrency_test / partition_test / cluster_faults_test）
+  运行方式     : --gtest_repeat=5 --gtest_shuffle
+  PASSED 轮次  : 15（3 target × 5 轮，全 PASS；= 25 个用例执行：concurrency 1×5 + partition 3×5 + faults 1×5）
+  WARNING: ThreadSanitizer 数量 : 0

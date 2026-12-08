@@ -1,0 +1,14 @@
+Running main() from gmock_main.cc
+2026-11-27T09:19:30.095Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T09:19:30.096Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T09:19:30.541Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T09:19:30.541Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T09:19:31.692Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T09:19:31.693Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T09:19:32.117Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T09:19:32.118Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T09:19:32.543Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T09:19:32.544Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T09:19:32.544Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[==========] 6 tests from 1 test suite ran. (2936 ms total)
+[  PASSED  ] 6 tests.

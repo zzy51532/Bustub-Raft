@@ -1,0 +1,19 @@
+Test project /home/administrator/bustub/build-linux
+    Start 310: S4B01LifecycleRegressionTest.Tlk01SetMetricsWhileHttpScrapeNoDeadlock
+1/7 Test #310: S4B01LifecycleRegressionTest.Tlk01SetMetricsWhileHttpScrapeNoDeadlock .........   Passed    0.54 sec
+    Start 311: S4B01LifecycleRegressionTest.Tlk14RepeatedSetMetricsWhileRenderNoDeadlock
+2/7 Test #311: S4B01LifecycleRegressionTest.Tlk14RepeatedSetMetricsWhileRenderNoDeadlock .....   Passed    0.12 sec
+    Start 312: S4B01LifecycleRegressionTest.T11ShutdownWithInflightProposeUnder2s
+3/7 Test #312: S4B01LifecycleRegressionTest.T11ShutdownWithInflightProposeUnder2s ............   Passed    0.43 sec
+    Start 313: S4B01LifecycleRegressionTest.T12LifecycleIdempotentAndRestartRejected
+4/7 Test #313: S4B01LifecycleRegressionTest.T12LifecycleIdempotentAndRestartRejected .........   Passed    0.34 sec
+    Start 314: S4B01LifecycleRegressionTest.Tlk06ConcurrentStopAndStartRaftNoTerminate
+5/7 Test #314: S4B01LifecycleRegressionTest.Tlk06ConcurrentStopAndStartRaftNoTerminate .......   Passed    0.02 sec
+    Start 315: S4B01LifecycleRegressionTest.Tlk06ShutdownFromWorkerThreadRejected
+6/7 Test #315: S4B01LifecycleRegressionTest.Tlk06ShutdownFromWorkerThreadRejected ............   Passed    0.02 sec
+    Start 316: S4B01LifecycleRegressionTest.C3SetterAfterStartWarnsWithoutChangingBehavior
+7/7 Test #316: S4B01LifecycleRegressionTest.C3SetterAfterStartWarnsWithoutChangingBehavior ...   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   1.52 sec

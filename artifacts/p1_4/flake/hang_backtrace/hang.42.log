@@ -1,0 +1,95 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+[replica_no_setter_after_start_test] watchdog timeout: 运行期 setter + App 停机 (stage=before propose)
+
+Thread 3 "replica_no_sett" received signal SIGABRT, Aborted.
+[Switching to Thread 0x7ffff77ff6c0 (LWP 1575)]
+__pthread_kill_implementation (threadid=<optimized out>, signo=6, no_tid=0) at ./nptl/pthread_kill.c:44
+warning: 44	./nptl/pthread_kill.c: No such file or directory
+
+Thread 6 (Thread 0x7ffff5ffc6c0 (LWP 1578) "replica_no_sett"):
+#0  futex_wait (futex_word=0x555555997a18, expected=2, private=0) at ../sysdeps/nptl/futex-internal.h:126
+#1  __GI___lll_lock_wait (futex=futex@entry=0x555555997a18, private=0) at ./nptl/lowlevellock.c:49
+#2  0x00007ffff78a7714 in lll_mutex_lock_optimized (mutex=0x555555997a18) at ./nptl/pthread_mutex_lock.c:48
+#3  ___pthread_mutex_lock (mutex=0x555555997a18) at ./nptl/pthread_mutex_lock.c:87
+#4  0x000055555569d75d in __gthread_mutex_lock (__mutex=0x555555997a18) at /usr/include/x86_64-linux-gnu/c++/15/bits/gthr-default.h:795
+#5  std::mutex::lock (this=0x555555997a18) at /usr/include/c++/15/bits/std_mutex.h:115
+#6  std::scoped_lock<std::mutex>::scoped_lock (this=<synthetic pointer>, __m=...) at /usr/include/c++/15/mutex:789
+#7  bustub::replication::StateMachineHost::ApplyBatch (this=0x555555997a10, entries=std::vector of length 1, capacity 1 = {...}) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/state_machine_host.cpp:12
+#8  0x000055555562d871 in bustub::replication::RaftNode::ApplyCommitted (this=this@entry=0x555555999ed8) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:705
+#9  0x0000555555634369 in bustub::replication::RaftNode::ReplicateOnce (this=0x555555999ed8) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:1661
+#10 0x0000555555636872 in bustub::replication::RaftNode::StartElection (this=this@entry=0x555555999ed8) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:1540
+#11 0x0000555555637535 in bustub::replication::RaftNode::RaftLoop (this=0x555555999ed8) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:1340
+#12 0x00007ffff7cf5ef9 in ?? () from /usr/lib/x86_64-linux-gnu/libstdc++.so.6
+#13 0x00007ffff78a3dba in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#14 0x00007ffff793758c in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 5 (Thread 0x7ffff67fd6c0 (LWP 1577) "replica_no_sett"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x00007ffff78a035c in __internal_syscall_cancel (a1=140737328945664, a2=1, a3=20, a4=0, a5=0, a6=0, nr=7) at ./nptl/cancellation.c:49
+#2  __syscall_cancel (a1=a1@entry=140737328945664, a2=a2@entry=1, a3=a3@entry=20, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=0, nr=7) at ./nptl/cancellation.c:75
+#3  0x00007ffff7927bce in __GI___poll (fds=fds@entry=0x7ffff67f9a00, nfds=nfds@entry=1, timeout=timeout@entry=20) at ../sysdeps/unix/sysv/linux/poll.c:29
+#4  0x00005555555e504f in poll (__fds=0x7ffff67f9a00, __nfds=1, __timeout=20) at /usr/include/x86_64-linux-gnu/bits/poll2.h:44
+#5  bustub::replication::(anonymous namespace)::WaitReadable (timeout_ms=20, s=3) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/tcp_transport.cpp:268
+#6  bustub::replication::ReplicaServer::ServeLoop (this=0x555555999eb0) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/tcp_transport.cpp:1814
+#7  0x00007ffff7cf5ef9 in ?? () from /usr/lib/x86_64-linux-gnu/libstdc++.so.6
+#8  0x00007ffff78a3dba in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#9  0x00007ffff793758c in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 4 (Thread 0x7ffff6ffe6c0 (LWP 1576) "replica_no_sett"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x00007ffff78a02cc in __internal_syscall_cancel (a1=a1@entry=93824996713992, a2=<optimized out>, a3=a3@entry=0, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x00007ffff78a06a7 in __futex_abstimed_wait_common64 (private=0, futex_word=0x55555599a608, expected=0, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x55555599a608, expected=0, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x55555599a608, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x00007ffff78a3087 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x55555599a5c0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x55555599a5c0) at ./nptl/pthread_cond_wait.c:453
+#7  0x00005555555f3a30 in std::condition_variable::wait<bustub::replication::WalWriter::Loop()::<lambda()> > (this=0x55555599a5e8, __lock=..., __p=...) at /usr/include/c++/15/condition_variable:107
+#8  bustub::replication::WalWriter::Loop (this=0x55555599a5b0) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_writer.cpp:344
+#9  0x00007ffff7cf5ef9 in ?? () from /usr/lib/x86_64-linux-gnu/libstdc++.so.6
+#10 0x00007ffff78a3dba in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x00007ffff793758c in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 3 (Thread 0x7ffff77ff6c0 (LWP 1575) "replica_no_sett"):
+#0  __pthread_kill_implementation (threadid=<optimized out>, signo=6, no_tid=0) at ./nptl/pthread_kill.c:44
+#1  __pthread_kill_internal (threadid=<optimized out>, signo=6) at ./nptl/pthread_kill.c:89
+#2  __GI___pthread_kill (threadid=<optimized out>, signo=signo@entry=6) at ./nptl/pthread_kill.c:100
+#3  0x00007ffff7845b7e in __GI_raise (sig=sig@entry=6) at ../sysdeps/posix/raise.c:26
+#4  0x00007ffff78288ec in __GI_abort () at ./stdlib/abort.c:77
+#5  0x00005555555c768e in operator() (__closure=0x555555999e58) at /mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/replica_no_setter_after_start_test.cpp:95
+#6  std::__invoke_impl<void, bustub::replica::(anonymous namespace)::HangWatchdog::HangWatchdog(std::chrono::milliseconds, std::string)::<lambda()> > (__f=...) at /usr/include/c++/15/bits/invoke.h:63
+#7  std::__invoke<bustub::replica::(anonymous namespace)::HangWatchdog::HangWatchdog(std::chrono::milliseconds, std::string)::<lambda()> > (__fn=...) at /usr/include/c++/15/bits/invoke.h:98
+#8  std::thread::_Invoker<std::tuple<bustub::replica::(anonymous namespace)::HangWatchdog::HangWatchdog(std::chrono::milliseconds, std::string)::<lambda()> > >::_M_invoke<0> (this=0x555555999e58) at /usr/include/c++/15/bits/std_thread.h:303
+#9  std::thread::_Invoker<std::tuple<bustub::replica::(anonymous namespace)::HangWatchdog::HangWatchdog(std::chrono::milliseconds, std::string)::<lambda()> > >::operator() (this=0x555555999e58) at /usr/include/c++/15/bits/std_thread.h:310
+#10 std::thread::_State_impl<std::thread::_Invoker<std::tuple<bustub::replica::(anonymous namespace)::HangWatchdog::HangWatchdog(std::chrono::milliseconds, std::string)::<lambda()> > > >::_M_run(void) (this=0x555555999e50) at /usr/include/c++/15/bits/std_thread.h:255
+#11 0x00007ffff7cf5ef9 in ?? () from /usr/lib/x86_64-linux-gnu/libstdc++.so.6
+#12 0x00007ffff78a3dba in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#13 0x00007ffff793758c in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 1 (Thread 0x7ffff7f7db40 (LWP 1571) "replica_no_sett"):
+#0  futex_wait (futex_word=0x555555999fb8, expected=2, private=0) at ../sysdeps/nptl/futex-internal.h:126
+#1  __GI___lll_lock_wait (futex=futex@entry=0x555555999fb8, private=0) at ./nptl/lowlevellock.c:49
+#2  0x00007ffff78a7714 in lll_mutex_lock_optimized (mutex=0x555555999fb8) at ./nptl/pthread_mutex_lock.c:48
+#3  ___pthread_mutex_lock (mutex=0x555555999fb8) at ./nptl/pthread_mutex_lock.c:87
+#4  0x000055555562d04d in __gthread_mutex_lock (__mutex=0x555555999fb8) at /usr/include/x86_64-linux-gnu/c++/15/bits/gthr-default.h:795
+#5  std::mutex::lock (this=0x555555999fb8) at /usr/include/c++/15/bits/std_mutex.h:115
+#6  std::scoped_lock<std::mutex>::scoped_lock (this=<synthetic pointer>, __m=...) at /usr/include/c++/15/mutex:789
+#7  bustub::replication::RaftNode::ApplyCommitted (this=this@entry=0x555555999ed8) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:664
+#8  0x0000555555634369 in bustub::replication::RaftNode::ReplicateOnce (this=0x555555999ed8) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:1661
+#9  0x0000555555634d71 in bustub::replication::RaftNode::Propose (this=this@entry=0x555555999ed8, payload="after_setters=ok", lsn=lsn@entry=1) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:1785
+#10 0x00005555555dcf0d in bustub::replication::ReplicaServer::Propose (this=this@entry=0x555555999eb0, payload="after_setters=ok", lsn=lsn@entry=1) at /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/tcp_transport.cpp:1730
+#11 0x00005555555cc124 in bustub::replica::ReplicaNoSetterAfterStartTest_RuntimeSettersWarnWithoutChangingRunningState_Test::TestBody (this=<optimized out>) at /usr/include/c++/15/bits/basic_string.tcc:248
+#12 0x0000555555877d07 in testing::internal::HandleSehExceptionsInMethodIfSupported<testing::Test, void> (location=0x5555558aafad "the test body", object=0x555555999710, method=<optimized out>) at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2601
+#13 testing::internal::HandleExceptionsInMethodIfSupported<testing::Test, void> (object=object@entry=0x555555999710, method=<optimized out>, location=location@entry=0x5555558aafad "the test body") at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2648
+#14 0x000055555585ee46 in testing::Test::Run (this=0x555555999710) at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2687
+#15 testing::Test::Run (this=0x555555999710) at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2677
+#16 0x000055555585f005 in testing::TestInfo::Run (this=0x555555997120) at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2836
+#17 0x0000555555869317 in testing::TestSuite::Run (this=0x555555997ae0) at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:3015
+#18 testing::TestSuite::Run (this=0x555555997ae0) at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2968
+#19 0x000055555586de0c in testing::internal::UnitTestImpl::RunAllTests (this=0x555555997700) at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:5920
+#20 0x000055555587834f in testing::internal::HandleSehExceptionsInMethodIfSupported<testing::internal::UnitTestImpl, bool> (location=0x5555558b3c80 "auxiliary test code (environments or event listeners)", object=0x555555997700, method=<optimized out>) at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2601
+#21 testing::internal::HandleExceptionsInMethodIfSupported<testing::internal::UnitTestImpl, bool> (object=0x555555997700, method=<optimized out>, location=location@entry=0x5555558b3c80 "auxiliary test code (environments or event listeners)") at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2648
+#22 0x000055555585f0bc in testing::UnitTest::Run (this=0x555555984700 <testing::UnitTest::GetInstance()::instance>) at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:5484
+#23 0x00005555555c6bf2 in RUN_ALL_TESTS () at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/include/gtest/gtest.h:2317
+#24 main (argc=<optimized out>, argv=0x7fffffffde68) at /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googlemock/src/gmock_main.cc:71

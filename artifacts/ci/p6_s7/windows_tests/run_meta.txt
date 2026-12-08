@@ -1,0 +1,6 @@
+== run start=2026-11-28 10:37:53
+== TEMP base(win)=C:/Users/Administrator/AppData/Local/Temp/p6_s7_win
+== cwd=/c/Users/Administrator/Desktop/bustub-master
+== gtest args: --gtest_brief=1 --gtest_output=xml:<OUT>/<target>.xml
+== timeout=240s
+== platform: MSYS_NT-10.0-26200 ; g++ g++.exe (GCC) 13.2.0

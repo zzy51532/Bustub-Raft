@@ -1,0 +1,20 @@
+# 既有 flake 用例单独复跑 5 次（doc33 R-D1-03 口径）
+# case: replica_no_setter_after_start_test
+
+[replica_no_setter_after_start_test] watchdog timeout: 运行期 setter + App 停机 (stage=before propose)
+run 1: FAILED
+
+[replica_no_setter_after_start_test] watchdog timeout: 运行期 setter + App 停机 (stage=before propose)
+run 2: FAILED
+Running main() from gmock_main.cc
+[==========] 2 tests from 1 test suite ran. (495 ms total)
+[  PASSED  ] 2 tests.
+run 3: PASS
+Running main() from gmock_main.cc
+[==========] 2 tests from 1 test suite ran. (496 ms total)
+[  PASSED  ] 2 tests.
+run 4: PASS
+
+[replica_no_setter_after_start_test] watchdog timeout: 运行期 setter + App 停机 (stage=before propose)
+run 5: FAILED
+FLAKE_REPEAT pass=2 fail=3

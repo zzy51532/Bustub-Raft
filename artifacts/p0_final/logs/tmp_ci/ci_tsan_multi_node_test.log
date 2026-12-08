@@ -1,0 +1,24 @@
+Running main() from gmock_main.cc
+2026-11-29T15:43:21.441Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:21.441Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:21.441Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:22.001Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:22.001Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:22.001Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-29T15:43:22.001Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-29T15:43:22.461Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:22.461Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-29T15:43:22.461Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-29T15:43:22.461Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-29T15:43:22.920Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:22.920Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:22.920Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:23.381Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:23.381Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:23.381Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:23.841Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:23.841Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:43:23.841Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-29T15:43:24.525Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3626 ms total)
+[  PASSED  ] 8 tests.

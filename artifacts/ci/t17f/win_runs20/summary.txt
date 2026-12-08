@@ -1,0 +1,26 @@
+run1  rc=0 passed=10 failed_lines=0 retry_logs=0
+run2  rc=0 passed=10 failed_lines=0 retry_logs=0
+run3  rc=0 passed=10 failed_lines=0 retry_logs=0
+run4  rc=0 passed=10 failed_lines=0 retry_logs=0
+run5  rc=0 passed=10 failed_lines=0 retry_logs=1
+run6  rc=0 passed=10 failed_lines=0 retry_logs=0
+run7  rc=0 passed=10 failed_lines=0 retry_logs=0
+run8  rc=0 passed=10 failed_lines=0 retry_logs=1
+run9  rc=0 passed=10 failed_lines=0 retry_logs=0
+run10 rc=0 passed=10 failed_lines=0 retry_logs=1
+run11 rc=0 passed=10 failed_lines=0 retry_logs=0
+run12 rc=0 passed=10 failed_lines=0 retry_logs=0
+run13 rc=0 passed=10 failed_lines=0 retry_logs=0
+run14 rc=0 passed=10 failed_lines=0 retry_logs=0
+run15 rc=0 passed=10 failed_lines=0 retry_logs=0
+run16 rc=0 passed=10 failed_lines=0 retry_logs=0
+run17 rc=0 passed=10 failed_lines=0 retry_logs=0
+run18 rc=0 passed=10 failed_lines=0 retry_logs=0
+run19 rc=0 passed=10 failed_lines=0 retry_logs=1
+run20 rc=0 passed=10 failed_lines=0 retry_logs=0
+== retry detail ==
+      1 [snapshot_store] rename failed (attempt 1/4) -> C:\Users\Administrator\AppData\Local\Temp\t17f_iso20\temp_run10\bustub_snapshot_state_test_p70008\roundtrip\snap-7: Permission denied (os error 13)
+      1 [snapshot_store] rename failed (attempt 1/4) -> C:\Users\Administrator\AppData\Local\Temp\t17f_iso20\temp_run19\bustub_snapshot_state_test_p56100\generations\snap-8: Permission denied (os error 13)
+      1 [snapshot_store] rename failed (attempt 1/4) -> C:\Users\Administrator\AppData\Local\Temp\t17f_iso20\temp_run5\bustub_snapshot_state_test_p74312\roundtrip\snap-7: Permission denied (os error 13)
+      1 [snapshot_store] rename failed (attempt 1/4) -> C:\Users\Administrator\AppData\Local\Temp\t17f_iso20\temp_run8\bustub_snapshot_state_test_p72572\server\snap\snap-4: Permission denied (os error 13)
+== done 2026-11-27 10:30:10 ==

@@ -1,0 +1,24 @@
+[1/23] Building CXX object tools/raftctl/CMakeFiles/raftctl.dir/raftctl.cpp.obj
+[2/23] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/sql_replica_service.cpp.obj
+[3/23] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_service.cpp.obj
+[4/23] Building CXX object tools/replication-demo/CMakeFiles/replication-demo.dir/replication-demo.cpp.obj
+[5/23] Building CXX object tools/bustub-sql-client/CMakeFiles/bustub-sql-client.dir/main.cpp.obj
+[6/23] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replicated_wal.cpp.obj
+[7/23] Building CXX object tools/replicationd/CMakeFiles/replicationd.dir/replicationd.cpp.obj
+[8/23] Building CXX object tools/bustub-replica/CMakeFiles/bustub-replica.dir/main.cpp.obj
+[9/23] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.obj
+[10/23] Linking CXX static library lib\libbustub.a
+[11/23] Linking CXX executable bin\replicationd.exe
+[12/23] Linking CXX executable bin\bustub-bpm-bench.exe
+[13/23] Linking CXX executable bin\bustub-htable-bench.exe
+[14/23] Linking CXX executable bin\b_plus_tree_printer.exe
+[15/23] Linking CXX executable bin\bustub-btree-bench.exe
+[16/23] Linking CXX executable bin\raftctl.exe
+[17/23] Linking CXX executable bin\lincheck.exe
+[18/23] Linking CXX executable bin\replication-demo.exe
+[19/23] Linking CXX executable bin\bustub-sql-client.exe
+[20/23] Linking CXX executable bin\bustub-sqllogictest.exe
+[21/23] Linking CXX executable bin\bustub-shell.exe
+[22/23] Linking CXX executable bin\bustub-terrier-bench.exe
+[23/23] Linking CXX executable bin\bustub-replica.exe
+EXIT=0

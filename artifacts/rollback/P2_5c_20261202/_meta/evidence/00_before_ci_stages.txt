@@ -1,0 +1,26 @@
+== ci.sh TARGETS 计数 ==
+TARGETS=58
+
+== ci.sh 静态门禁 stage 行 ==
+144:step "build (RelWithDebInfo)"
+168:step "legacy decoupling (default OFF)"
+210:step "unit tests"
+214:step "layer check"
+223:step "docs check"
+238:step "format check"
+256:step "code shape gate"
+267:step "p6 static gate"
+280:step "dir1 static gate"
+293:step "crash matrix gate"
+345:  step "crash matrix (POSIX real-crash)"
+366:  step "legacy replication job (ON)"
+378:step "online backup"
+388:step "p6 pitr e2e"
+409:  step "p4 deployment drills"
+420:  step "p5 fault injection + soak"
+430:step "stress (repeat + shuffle)"
+438:  step "ASan (Debug)"
+454:  step "TSan (data races)"
+466:  step "UBSan (undefined behavior)"
+480:    step "valgrind (memcheck)"
+489:    step "coverage (src/replication + src/bustub_replica)"

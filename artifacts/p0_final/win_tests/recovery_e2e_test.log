@@ -1,0 +1,14 @@
+Running main() from gmock_main.cc
+2026-11-29T16:06:36.741Z error node=0 event=recovery_fence reason=term_fence: hard state term 1 < log term 2 (hard state rolled back)
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:663: Skipped
+harness-only 子进程工作负载（由 CrashHarness 通过环境变量启动）
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:681: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness（与 crash_points_test 同一平台差异）；WAL/快照/term 用例仍覆盖重启恢复
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:734: Skipped
+找不到 bustub-pitr（设置 BUSTUB_PITR_BIN 或先构建 build-linux/bin/bustub-pitr）；CI 在单测阶段前构建该 target
+
+[==========] 6 tests from 1 test suite ran. (1974 ms total)
+[  PASSED  ] 3 tests.
+[  SKIPPED ] 3 tests.

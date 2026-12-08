@@ -1,0 +1,7 @@
+== 4) --update-baseline 只减不增（加一条 allow 应被拒绝，rc=2）==
+[selftest] 已临时从基线删除 1 条 allow（模拟少登记债务）： {'kind': 'constant', 'name': 'points'}
+[naming] FAILED：--update-baseline 只允许减债，以下文件 allow 条目增加：
+  test/support/crash_point.cpp: 0 -> 1
+[naming] 处理：先修命名；确需临时豁免时手改基线并在提交说明里写明理由（与 format 一致）
+[selftest] --update-baseline rc=2（期望 2 = 拒绝加债）
+[selftest] 基线已还原：sha256=ab1b6487d4d6c32dfc14d286cbfc8aff48c124f5d4f307c62fe8eb3a333ed662（与改前一致=yes）

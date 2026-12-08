@@ -1,0 +1,15 @@
+=== before (R5d_before = S5c 完成树, %TEMP%\t13_backup) ===
+   700 /mnt/c/Users/Administrator/AppData/Local/Temp/t13_backup/tcp_transport.h
+  3151 /mnt/c/Users/Administrator/AppData/Local/Temp/t13_backup/tcp_transport.cpp
+   476 /mnt/c/Users/Administrator/AppData/Local/Temp/t13_backup/raft_node.h
+   794 /mnt/c/Users/Administrator/AppData/Local/Temp/t13_backup/raft_node.cpp
+  5121 total
+=== after (R5d_after, 本工作区) ===
+   708 src/include/replication/tcp_transport.h
+  2580 src/replication/tcp_transport.cpp
+   537 src/include/replication/raft_node.h
+  1423 src/replication/raft_node.cpp
+  5248 total
+=== raft_core_. 引用数（tcp_transport.cpp，S5e 待清） ===
+after:  92
+before: 270

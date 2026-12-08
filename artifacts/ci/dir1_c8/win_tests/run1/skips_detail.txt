@@ -1,0 +1,182 @@
+===== replication_concurrency_test (skipped=1) =====
+      case: StatusQueryNotBlockedBySlowFollower
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/replication_concurrency_test.cpp:81 | POSIX-only test | 
+
+===== replication_protocol_test (skipped=1) =====
+      case: PosixOnly
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/replication_protocol_test.cpp:524 | raw socket 测试只在 POSIX 上跑 | 
+
+===== wal_file_test (skipped=1) =====
+      case: KillNineLeavesRecoverablePrefix
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp:185 | fork/kill 只在 POSIX 上可用 | 
+
+===== symmetric_raft_test (skipped=1) =====
+      case: ThreeNodesElectReplicateAndFailover
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/symmetric_raft_test.cpp:82 | 对称 Raft 目前只在 Linux 上验证（Windows 走 ReplicatedWal 那条路径） | 
+
+===== s4_lifecycle_regression_test (skipped=2) =====
+      case: Tlk01SetMetricsWhileHttpScrapeNoDeadlock
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:336 | HTTP scrape 用例只在 POSIX 上跑（与 metrics_test 一致） | 
+--
+      case: T11ShutdownWithInflightProposeUnder2s
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:453 | 集群用例只在 POSIX 上跑（与 multi_node_test 一致） | 
+
+===== object_store_test (skipped=1) =====
+      case: SymlinkEscapeIsRejected
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:561 | cannot create directory symlink: Function not implemented | 
+
+===== crash_points_test (skipped=30) =====
+      case: ChildCrashWorkload
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:688 | child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashPointsTest.ChildCrashWorkload 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过 | 
+--
+      case: P1_CrashProposeBeforeWalAppendLosesOnlyThatRecord
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:975 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: P2_CrashProposeMidGroupCommitKeepsPriorRecords
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:994 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: P3_CrashProposeAfterFsyncBeforePersistedIndexKeepsRecord
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1012 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: P4_CrashProposeDuringReplicationDoesNotViolateLeaderCompleteness
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1036 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: P5_CrashLeaderAfterCommitBeforeApplyRecoversViaNewTerm
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1062 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: P6_CrashAfterApplyBeforeAckIsIdempotentOnRetry
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1085 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: F1_CrashFollowerBeforeWalAppendDoesNotAck
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1113 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: F2_CrashFollowerMidRewindKeepsCommittedPrefix
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1135 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: F3_CrashFollowerAfterFsyncBeforeAckIsIdempotent
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1158 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: F4_CrashFollowerAfterAckLostDoesNotDuplicate
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1183 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: F5_CrashFollowerAfterLeaderCommitBeforeApplyRecovers
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1208 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: F6_CrashAfterSameTermStepDownKeepsFollowerDefaults
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1231 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: S1_CrashDuringSnapshotSerializeKeepsOldGenerationUsable
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1254 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: S2_CrashDuringSnapshotPublishIgnoresHalfGeneration
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1274 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: S3_CrashAfterPublishBeforeGcUsesNewGeneration
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1303 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: S4_CrashBetweenSnapshotPublishAndWalCompaction
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1329 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: S5_CrashMidWalTruncationEitherRecoversOrRefuses
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1358 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: I1_CrashDuringStagingLeavesLocalLogIntact
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1394 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: I2_CrashAfterStagingCompleteBeforeRestoreKeepsLocalLog
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1413 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: I3_CrashAfterRestoreBeforePublishDiscardsInMemoryState
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1432 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: I4_CrashAfterPublishBeforeInstallBaseRecoversConsistently
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1453 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: I5_CrashMidWalResetDuringInstallBaseRecoversConsistently
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1482 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: I6_CrashAfterInstallBaseBeforeReplyIsIdempotent
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1512 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: I7_CrashV1InstallAfterResetBeforeWalReset
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1536 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: A1_CrashMidApplyBatchConvergesToExactlyOnce
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1563 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: A2_CrashAfterApplyBeforeLastAppliedKeepsExactlyOnce
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1591 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: A3_CrashAfterApplyBeforeAckIsIdempotentOnRetry
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1616 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: A4_ClusterKeepsAllAckedWritesAcrossPointCrashes
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1644 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+--
+      case: CrashHarnessRejectsChildThatDidNotCrash
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1784 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行） | 
+
+===== crash_matrix_smoke_test (skipped=5) =====
+      case: ChildCrashWorkload
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:152 | child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashMatrixSmokeTest.ChildCrashWorkload 调度；正常运行（含 CTest/gtest_discover_tests）时跳过 | 
+--
+      case: WalFsyncCrashPointsHitAndRecover
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:372 | Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异 | 
+--
+      case: SnapshotPublishCrashPointHitAndRecovers
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:419 | Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异 | 
+--
+      case: ApplyBeforeCrashPointHitAndRecoversUnappliedTail
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:461 | Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异 | 
+--
+      case: HarnessCrashAndRecoverHelperRuns
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:497 | Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异 | 
+
+===== wal_ack_durability_test (skipped=2) =====
+      case: CrashPointChildWorkload
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp:922 | child-only：本用例只由 CrashHarness 以 --gtest_filter=WalAckDurabilityTest.CrashPointChildWorkload 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过 | 
+--
+      case: CrashPointsP2P3F2F3RecoverAsDocumented
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp:985 | Windows：crash harness 需要 POSIX fork/exec（当前实现未提供 CreateProcess 分支）；按 doc33 §5.3 登记平台差异 | 
+
+===== snapshot_atomicity_test (skipped=6) =====
+      case: ChildCrashWorkload
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:347 | child-only：本用例只由 CrashHarness 以 --gtest_filter=SnapshotAtomicityTest.ChildCrashWorkload 调度 | 
+--
+      case: CrashDuringSnapshotSerializeKeepsOldGenerationUsable
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:594 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义 | 
+--
+      case: CrashDuringSnapshotPublishIgnoresHalfGeneration
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:624 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义 | 
+--
+      case: CrashAfterPublishBeforeGcUsesNewGeneration
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:662 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义 | 
+--
+      case: CrashBetweenSnapshotPublishAndWalCompaction
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:698 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义 | 
+--
+      case: CrashMidWalTruncationEitherRecoversOrRefuses
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:738 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义 | 
+
+===== install_atomicity_test (skipped=7) =====
+      case: ChildCrashWorkload
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:390 | child-only：本用例只由 CrashHarness 以 --gtest_filter=InstallAtomicityTest.ChildCrashWorkload 调度 | 
+--
+      case: CrashDuringStagingLeavesLocalLogIntact
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:566 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖 | 
+--
+      case: CrashAfterRestoreBeforePublishDiscardsInMemoryState
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:599 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖 | 
+--
+      case: CrashAfterPublishBeforeInstallBaseRecoversConsistently
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:631 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖 | 
+--
+      case: CrashMidWalResetDuringInstallBaseRecoversConsistently
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:672 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖 | 
+--
+      case: CrashAfterInstallBaseBeforeReplyIsIdempotent
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:712 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖 | 
+--
+      case: CrashV1InstallAfterResetBeforeWalReset
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:747 | Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖 | 
+

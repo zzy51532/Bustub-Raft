@@ -1,0 +1,45 @@
+[format] FAILED：以下文件需要 clang-format -i（按 .clang-format / 19.1.5）：
+  src/replication/raft_node.cpp
+  src/replication/tcp_transport.cpp
+[format] 修复：clang-format -i <上列文件>（二进制：/home/administrator/.local/opt/clang-format-19.1.5/bin/clang-format）
+src/replication/tcp_transport.cpp:943:75: error: code should be clang-formatted [-Wclang-format-violations]
+      !reader.GetU8(&request_txn_status) || !reader.GetU8(&read_policy) ||
+                                                                          ^
+src/replication/tcp_transport.cpp:944:51: error: code should be clang-formatted [-Wclang-format-violations]
+      !reader.GetU64(&request->min_apply_index) || !reader.GetU32(&client_length) || client_length > 4096) {
+                                                  ^
+src/replication/tcp_transport.cpp:1025:90: error: code should be clang-formatted [-Wclang-format-violations]
+      !reader.GetU8(&not_leader) || !reader.GetU8(&not_ready) || !reader.GetU8(&stale) ||
+                                                                                         ^
+src/replication/tcp_transport.cpp:1026:37: error: code should be clang-formatted [-Wclang-format-violations]
+      !reader.GetI32(&txn_status) || !reader.GetU64(&reply->read_index) || !reader.GetU64(&reply->applied_index) ||
+                                    ^
+src/replication/tcp_transport.cpp:1026:116: error: code should be clang-formatted [-Wclang-format-violations]
+      !reader.GetI32(&txn_status) || !reader.GetU64(&reply->read_index) || !reader.GetU64(&reply->applied_index) ||
+                                                                                                                   ^
+src/replication/tcp_transport.cpp:1027:37: error: code should be clang-formatted [-Wclang-format-violations]
+      !reader.GetU32(&txn_length) || txn_length > 4096) {
+                                    ^
+src/replication/tcp_transport.cpp:1301:96: error: code should be clang-formatted [-Wclang-format-violations]
+  if (lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated || stopped_ ||
+                                                                                               ^
+src/replication/tcp_transport.cpp:1527:88: error: code should be clang-formatted [-Wclang-format-violations]
+auto ReplicaServer::LoadSnapshotForSend(int *index, int *term, std::string *state_path,
+                                                                                       ^
+src/replication/tcp_transport.cpp:1528:67: error: code should be clang-formatted [-Wclang-format-violations]
+                                        std::uint64_t *state_size) -> bool {
+                                                                  ^
+src/replication/tcp_transport.cpp:1607:94: error: code should be clang-formatted [-Wclang-format-violations]
+  if (auto *rpc_metrics = raft_transport == nullptr ? nullptr : raft_transport->RpcMetrics();
+                                                                                             ^
+src/replication/tcp_transport.cpp:1740:82: error: code should be clang-formatted [-Wclang-format-violations]
+auto ReplicaServer::Vote(const RequestVoteRequest &request) -> RequestVoteReply {
+                                                                                 ^
+src/replication/tcp_transport.cpp:1741:35: error: code should be clang-formatted [-Wclang-format-violations]
+  return raft_node_.Vote(request);
+                                  ^
+src/replication/tcp_transport.cpp:1817:24: error: code should be clang-formatted [-Wclang-format-violations]
+    Socket connection = accept(listener, reinterpret_cast<sockaddr *>(&peer), reinterpret_cast<socklen_t *>(&peer_length));
+                       ^
+src/replication/tcp_transport.cpp:1916:28: error: code should be clang-formatted [-Wclang-format-violations]
+format_check_files_before rc=1

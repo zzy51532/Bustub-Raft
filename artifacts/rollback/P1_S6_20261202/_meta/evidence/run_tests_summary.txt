@@ -1,0 +1,32 @@
+wal_ack_durability_test  RC=0  PASS  
+    [  PASSED  ] 11 tests.
+    [  SKIPPED ] 1 test.
+multi_node_test  RC=0  PASS  
+    [  PASSED  ] 8 tests.
+term_vote_lease_safety_test  RC=0  PASS  
+    [  PASSED  ] 14 tests.
+replication_protocol_test  RC=0  PASS  
+    [  PASSED  ] 10 tests.
+crash_points_test  RC=0  PASS  
+    [  PASSED  ] 1 test.
+    [  PASSED  ] 33 tests.
+    [  SKIPPED ] 1 test.
+query_read_index_test  RC=0  PASS  
+    [  PASSED  ] 4 tests.
+log_replication_test  RC=0  PASS  
+    [  PASSED  ] 9 tests.
+replication_concurrency_test  RC=0  PASS  
+    [  PASSED  ] 1 test.
+append_batch_test  RC=0  PASS  
+    [  PASSED  ] 2 tests.
+linearizability_test  RC=0  PASS  
+    [  PASSED  ] 7 tests.
+raft_p0_regression_test  RC=0  PASS  
+    [  PASSED  ] 10 tests.
+tcp_robustness_test  RC=0  PASS  
+    [  PASSED  ] 3 tests.
+crash_matrix_test  RC=0  PASS  
+    [  PASSED  ] 4 tests.
+dst_test  RC=0  PASS  
+    [  PASSED  ] 8 tests.
+TESTS_RC=0

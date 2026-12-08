@@ -1,0 +1,17 @@
+Running main() from gmock_main.cc
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from QueryReadIndexTest
+[ RUN      ] QueryReadIndexTest.QueryReplyExposesReadIndex
+[       OK ] QueryReadIndexTest.QueryReplyExposesReadIndex (55 ms)
+[ RUN      ] QueryReadIndexTest.QueryFailureKeepsReadIndexUnset
+[       OK ] QueryReadIndexTest.QueryFailureKeepsReadIndexUnset (60 ms)
+[ RUN      ] QueryReadIndexTest.LeaderReadIndexRequestCarriesReadIndex
+[       OK ] QueryReadIndexTest.LeaderReadIndexRequestCarriesReadIndex (61 ms)
+[ RUN      ] QueryReadIndexTest.FollowerTwoStepReadWaitsForLeaderReadIndex
+[       OK ] QueryReadIndexTest.FollowerTwoStepReadWaitsForLeaderReadIndex (2099 ms)
+[----------] 4 tests from QueryReadIndexTest (2282 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (2284 ms total)
+[  PASSED  ] 4 tests.

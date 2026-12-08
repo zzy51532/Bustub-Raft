@@ -1,0 +1,11 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/README.md	2026-12-02 04:38:32.954414700 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/README.md	2026-12-02 10:34:37.093967200 +0800
+@@ -119,7 +119,7 @@
+ | `src/replication/replica_server.cpp`（642）+ `replica_server_serve.cpp`（410） | 生命周期 `Start`/`Stop` 一段；连接分发 `ServeLoop`/`ServeConnection` 一段；`HandleSql` 一段 | 不要把服务端当客户端读 |
+ | `src/replication/raft_node.cpp`（421 行） | 只剩装配/访问器/观测/配置/纯函数；写路径按职责去 `raft_replication.cpp`（`Propose`/`AppendEntries`）、`raft_apply.cpp`（`ApplyCommitted`）、`raft_recovery.cpp`（`RecoverFromWal`）、`raft_election.cpp`（`StartElection`/`RaftLoop`）；锁序先读 `src/include/replication/raft_node.h` | 不要在 `raft_node.cpp` 里找 `Propose`；不要跳过头文件里的锁序契约 |
+ | `src/bustub_replica/sql_state_machine.cpp`（约 920 行） | 只读两段：构造/FENCE/去重（前半）+ 事务/`Apply`（到 `Apply` 函数结束） | `Serialize` 起是快照序列化/反序列化（含历史格式兼容），主链不经过 |
+-| `src/replication/replicated_wal.cpp`（约 1.2k 行） | **legacy harness，不用读**：`[[deprecated]]`、test-only、不在生产库 | 不要把它当生产复制/WAL；生产是 `RaftNode` + `TcpTransport`（客户端）+ `WalWriter`（500 µs 组提交） |
++| `src/legacy/replication/replicated_wal.cpp`（约 1.2k 行；P2-4 移入 `legacy/`） | **legacy harness，不用读**：`[[deprecated]]`、test-only、不在生产库；默认构建 `BUSTUB_ENABLE_LEGACY_REPLICATION=OFF` 不编译（legacy job 见 `scripts/linux/ci_legacy.sh`） | 不要把它当生产复制/WAL；生产是 `RaftNode` + `TcpTransport`（客户端）+ `WalWriter`（500 µs 组提交） |
+ 
+ ---
+ 

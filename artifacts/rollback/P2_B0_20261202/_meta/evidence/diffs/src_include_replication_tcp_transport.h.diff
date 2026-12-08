@@ -1,0 +1,119 @@
+--- a/src/include/replication/tcp_transport.h
++++ b/src/include/replication/tcp_transport.h
+@@ -19,9 +19,9 @@
+ #include <cstddef>  // NOLINT
+ #include <cstdint>
+ #include <functional>
+-#include <string>
+ #include <memory>  // NOLINT
+ #include <mutex>   // NOLINT
++#include <string>
+ #include <thread>  // NOLINT
+ #include <vector>
+ 
+@@ -33,11 +33,11 @@
+ #include "replication/raft_state.h"
+ #include "replication/raft_types.h"
+ // P0-5：`/readyz` 统一判定（纯函数 + 本类的 friend 只读探针；public 段零改动）。
+-#include "replication/readiness.h"
+-#include "replication/state_machine_host.h"
+-#include "replication/snapshot_service.h"
+ #include "replication/raft_transport.h"
++#include "replication/readiness.h"
+ #include "replication/rpc_metrics.h"
++#include "replication/snapshot_service.h"
++#include "replication/state_machine_host.h"
+ #include "replication/wal_entry.h"
+ 
+ namespace bustub::replication {
+@@ -88,7 +88,8 @@
+ // RaftNode 私有字段（ReplicaServer 经 RaftNode::Latch() 借用），持外层锁只能按此方向嵌套——
+ // 合法边 ① apply_latch_→latch_（follower AE / v1 安装）② log_append_latch_→latch_（leader
+ //   Propose / StartElection）③ SnapshotService 三锁→latch_（只经 SnapshotContext 回调；
+-//   send_latch_ 是叶子；R-SNAP-10 例外：take_latch_→apply_mutex_→latch_）④ 持 latch_ 时只允许再取 Logger::sink_latch_（registry 边禁止）
++//   send_latch_ 是叶子；R-SNAP-10 例外：take_latch_→apply_mutex_→latch_）④ 持 latch_ 时只允许再取
++//   Logger::sink_latch_（registry 边禁止）
+ // 禁止边 F1 latch_→apply_latch_  F2 latch_→log_append_latch_  F3 latch_→snapshot 锁
+ //   F4 latch_→StateMachineHost 锁  F5 latch_→locks_[i]  F6 service 锁→另一 service 锁
+ //   F7 两把 locks_[i] 双持（批量发送逐 peer 加解锁）；apply_latch_ 与 log_append_latch_ 不得合并（C15-5）
+@@ -149,7 +150,9 @@
+ 
+   /** 同时服务的连接上限（超过时回 busy + 关闭，形成背压而不是无限建线程）。 */
+   [[deprecated("use ReplicaBuilder/ReplicaApp")]]
+-  void SetMaxConnections(std::size_t max_connections) { max_connections_ = max_connections; }
++  void SetMaxConnections(std::size_t max_connections) {
++    max_connections_ = max_connections;
++  }
+   auto MaxConnections() const -> std::size_t { return max_connections_; }
+ 
+   /** 被背压拒绝的连接数。 */
+@@ -190,7 +193,9 @@
+   using SqlHandler = std::function<SqlReply(const SqlRequest &)>;
+   /** 挂上 SQL 处理器；只有 bustub-replica 会设置。 */
+   [[deprecated("use ReplicaBuilder/ReplicaApp")]]
+-  void SetSqlHandler(SqlHandler handler) { sql_handler_ = std::move(handler); }
++  void SetSqlHandler(SqlHandler handler) {
++    sql_handler_ = std::move(handler);
++  }
+ 
+   [[deprecated("use ReplicaBuilder/ReplicaApp")]]
+   void SetStateMachine(StateMachine *state_machine);
+@@ -219,7 +224,9 @@
+    * 发不完不会阻塞：进度记在 per-peer offset 上，下一轮续传。
+    */
+   [[deprecated("use ReplicaBuilder/ReplicaApp")]]
+-  void SetSnapshotChunkBudget(int chunks) { snapshot_service_->SetChunkBudget(chunks); }
++  void SetSnapshotChunkBudget(int chunks) {
++    snapshot_service_->SetChunkBudget(chunks);
++  }
+   /** 落盘失败次数（>0 说明磁盘路径不健康）。S5e：取值来自 RaftNode 访问器。 */
+   auto PersistErrors() const -> int { return raft_node_.PersistErrors(); }
+ 
+@@ -275,7 +282,9 @@
+ 
+   /** 故障注入 RPC 默认关闭；只有显式打开才允许远程调用 SetPeerFaults。 */
+   [[deprecated("use ReplicaBuilder/ReplicaApp")]]
+-  void SetFaultInjectionEnabled(bool enabled) { fault_injection_enabled_ = enabled; }
++  void SetFaultInjectionEnabled(bool enabled) {
++    fault_injection_enabled_ = enabled;
++  }
+ 
+   /**
+    * leader lease 读：默认关闭；打开前必须满足 L + clock_drift + RTT < election_timeout。
+@@ -300,7 +309,9 @@
+    * 跨机部署时改成 0.0.0.0 或节点自己的内网地址；必须在 Start() 之前调用。
+    */
+   [[deprecated("use ReplicaBuilder/ReplicaApp")]]
+-  void SetBindAddress(std::string address) { bind_address_ = std::move(address); }
++  void SetBindAddress(std::string address) {
++    bind_address_ = std::move(address);
++  }
+   /**
+    * 启动选举/心跳定时器（所有节点都跑，没有"只当 leader"的特殊进程）。
+    *
+@@ -318,9 +329,13 @@
+ 
+   // 心跳/选举超时是 RaftNode 字段的配置 setter，本类只做转发（装配期语义，见 C15-8）。
+   [[deprecated("use ReplicaBuilder/ReplicaApp")]]
+-  void SetHeartbeatMs(int ms) { raft_node_.SetHeartbeatMs(ms); }
++  void SetHeartbeatMs(int ms) {
++    raft_node_.SetHeartbeatMs(ms);
++  }
+   [[deprecated("use ReplicaBuilder/ReplicaApp")]]
+-  void SetElectionTimeoutMs(int ms) { raft_node_.SetElectionTimeoutMs(ms); }
++  void SetElectionTimeoutMs(int ms) {
++    raft_node_.SetElectionTimeoutMs(ms);
++  }
+ 
+   /** 诊断：某个 peer 的 match/next 下标与最近一次成功通信的秒数（-1 = 从未）。 */
+   auto PeerMatchIndex(int peer) -> int;
+@@ -488,8 +503,7 @@
+   auto operator=(const TcpTransport &) -> TcpTransport & = delete;
+ 
+   /** Returns false on connection/send/receive failure (treated like a dropped RPC). */
+-  auto SendAppendEntries(int follower, const AppendEntriesRequest &request, AppendEntriesReply *reply)
+-      -> bool override;
++  auto SendAppendEntries(int follower, const AppendEntriesRequest &request, AppendEntriesReply *reply) -> bool override;
+ 
+   /** Ask a remote replica for its log size / commit index (used by demos and diagnostics). */
+   auto QueryStatus(int follower, int *log_size, int *commit_index) -> bool;

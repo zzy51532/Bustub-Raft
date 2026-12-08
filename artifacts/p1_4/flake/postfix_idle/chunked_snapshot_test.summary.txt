@@ -1,0 +1,8 @@
+target=chunked_snapshot_test
+runs=50
+pass=50
+fail=0
+fail_rate=0.00%
+avg_seconds=0.78
+max_seconds=1.17
+failed_runs=none

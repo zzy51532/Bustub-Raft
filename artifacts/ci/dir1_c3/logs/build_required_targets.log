@@ -1,0 +1,8 @@
+== date: 2026-11-28T18:05:27Z
+== command: /usr/bin/cmake -S . -B build-linux && /usr/bin/ninja <6 required targets>
+-- Generating done (13.2s)
+-- Build files have been written to: /mnt/c/Users/Administrator/Desktop/bustub-master/build-linux
+[3/5] Linking CXX executable test/install_atomicity_test
+[4/5] Linking CXX executable test/snapshot_state_test
+[5/5] Linking CXX executable test/chunked_snapshot_test
+== build_exit=0

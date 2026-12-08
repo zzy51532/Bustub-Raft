@@ -1,0 +1,4 @@
+wsl_build_rc=0 seconds=25
+[2/4] Building CXX object test/CMakeFiles/replica_app_test.dir/replica/replica_app_test.cpp.o
+[3/4] Linking CXX executable test/s4_lifecycle_regression_test
+[4/4] Linking CXX executable test/replica_app_test

@@ -1,0 +1,26 @@
+=== source state at build time (09:52:56) ===
+tools/wasm-shell/extra_files/vercel.json: OK
+tools/wasm-shell/wasm-shell.cpp: OK
+
+OK_COUNT=632
+
+=== source state at 2026-11-27 10:00:45 (after T04 edits) ===
+src/include/replication/snapshot_service.h: FAILED
+src/include/replication/tcp_transport.h: FAILED
+src/replication/snapshot_service.cpp: FAILED
+src/replication/snapshot_store.cpp: FAILED
+src/replication/tcp_transport.cpp: FAILED
+test/recovery/chunked_snapshot_test.cpp: FAILED
+test/recovery/fault_injection_test.cpp: FAILED
+sha256sum: WARNING: 7 computed checksums did NOT match
+
+=== mtimes of changed files (T04, not T02-Windows) ===
+2026-11-27 09:57:41.980849500 +0800  src/include/replication/snapshot_service.h
+2026-11-27 09:58:51.211159400 +0800  src/include/replication/tcp_transport.h
+2026-11-27 09:58:30.231290200 +0800  src/replication/snapshot_service.cpp
+2026-11-27 09:58:45.019504400 +0800  src/replication/tcp_transport.cpp
+
+=== build artifacts that produced the 39 test binaries (all before 09:52:38) ===
+2026-11-27 09:51:42.192039900 +0800  build/lib/libbustub.a
+2026-11-27 09:51:39.701600200 +0800  build/src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.obj
+2026-11-27 09:51:23.836451700 +0800  build/src/replication/CMakeFiles/bustub_replication.dir/snapshot_service.cpp.obj

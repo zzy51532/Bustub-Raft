@@ -1,0 +1,32 @@
+
+== build (RelWithDebInfo) ==
+      |               ^~~~~         
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp: In member function ‘virtual void bustub::replication::StatusTest_ToLegacyFailureWritesMessage_Test::TestBody()’:
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp:107:16: error: ‘StatusToLegacy’ was not declared in this scope
+  107 |   EXPECT_TRUE(ok);
+      |                ^~~           
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp: In member function ‘virtual void bustub::replication::StatusTest_ToLegacyAllowsNullError_Test::TestBody()’:
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp:112:15: error: ‘StatusToLegacy’ was not declared in this scope
+  112 | TEST(StatusTest, CopyAndMovePreserveValue) {
+      |               ^~~~~~~~~~~~~~
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp:113:16: error: ‘StatusToLegacy’ was not declared in this scope
+  113 |   const auto original = Status::Error(ErrorCode::kFenced, "fenced: install failed");
+      |                ^~~~~~~~~~~~~~
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp: In member function ‘virtual void bustub::replication::StatusTest_CopyAndMovePreserveValue_Test::TestBody()’:
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp:117:50: error: ‘kConflict’ is not a member of ‘bustub::replication::ErrorCode’
+  117 | 
+      |                                                  ^        
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp:119:37: error: ‘kConflict’ is not a member of ‘bustub::replication::ErrorCode’
+  119 |   EXPECT_EQ(moved.code(), ErrorCode::kFenced);
+      |                                     ^~~~~~~~~
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp:123:38: error: ‘kConflict’ is not a member of ‘bustub::replication::ErrorCode’
+  123 | TEST(StatusTest, LegacyRoundTripPreservesFailure) {
+      |                                      ^~~~~~~~~
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp: In member function ‘virtual void bustub::replication::StatusTest_LegacyRoundTripPreservesFailure_Test::TestBody()’:
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp:129:23: error: ‘StatusFromLegacy’ was not declared in this scope
+  129 |   EXPECT_FALSE(ok);
+      |                       ^               
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/status_test.cpp:131:16: error: ‘StatusToLegacy’ was not declared in this scope
+  131 | }
+      |                ^             
+ninja: build stopped: subcommand failed.

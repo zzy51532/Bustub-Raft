@@ -1,0 +1,15 @@
+== base50: running 50 ci TARGETS
+TEST_FAIL=0
+---- src: replication ----
+  lines.......: 78.7% (6570 of 8350 lines)
+  functions...: 90.6% (552 of 609 functions)
+  branches....: 45.0% (5747 of 12784 branches)
+---- src: bustub_replica ----
+  lines.......: 62.0% (1776 of 2866 lines)
+  functions...: 80.7% (163 of 202 functions)
+  branches....: 32.7% (1435 of 4390 branches)
+---- src: replication+bustub_replica ----
+  lines.......: 74.4% (8346 of 11216 lines)
+  functions...: 88.2% (715 of 811 functions)
+  branches....: 41.8% (7182 of 17174 branches)
+DONE base50

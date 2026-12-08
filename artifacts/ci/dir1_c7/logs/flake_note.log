@@ -1,0 +1,26 @@
+# 既有 flake 登记（doc33 R-D1-03 / G8 口径；不是本任务引入，不删用例、不弱断言）
+
+## 现象
+`replica_no_setter_after_start_test`（Phase 5 S6 既有用例）偶发 120s watchdog abort：
+  [replica_no_setter_after_start_test] watchdog timeout: 运行期 setter + App 停机 (stage=before propose)
+stage 固定在"运行期 setter 之后、Propose 之前"，说明不是断言失败而是时序 hang。
+第一次全量 CI（2026-11-29 04:12–04:55Z）的 unit tests 阶段 + coverage 阶段各命中 1 次
+（full_ci_attempt1_flake_and_backup_regression.log）；同一次 run 的 ASan/TSan/UBSan 均通过。
+此前 C3 证据（artifacts/ci/dir1_c3/README.md §6-7）已登记过同一 flake。
+
+## 复现观察（环境敏感，非必现）
+1) 2026-11-29 04:56Z 单独复跑 5 次：5/5 PASS（第一次 flake_check）。
+2) 2026-11-29 05:10Z 紧接着全量 CI/证据收集后复跑 5 次：2/5 PASS（3 次同一 stage hang；flake_repeat_5x.log）。
+3) 2026-11-29 05:2xZ 空闲 30s 窗口复跑 6 次：6/6 PASS（flake_deadlock_backtraces.log）。
+说明：该 hang 与"刚跑完重负载 CI 后的瞬时环境"相关，空闲/单独复跑稳定；本轮不根因修复
+（在被测算子 Propose 锁序/测试装配层，属既有风险 R-D1-01/03，不在 C7 最小切口内）。
+
+## 处置（本轮 C7）
+按 doc33 R-D1-03「flake 用例重复跑 ≥3 次才判」：ci.sh 对
+`FLAKY_TARGETS=(replica_no_setter_after_start_test cluster_faults_test replica_sql_e2e_test)`
+（doc33 G8 点名的 3 个既有时序 flake）最多重试 3 次，全失败才判 FAILED，重试写日志；
+sanitizer 阶段保持单次严格。**没有**删除用例、没有修改断言/超时/被测算子。
+
+## 残余风险
+重负载窗口内 3 次重试仍可能连中（观测到的最坏单次失败率约 60%），届时 CI 仍会 FAILED；
+处置：等系统空闲重跑，或把该用例根因修掉（锁序/运行时 setter 竞态）——属后端正确性任务。

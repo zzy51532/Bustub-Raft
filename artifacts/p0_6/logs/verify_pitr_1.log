@@ -1,0 +1,132 @@
+[verify_pitr] work=/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr
+[verify_pitr] raft ports=45897 56945 52281 metrics ports=38343 49771 40141 base_port=35200(ignored: random free ports)
+[verify_pitr] == 1. 启动 3 节点（SQL state machine，object store=file:///mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/objectstore prefix=p06）
+[verify_pitr] node0 pid=440 raft=45897 metrics=38343
+[verify_pitr] node1 pid=442 raft=56945 metrics=49771
+[verify_pitr] node2 pid=444 raft=52281 metrics=40141
+[verify_pitr] node0 /readyz 200
+[verify_pitr] node1 /readyz 200
+[verify_pitr] node2 /readyz 200
+[verify_pitr] leader=node1 port=56945
+[verify_pitr] leader commit_index=1
+[verify_pitr] == 2. CREATE TABLE pitr(v int) + INSERT 0..9
+[verify_pitr] PASS: 快照前行数=10
+[verify_pitr] PASS: 快照前 SUM=45
+[verify_pitr] 快照前 rows checksum=0,1,2,3,4,5,6,7,8,9
+[verify_pitr] == 2. raftctl --snapshot 触发 leader 在线快照
+[verify_pitr] snapshot output: snapshot index=12 bytes=139539
+[verify_pitr] PASS: leader 本地快照世代 snap-12 存在（MANIFEST+state.bin）
+[verify_pitr] snapshot_index=12 snapshot_term=2
+[verify_pitr] == 2. 快照之后写 5 行（10..14）
+[verify_pitr] PASS: 快照后行数=15
+[verify_pitr] PASS: 快照后 SUM=105
+[verify_pitr] 快照后 rows checksum=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14
+[verify_pitr] == 3. 等待运行期 ArchiveCoordinator 上传快照世代到 file:// 对象存储
+[verify_pitr] PASS: 对象存储已出现 snapshots/snap-12/{MANIFEST,state.bin,ARCHIVE_META}
+[verify_pitr] 归档快照校验通过: index=12 term=2 bytes=139539
+[verify_pitr] == 3. 停机（3 节点）
+[verify_pitr] 3 节点已停止
+[verify_pitr] == 4. 按 GC 语义把 leader 真实 WAL 段 + timeline 放入 archive-dir，再 --archive-now 上传
+[verify_pitr] PASS: timeline sidecar 已复制到 archive-dir
+[verify_pitr] PASS: --archive-now 成功（生产归档路径）
+[verify_pitr] PASS: 对象存储出现 wal/wal_archive.manifest
+[verify_pitr] PASS: 对象存储出现 wal/wal_timeline.jsonl
+[verify_pitr] PASS: 对象存储 WAL 段数量=1
+[verify_pitr] == 5. 解析归档 WAL 记录（SQL 命令 → index）与 timeline
+[verify_pitr] wal_meta records=17
+[verify_pitr] wal_meta first_index=1
+[verify_pitr] wal_meta last_index=17
+[verify_pitr] wal_meta max_term=2
+[verify_pitr] wal_meta create_index=2
+[verify_pitr] wal_meta timeline_records=17
+[verify_pitr] wal_meta insert_0=3
+[verify_pitr] wal_meta ts_3=1795964655494
+[verify_pitr] wal_meta insert_1=4
+[verify_pitr] wal_meta ts_4=1795964655769
+[verify_pitr] wal_meta insert_2=5
+[verify_pitr] wal_meta ts_5=1795964656020
+[verify_pitr] wal_meta insert_3=6
+[verify_pitr] wal_meta ts_6=1795964656273
+[verify_pitr] wal_meta insert_4=7
+[verify_pitr] wal_meta ts_7=1795964656523
+[verify_pitr] wal_meta insert_5=8
+[verify_pitr] wal_meta ts_8=1795964656796
+[verify_pitr] wal_meta insert_6=9
+[verify_pitr] wal_meta ts_9=1795964657052
+[verify_pitr] wal_meta insert_7=10
+[verify_pitr] wal_meta ts_10=1795964657301
+[verify_pitr] wal_meta insert_8=11
+[verify_pitr] wal_meta ts_11=1795964657551
+[verify_pitr] wal_meta insert_9=12
+[verify_pitr] wal_meta ts_12=1795964657798
+[verify_pitr] wal_meta insert_10=13
+[verify_pitr] wal_meta ts_13=1795964658786
+[verify_pitr] wal_meta insert_11=14
+[verify_pitr] wal_meta ts_14=1795964659035
+[verify_pitr] wal_meta insert_12=15
+[verify_pitr] wal_meta ts_15=1795964659287
+[verify_pitr] wal_meta insert_13=16
+[verify_pitr] wal_meta ts_16=1795964659534
+[verify_pitr] wal_meta insert_14=17
+[verify_pitr] wal_meta ts_17=1795964659782
+[verify_pitr] PASS: WAL last_index=17 > snapshot_index=12
+[verify_pitr] PASS: CREATE TABLE 在快照内（index=2 <= 12）
+[verify_pitr] PASS: INSERT 10 index=13 在快照之后
+[verify_pitr] PASS: INSERT 11 index=14 在快照之后
+[verify_pitr] PASS: INSERT 12 index=15 在快照之后
+[verify_pitr] PASS: INSERT 13 index=16 在快照之后
+[verify_pitr] PASS: INSERT 14 index=17 在快照之后
+[verify_pitr] target_index(INSERT 12)=15 → 期望行数=13 SUM=78 rows=0,1,2,3,4,5,6,7,8,9,10,11,12
+[verify_pitr] target_time(TARGET_INDEX 的 ts_ms)=1795964659287
+[verify_pitr] term floor = max(snapshot_term=2, wal_max_term=2) = 2
+[verify_pitr] == 6a. 备份恢复：bustub-pitr restore --snapshot-index 12（只恢复备份点）
+[verify_pitr] PASS: --snapshot-index 12 恢复 rc=0
+[verify_pitr] PASS: PITR_INFO snapshot_index=12
+[verify_pitr] PASS: PITR_INFO restore_mode=snapshot_only
+[verify_pitr] PASS: PITR_INFO hard_state_term=2 >= snapshot_term=2
+[verify_pitr] PASS: [snapshot] HST1 hard_state.bin term=2 >= snapshot_term=2
+[verify_pitr] PASS: [snapshot] HST1 voted_for=-1
+[verify_pitr] PASS: [snapshot] HST1 raft/hard_state.bin term=2 >= snapshot_term=2
+[verify_pitr] PASS: [snapshot] HST1 voted_for=-1
+[verify_pitr] PASS: [restore_snapshot] /readyz 200，恢复过程无 FENCE
+[verify_pitr] PASS: [restore_snapshot] 启动后 raft_term=3 >= 归档 term 下界 2（term 不回退）
+[verify_pitr] PASS: [restore_snapshot] 行数=10（期望 10）
+[verify_pitr] PASS: [restore_snapshot] SUM=45（期望 45）
+[verify_pitr] PASS: [restore_snapshot] 行集合 checksum 精确匹配
+[verify_pitr] PASS: [restore_snapshot] 崩溃重启后 Query 仍一致（行数=10）
+[verify_pitr] PASS: [restore_snapshot] 崩溃重启后 raft_term=4 >= 重启前 3（term 不回退）
+[verify_pitr] == 6b. PITR --target-index 15（精确截断到目标 index）
+[verify_pitr] PASS: --target-index 15 恢复 rc=0
+[verify_pitr] PASS: PITR_INFO target_index=last_wal_index=15（WAL 精确截断）
+[verify_pitr] PASS: records_replayed=3 == target-snapshot=3
+[verify_pitr] PASS: [index] HST1 hard_state.bin term=2 >= snapshot_term=2
+[verify_pitr] PASS: [index] HST1 voted_for=-1
+[verify_pitr] PASS: [index] HST1 raft/hard_state.bin term=2 >= snapshot_term=2
+[verify_pitr] PASS: [index] HST1 voted_for=-1
+[verify_pitr] PASS: [restore_index] /readyz 200，恢复过程无 FENCE
+[verify_pitr] PASS: [restore_index] 启动后 raft_term=3 >= 归档 term 下界 2（term 不回退）
+[verify_pitr] PASS: [restore_index] 行数=13（期望 13）
+[verify_pitr] PASS: [restore_index] SUM=78（期望 78）
+[verify_pitr] PASS: [restore_index] 行集合 checksum 精确匹配
+[verify_pitr] PASS: [restore_index] 崩溃重启后 Query 仍一致（行数=13）
+[verify_pitr] PASS: [restore_index] 崩溃重启后 raft_term=4 >= 重启前 3（term 不回退）
+[verify_pitr] == 6c. PITR --target-time 1795964659287（经归档 timeline 解析到 index）
+[verify_pitr] PASS: --target-time 1795964659287 恢复 rc=0
+[verify_pitr] PASS: target-time 解析为 index=15（期望 15）
+[verify_pitr] PASS: PITR_INFO resolved_target_time_ms=1795964659287
+[verify_pitr] PASS: [time] HST1 hard_state.bin term=2 >= snapshot_term=2
+[verify_pitr] PASS: [time] HST1 voted_for=-1
+[verify_pitr] PASS: [time] HST1 raft/hard_state.bin term=2 >= snapshot_term=2
+[verify_pitr] PASS: [time] HST1 voted_for=-1
+[verify_pitr] PASS: [restore_time] /readyz 200，恢复过程无 FENCE
+[verify_pitr] PASS: [restore_time] 启动后 raft_term=3 >= 归档 term 下界 2（term 不回退）
+[verify_pitr] PASS: [restore_time] 行数=13（期望 13）
+[verify_pitr] PASS: [restore_time] SUM=78（期望 78）
+[verify_pitr] PASS: [restore_time] 行集合 checksum 精确匹配
+[verify_pitr] PASS: [restore_time] 崩溃重启后 Query 仍一致（行数=13）
+[verify_pitr] PASS: [restore_time] 崩溃重启后 raft_term=4 >= 重启前 3（term 不回退）
+[verify_pitr] == 7. FENCE 负例[missing_hst]：删除 HST1（term=0）必须拒绝启动
+[verify_pitr] PASS: [missing_hst] 已按 C4 严格 FENCE 拒绝启动（rc=2，日志含 term_fence/hard_state_fence）
+[verify_pitr] == 7. FENCE 负例[rolled_back_hst]：HST1 term=1 < snapshot_term=2 必须拒绝启动
+[verify_pitr] PASS: [rolled_back_hst] 已按 C4 严格 FENCE 拒绝启动（rc=2，日志含 term_fence/hard_state_fence）
+[verify_pitr] RESULT: PASS（3 节点写入→快照→file:// 对象存储归档→备份恢复/PITR index+PITR time→重启 Query→C4 FENCE 负例）

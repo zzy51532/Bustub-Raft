@@ -1,0 +1,57 @@
+== P1-S1 落盘状态 @ 2026-12-02T00:55:25+0800
+
+== 改动面（5 改/增 + 1 冻结头零 diff）
+  [P1-S1 before（格式化后副本）]
+           src/replication/tcp_transport.cpp             2561行  101057B  tokens=17650
+           sha=b20d5e1d5b1e4fde553897dc79c7c3a5d2611eef6adee5262764cb1430455df4
+           before: 2774行 107621B tokens=18947 sha=653dcf271140c1554602f472a338e5d6a87a9826dbf7d5c0eec02dfc1893ca0d
+  [新增：声明/常量/RAII（tcp_internal）]
+           src/replication/socket_internal.h              109行    3703B  tokens=336
+           sha=e4cb6bd122e46b2f5524e4c230b74becbf3263872c2a58036e7197a8a64e1fe9
+  [新增：POSIX 实现（8 函数）]
+           src/replication/socket_posix.cpp               104行    3168B  tokens=571
+           sha=607289f6cb1041110854c73a7eb5b1cbbb81af748cc40ef3c170b91473b8408e
+  [新增：winsock2 实现（8 函数）]
+           src/replication/socket_win32.cpp               112行    3434B  tokens=658
+           sha=c016704842b6cb198a35203bba5f9165f032238b9de8248f72fb643205f1dab7
+  [改动]   src/replication/CMakeLists.txt                 102行    4543B  (before 91行/4027B)
+           before sha=f2258b247d515609c3a4aa3f10159682d07c1bcf43969c7d1627fcbae5458d38
+           after  sha=a93a5e22d1fcd2ef587c8205ba079d48add7722bc4f37a53d21d0739873e0421
+  [零diff] src/include/replication/tcp_transport.h        627行   29936B  sha=83e9266ea2d93efbc3d05f9a5f212bfe187b9d95f0e0c53745cb0ee21d44f3fb  (before sha=83e9266ea2d93efbc3d05f9a5f212bfe187b9d95f0e0c53745cb0ee21d44f3fb)
+
+== token 账（去注释/空白；见 _meta/s1_equiv.py）
+  tcp_transport.cpp before tokens = 18947
+    - 平台 include 块 tokens      = 107（第 36-53 行，两平台分支）
+    - socket helpers 区 tokens    = 1278（第 59-271 行，含两平台实现）
+    + #include "socket_internal.h" = 3
+    + 17 行显式 using             = 85
+  tcp_transport.cpp after  tokens = 17650  （18947 − 107 − 1278 + 3 + 85 = 17650）
+  新文件 tokens: socket_internal.h=336 / socket_posix.cpp=571 / socket_win32.cpp=658 / 合计=1565
+  新文件行数: 109 + 104 + 112 = 325 行
+  tcp_transport.cpp 行数: 2774 → 2561（净 −213）
+
+== 构建产物
+  [Linux (WSL, build-linux)]
+    bin/replicationd                            106447536B  mtime=2026-12-02 00:52:37  sha256=66f5595ea3c3cebd…
+    bin/raftctl                                  10196400B  mtime=2026-12-02 00:52:20  sha256=5265432823c299c0…
+    bin/bustub-replica                          105904016B  mtime=2026-12-02 00:52:37  sha256=08251d7b2995d46e…
+    test/replication_protocol_test              113976120B  mtime=2026-12-02 00:52:38  sha256=78d15a62399c77db…
+    test/tcp_robustness_test                     18054696B  mtime=2026-12-02 00:53:29  sha256=af7784020922b515…
+    test/log_replication_test                    99904160B  mtime=2026-12-02 00:53:42  sha256=559e2fd21fdd6e69…
+  [Windows (MinGW, build)]
+    bin/replicationd.exe                        197117597B  mtime=2026-12-02 00:52:52  sha256=903c930d576c93cb…
+    bin/raftctl.exe                              10940532B  mtime=2026-12-02 00:52:50  sha256=4215d74032e9a73c…
+    bin/bustub-replica.exe                      196287551B  mtime=2026-12-02 00:52:52  sha256=b444e815f81cd32a…
+    test/replication_protocol_test.exe            8904351B  mtime=2026-12-02 00:52:50  sha256=97e88f0e0e36b8e0…
+    test/tcp_robustness_test.exe                 18408100B  mtime=2026-12-02 00:53:59  sha256=0345ee6d7ef4ec5c…
+    test/log_replication_test.exe               183650282B  mtime=2026-12-02 00:54:02  sha256=81b21e89c53c24cc…
+
+== 环境
+  WSL: cmake version 4.2.3 | 1.13.2 | g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0 | clang-format version 19.1.5
+
+== 本次会话改动文件（src/scripts/test/tools 下 mtime > 2026-12-02 00:30）
+  src/replication/CMakeLists.txt
+  src/replication/socket_internal.h
+  src/replication/socket_posix.cpp
+  src/replication/socket_win32.cpp
+  src/replication/tcp_transport.cpp

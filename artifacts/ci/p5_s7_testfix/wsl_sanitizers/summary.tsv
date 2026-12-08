@@ -1,0 +1,10 @@
+config	round	rc	sec	pass_line
+asan	1	0	0	[  PASSED  ] 2 tests.
+asan	2	0	1	[  PASSED  ] 2 tests.
+asan	3	0	0	[  PASSED  ] 2 tests.
+tsan	1	0	0	[  PASSED  ] 2 tests.
+tsan	2	0	1	[  PASSED  ] 2 tests.
+tsan	3	0	0	[  PASSED  ] 2 tests.
+ubsan	1	0	0	[  PASSED  ] 2 tests.
+ubsan	2	0	1	[  PASSED  ] 2 tests.
+ubsan	3	0	0	[  PASSED  ] 2 tests.

@@ -1,0 +1,51 @@
+--- /tmp/dir1_c6_backup/src/include/replication/tcp_transport.h
++++ C:\Users\Administrator\Desktop\bustub-master\src\include\replication\tcp_transport.h	2026-11-29 03:37:57.550461600 +0800
+@@ -607,7 +607,14 @@
+   /** 客户端写：把记录提交给某个节点（不是 leader 时 reply 里带 leader 提示）。 */
+   auto Propose(int node, const std::string &payload, lsn_t lsn, ProposeReply *reply) -> bool;
+ 
+-  /** SQL 请求（bustub-sql-client 用）。 */
++  /**
++   * SQL 请求（bustub-sql-client 用）。
++   *
++   * C6：同一连接首次调用时自动做 kProtocolHello/kProtocolReply 版本协商——新 server 协商到
++   * v2，老 server（不认识 hello，会关连接）自动重建连接并回退 legacy v1；协商/版本不匹配时
++   * 返回 false 且在 reply->error 里给出明确原因，绝不用错位字节继续解析。
++   * request.protocol_version / reply->protocol_version 由本方法按连接协商结果覆写。
++   */
+   auto SqlQuery(int node, const SqlRequest &request, SqlReply *reply) -> bool;
+ 
+   /** 客户端读：问某个节点要 key 的当前值（只有 leader 会成功）。 */
+@@ -678,6 +685,20 @@
+   void RecordRpc(RpcKind kind, bool ok, double seconds);
+   auto Connect(int follower) -> std::uintptr_t;
+   auto ShouldDrop(int peer) -> bool;
++
++  /**
++   * C6：SQL RPC 首次使用一条连接前做协议版本协商（MsgType::kProtocolHello/Reply）。
++   *
++   * 前置：调用方已持有 locks_[node]（与套接字读写同一把锁），connection 来自 Connect(node)。
++   * 返回 0 表示版本不兼容或协商流量失败（reply->error 已写明确原因，调用方必须上报）；
++   * 返回非 0 表示该连接的 sql_protocol_versions_[node] 已确定（1=legacy 回退 / 2=协商成功），
++   * 返回值为**当前可用 socket**（老 server 回退路径会重建连接，因此调用方必须用返回值，
++   * 不能继续用入参 connection）。
++   *
++   * 老 server 不认识 kProtocolHello 会直接关连接；这里检测到 hello 失败后重建连接并回退 v1
++   * （legacy 编码与 C6 之前逐字节一致），满足"老 server 不识别关闭时 client 回退 v1"。
++   */
++  auto EnsureSqlProtocolVersion(int node, std::uintptr_t connection, SqlReply *reply) -> std::uintptr_t;
+ 
+   std::array<RpcStat, kRpcKindCount> rpc_stats_;
+ 
+@@ -685,6 +706,11 @@
+   std::vector<std::string> hosts_;  // 与 ports_ 一一对应；默认回环
+   std::vector<SocketHandle> sockets_;
+   std::vector<std::mutex> locks_;
++  /**
++   * C6：每条"新建连接"上协商出的 SQL RPC 协议版本（0=未知，1=legacy，2=协商 v2）。
++   * 与 sockets_ 一样受 locks_[i] 保护；Connect 新建 socket 时置 0，SqlQuery 首次使用时协商。
++   */
++  std::vector<int> sql_protocol_versions_;
+   std::mutex fault_latch_;
+   std::vector<NetworkFaults> faults_;
+   std::vector<std::uint64_t> fault_counters_;

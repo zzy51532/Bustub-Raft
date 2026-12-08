@@ -1,0 +1,7 @@
+key	value
+baseline	p0_after_20261129
+sealed_at	2026-11-29 23:27:24 +0800
+file_count	108
+total_bytes	2052882
+tree_digest	be9048c2b76eead9e93d1055b177858a7c2e94b64ac7e14ecbaea2949fcb11ee
+mac_chain_files	SHA256SUMS, FILELIST.tsv, GROUPS.tsv, TREE.sha256, MANIFEST.md, DRYRUN.log

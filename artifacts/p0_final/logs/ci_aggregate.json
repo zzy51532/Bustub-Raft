@@ -1,0 +1,2684 @@
+{
+  "base": {
+    "totals": {
+      "targets": 64,
+      "ran": 567,
+      "passed": 561,
+      "failed": 0,
+      "skipped": 6
+    },
+    "targets": {
+      "ci_base_append_batch_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_archive_coordinator_test.log": {
+        "ran": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_auth_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_chunked_snapshot_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_cluster_faults_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_compaction_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_crash_matrix_smoke_test.log": {
+        "ran": 8,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_crash_matrix_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_crash_points_test.log": {
+        "ran": 34,
+        "passed": 33,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_dst_test.log": {
+        "ran": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_durability_test.log": {
+        "ran": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_election_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_fault_injection_test.log": {
+        "ran": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_fault_rpc_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_file_util_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_idempotency_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_install_atomicity_test.log": {
+        "ran": 10,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_linearizability_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_log_recovery_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_log_replication_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_log_store_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_log_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_metrics_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_multi_node_test.log": {
+        "ran": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_object_store_test.log": {
+        "ran": 35,
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_partition_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_prevote_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_query_read_index_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_raft_node_test.log": {
+        "ran": 23,
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_raft_p0_regression_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_raft_state_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_recovery_determinism_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_recovery_e2e_test.log": {
+        "ran": 6,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_replica_app_test.log": {
+        "ran": 14,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_replica_archive_service_test.log": {
+        "ran": 25,
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_replica_builder_test.log": {
+        "ran": 23,
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_replica_config_test.log": {
+        "ran": 18,
+        "passed": 18,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_replica_embedded_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_replica_no_setter_after_start_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_replica_sql_e2e_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_replication_concurrency_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_replication_protocol_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_s3_internal_test.log": {
+        "ran": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_s3_sigv4_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_s4_lifecycle_regression_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_snapshot_archiver_test.log": {
+        "ran": 12,
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_snapshot_atomicity_test.log": {
+        "ran": 11,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_snapshot_state_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_snapshot_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_sql_command_test.log": {
+        "ran": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_sql_replica_service_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_sql_rpc_version_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_sql_state_machine_test.log": {
+        "ran": 17,
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_startup_test.log": {
+        "ran": 11,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_symmetric_raft_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_tcp_robustness_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_term_vote_lease_safety_test.log": {
+        "ran": 14,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_transport_port_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_wal_ack_durability_test.log": {
+        "ran": 12,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_wal_archive_test.log": {
+        "ran": 24,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_wal_file_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_wal_log_test.log": {
+        "ran": 20,
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_wal_record_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_base_wal_timeline_test.log": {
+        "ran": 24,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      }
+    }
+  },
+  "asan": {
+    "totals": {
+      "targets": 64,
+      "ran": 567,
+      "passed": 561,
+      "failed": 0,
+      "skipped": 6
+    },
+    "targets": {
+      "ci_asan_append_batch_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_archive_coordinator_test.log": {
+        "ran": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_auth_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_chunked_snapshot_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_cluster_faults_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_compaction_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_crash_matrix_smoke_test.log": {
+        "ran": 8,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_crash_matrix_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_crash_points_test.log": {
+        "ran": 34,
+        "passed": 33,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_dst_test.log": {
+        "ran": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_durability_test.log": {
+        "ran": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_election_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_fault_injection_test.log": {
+        "ran": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_fault_rpc_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_file_util_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_idempotency_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_install_atomicity_test.log": {
+        "ran": 10,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_linearizability_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_log_recovery_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_log_replication_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_log_store_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_log_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_metrics_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_multi_node_test.log": {
+        "ran": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_object_store_test.log": {
+        "ran": 35,
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_partition_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_prevote_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_query_read_index_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_raft_node_test.log": {
+        "ran": 23,
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_raft_p0_regression_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_raft_state_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_recovery_determinism_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_recovery_e2e_test.log": {
+        "ran": 6,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_replica_app_test.log": {
+        "ran": 14,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_replica_archive_service_test.log": {
+        "ran": 25,
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_replica_builder_test.log": {
+        "ran": 23,
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_replica_config_test.log": {
+        "ran": 18,
+        "passed": 18,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_replica_embedded_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_replica_no_setter_after_start_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_replica_sql_e2e_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_replication_concurrency_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_replication_protocol_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_s3_internal_test.log": {
+        "ran": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_s3_sigv4_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_s4_lifecycle_regression_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_snapshot_archiver_test.log": {
+        "ran": 12,
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_snapshot_atomicity_test.log": {
+        "ran": 11,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_snapshot_state_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_snapshot_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_sql_command_test.log": {
+        "ran": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_sql_replica_service_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_sql_rpc_version_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_sql_state_machine_test.log": {
+        "ran": 17,
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_startup_test.log": {
+        "ran": 11,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_symmetric_raft_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_tcp_robustness_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_term_vote_lease_safety_test.log": {
+        "ran": 14,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_transport_port_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_wal_ack_durability_test.log": {
+        "ran": 12,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_wal_archive_test.log": {
+        "ran": 24,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_wal_file_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_wal_log_test.log": {
+        "ran": 20,
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_wal_record_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_asan_wal_timeline_test.log": {
+        "ran": 24,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      }
+    }
+  },
+  "tsan": {
+    "totals": {
+      "targets": 64,
+      "ran": 567,
+      "passed": 561,
+      "failed": 0,
+      "skipped": 6
+    },
+    "targets": {
+      "ci_tsan_append_batch_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_archive_coordinator_test.log": {
+        "ran": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_auth_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_chunked_snapshot_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_cluster_faults_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_compaction_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_crash_matrix_smoke_test.log": {
+        "ran": 8,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_crash_matrix_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_crash_points_test.log": {
+        "ran": 34,
+        "passed": 33,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_dst_test.log": {
+        "ran": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_durability_test.log": {
+        "ran": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_election_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_fault_injection_test.log": {
+        "ran": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_fault_rpc_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_file_util_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_idempotency_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_install_atomicity_test.log": {
+        "ran": 10,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_linearizability_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_log_recovery_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_log_replication_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_log_store_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_log_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_metrics_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_multi_node_test.log": {
+        "ran": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_object_store_test.log": {
+        "ran": 35,
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_partition_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_prevote_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_query_read_index_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_raft_node_test.log": {
+        "ran": 23,
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_raft_p0_regression_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_raft_state_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_recovery_determinism_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_recovery_e2e_test.log": {
+        "ran": 6,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_replica_app_test.log": {
+        "ran": 14,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_replica_archive_service_test.log": {
+        "ran": 25,
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_replica_builder_test.log": {
+        "ran": 23,
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_replica_config_test.log": {
+        "ran": 18,
+        "passed": 18,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_replica_embedded_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_replica_no_setter_after_start_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_replica_sql_e2e_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_replication_concurrency_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_replication_protocol_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_s3_internal_test.log": {
+        "ran": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_s3_sigv4_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_s4_lifecycle_regression_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_snapshot_archiver_test.log": {
+        "ran": 12,
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_snapshot_atomicity_test.log": {
+        "ran": 11,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_snapshot_state_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_snapshot_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_sql_command_test.log": {
+        "ran": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_sql_replica_service_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_sql_rpc_version_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_sql_state_machine_test.log": {
+        "ran": 17,
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_startup_test.log": {
+        "ran": 11,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_symmetric_raft_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_tcp_robustness_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_term_vote_lease_safety_test.log": {
+        "ran": 14,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_transport_port_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_wal_ack_durability_test.log": {
+        "ran": 12,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_wal_archive_test.log": {
+        "ran": 24,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_wal_file_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_wal_log_test.log": {
+        "ran": 20,
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_wal_record_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_tsan_wal_timeline_test.log": {
+        "ran": 24,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      }
+    }
+  },
+  "ubsan": {
+    "totals": {
+      "targets": 64,
+      "ran": 567,
+      "passed": 561,
+      "failed": 0,
+      "skipped": 6
+    },
+    "targets": {
+      "ci_ubsan_append_batch_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_archive_coordinator_test.log": {
+        "ran": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_auth_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_chunked_snapshot_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_cluster_faults_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_compaction_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_crash_matrix_smoke_test.log": {
+        "ran": 8,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_crash_matrix_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_crash_points_test.log": {
+        "ran": 34,
+        "passed": 33,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_dst_test.log": {
+        "ran": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_durability_test.log": {
+        "ran": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_election_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_fault_injection_test.log": {
+        "ran": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_fault_rpc_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_file_util_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_idempotency_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_install_atomicity_test.log": {
+        "ran": 10,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_linearizability_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_log_recovery_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_log_replication_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_log_store_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_log_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_metrics_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_multi_node_test.log": {
+        "ran": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_object_store_test.log": {
+        "ran": 35,
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_partition_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_prevote_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_query_read_index_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_raft_node_test.log": {
+        "ran": 23,
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_raft_p0_regression_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_raft_state_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_recovery_determinism_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_recovery_e2e_test.log": {
+        "ran": 6,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_replica_app_test.log": {
+        "ran": 14,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_replica_archive_service_test.log": {
+        "ran": 25,
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_replica_builder_test.log": {
+        "ran": 23,
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_replica_config_test.log": {
+        "ran": 18,
+        "passed": 18,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_replica_embedded_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_replica_no_setter_after_start_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_replica_sql_e2e_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_replication_concurrency_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_replication_protocol_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_s3_internal_test.log": {
+        "ran": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_s3_sigv4_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_s4_lifecycle_regression_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_snapshot_archiver_test.log": {
+        "ran": 12,
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_snapshot_atomicity_test.log": {
+        "ran": 11,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_snapshot_state_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_snapshot_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_sql_command_test.log": {
+        "ran": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_sql_replica_service_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_sql_rpc_version_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_sql_state_machine_test.log": {
+        "ran": 17,
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_startup_test.log": {
+        "ran": 11,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_symmetric_raft_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_tcp_robustness_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_term_vote_lease_safety_test.log": {
+        "ran": 14,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_transport_port_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_wal_ack_durability_test.log": {
+        "ran": 12,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_wal_archive_test.log": {
+        "ran": 24,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_wal_file_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_wal_log_test.log": {
+        "ran": 20,
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_wal_record_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_ubsan_wal_timeline_test.log": {
+        "ran": 24,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      }
+    }
+  },
+  "cov": {
+    "totals": {
+      "targets": 64,
+      "ran": 567,
+      "passed": 561,
+      "failed": 0,
+      "skipped": 6
+    },
+    "targets": {
+      "ci_cov_append_batch_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_archive_coordinator_test.log": {
+        "ran": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_auth_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_chunked_snapshot_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_cluster_faults_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_compaction_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_crash_matrix_smoke_test.log": {
+        "ran": 8,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_crash_matrix_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_crash_points_test.log": {
+        "ran": 34,
+        "passed": 33,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_dst_test.log": {
+        "ran": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_durability_test.log": {
+        "ran": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_election_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_fault_injection_test.log": {
+        "ran": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_fault_rpc_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_file_util_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_idempotency_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_install_atomicity_test.log": {
+        "ran": 10,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_linearizability_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_log_recovery_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_log_replication_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_log_store_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_log_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_metrics_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_multi_node_test.log": {
+        "ran": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_object_store_test.log": {
+        "ran": 35,
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_partition_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_prevote_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_query_read_index_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_raft_node_test.log": {
+        "ran": 23,
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_raft_p0_regression_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_raft_state_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_recovery_determinism_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_recovery_e2e_test.log": {
+        "ran": 6,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_replica_app_test.log": {
+        "ran": 14,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_replica_archive_service_test.log": {
+        "ran": 25,
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_replica_builder_test.log": {
+        "ran": 23,
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_replica_config_test.log": {
+        "ran": 18,
+        "passed": 18,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_replica_embedded_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_replica_no_setter_after_start_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_replica_sql_e2e_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_replication_concurrency_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_replication_protocol_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_s3_internal_test.log": {
+        "ran": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_s3_sigv4_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_s4_lifecycle_regression_test.log": {
+        "ran": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_snapshot_archiver_test.log": {
+        "ran": 12,
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_snapshot_atomicity_test.log": {
+        "ran": 11,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_snapshot_state_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_snapshot_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_sql_command_test.log": {
+        "ran": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_sql_replica_service_test.log": {
+        "ran": 2,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_sql_rpc_version_test.log": {
+        "ran": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_sql_state_machine_test.log": {
+        "ran": 17,
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_startup_test.log": {
+        "ran": 11,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_symmetric_raft_test.log": {
+        "ran": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_tcp_robustness_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_term_vote_lease_safety_test.log": {
+        "ran": 14,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_transport_port_test.log": {
+        "ran": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_wal_ack_durability_test.log": {
+        "ran": 12,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 1,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_wal_archive_test.log": {
+        "ran": 24,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_wal_file_test.log": {
+        "ran": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_wal_log_test.log": {
+        "ran": 20,
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_wal_record_test.log": {
+        "ran": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      },
+      "ci_cov_wal_timeline_test.log": {
+        "ran": 24,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0,
+        "failed_cases": [],
+        "flaky_retry": false
+      }
+    }
+  },
+  "extra": {
+    "ci_pitr_unit.log": {
+      "has_ERROR": false,
+      "tail": [
+        "[PASS] parse-target-time (6 checks, 0 ms)",
+        "",
+        "bustub-pitr-test PASSED: 21/21 cases"
+      ]
+    },
+    "ci_pitr.log": {
+      "has_ERROR": false,
+      "tail": [
+        "[PASS] output-dir-policy (0.18s)",
+        "",
+        "PITR TEST PASSED: 15/15 用例通过"
+      ]
+    },
+    "ci_backup.log": {
+      "has_ERROR": false,
+      "tail": [
+        "[verify] 恢复节点 query k0 -> query key=k0 found=1 value=v0",
+        "[verify] 备份之后的覆盖写未进入恢复点 ✓",
+        "[verify] ALL PASS：在线快照备份 + 恢复闭环"
+      ]
+    },
+    "ci_stress.log": {
+      "has_ERROR": false,
+      "tail": [
+        "[  PASSED  ] 10 tests.",
+        "[==========] 10 tests from 1 test suite ran. (185 ms total)",
+        "[  PASSED  ] 10 tests."
+      ]
+    },
+    "ci_valgrind.log": {
+      "has_ERROR": true,
+      "tail": [
+        "==13256== ",
+        "==13256== For lists of detected and suppressed errors, rerun with: -s",
+        "==13256== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    "ci_valgrind_run.log": {
+      "has_ERROR": false,
+      "tail": [
+        "Running main() from gmock_main.cc",
+        "[==========] 10 tests from 1 test suite ran. (336 ms total)",
+        "[  PASSED  ] 10 tests."
+      ]
+    },
+    "ci_p6_static.log": {
+      "has_ERROR": false,
+      "tail": [
+        "[p6] PASS  S5 CI 接线（4 个新测试 + p6 静态门禁 + PITR e2e）",
+        "[p6] static gate PASS",
+        "[p6] PASS (static only; 4 checks)"
+      ]
+    },
+    "ci_dir1_static.log": {
+      "has_ERROR": true,
+      "tail": [
+        "",
+        "[dir1] checks: PASS=6 FAIL=0",
+        "[dir1] RESULT: PASS"
+      ]
+    }
+  },
+  "failures": []
+}

@@ -1,0 +1,2 @@
+[1/2] Building CXX object test/CMakeFiles/raft_p0_regression_test.dir/replica/raft_p0_regression_test.cpp.o
+[2/2] Linking CXX executable test/raft_p0_regression_test

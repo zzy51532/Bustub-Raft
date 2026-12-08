@@ -1,0 +1,11 @@
+# P1-S7 state_after（2026-12-02）
+
+| 文件 | 行数 | bytes | tokens | sha256 | 说明 |
+|---|---:|---:|---:|---|---|
+| `src/replication/raft_node.cpp` | 425 | 16775 | 2464 | `32483bd0c199ba078f2b95882547650e5036b4cb5b0327f39492885fcc3a589b` | 610 − 185 = 425；≤550 目标达成 |
+| `src/replication/CMakeLists.txt` | 123 | 5983 | 908 | `20cfa1e80486bc6858e6366e3a1e921412821bc3ebd65396e7418419c4e661f7` | 120 + 3 = 123 |
+| `src/include/replication/raft_node.h` | 889 | 50003 | 1943 | `5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e` | 零 diff（sha256 与 before 相同） |
+| `src/replication/raft_snapshot.cpp` | 227 | 10648 | 1087 | `7e1e22b84d7c4f26ed76519c1e971553aa2582b3e55a0ed9ceb35b07d212cbcb` | 新增：11 个定义 / 184 行函数体 + 脚手架 |
+
+raft_node.cpp 占比：425/610 = 69.7%（原 100%）
+被搬函数体行数合计 = 174 行（签名→右花括号；不含段间空行）

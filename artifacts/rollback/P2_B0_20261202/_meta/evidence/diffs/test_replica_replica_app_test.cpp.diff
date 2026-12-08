@@ -1,0 +1,15 @@
+--- a/test/replica/replica_app_test.cpp
++++ b/test/replica/replica_app_test.cpp
+@@ -410,8 +410,10 @@
+ class AppHarness {
+  public:
+   explicit AppHarness(replication::ReplicaConfig config) : config_(std::move(config)) {
+-    builder_.WithConfig(config_).WithStateMachine(&state_machine_).WithStorageEngine(&storage_).WithTransport(
+-        &transport_);
++    builder_.WithConfig(config_)
++        .WithStateMachine(&state_machine_)
++        .WithStorageEngine(&storage_)
++        .WithTransport(&transport_);
+   }
+   AppHarness(const AppHarness &) = delete;
+   auto operator=(const AppHarness &) -> AppHarness & = delete;

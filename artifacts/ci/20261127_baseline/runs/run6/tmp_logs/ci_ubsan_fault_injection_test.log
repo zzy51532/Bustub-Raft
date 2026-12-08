@@ -1,0 +1,5 @@
+Running main() from gmock_main.cc
+2026-11-27T01:23:30.127Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-11-27T01:23:30.148Z error node=0 event=snapshot_fail stage=save index=4 error=injected snapshot save failure
+[==========] 4 tests from 1 test suite ran. (62 ms total)
+[  PASSED  ] 4 tests.

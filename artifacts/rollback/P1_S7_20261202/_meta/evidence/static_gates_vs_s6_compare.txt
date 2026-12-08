@@ -1,0 +1,9 @@
+# P1-S7 静态门禁 before/after 对比（before = P1-S6 after 的日志，本步原样复制）
+# 方法：*_before.log 与 S7 最终状态日志（剥掉本步追加的 *_RC=0 行）逐字节比较。
+
+PASS  verify_dir1_static：before == after（逐字节）
+PASS  verify_phase6_static：before == after（逐字节）
+PASS  check_layers：before == after（逐字节）
+PASS  lint_docs：before == after（逐字节）
+
+结论：S7 未触碰任何门禁输入（raft_node.h 零 diff + 其余冻结文件哈希不变），4 个静态门禁输出与 S6 完全相同。

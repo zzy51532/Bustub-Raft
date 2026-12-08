@@ -1,0 +1,11 @@
+Running main() from gmock_main.cc
+2026-11-28T02:40:54.350Z warn node=0 event=step_down reason=check_quorum term=2 acks=1
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_sql_e2e_test.cpp:377: Failure
+Value of: WaitUntil( [&apps, down_node, snapshot_index] { const auto &app = apps[static_cast<std::size_t>(down_node)]; return app != nullptr && app->Server().SnapshotIndex() >= snapshot_index && app->Server().LastApplied() >= snapshot_index; }, 30000)
+  Actual: false
+Expected: true
+重建的 follower 没有通过快照追平（snapshot_index=14，follower snapshot=0，last_applied=16）
+
+[  FAILED  ] ReplicaSqlE2ETest.ThreeNodesReplicateSqlAndCatchUpBySnapshot (38661 ms)
+[==========] 1 test from 1 test suite ran. (38661 ms total)
+[  PASSED  ] 0 tests.

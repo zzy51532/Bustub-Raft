@@ -1,0 +1,16 @@
+patching file src/bustub_replica/sql_state_machine.cpp
+patching file src/include/bustub_replica/sql_replica_service.h
+patching file src/include/replication/client_messages.h
+patching file src/include/replication/client_transport.h
+patching file src/include/replication/in_memory_raft_transport.h
+patching file src/include/replication/snapshot_service.h
+patching file src/include/replication/tcp_transport.h
+patching file src/include/replication/wal_writer.h
+patching file src/replication/snapshot_service.cpp
+patching file src/replication/snapshot_store.cpp
+patching file src/replication/tcp_transport.cpp
+patching file src/replication/wal_writer.cpp
+patching file test/recovery/chunked_snapshot_test.cpp
+patching file test/recovery/fault_injection_test.cpp
+patching file test/recovery/snapshot_state_test.cpp
+patching file tools/bustub-replica/main.cpp

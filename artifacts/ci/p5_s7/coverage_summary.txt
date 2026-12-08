@@ -1,0 +1,25 @@
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/http_server.cpp":199: line is hit but no branches on line have been evaluated.
+	To skip consistency checks, see the 'check_data_consistency' section in man lcovrc(5).
+	(use "lcov --ignore-errors inconsistent,inconsistent ..." to suppress this warning)
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/tcp_transport.cpp":1190: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/tcp_transport.cpp":1305: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/replicated_wal.cpp":43: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp":854: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp":138: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_service.cpp":266: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp":854: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp":138: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_service.cpp":266: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/replicated_wal.cpp":43: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/http_server.cpp":199: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/tcp_transport.cpp":1190: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/tcp_transport.cpp":1305: line is hit but no branches on line have been evaluated.
+Reading tracefile artifacts/ci/p5_s7/coverage_replication.info.
+Summary coverage rate:
+  source files: 19
+  lines.......: 83.7% (4625 of 5527 lines)
+  functions...: 93.6% (408 of 436 functions)
+  branches....: 51.5% (3823 of 7425 branches)
+Message summary:
+  14 warning messages:
+    inconsistent: 14

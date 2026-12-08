@@ -1,0 +1,11 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/test/recovery/partition_test.cpp	2026-11-28 19:22:37.183666200 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/partition_test.cpp	2026-12-02 10:11:44.855944300 +0800
+@@ -19,7 +19,7 @@
+ #include <vector>
+ 
+ #include "gtest/gtest.h"
+-#include "replication/replicated_wal.h"
++#include "legacy/replication/replicated_wal.h"
+ #include "replication/tcp_transport.h"
+ #include "replication/wal_file.h"
+ // P4b：ReplicaServer 装配统一走 ReplicaBuilder（test/support/replica_test_env.h）。

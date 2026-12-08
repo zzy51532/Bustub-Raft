@@ -1,0 +1,8 @@
+[1/8] Linking CXX executable test/linearizability_test
+[2/8] Linking CXX executable test/prevote_test
+[3/8] Linking CXX executable test/symmetric_raft_test
+[4/8] Linking CXX executable test/election_test
+[5/8] Linking CXX executable test/multi_node_test
+[6/8] Linking CXX executable test/partition_test
+[7/8] Linking CXX executable test/chunked_snapshot_test
+[8/8] Linking CXX executable test/log_replication_test

@@ -1,0 +1,11 @@
+# backup_dir=%TEMP%\t14_backup  (C:/Users/Administrator/AppData/Local/Temp/t14_backup)
+total 220
+-rwxrwxrwx 1 Administrators None 60029 2026-11-27 17:53:29.288701400 +0800 raft_node.cpp
+-rwxrwxrwx 1 Administrators None 28326 2026-11-27 17:53:29.287732600 +0800 raft_node.h
+-rwxrwxrwx 1 Administrators None 97691 2026-11-27 17:53:29.285054300 +0800 tcp_transport.cpp
+-rwxrwxrwx 1 Administrators None 37777 2026-11-27 17:53:29.283822600 +0800 tcp_transport.h
+
+d85dbdbf1aeac851d402c2bd110e8e5902a042495141820cf3a775f936089e27  C:\Users\Administrator\AppData\Local\Temp\t14_backup\raft_node.cpp
+bd6067fd0f3617b173cf0cafb89816fec7aafd1df913c7e48b5754d74748fa29  C:\Users\Administrator\AppData\Local\Temp\t14_backup\raft_node.h
+54b77ce72fb1ca117b03f4dbbb23ffb2723ac87a2a0039b51e92f0edad3e4c18  C:\Users\Administrator\AppData\Local\Temp\t14_backup\tcp_transport.cpp
+daa6376a72d65ac5399d4314d5494d83abf5760bdf7666fb121bfe267106663c  C:\Users\Administrator\AppData\Local\Temp\t14_backup\tcp_transport.h

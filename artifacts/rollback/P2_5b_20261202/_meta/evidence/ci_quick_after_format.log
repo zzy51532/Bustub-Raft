@@ -1,0 +1,35 @@
+
+== build (RelWithDebInfo) ==
+/usr/bin/x86_64-linux-gnu-ld.bfd: .eh_frame/.stab edit: file truncated
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.note.gnu.build-id' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.interp' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.gnu.hash' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.dynsym' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.dynstr' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.gnu.version' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.gnu.version_r' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.rela.dyn' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.rela.plt' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.init' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.plt' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.plt.got' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.plt.sec' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.text' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.fini' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.rodata' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.eh_frame' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.gcc_except_table' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.note.gnu.property' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.note.ABI-tag' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.init_array' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.fini_array' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.data.rel.ro' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.dynamic' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.got' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: test/chunked_snapshot_test: warning: allocated section `.data' not in segment
+/usr/bin/x86_64-linux-gnu-ld.bfd: final link failed: file truncated
+collect2: error: ld returned 1 exit status
+ninja: build stopped: subcommand failed.
+
+end: 2026-12-02 09:48:06 +0800
+CI_RC=1

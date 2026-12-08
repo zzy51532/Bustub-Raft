@@ -1,0 +1,6 @@
+=== ninja (增量，应无工作) ===
+ninja: Entering directory `build-linux'
+[1/1] Linking CXX executable bin/replicationd
+=== binaries sha256 ===
+b513cd1ee51925fcc87f2fc2a66eb9d37572889e5480f08e4dba3e2cea00be4c  build-linux/bin/bustub-replica
+0f3c3085c9cb70ee9c05bbe83e3259b55486f00d3e11f56607c1cf3f7ddb2596  build-linux/bin/replicationd

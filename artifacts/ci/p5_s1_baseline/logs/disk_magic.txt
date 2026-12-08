@@ -1,0 +1,12 @@
+src/replication/wal_log.cpp: constexpr uint32_t kSegmentMagic = 0x31534C57;
+src/replication/snapshot_file.cpp: constexpr uint32_t kMagic = 0x31504E53;
+src/replication/hard_state.cpp: constexpr uint32_t kMagic = 0x31545348;
+src/bustub_replica/sql_command.cpp: constexpr char kMagic[4] = {'S', 'Q', 'L', 'C'};
+src/bustub_replica/sql_state_machine.cpp: constexpr char kMagic[4] = {'S', 'Q', 'L', 'S'};
+src/bustub_replica/sql_state_machine.cpp: constexpr char kMagic5[4] = {'S', 'Q', 'P', '5'};
+src/bustub_replica/sql_state_machine.cpp: constexpr char kMagic3[4] = {'S', 'Q', 'P', '3'};
+src/bustub_replica/sql_state_machine.cpp: constexpr char kMagic4[4] = {'S', 'Q', 'P', '4'};
+src/bustub_replica/sql_state_machine.cpp: constexpr char kMagic5[4] = {'S', 'Q', 'P', '5'};
+src/bustub_replica/sql_state_machine.cpp: constexpr char kMagic2[4] = {'S', 'Q', 'L', 'S'};
+src/bustub_replica/sql_state_machine.cpp: "SQP5"
+src/bustub_replica/sql_state_machine.cpp: "SQP5"

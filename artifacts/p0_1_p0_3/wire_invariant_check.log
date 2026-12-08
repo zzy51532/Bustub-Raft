@@ -1,0 +1,10 @@
+== wire frame constants (tcp_transport.cpp) ==
+285:constexpr uint32_t kMagic = 0x314C5242;  // 内存里是小端：'B' 'R' 'L' '1'
+286:constexpr uint8_t kProtocolVersion = 3;
+== version.h ==
+18:inline constexpr const char *kReplicationVersion = "0.4.0";
+25:inline constexpr int kProtocolVersion = 4;
+== changed src files (vs pre-change backup, hashes) ==
+   src/replication/wal_log.cpp  (WAL 段文件删除错误处理，非 wire/disk 编解码)
+   src/include/replication/wal_log.h （仅测试钩子 + 私有 helper 声明）
+   -> 未改 tcp_transport.cpp / raft_messages.h / client_messages.h / version.h

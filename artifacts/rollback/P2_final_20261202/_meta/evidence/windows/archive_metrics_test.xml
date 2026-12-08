@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="5" failures="0" disabled="0" errors="0" time="0.531" timestamp="2026-12-02T12:35:53.223" name="AllTests">
+  <testsuite name="ArchiveMetricsTest" tests="5" failures="0" disabled="0" skipped="0" errors="0" time="0.531" timestamp="2026-12-02T12:35:53.223">
+    <testcase name="RegistersAllArchiveMetricsWithInitialValuesAndIsIdempotent" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/archive_metrics_test.cpp" line="343" status="run" result="completed" time="0.001" timestamp="2026-12-02T12:35:53.223" classname="ArchiveMetricsTest" />
+    <testcase name="SuccessfulArchiveAdvancesIndicesBytesAndTimestamp" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/archive_metrics_test.cpp" line="391" status="run" result="completed" time="0.156" timestamp="2026-12-02T12:35:53.225" classname="ArchiveMetricsTest" />
+    <testcase name="FailuresAndRetriesAreCountedAndLagKeepsGrowing" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/archive_metrics_test.cpp" line="452" status="run" result="completed" time="0.171" timestamp="2026-12-02T12:35:53.381" classname="ArchiveMetricsTest" />
+    <testcase name="BackgroundWorkerStopsUpdatingMetricsAfterStop" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/archive_metrics_test.cpp" line="523" status="run" result="completed" time="0.139" timestamp="2026-12-02T12:35:53.552" classname="ArchiveMetricsTest" />
+    <testcase name="ReplicaAppStartRegistersArchiveMetricsExactlyOnce" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/archive_metrics_test.cpp" line="572" status="run" result="completed" time="0.063" timestamp="2026-12-02T12:35:53.691" classname="ArchiveMetricsTest" />
+  </testsuite>
+</testsuites>

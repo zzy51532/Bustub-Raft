@@ -1,0 +1,15 @@
+=== Windows frozen build (AFTER) ===
+C:\Users\Administrator\AppData\Local\Temp\t17_backup\win_frozen_build2.log:BUILD_AFTER_RC=0
+C:\Users\Administrator\AppData\Local\Temp\t17_backup\win_frozen_verify.log:CONFIGURE_RC=0
+=== Windows frozen tests phase/build RCs ===
+=== env: TMP=C:/Users/Administrator/AppData/Local/Temp/t17_test_tmp Fri Nov 27 10:09:22 CST 2026 ===
+=== phase A: AFTER (B9 patch) ===
+43ee27c0322769dbe59d52a69083ce244e8813d08f5ea8a9ae847bb75614f55d  C:\Users\Administrator\AppData\Local\Temp\t17_frozen_src\src\replication\snapshot_store.cpp
+=== phase B: BEFORE (original snapshot_store.cpp) Fri Nov 27 10:09:38 CST 2026 ===
+7f1dfc741b0b0fff1e51d494ed9281520df46597951ae7f7c0bbfc90f73ea4ec  C:\Users\Administrator\AppData\Local\Temp\t17_frozen_src\src\replication\snapshot_store.cpp
+BUILD_BEFORE_RC=0
+=== phase C: restore B9 patch Fri Nov 27 10:09:43 CST 2026 ===
+43ee27c0322769dbe59d52a69083ce244e8813d08f5ea8a9ae847bb75614f55d  C:\Users\Administrator\AppData\Local\Temp\t17_frozen_src\src\replication\snapshot_store.cpp
+BUILD_FINAL_RC=0
+=== Windows frozen tree restore/checks ===
+BASELINE_RESTORE_CHECK_DONE

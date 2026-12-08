@@ -1,0 +1,57 @@
+Running main() from gmock_main.cc
+[==========] Running 24 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 24 tests from WalArchiveTest
+[ RUN      ] WalArchiveTest.ReportDiskFormatConstants
+[       OK ] WalArchiveTest.ReportDiskFormatConstants (0 ms)
+[ RUN      ] WalArchiveTest.Sha256KnownVectors
+[       OK ] WalArchiveTest.Sha256KnownVectors (4 ms)
+[ RUN      ] WalArchiveTest.ListsRealWalLogArchivedSegments
+[       OK ] WalArchiveTest.ListsRealWalLogArchivedSegments (1 ms)
+[ RUN      ] WalArchiveTest.VerifyArchiveWithoutManifest
+[       OK ] WalArchiveTest.VerifyArchiveWithoutManifest (0 ms)
+[ RUN      ] WalArchiveTest.ScanRecordsByIndexRange
+[       OK ] WalArchiveTest.ScanRecordsByIndexRange (0 ms)
+[ RUN      ] WalArchiveTest.EmptyArchiveDirectoryIsEmptyButValid
+[       OK ] WalArchiveTest.EmptyArchiveDirectoryIsEmptyButValid (0 ms)
+[ RUN      ] WalArchiveTest.IgnoresUnrelatedFilesButRejectsBadSegmentName
+[       OK ] WalArchiveTest.IgnoresUnrelatedFilesButRejectsBadSegmentName (0 ms)
+[ RUN      ] WalArchiveTest.RejectsBadSegmentMagic
+[       OK ] WalArchiveTest.RejectsBadSegmentMagic (0 ms)
+[ RUN      ] WalArchiveTest.RejectsBadSegmentHeaderCrc
+[       OK ] WalArchiveTest.RejectsBadSegmentHeaderCrc (0 ms)
+[ RUN      ] WalArchiveTest.RejectsBadSegmentHeaderFields
+[       OK ] WalArchiveTest.RejectsBadSegmentHeaderFields (0 ms)
+[ RUN      ] WalArchiveTest.RejectsTruncatedSegments
+[       OK ] WalArchiveTest.RejectsTruncatedSegments (0 ms)
+[ RUN      ] WalArchiveTest.RejectsBadRecordCrc
+[       OK ] WalArchiveTest.RejectsBadRecordCrc (0 ms)
+[ RUN      ] WalArchiveTest.RejectsIndexDiscontinuity
+[       OK ] WalArchiveTest.RejectsIndexDiscontinuity (0 ms)
+[ RUN      ] WalArchiveTest.CopyToWritesManifestAndObjects
+[       OK ] WalArchiveTest.CopyToWritesManifestAndObjects (1 ms)
+[ RUN      ] WalArchiveTest.CopyFetchRoundTrip
+[       OK ] WalArchiveTest.CopyFetchRoundTrip (3 ms)
+[ RUN      ] WalArchiveTest.FetchRejectsNonEmptyDirectory
+[       OK ] WalArchiveTest.FetchRejectsNonEmptyDirectory (0 ms)
+[ RUN      ] WalArchiveTest.FetchRejectsCorruptedRemoteSegment
+[       OK ] WalArchiveTest.FetchRejectsCorruptedRemoteSegment (0 ms)
+[ RUN      ] WalArchiveTest.VerifyRejectsTamperedOrMalformedManifest
+[       OK ] WalArchiveTest.VerifyRejectsTamperedOrMalformedManifest (0 ms)
+[ RUN      ] WalArchiveTest.CopyRefreshesStaleManifest
+[       OK ] WalArchiveTest.CopyRefreshesStaleManifest (1 ms)
+[ RUN      ] WalArchiveTest.ParseManifestRejectsMalformedText
+[       OK ] WalArchiveTest.ParseManifestRejectsMalformedText (0 ms)
+[ RUN      ] WalArchiveTest.ReadOnlyApisRejectBadArgumentsAndCorruptArchives
+[       OK ] WalArchiveTest.ReadOnlyApisRejectBadArgumentsAndCorruptArchives (0 ms)
+[ RUN      ] WalArchiveTest.RejectsCorruptSegmentShapesAndSizes
+[       OK ] WalArchiveTest.RejectsCorruptSegmentShapesAndSizes (0 ms)
+[ RUN      ] WalArchiveTest.CopyAndFetchRejectBadInputs
+[       OK ] WalArchiveTest.CopyAndFetchRejectBadInputs (0 ms)
+[ RUN      ] WalArchiveTest.PosixPermissionFailuresAreReported
+[       OK ] WalArchiveTest.PosixPermissionFailuresAreReported (0 ms)
+[----------] 24 tests from WalArchiveTest (52 ms total)
+
+[----------] Global test environment tear-down
+[==========] 24 tests from 1 test suite ran. (54 ms total)
+[  PASSED  ] 24 tests.

@@ -1,0 +1,19 @@
+Running main() from gmock_main.cc
+[==========] Running 5 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 5 tests from S3ObjectStoreE2ETest
+[ RUN      ] S3ObjectStoreE2ETest.PutGetExistsDeleteRoundTrip
+[       OK ] S3ObjectStoreE2ETest.PutGetExistsDeleteRoundTrip (6 ms)
+[ RUN      ] S3ObjectStoreE2ETest.EmptyObjectRoundTrip
+[       OK ] S3ObjectStoreE2ETest.EmptyObjectRoundTrip (1 ms)
+[ RUN      ] S3ObjectStoreE2ETest.ListPrefixesAndPagination
+[       OK ] S3ObjectStoreE2ETest.ListPrefixesAndPagination (9 ms)
+[ RUN      ] S3ObjectStoreE2ETest.PutFileGetFileRoundTrip
+[       OK ] S3ObjectStoreE2ETest.PutFileGetFileRoundTrip (65 ms)
+[ RUN      ] S3ObjectStoreE2ETest.KeysRequiringUrlEncoding
+[       OK ] S3ObjectStoreE2ETest.KeysRequiringUrlEncoding (2 ms)
+[----------] 5 tests from S3ObjectStoreE2ETest (86 ms total)
+
+[----------] Global test environment tear-down
+[==========] 5 tests from 1 test suite ran. (86 ms total)
+[  PASSED  ] 5 tests.

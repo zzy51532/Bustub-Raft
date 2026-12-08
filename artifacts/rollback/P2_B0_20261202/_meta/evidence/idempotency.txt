@@ -1,0 +1,12 @@
+# clang-format 19.1.5 幂等性：第二次 -i 后哈希与第一次完全相同（0 diff）
+Files artifacts/rollback/P2_B0_20261202/_meta/evidence/after_format_pass1_8.sha256 and artifacts/rollback/P2_B0_20261202/_meta/evidence/after_format_pass2_8.sha256 are identical
+
+# 逐文件 hash（pass1 == pass2）
+IDEMPOTENT src/include/replication/raft_node.h
+IDEMPOTENT src/include/replication/tcp_transport.h
+IDEMPOTENT src/include/replication/readiness.h
+IDEMPOTENT src/include/replication/snapshot_store.h
+IDEMPOTENT src/replication/snapshot_store.cpp
+IDEMPOTENT src/include/replication/replicated_wal.h
+IDEMPOTENT test/replica/term_vote_lease_safety_test.cpp
+IDEMPOTENT test/replica/replica_app_test.cpp

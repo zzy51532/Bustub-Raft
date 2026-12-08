@@ -1,0 +1,87 @@
+diff --git a/artifacts/rollback/R0_20261127/src/replication/tcp_transport.cpp b/src/replication/tcp_transport.cpp
+index 2a1dd26..9af136c 100644
+--- a/artifacts/rollback/R0_20261127/src/replication/tcp_transport.cpp
++++ b/src/replication/tcp_transport.cpp
+@@ -1179,11 +1179,15 @@ ReplicaServer::ReplicaServer(int id, int port) : id_(id), port_(port) {
+   context.install_base = [this](int index, int term) {
+     {
+       std::scoped_lock lock(latch_);
++      // 安装快照：base 必须推进到快照下标（能走到这里说明快照比本地日志新，见 InstallChunk 的前置检查）。
+       log_.ResetToBase(index, term);
+-      commit_index_ = index;
+-      persisted_index_ = index;
+-      last_applied_ = index;
+-      wal_base_index_ = index;
++      // R-SNAP-01：提交点/应用点只允许前进。调用方（ReplicaServer::InstallSnapshotChunk）已持
++      // apply_latch_，正常不会有更旧的 ACK 在途；这里仍按"只在 index > 当前值时设置"收口，
++      // 杜绝任何路径把 commit_index_/last_applied_ 写回退（回退会让 ApplyCommitted 重复 apply）。
++      commit_index_ = std::max(commit_index_, index);
++      persisted_index_ = std::max(persisted_index_, index);
++      last_applied_ = std::max(last_applied_, index);
++      wal_base_index_ = std::max(wal_base_index_.load(), index);
+     }
+     if (wal_writer_ != nullptr) {
+       wal_writer_->ResetAtBase(index, {}, nullptr);
+@@ -1449,10 +1453,24 @@ auto ReplicaServer::WalFsyncCount() const -> std::uint64_t {
+ }
+ 
+ void ReplicaServer::ApplyCommitted() {
++  // R-INV-08：三个调用点都会并发进入本函数——raft 线程的 ReplicateOnce()、客户端
++  // Propose() 线程、worker 线程的 Apply()/AppendEntries。只把 entries 拷贝放在
++  // latch_ 里、ApplyBatch 放在锁外，会让两个调用者都读到同一个 last_applied_ = k，各自
++  // Apply 同一批 (k, target] → 非幂等状态机重复生效。因此用独立的 apply_mutex_ 把
++  // "读 target/last_applied_ → 取 entries → ApplyBatch → 写回 last_applied_" 包成一个临界区。
++  //
++  // 为什么不复用现有锁（详见 tcp_transport.h 字段注释）：
++  //   - latch_：ApplyBatch 必须留在 latch_ 外（apply 慢不阻塞选举/心跳/复制）；
++  //   - apply_latch_：只覆盖 follower 的 AppendEntries，leader 侧调用点不受保护，而且 Apply()
++  //     已持有它，再取会自死锁。
++  // 锁序：apply_latch_ → apply_mutex_ → latch_ → StateMachineHost::latch_（没有反方向路径）。
++  // 持锁期间不调用任何 RPC / 快照：只有一次内存 ApplyBatch 和两次极短的 latch_ 区间。
++  std::scoped_lock apply_serial(apply_mutex_);
+   if ((state_machine_host_ == nullptr || !state_machine_host_->HasStateMachine())) {
+     return;
+   }
+-  // 与 TakeSnapshot 互斥：快照必须拍在"某个确定下标"的完整状态上。
++  // 与 TakeSnapshot 互斥：快照必须拍在"某个确定下标"的完整状态上（ApplyBatch 与 Serialize 的
++  // 互斥由 StateMachineHost::latch_ 负责；apply_mutex_ 只负责 applier 之间串行）。
+   std::vector<WalEntry> entries;
+   int target = 0;
+   {
+@@ -1535,6 +1553,17 @@ auto ReplicaServer::LoadSnapshotForSend(int *index, int *term, std::string *stat
+ auto ReplicaServer::SendSnapshotToPeer(int peer) -> bool { return snapshot_service_->SendToPeer(peer); }
+ 
+ auto ReplicaServer::InstallSnapshotChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply {
++  // R-SNAP-01：分块安装（v2）必须和 v1 InstallSnapshot 一样整条与 follower 的
++  // AppendEntries/Apply 互斥。否则 InstallChunk 在最后一块里的 SaveFromFile/RestoreFromFile/
++  // install_base 会和另一条连接上的 Apply() 交错：本地日志可能被快照覆盖掉刚 ACK 的条目，
++  // 状态机被"恢复"与"增量 apply"穿插。
++  //
++  // 锁序（与 tcp_transport.h 的锁层级一致，无反向路径）：
++  //   apply_latch_ → SnapshotService::snapshot_stage_latch_ → ReplicaServer::latch_
++  //   （Apply() 仍是 apply_latch_ → apply_mutex_ → latch_；apply_latch_ 在最外层，
++  //    因此本方法内不会出现 latch_ → apply_latch_ 的反向嵌套。）
++  // 持锁期间只有快照块落盘/恢复状态机，不发起出站 RPC，不会与 RaftLoop 的发送路径形成环。
++  std::scoped_lock apply_lock(apply_latch_);
+   return snapshot_service_->InstallChunk(request);
+ }
+ 
+@@ -1661,8 +1690,16 @@ void ReplicaServer::SetMetrics(MetricsRegistry *metrics) {
+     }
+   }
+ 
+-  std::scoped_lock lock(latch_);
+-  for (int peer = 0; peer < static_cast<int>(cluster_ports_.size()); ++peer) {
++  // B6/LK15-01：注册指标时禁止持有 latch_。
++  // /metrics 的 Render() 持 registry 锁回调 gauge，gauge（PeerMatchIndex 等）内部再取 latch_，
++  // 即 registry → latch_；本函数若持 latch_ 调 Register*（latch_ → registry）就是 ABBA 死锁。
++  // 因此先在锁内把 peer 表复制成局部量，释放 latch_ 后再注册；gauge lambda 本身无需持锁注册。
++  std::vector<int> cluster_ports;
++  {
++    std::scoped_lock lock(latch_);
++    cluster_ports = cluster_ports_;
++  }
++  for (int peer = 0; peer < static_cast<int>(cluster_ports.size()); ++peer) {
+     if (peer == id_) {
+       continue;
+     }

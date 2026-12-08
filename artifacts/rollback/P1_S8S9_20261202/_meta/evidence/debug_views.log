@@ -1,0 +1,8 @@
+PASS  脚本存在：scripts\run_project_step_by_step.py
+PASS  py_compile 语法通过
+PASS  DEBUG_VIEWS 视图数 = 8（期望 8）
+PASS  全部 38 条锚点的文件与 token 都能定位
+PASS  没有残留指向旧大文件的错位锚点（服务端/raft 写路径已改指新文件）
+PASS  锚点总数 = 38（拆分前 38 条，一条不增不减）
+
+RESULT: PASS

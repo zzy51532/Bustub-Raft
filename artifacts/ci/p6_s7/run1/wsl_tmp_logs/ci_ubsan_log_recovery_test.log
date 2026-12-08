@@ -1,0 +1,19 @@
+Running main() from gmock_main.cc
+[STEP] open instance #1
+[STEP] start flush thread
+[STEP] create table
+[STEP] insert committed rows
+[STEP] insert uncommitted row
+[STEP] force flush + stop thread
+[STEP] crash (destroy instance #1)
+[STEP] instance #1 destroyed
+[STEP] open instance #2
+[STEP] check page is empty before recovery
+[STEP] run recovery
+[STEP] redo done
+[STEP] undo done
+[STEP] verify
+[STEP] flush + shutdown
+[STEP] done
+[==========] 1 test from 1 test suite ran. (22 ms total)
+[  PASSED  ] 1 test.

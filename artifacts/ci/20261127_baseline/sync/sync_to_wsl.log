@@ -1,0 +1,18 @@
+== 同步 /mnt/c/Users/Administrator/Desktop/bustub-master -> Ubuntu:/home/administrator/bustub ==
+synced:
+11G	/home/administrator/bustub
+BusTub_各Lab实现详解.md.bak-20261006-114422
+BusTub_各Lab实现详解.md.bak-20261006-114526
+BusTub_各Lab实现详解.md.bak-20261006-114628
+BusTub_各Lab实现详解.md.bak-20261006-114629
+BusTub_各Lab实现详解.md.bak-20261006-114630
+BusTub_各Lab实现详解.md.bak-20261006-114631
+BusTub_各Lab实现详解.md.bak-20261006-114633
+BusTub_各Lab实现详解.md.bak-20261006-114729
+BusTub_各Lab实现详解.md.bak-20261006-114846
+BusTub_各Lab实现详解.md.bak-20261006-114952
+BusTub_各Lab实现详解.md.bak-20261006-115037
+BusTub_各Lab实现详解.md.bak-20261006-115056
+
+下一步：
+  wsl -d Ubuntu -- bash -lc "cd /home/administrator/bustub && bash scripts/linux/build.sh --no-test"

@@ -1,0 +1,21 @@
+== src/test/tools/CMakeLists 是否有晚于备份时刻（2026-12-02 10:59:44.260514200）的改动 ==
+参考文件：artifacts/rollback/P2_5c_20261202/_meta/evidence/00_before_files.txt
+changed_count=0
+
+== 根 CMakeLists.txt / CMakeLists 是否改动 ==
+cmake_changed_count=0
+
+== P2-4 legacy 目录未改动 ==
+src/legacy files=1；newer 的=0
+src/include/legacy files=1；newer 的=0
+
+== P2-5c 改动面（相对备份时刻新/改的脚本与 artifacts） ==
+artifacts/rollback/P2_5c_20261202/_meta/proto_naming.py
+artifacts/rollback/P2_5c_20261202/_meta/rollback.sh
+artifacts/rollback/P2_5c_20261202/_meta/selftest_p2_5c.sh
+scripts/linux/ci.sh
+scripts/readability/c1_static_gate.py
+scripts/readability/c1_static_gate.sh
+scripts/readability/naming_baseline.json
+scripts/readability/naming_check.py
+scripts/readability/naming_check.sh

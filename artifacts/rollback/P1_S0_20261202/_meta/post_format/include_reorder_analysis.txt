@@ -1,0 +1,177 @@
+== tcp_transport.cpp: changed line hunks=9
+  [replace] before L943-944 (2 lines) -> after L943-944 (2 lines)
+    -       !reader.GetU8(&request_txn_status) || !reader.GetU8(&read_policy) ||
+    -       !reader.GetU64(&request->min_apply_index) || !reader.GetU32(&client_length) || client_length > 4096) {
+    +       !reader.GetU8(&request_txn_status) || !reader.GetU8(&read_policy) || !reader.GetU64(&request->min_apply_index) ||
+    +       !reader.GetU32(&client_length) || client_length > 4096) {
+  [replace] before L1025-1027 (3 lines) -> after L1025-1027 (3 lines)
+    -       !reader.GetU8(&not_leader) || !reader.GetU8(&not_ready) || !reader.GetU8(&stale) ||
+    -       !reader.GetI32(&txn_status) || !reader.GetU64(&reply->read_index) || !reader.GetU64(&reply->applied_index) ||
+    -       !reader.GetU32(&txn_length) || txn_length > 4096) {
+    +       !reader.GetU8(&not_leader) || !reader.GetU8(&not_ready) || !reader.GetU8(&stale) || !reader.GetI32(&txn_status) ||
+    +       !reader.GetU64(&reply->read_index) || !reader.GetU64(&reply->applied_index) || !reader.GetU32(&txn_length) ||
+    +       txn_length > 4096) {
+  [replace] before L1301-1302 (2 lines) -> after L1301-1301 (1 lines)
+    -   if (lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated || stopped_ ||
+    -       stopping_.load()) {
+    +   if (lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated || stopped_ || stopping_.load()) {
+  [replace] before L1527-1528 (2 lines) -> after L1526-1527 (2 lines)
+    - auto ReplicaServer::LoadSnapshotForSend(int *index, int *term, std::string *state_path,
+    -                                         std::uint64_t *state_size) -> bool {
+    + auto ReplicaServer::LoadSnapshotForSend(int *index, int *term, std::string *state_path, std::uint64_t *state_size)
+    +     -> bool {
+  [replace] before L1607-1608 (2 lines) -> after L1606-1606 (1 lines)
+    -   if (auto *rpc_metrics = raft_transport == nullptr ? nullptr : raft_transport->RpcMetrics();
+    -       rpc_metrics != nullptr) {
+    +   if (auto *rpc_metrics = raft_transport == nullptr ? nullptr : raft_transport->RpcMetrics(); rpc_metrics != nullptr) {
+  [replace] before L1740-1742 (3 lines) -> after L1738-1738 (1 lines)
+    - auto ReplicaServer::Vote(const RequestVoteRequest &request) -> RequestVoteReply {
+    -   return raft_node_.Vote(request);
+    - }
+    + auto ReplicaServer::Vote(const RequestVoteRequest &request) -> RequestVoteReply { return raft_node_.Vote(request); }
+  [replace] before L1817-1817 (1 lines) -> after L1813-1814 (2 lines)
+    -     Socket connection = accept(listener, reinterpret_cast<sockaddr *>(&peer), reinterpret_cast<socklen_t *>(&peer_length));
+    +     Socket connection =
+    +         accept(listener, reinterpret_cast<sockaddr *>(&peer), reinterpret_cast<socklen_t *>(&peer_length));
+  [replace] before L1916-1917 (2 lines) -> after L1913-1914 (2 lines)
+    -         hello_reply.error = "duplicate protocol hello on one connection: already negotiated v" +
+    -                             std::to_string(sql_session_version);
+    +         hello_reply.error =
+    +             "duplicate protocol hello on one connection: already negotiated v" + std::to_string(sql_session_version);
+  [replace] before L1923-1925 (3 lines) -> after L1920-1922 (3 lines)
+    -           hello_reply.error = "no overlapping sql rpc protocol version: client [" +
+    -                               std::to_string(hello.min_version) + "," + std::to_string(hello.max_version) +
+    -                               "], server [" + std::to_string(kSqlRpcProtocolVersionMin) + "," +
+    +           hello_reply.error = "no overlapping sql rpc protocol version: client [" + std::to_string(hello.min_version) +
+    +                               "," + std::to_string(hello.max_version) + "], server [" +
+    +                               std::to_string(kSqlRpcProtocolVersionMin) + "," +
+== raft_node.cpp: changed line hunks=24
+  [insert] before L24-23 (0 lines) -> after L24-24 (1 lines)
+    + #include <string>
+  [delete] before L25-25 (1 lines) -> after L26-25 (0 lines)
+    - #include <string>
+  [replace] before L94-96 (3 lines) -> after L94-94 (1 lines)
+    - auto RaftNode::LastAck() const -> const std::vector<std::chrono::steady_clock::time_point> & {
+    -   return last_ack_;
+    - }
+    + auto RaftNode::LastAck() const -> const std::vector<std::chrono::steady_clock::time_point> & { return last_ack_; }
+  [replace] before L120-122 (3 lines) -> after L118-118 (1 lines)
+    - auto RaftNode::HasQuorum(int acked_nodes, int node_count) -> bool {
+    -   return acked_nodes >= QuorumSize(node_count);
+    - }
+    + auto RaftNode::HasQuorum(int acked_nodes, int node_count) -> bool { return acked_nodes >= QuorumSize(node_count); }
+  [replace] before L331-332 (2 lines) -> after L327-327 (1 lines)
+    -   if (deps_.test_hooks.hard_state_save_fail != nullptr &&
+    -       deps_.test_hooks.hard_state_save_fail(term, voted_for)) {
+    +   if (deps_.test_hooks.hard_state_save_fail != nullptr && deps_.test_hooks.hard_state_save_fail(term, voted_for)) {
+  [replace] before L412-413 (2 lines) -> after L407-407 (1 lines)
+    -   const bool has_state_machine =
+    -       deps_.state_machine_host != nullptr && deps_.state_machine_host->HasStateMachine();
+    +   const bool has_state_machine = deps_.state_machine_host != nullptr && deps_.state_machine_host->HasStateMachine();
+  [replace] before L492-494 (3 lines) -> after L486-489 (4 lines)
+    -     return FailRecovery("snapshot_fence: snapshot is older than the compacted wal (snapshot=" +
+    -                             std::to_string(base_index) + ", wal=" + std::to_string(deps_.wal_storage->BaseIndex()) + ")",
+    -                         error);
+    +     return FailRecovery(
+    +         "snapshot_fence: snapshot is older than the compacted wal (snapshot=" + std::to_string(base_index) +
+    +             ", wal=" + std::to_string(deps_.wal_storage->BaseIndex()) + ")",
+    +         error);
+  [replace] before L514-517 (4 lines) -> after L509-512 (4 lines)
+    -       return FailRecovery("wal_fence: wal reset did not converge to snapshot base (snapshot=" +
+    -                               std::to_string(base_index) +
+    -                               ", next=" + std::to_string(deps_.wal_storage->NextAppendIndex()) + ")",
+    -                           error);
+    +       return FailRecovery(
+    +           "wal_fence: wal reset did not converge to snapshot base (snapshot=" + std::to_string(base_index) +
+    +               ", next=" + std::to_string(deps_.wal_storage->NextAppendIndex()) + ")",
+    +           error);
+  [replace] before L519-521 (3 lines) -> after L514-516 (3 lines)
+    -     Logger::Event(LogLevel::kWarn, "wal_rebase_on_recovery",
+    -                   {{"base", std::to_string(base_index)},
+    -                    {"next", std::to_string(deps_.wal_storage->NextAppendIndex())}});
+    +     Logger::Event(
+    +         LogLevel::kWarn, "wal_rebase_on_recovery",
+    +         {{"base", std::to_string(base_index)}, {"next", std::to_string(deps_.wal_storage->NextAppendIndex())}});
+  [replace] before L549-553 (5 lines) -> after L544-547 (4 lines)
+    -       return FailRecovery("term_fence: wal term regression at index " + std::to_string(base_index + 1 +
+    -                                                                                   static_cast<int>(i)) +
+    -                               " (term=" + std::to_string(tail[i].term) + " < previous=" +
+    -                               std::to_string(last_log_term) + ")",
+    -                           error);
+    +       return FailRecovery(
+    +           "term_fence: wal term regression at index " + std::to_string(base_index + 1 + static_cast<int>(i)) +
+    +               " (term=" + std::to_string(tail[i].term) + " < previous=" + std::to_string(last_log_term) + ")",
+    +           error);
+  [replace] before L590-591 (2 lines) -> after L584-585 (2 lines)
+    -       return FailRecovery("term_fence: hard state term " + std::to_string(hard_state_term) +
+    -                               " < log term " + std::to_string(last_log_term) + " (hard state rolled back)",
+    +       return FailRecovery("term_fence: hard state term " + std::to_string(hard_state_term) + " < log term " +
+    +                               std::to_string(last_log_term) + " (hard state rolled back)",
+  [delete] before L635-635 (1 lines) -> after L629-628 (0 lines)
+    - 
+  [replace] before L702-705 (4 lines) -> after L695-697 (3 lines)
+    -     Logger::Event(LogLevel::kError, "apply_fail",
+    -                   {{"target", std::to_string(target)},
+    -                    {"last_applied", std::to_string(last_applied_)},
+    -                    {"error", e.what()}});
+    +     Logger::Event(
+    +         LogLevel::kError, "apply_fail",
+    +         {{"target", std::to_string(target)}, {"last_applied", std::to_string(last_applied_)}, {"error", e.what()}});
+  [replace] before L709-712 (4 lines) -> after L701-703 (3 lines)
+    -     Logger::Event(LogLevel::kError, "apply_fail",
+    -                   {{"target", std::to_string(target)},
+    -                    {"last_applied", std::to_string(last_applied_)},
+    -                    {"error", "unknown"}});
+    +     Logger::Event(
+    +         LogLevel::kError, "apply_fail",
+    +         {{"target", std::to_string(target)}, {"last_applied", std::to_string(last_applied_)}, {"error", "unknown"}});
+  [replace] before L822-824 (3 lines) -> after L813-814 (2 lines)
+    -   const CommitAdvance progress =
+    -       RaftNode::AdvanceCommitIndex(log_, raft_state_.CurrentTerm(), candidate,
+    -                                    CommitAdvance{commit_index_, current_term_committed_});
+    +   const CommitAdvance progress = RaftNode::AdvanceCommitIndex(log_, raft_state_.CurrentTerm(), candidate,
+    +                                                               CommitAdvance{commit_index_, current_term_committed_});
+  [replace] before L1063-1064 (2 lines) -> after L1053-1053 (1 lines)
+    -     if (request.prev_log_index >= log_.BaseIndex() &&
+    -         log_.TermAt(request.prev_log_index) != request.prev_log_term) {
+    +     if (request.prev_log_index >= log_.BaseIndex() && log_.TermAt(request.prev_log_index) != request.prev_log_term) {
+  [replace] before L1103-1104 (2 lines) -> after L1092-1093 (2 lines)
+    -       const int start_index = std::max(
+    -           {(truncated_at > 0) ? truncated_at : persisted_index_ + 1, log_.BaseIndex() + 1});
+    +       const int start_index =
+    +           std::max({(truncated_at > 0) ? truncated_at : persisted_index_ + 1, log_.BaseIndex() + 1});
+  [replace] before L1134-1135 (2 lines) -> after L1123-1123 (1 lines)
+    -     wal_append_latency_.Observe(
+    -         std::chrono::duration<double>(std::chrono::steady_clock::now() - wal_started).count());
+    +     wal_append_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - wal_started).count());
+  [replace] before L1287-1288 (2 lines) -> after L1275-1275 (1 lines)
+    -         if (!within_grace &&
+    -             !QuorumAckedInCurrentTermLocked(raft_state_.CurrentTerm(), acks)) {
+    +         if (!within_grace && !QuorumAckedInCurrentTermLocked(raft_state_.CurrentTerm(), acks)) {
+  [replace] before L1291-1295 (5 lines) -> after L1278-1281 (4 lines)
+    -           Logger::Event(
+    -               LogLevel::kWarn, "step_down",
+    -               {{"reason", "check_quorum"},
+    -                {"term", std::to_string(raft_state_.CurrentTerm())},
+    -                {"acks", std::to_string(acks)}});
+    +           Logger::Event(LogLevel::kWarn, "step_down",
+    +                         {{"reason", "check_quorum"},
+    +                          {"term", std::to_string(raft_state_.CurrentTerm())},
+    +                          {"acks", std::to_string(acks)}});
+  [replace] before L1498-1499 (2 lines) -> after L1484-1484 (1 lines)
+    -     Logger::Event(LogLevel::kError, "persist_fail",
+    -                   {{"op", "leader_noop"}, {"index", std::to_string(noop_index)}});
+    +     Logger::Event(LogLevel::kError, "persist_fail", {{"op", "leader_noop"}, {"index", std::to_string(noop_index)}});
+  [replace] before L1616-1617 (2 lines) -> after L1601-1601 (1 lines)
+    -     if (lease_read_enabled_ && LeaseConfigSafeLocked() &&
+    -         QuorumAckedInCurrentTermLocked(round_term, round_acks)) {
+    +     if (lease_read_enabled_ && LeaseConfigSafeLocked() && QuorumAckedInCurrentTermLocked(round_term, round_acks)) {
+  [replace] before L1761-1762 (2 lines) -> after L1745-1745 (1 lines)
+    -       propose_latency_.Observe(
+    -           std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
+    +       propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
+  [replace] before L2058-2060 (3 lines) -> after L2041-2041 (1 lines)
+    - auto RaftNode::InstallFenced() const -> bool {
+    -   return install_fenced_.load(std::memory_order_acquire);
+    - }
+    + auto RaftNode::InstallFenced() const -> bool { return install_fenced_.load(std::memory_order_acquire); }

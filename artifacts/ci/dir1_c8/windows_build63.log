@@ -1,0 +1,351 @@
+start=2026-11-29 05:35:28
+[1/305] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/keyword_helper.cpp.obj
+[2/305] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/transformer.cpp.obj
+[3/305] Building CXX object src/binder/statement/CMakeFiles/bustub_statement.dir/explain_statement.cpp.obj
+[4/305] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/binder.cpp.obj
+[5/305] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/bind_variable.cpp.obj
+[6/305] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/node_tag_to_string.cpp.obj
+[7/305] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/bind_insert.cpp.obj
+[8/305] Building CXX object src/buffer/CMakeFiles/bustub_buffer.dir/buffer_pool_manager.cpp.obj
+[9/305] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/fmt_impl.cpp.obj
+[10/305] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/bind_create.cpp.obj
+[11/305] Building CXX object src/catalog/CMakeFiles/bustub_catalog.dir/catalog_checkpoint.cpp.obj
+[12/305] Building CXX object src/concurrency/CMakeFiles/bustub_concurrency.dir/transaction_manager_impl.cpp.obj
+[13/305] Building CXX object src/concurrency/CMakeFiles/bustub_concurrency.dir/lock_manager.cpp.obj
+[14/305] Building CXX object src/catalog/CMakeFiles/bustub_catalog.dir/table_generator.cpp.obj
+[15/305] Building CXX object src/container/disk/hash/CMakeFiles/bustub_container_disk_hash.dir/disk_extendible_hash_table.cpp.obj
+[16/305] Building CXX object src/concurrency/CMakeFiles/bustub_concurrency.dir/transaction_manager.cpp.obj
+[17/305] Building CXX object src/container/disk/hash/CMakeFiles/bustub_container_disk_hash.dir/disk_extendible_hash_table_utils.cpp.obj
+[18/305] Building CXX object src/container/disk/hash/CMakeFiles/bustub_container_disk_hash.dir/linear_probe_hash_table.cpp.obj
+[19/305] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/bind_select.cpp.obj
+[20/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/delete_executor.cpp.obj
+[21/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/aggregation_executor.cpp.obj
+[22/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/filter_executor.cpp.obj
+[23/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/execution_common.cpp.obj
+[24/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/init_check_executor.cpp.obj
+[25/305] Building CXX object src/common/CMakeFiles/bustub_common.dir/bustub_instance.cpp.obj
+[26/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/index_scan_executor.cpp.obj
+[27/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/hash_join_executor.cpp.obj
+[28/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/executor_factory.cpp.obj
+[29/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/insert_executor.cpp.obj
+[30/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/limit_executor.cpp.obj
+[31/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/fmt_impl.cpp.obj
+[32/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/external_merge_sort_executor.cpp.obj
+[33/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/nested_loop_join_executor.cpp.obj
+[34/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/nested_index_join_executor.cpp.obj
+[35/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/projection_executor.cpp.obj
+[36/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/plan_node.cpp.obj
+[37/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/seq_scan_executor.cpp.obj
+[38/305] Building CXX object src/common/CMakeFiles/bustub_common.dir/bustub_ddl.cpp.obj
+[39/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/topn_check_executor.cpp.obj
+[40/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/values_executor.cpp.obj
+[41/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/mock_scan_executor.cpp.obj
+[42/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/sort_executor.cpp.obj
+[43/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/topn_executor.cpp.obj
+[44/305] Building CXX object src/recovery/CMakeFiles/bustub_recovery.dir/log_manager.cpp.obj
+[45/305] Building CXX object src/recovery/CMakeFiles/bustub_recovery.dir/checkpoint_manager.cpp.obj
+[46/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/update_executor.cpp.obj
+[47/305] Building CXX object src/recovery/CMakeFiles/bustub_recovery.dir/log_recovery.cpp.obj
+[48/305] Building CXX object src/storage/index/CMakeFiles/bustub_storage_index.dir/b_plus_tree_index.cpp.obj
+[49/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/topn_per_group_executor.cpp.obj
+[50/305] Building CXX object src/storage/index/CMakeFiles/bustub_storage_index.dir/extendible_hash_table_index.cpp.obj
+[51/305] Building CXX object src/storage/index/CMakeFiles/bustub_storage_index.dir/linear_probe_hash_table_index.cpp.obj
+[52/305] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/b_plus_tree_internal_page.cpp.obj
+[53/305] Building CXX object src/storage/index/CMakeFiles/bustub_storage_index.dir/index_iterator.cpp.obj
+[54/305] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/b_plus_tree_page.cpp.obj
+[55/305] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/window_function_executor.cpp.obj
+[56/305] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/extendible_htable_bucket_page.cpp.obj
+[57/305] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/extendible_htable_page_utils.cpp.obj
+[58/305] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/table_page.cpp.obj
+[59/305] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/page_guard.cpp.obj
+[60/305] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/b_plus_tree_leaf_page.cpp.obj
+[61/305] Building CXX object src/storage/table/CMakeFiles/bustub_storage_table.dir/table_iterator.cpp.obj
+[62/305] Building CXX object src/storage/table/CMakeFiles/bustub_storage_table.dir/table_heap.cpp.obj
+[63/305] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_func_call.cpp.obj
+[64/305] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_expression.cpp.obj
+[65/305] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_insert.cpp.obj
+[66/305] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_window_function.cpp.obj
+[67/305] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/expression_factory.cpp.obj
+In file included from C:/Users/Administrator/Desktop/bustub-master/src/planner/expression_factory.cpp:20:
+C:/Users/Administrator/Desktop/bustub-master/src/include/execution/expressions/comparison_expression.h: In member function 'bustub::CmpBool bustub::ComparisonExpression::PerformComparison(const bustub::Value&, const bustub::Value&) const':
+C:/Users/Administrator/Desktop/bustub-master/src/include/execution/expressions/comparison_expression.h:77:7: warning: control reaches end of non-void function [-Wreturn-type]
+   77 |       default:
+      |       ^~~~~~~
+[68/305] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_aggregation.cpp.obj
+[69/305] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_select.cpp.obj
+[70/305] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_table_ref.cpp.obj
+[71/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/eliminate_true_filter.cpp.obj
+[72/305] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/planner.cpp.obj
+[73/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/merge_projection.cpp.obj
+[74/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/optimizer_custom_rules.cpp.obj
+[75/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/optimizer.cpp.obj
+[76/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/merge_filter_scan.cpp.obj
+[77/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/sort_limit_as_topn.cpp.obj
+[78/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/merge_filter_nlj.cpp.obj
+[79/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/nlj_as_index_join.cpp.obj
+[80/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_file.cpp.obj
+[81/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/order_by_index_scan.cpp.obj
+[82/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/seqscan_as_indexscan.cpp.obj
+[83/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/hard_state.cpp.obj
+[84/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/column_pruning.cpp.obj
+[85/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_file.cpp.obj
+[86/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_writer.cpp.obj
+[87/305] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/nlj_as_hash_join.cpp.obj
+In file included from C:/Users/Administrator/Desktop/bustub-master/src/optimizer/nlj_as_hash_join.cpp:24:
+C:/Users/Administrator/Desktop/bustub-master/src/include/execution/expressions/comparison_expression.h: In member function 'bustub::CmpBool bustub::ComparisonExpression::PerformComparison(const bustub::Value&, const bustub::Value&) const':
+C:/Users/Administrator/Desktop/bustub-master/src/include/execution/expressions/comparison_expression.h:77:7: warning: control reaches end of non-void function [-Wreturn-type]
+   77 |       default:
+      |       ^~~~~~~
+[88/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_timeline.cpp.obj
+[89/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/s3_object_store.cpp.obj
+[90/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_store.cpp.obj
+[91/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/s3_sigv4.cpp.obj
+[92/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_log.cpp.obj
+[93/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/state_machine_host.cpp.obj
+[94/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.obj
+[95/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/config.cpp.obj
+[96/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/local_object_store.cpp.obj
+[97/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_record.cpp.obj
+[98/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_service.cpp.obj
+[99/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/fault_injection.cpp.obj
+[100/305] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/sql_command.cpp.obj
+[101/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_archive.cpp.obj
+[102/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/s3_object_store_common.cpp.obj
+[103/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/startup.cpp.obj
+[104/305] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/sql_replica_service.cpp.obj
+[105/305] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_app.cpp.obj
+[106/305] Building CXX object test/CMakeFiles/bustub_test_support.dir/support/crash_harness.cpp.obj
+[107/305] Building CXX object test/CMakeFiles/bustub_test_support.dir/support/crash_point.cpp.obj
+[108/305] Building CXX object src/CMakeFiles/bustub_legacy_replication.dir/replication/replicated_wal.cpp.obj
+[109/305] Linking CXX static library lib\libbustub_test_support.a
+[110/305] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/bus_tub_storage_engine.cpp.obj
+[111/305] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/archive_coordinator.cpp.obj
+[112/305] Building CXX object test/CMakeFiles/append_batch_test.dir/recovery/append_batch_test.cpp.obj
+[113/305] Building CXX object test/CMakeFiles/append_batch_test.dir/__/tools/backtrace.cpp.obj
+[114/305] Building CXX object test/CMakeFiles/auth_test.dir/recovery/auth_test.cpp.obj
+[115/305] Building CXX object test/CMakeFiles/auth_test.dir/__/tools/backtrace.cpp.obj
+[116/305] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.obj
+[117/305] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_builder.cpp.obj
+[118/305] Building CXX object test/CMakeFiles/chunked_snapshot_test.dir/__/tools/backtrace.cpp.obj
+[119/305] Building CXX object src/storage/index/CMakeFiles/bustub_storage_index.dir/b_plus_tree.cpp.obj
+In file included from C:/Users/Administrator/Desktop/bustub-master/src/include/storage/page/b_plus_tree_page.h:21,
+                 from C:/Users/Administrator/Desktop/bustub-master/src/include/storage/page/b_plus_tree_leaf_page.h:19,
+                 from C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/index_iterator.h:24,
+                 from C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree.h:38,
+                 from C:/Users/Administrator/Desktop/bustub-master/src/storage/index/b_plus_tree.cpp:17:
+In member function 'void bustub::GenericKey<KeySize>::SetFromInteger(int64_t) [with unsigned int KeySize = 4]',
+    inlined from 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::InsertFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]' at C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:45:29:
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/generic_key.h:41:11: warning: writing 8 bytes into a region of size 4 [-Wstringop-overflow=]
+   41 |     memcpy(data_, &key, sizeof(int64_t));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from C:/Users/Administrator/Desktop/bustub-master/src/storage/index/b_plus_tree.cpp:20:
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h: In member function 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::InsertFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]':
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:44:13: note: destination object 'index_key' of size 4
+   44 |     KeyType index_key;
+      |             ^~~~~~~~~
+In member function 'void bustub::GenericKey<KeySize>::SetFromInteger(int64_t) [with unsigned int KeySize = 4]',
+    inlined from 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::RemoveFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]' at C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:62:29:
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/generic_key.h:41:11: warning: writing 8 bytes into a region of size 4 [-Wstringop-overflow=]
+   41 |     memcpy(data_, &key, sizeof(int64_t));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h: In member function 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::RemoveFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]':
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:61:13: note: destination object 'index_key' of size 4
+   61 |     KeyType index_key;
+      |             ^~~~~~~~~
+In member function 'void bustub::GenericKey<KeySize>::SetFromInteger(int64_t) [with unsigned int KeySize = 4]',
+    inlined from 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::BatchOpsFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]' at C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:279:29:
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/generic_key.h:41:11: warning: writing 8 bytes into a region of size 4 [-Wstringop-overflow=]
+   41 |     memcpy(data_, &key, sizeof(int64_t));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h: In member function 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::BatchOpsFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]':
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:278:13: note: destination object 'index_key' of size 4
+  278 |     KeyType index_key;
+      |             ^~~~~~~~~
+[120/305] Building CXX object test/CMakeFiles/cluster_faults_test.dir/__/tools/backtrace.cpp.obj
+[121/305] Building CXX object test/CMakeFiles/cluster_faults_test.dir/recovery/cluster_faults_test.cpp.obj
+[122/305] Building CXX object test/CMakeFiles/crash_matrix_test.dir/recovery/crash_matrix_test.cpp.obj
+[123/305] Building CXX object test/CMakeFiles/compaction_test.dir/__/tools/backtrace.cpp.obj
+[124/305] Building CXX object test/CMakeFiles/crash_matrix_smoke_test.dir/__/tools/backtrace.cpp.obj
+[125/305] Building CXX object test/CMakeFiles/crash_matrix_test.dir/__/tools/backtrace.cpp.obj
+[126/305] Linking CXX static library lib\libbustub.a
+[127/305] Linking CXX static library lib\libbustub_legacy_replication.a
+[128/305] Building CXX object test/CMakeFiles/crash_points_test.dir/__/tools/backtrace.cpp.obj
+[129/305] Building CXX object test/CMakeFiles/dst_test.dir/__/tools/backtrace.cpp.obj
+[130/305] Building CXX object test/CMakeFiles/election_test.dir/recovery/election_test.cpp.obj
+[131/305] Building CXX object test/CMakeFiles/durability_test.dir/__/tools/backtrace.cpp.obj
+[132/305] Building CXX object test/CMakeFiles/durability_test.dir/recovery/durability_test.cpp.obj
+[133/305] Building CXX object test/CMakeFiles/compaction_test.dir/recovery/compaction_test.cpp.obj
+[134/305] Building CXX object test/CMakeFiles/chunked_snapshot_test.dir/recovery/chunked_snapshot_test.cpp.obj
+[135/305] Building CXX object test/CMakeFiles/crash_matrix_smoke_test.dir/recovery/crash_matrix_smoke_test.cpp.obj
+[136/305] Building CXX object test/CMakeFiles/dst_test.dir/recovery/dst_test.cpp.obj
+[137/305] Building CXX object test/CMakeFiles/election_test.dir/__/tools/backtrace.cpp.obj
+[138/305] Building CXX object test/CMakeFiles/fault_injection_test.dir/__/tools/backtrace.cpp.obj
+[139/305] Building CXX object test/CMakeFiles/fault_rpc_test.dir/recovery/fault_rpc_test.cpp.obj
+[140/305] Building CXX object test/CMakeFiles/fault_rpc_test.dir/__/tools/backtrace.cpp.obj
+[141/305] Building CXX object test/CMakeFiles/file_util_test.dir/recovery/file_util_test.cpp.obj
+[142/305] Building CXX object test/CMakeFiles/file_util_test.dir/__/tools/backtrace.cpp.obj
+[143/305] Building CXX object test/CMakeFiles/idempotency_test.dir/recovery/idempotency_test.cpp.obj
+[144/305] Building CXX object test/CMakeFiles/idempotency_test.dir/__/tools/backtrace.cpp.obj
+[145/305] Building CXX object test/CMakeFiles/install_atomicity_test.dir/__/tools/backtrace.cpp.obj
+[146/305] Building CXX object test/CMakeFiles/linearizability_test.dir/__/tools/backtrace.cpp.obj
+[147/305] Building CXX object test/CMakeFiles/linearizability_test.dir/recovery/linearizability_test.cpp.obj
+[148/305] Building CXX object test/CMakeFiles/log_recovery_test.dir/__/tools/backtrace.cpp.obj
+[149/305] Building CXX object test/CMakeFiles/log_replication_test.dir/__/tools/backtrace.cpp.obj
+[150/305] Building CXX object test/CMakeFiles/log_store_test.dir/__/tools/backtrace.cpp.obj
+[151/305] Building CXX object test/CMakeFiles/log_store_test.dir/recovery/log_store_test.cpp.obj
+[152/305] Building CXX object test/CMakeFiles/fault_injection_test.dir/recovery/fault_injection_test.cpp.obj
+[153/305] Building CXX object test/CMakeFiles/log_test.dir/__/tools/backtrace.cpp.obj
+[154/305] Building CXX object test/CMakeFiles/log_test.dir/recovery/log_test.cpp.obj
+[155/305] Building CXX object test/CMakeFiles/metrics_test.dir/recovery/metrics_test.cpp.obj
+[156/305] Building CXX object test/CMakeFiles/metrics_test.dir/__/tools/backtrace.cpp.obj
+[157/305] Building CXX object test/CMakeFiles/multi_node_test.dir/recovery/multi_node_test.cpp.obj
+[158/305] Building CXX object test/CMakeFiles/multi_node_test.dir/__/tools/backtrace.cpp.obj
+[159/305] Building CXX object test/CMakeFiles/partition_test.dir/__/tools/backtrace.cpp.obj
+[160/305] Building CXX object test/CMakeFiles/partition_test.dir/recovery/partition_test.cpp.obj
+[161/305] Building CXX object test/CMakeFiles/prevote_test.dir/recovery/prevote_test.cpp.obj
+[162/305] Building CXX object test/CMakeFiles/prevote_test.dir/__/tools/backtrace.cpp.obj
+[163/305] Building CXX object test/CMakeFiles/log_recovery_test.dir/recovery/log_recovery_test.cpp.obj
+[164/305] Building CXX object test/CMakeFiles/recovery_determinism_test.dir/__/tools/backtrace.cpp.obj
+[165/305] Building CXX object test/CMakeFiles/replication_concurrency_test.dir/recovery/replication_concurrency_test.cpp.obj
+[166/305] Building CXX object test/CMakeFiles/replication_concurrency_test.dir/__/tools/backtrace.cpp.obj
+[167/305] Building CXX object test/CMakeFiles/log_replication_test.dir/recovery/log_replication_test.cpp.obj
+[168/305] Building CXX object test/CMakeFiles/replication_protocol_test.dir/recovery/replication_protocol_test.cpp.obj
+[169/305] Building CXX object test/CMakeFiles/install_atomicity_test.dir/recovery/install_atomicity_test.cpp.obj
+[170/305] Building CXX object test/CMakeFiles/replication_protocol_test.dir/__/tools/backtrace.cpp.obj
+[171/305] Building CXX object test/CMakeFiles/snapshot_atomicity_test.dir/__/tools/backtrace.cpp.obj
+[172/305] Building CXX object test/CMakeFiles/snapshot_state_test.dir/__/tools/backtrace.cpp.obj
+[173/305] Building CXX object test/CMakeFiles/snapshot_test.dir/__/tools/backtrace.cpp.obj
+[174/305] Building CXX object test/CMakeFiles/startup_test.dir/__/tools/backtrace.cpp.obj
+[175/305] Building CXX object test/CMakeFiles/startup_test.dir/recovery/startup_test.cpp.obj
+[176/305] Building CXX object test/CMakeFiles/symmetric_raft_test.dir/recovery/symmetric_raft_test.cpp.obj
+[177/305] Building CXX object test/CMakeFiles/symmetric_raft_test.dir/__/tools/backtrace.cpp.obj
+[178/305] Building CXX object test/CMakeFiles/tcp_robustness_test.dir/recovery/tcp_robustness_test.cpp.obj
+[179/305] Building CXX object test/CMakeFiles/tcp_robustness_test.dir/__/tools/backtrace.cpp.obj
+[180/305] Building CXX object test/CMakeFiles/crash_points_test.dir/recovery/crash_points_test.cpp.obj
+[181/305] Building CXX object test/CMakeFiles/wal_ack_durability_test.dir/__/tools/backtrace.cpp.obj
+[182/305] Building CXX object test/CMakeFiles/snapshot_test.dir/recovery/snapshot_test.cpp.obj
+[183/305] Building CXX object test/CMakeFiles/wal_file_test.dir/__/tools/backtrace.cpp.obj
+[184/305] Building CXX object test/CMakeFiles/wal_log_test.dir/__/tools/backtrace.cpp.obj
+[185/305] Building CXX object test/CMakeFiles/recovery_determinism_test.dir/recovery/recovery_determinism_test.cpp.obj
+[186/305] Building CXX object test/CMakeFiles/wal_record_test.dir/recovery/wal_record_test.cpp.obj
+[187/305] Building CXX object test/CMakeFiles/wal_file_test.dir/recovery/wal_file_test.cpp.obj
+[188/305] Building CXX object test/CMakeFiles/wal_record_test.dir/__/tools/backtrace.cpp.obj
+[189/305] Building CXX object test/CMakeFiles/archive_coordinator_test.dir/__/tools/backtrace.cpp.obj
+[190/305] Building CXX object test/CMakeFiles/object_store_test.dir/__/tools/backtrace.cpp.obj
+[191/305] Building CXX object test/CMakeFiles/snapshot_state_test.dir/recovery/snapshot_state_test.cpp.obj
+[192/305] Building CXX object test/CMakeFiles/query_read_index_test.dir/__/tools/backtrace.cpp.obj
+[193/305] Building CXX object test/CMakeFiles/raft_node_test.dir/__/tools/backtrace.cpp.obj
+[194/305] Building CXX object test/CMakeFiles/raft_node_test.dir/replica/raft_node_test.cpp.obj
+[195/305] Building CXX object test/CMakeFiles/snapshot_atomicity_test.dir/recovery/snapshot_atomicity_test.cpp.obj
+[196/305] Building CXX object test/CMakeFiles/wal_ack_durability_test.dir/recovery/wal_ack_durability_test.cpp.obj
+[197/305] Building CXX object test/CMakeFiles/raft_p0_regression_test.dir/__/tools/backtrace.cpp.obj
+[198/305] Building CXX object test/CMakeFiles/raft_state_test.dir/replica/raft_state_test.cpp.obj
+[199/305] Building CXX object test/CMakeFiles/query_read_index_test.dir/replica/query_read_index_test.cpp.obj
+[200/305] Building CXX object test/CMakeFiles/raft_state_test.dir/__/tools/backtrace.cpp.obj
+[201/305] Building CXX object test/CMakeFiles/wal_log_test.dir/recovery/wal_log_test.cpp.obj
+[202/305] Building CXX object test/CMakeFiles/replica_app_test.dir/__/tools/backtrace.cpp.obj
+[203/305] Building CXX object test/CMakeFiles/replica_archive_service_test.dir/__/tools/backtrace.cpp.obj
+[204/305] Building CXX object test/CMakeFiles/archive_coordinator_test.dir/replica/archive_coordinator_test.cpp.obj
+[205/305] Building CXX object test/CMakeFiles/replica_builder_test.dir/__/tools/backtrace.cpp.obj
+[206/305] Building CXX object test/CMakeFiles/replica_config_test.dir/__/tools/backtrace.cpp.obj
+[207/305] Building CXX object test/CMakeFiles/replica_embedded_test.dir/__/tools/backtrace.cpp.obj
+[208/305] Building CXX object test/CMakeFiles/raft_p0_regression_test.dir/replica/raft_p0_regression_test.cpp.obj
+[209/305] Building CXX object test/CMakeFiles/replica_no_setter_after_start_test.dir/__/tools/backtrace.cpp.obj
+[210/305] Building CXX object test/CMakeFiles/replica_config_test.dir/replica/replica_config_test.cpp.obj
+[211/305] Building CXX object test/CMakeFiles/object_store_test.dir/replica/object_store_test.cpp.obj
+[212/305] Building CXX object test/CMakeFiles/replica_no_setter_after_start_test.dir/replica/replica_no_setter_after_start_test.cpp.obj
+[213/305] Building CXX object test/CMakeFiles/replica_embedded_test.dir/replica/replica_embedded_test.cpp.obj
+[214/305] Building CXX object test/CMakeFiles/replica_sql_e2e_test.dir/__/tools/backtrace.cpp.obj
+[215/305] Building CXX object test/CMakeFiles/replica_builder_test.dir/replica/replica_builder_test.cpp.obj
+[216/305] Building CXX object test/CMakeFiles/replica_app_test.dir/replica/replica_app_test.cpp.obj
+[217/305] Building CXX object test/CMakeFiles/s3_internal_test.dir/__/tools/backtrace.cpp.obj
+[218/305] Building CXX object test/CMakeFiles/replica_archive_service_test.dir/replica/replica_archive_service_test.cpp.obj
+[219/305] Building CXX object test/CMakeFiles/s3_sigv4_test.dir/__/tools/backtrace.cpp.obj
+[220/305] Building CXX object test/CMakeFiles/s3_sigv4_test.dir/replica/s3_sigv4_test.cpp.obj
+[221/305] Building CXX object test/CMakeFiles/s4_lifecycle_regression_test.dir/__/tools/backtrace.cpp.obj
+[222/305] Building CXX object test/CMakeFiles/snapshot_archiver_test.dir/__/tools/backtrace.cpp.obj
+[223/305] Building CXX object test/CMakeFiles/replica_sql_e2e_test.dir/replica/replica_sql_e2e_test.cpp.obj
+[224/305] Building CXX object test/CMakeFiles/sql_command_test.dir/__/tools/backtrace.cpp.obj
+[225/305] Building CXX object test/CMakeFiles/sql_command_test.dir/replica/sql_command_test.cpp.obj
+[226/305] Building CXX object test/CMakeFiles/sql_rpc_version_test.dir/replica/sql_rpc_version_test.cpp.obj
+[227/305] Building CXX object test/CMakeFiles/sql_replica_service_test.dir/__/tools/backtrace.cpp.obj
+[228/305] Building CXX object test/CMakeFiles/s3_internal_test.dir/replica/s3_internal_test.cpp.obj
+[229/305] Building CXX object test/CMakeFiles/sql_rpc_version_test.dir/__/tools/backtrace.cpp.obj
+[230/305] Building CXX object test/CMakeFiles/sql_state_machine_test.dir/__/tools/backtrace.cpp.obj
+[231/305] Building CXX object test/CMakeFiles/sql_replica_service_test.dir/replica/sql_replica_service_test.cpp.obj
+[232/305] Building CXX object test/CMakeFiles/transport_port_test.dir/__/tools/backtrace.cpp.obj
+[233/305] Building CXX object test/CMakeFiles/term_vote_lease_safety_test.dir/__/tools/backtrace.cpp.obj
+[234/305] Building CXX object test/CMakeFiles/transport_port_test.dir/replica/transport_port_test.cpp.obj
+[235/305] Building CXX object test/CMakeFiles/s4_lifecycle_regression_test.dir/replica/s4_lifecycle_regression_test.cpp.obj
+[236/305] Building CXX object test/CMakeFiles/wal_archive_test.dir/__/tools/backtrace.cpp.obj
+[237/305] Building CXX object test/CMakeFiles/wal_timeline_test.dir/__/tools/backtrace.cpp.obj
+[238/305] Building CXX object test/CMakeFiles/sql_state_machine_test.dir/replica/sql_state_machine_test.cpp.obj
+[239/305] Building CXX object test/CMakeFiles/term_vote_lease_safety_test.dir/replica/term_vote_lease_safety_test.cpp.obj
+[240/305] Linking CXX executable test\append_batch_test.exe
+[241/305] Linking CXX executable test\auth_test.exe
+[242/305] Building CXX object test/CMakeFiles/snapshot_archiver_test.dir/replica/snapshot_archiver_test.cpp.obj
+[243/305] Linking CXX executable test\crash_matrix_test.exe
+[244/305] Linking CXX executable test\cluster_faults_test.exe
+[245/305] Linking CXX executable test\crash_matrix_smoke_test.exe
+[246/305] Building CXX object test/CMakeFiles/wal_timeline_test.dir/replica/wal_timeline_test.cpp.obj
+[247/305] Linking CXX executable test\crash_points_test.exe
+[248/305] Linking CXX executable test\fault_rpc_test.exe
+[249/305] Linking CXX executable test\file_util_test.exe
+[250/305] Linking CXX executable test\election_test.exe
+[251/305] Building CXX object test/CMakeFiles/wal_archive_test.dir/replica/wal_archive_test.cpp.obj
+[252/305] Linking CXX executable test\dst_test.exe
+[253/305] Linking CXX executable test\linearizability_test.exe
+[254/305] Linking CXX executable test\idempotency_test.exe
+[255/305] Linking CXX executable test\chunked_snapshot_test.exe
+[256/305] Linking CXX executable test\install_atomicity_test.exe
+[257/305] Linking CXX executable test\log_store_test.exe
+[258/305] Linking CXX executable test\durability_test.exe
+[259/305] Linking CXX executable test\fault_injection_test.exe
+[260/305] Linking CXX executable test\log_test.exe
+[261/305] Linking CXX executable test\multi_node_test.exe
+[262/305] Linking CXX executable test\metrics_test.exe
+[263/305] Linking CXX executable test\prevote_test.exe
+[264/305] Linking CXX executable test\compaction_test.exe
+[265/305] Linking CXX executable test\partition_test.exe
+[266/305] Linking CXX executable test\replication_protocol_test.exe
+[267/305] Linking CXX executable test\replication_concurrency_test.exe
+[268/305] Linking CXX executable test\log_replication_test.exe
+[269/305] Linking CXX executable test\log_recovery_test.exe
+[270/305] Linking CXX executable test\symmetric_raft_test.exe
+[271/305] Linking CXX executable test\recovery_determinism_test.exe
+[272/305] Linking CXX executable test\snapshot_atomicity_test.exe
+[273/305] Linking CXX executable test\wal_record_test.exe
+[274/305] Linking CXX executable test\startup_test.exe
+[275/305] Linking CXX executable test\wal_file_test.exe
+[276/305] Linking CXX executable test\tcp_robustness_test.exe
+[277/305] Linking CXX executable test\wal_ack_durability_test.exe
+[278/305] Linking CXX executable test\object_store_test.exe
+[279/305] Linking CXX executable test\raft_node_test.exe
+[280/305] Linking CXX executable test\snapshot_state_test.exe
+[281/305] Linking CXX executable test\snapshot_test.exe
+[282/305] Linking CXX executable test\wal_log_test.exe
+[283/305] Linking CXX executable test\query_read_index_test.exe
+[284/305] Linking CXX executable test\archive_coordinator_test.exe
+[285/305] Linking CXX executable test\raft_state_test.exe
+[286/305] Linking CXX executable test\replica_config_test.exe
+[287/305] Linking CXX executable test\s3_internal_test.exe
+[288/305] Linking CXX executable test\s3_sigv4_test.exe
+[289/305] Linking CXX executable test\replica_archive_service_test.exe
+[290/305] Linking CXX executable test\replica_sql_e2e_test.exe
+[291/305] Linking CXX executable test\replica_no_setter_after_start_test.exe
+[292/305] Linking CXX executable test\replica_builder_test.exe
+[293/305] Linking CXX executable test\raft_p0_regression_test.exe
+[294/305] Linking CXX executable test\sql_command_test.exe
+[295/305] Linking CXX executable test\sql_rpc_version_test.exe
+[296/305] Linking CXX executable test\replica_embedded_test.exe
+[297/305] Linking CXX executable test\snapshot_archiver_test.exe
+[298/305] Linking CXX executable test\replica_app_test.exe
+[299/305] Linking CXX executable test\transport_port_test.exe
+[300/305] Linking CXX executable test\wal_timeline_test.exe
+[301/305] Linking CXX executable test\wal_archive_test.exe
+[302/305] Linking CXX executable test\term_vote_lease_safety_test.exe
+[303/305] Linking CXX executable test\s4_lifecycle_regression_test.exe
+[304/305] Linking CXX executable test\sql_replica_service_test.exe
+[305/305] Linking CXX executable test\sql_state_machine_test.exe
+BUILD_EXIT=0
+end=2026-11-29 05:39:29

@@ -1,0 +1,71 @@
+src/replication/tcp_transport.cpp:1350:6: error: no declaration matches ‘void bustub::replication::ReplicaServer::ApplyCommitted()’
+ 1350 | void ReplicaServer::ApplyCommitted() { raft_node_.ApplyCommitted(); }
+      |      ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1350:6: note: no functions named ‘void bustub::replication::ReplicaServer::ApplyCommitted()’
+In file included from src/replication/tcp_transport.cpp:13:
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h:194:7: note: ‘class bustub::replication::ReplicaServer’ defined here
+  194 | class ReplicaServer {
+      |       ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1605:6: error: no declaration matches ‘void bustub::replication::ReplicaServer::ResetElectionDeadlineLocked()’
+ 1605 | void ReplicaServer::ResetElectionDeadlineLocked() { raft_node_.ResetElectionDeadlineLocked(); }
+      |      ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1605:6: note: no functions named ‘void bustub::replication::ReplicaServer::ResetElectionDeadlineLocked()’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h:194:7: note: ‘class bustub::replication::ReplicaServer’ defined here
+  194 | class ReplicaServer {
+      |       ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1607:6: error: no declaration matches ‘int bustub::replication::ReplicaServer::MajorityIndexLocked()’
+ 1607 | auto ReplicaServer::MajorityIndexLocked() -> int { return raft_node_.MajorityIndexLocked(); }
+      |      ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1607:6: note: no functions named ‘int bustub::replication::ReplicaServer::MajorityIndexLocked()’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h:194:7: note: ‘class bustub::replication::ReplicaServer’ defined here
+  194 | class ReplicaServer {
+      |       ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1609:6: error: no declaration matches ‘void bustub::replication::ReplicaServer::AdvanceCommitLocked()’
+ 1609 | void ReplicaServer::AdvanceCommitLocked() { raft_node_.AdvanceCommitLocked(); }
+      |      ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1609:6: note: no functions named ‘void bustub::replication::ReplicaServer::AdvanceCommitLocked()’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h:194:7: note: ‘class bustub::replication::ReplicaServer’ defined here
+  194 | class ReplicaServer {
+      |       ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1613:6: error: no declaration matches ‘void bustub::replication::ReplicaServer::RaftLoop()’
+ 1613 | void ReplicaServer::RaftLoop() { raft_node_.RaftLoop(); }
+      |      ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1613:6: note: no functions named ‘void bustub::replication::ReplicaServer::RaftLoop()’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h:194:7: note: ‘class bustub::replication::ReplicaServer’ defined here
+  194 | class ReplicaServer {
+      |       ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1615:6: error: no declaration matches ‘bool bustub::replication::ReplicaServer::StartElection()’
+ 1615 | auto ReplicaServer::StartElection() -> bool { return raft_node_.StartElection(); }
+      |      ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1615:6: note: no functions named ‘bool bustub::replication::ReplicaServer::StartElection()’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h:194:7: note: ‘class bustub::replication::ReplicaServer’ defined here
+  194 | class ReplicaServer {
+      |       ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1617:6: error: no declaration matches ‘void bustub::replication::ReplicaServer::ReplicateOnce()’
+ 1617 | void ReplicaServer::ReplicateOnce() { raft_node_.ReplicateOnce(); }
+      |      ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1617:6: note: no functions named ‘void bustub::replication::ReplicaServer::ReplicateOnce()’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h:194:7: note: ‘class bustub::replication::ReplicaServer’ defined here
+  194 | class ReplicaServer {
+      |       ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1626:6: error: no declaration matches ‘bool bustub::replication::ReplicaServer::PersistHardStateLocked()’
+ 1626 | auto ReplicaServer::PersistHardStateLocked() -> bool { return raft_node_.PersistHardStateLocked(); }
+      |      ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1626:6: note: no functions named ‘bool bustub::replication::ReplicaServer::PersistHardStateLocked()’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h:194:7: note: ‘class bustub::replication::ReplicaServer’ defined here
+  194 | class ReplicaServer {
+      |       ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1647:6: error: no declaration matches ‘void bustub::replication::ReplicaServer::BecomeFollowerLocked(int)’
+ 1647 | auto ReplicaServer::BecomeFollowerLocked(int leader_id) -> void { raft_node_.BecomeFollowerLocked(leader_id); }
+      |      ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1647:6: note: no functions named ‘void bustub::replication::ReplicaServer::BecomeFollowerLocked(int)’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h:194:7: note: ‘class bustub::replication::ReplicaServer’ defined here
+  194 | class ReplicaServer {
+      |       ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1651:6: error: no declaration matches ‘bool bustub::replication::ReplicaServer::StepDownLocked(int, int)’
+ 1651 | auto ReplicaServer::StepDownLocked(int term, int leader_id) -> bool {
+      |      ^~~~~~~~~~~~~
+src/replication/tcp_transport.cpp:1651:6: note: no functions named ‘bool bustub::replication::ReplicaServer::StepDownLocked(int, int)’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h:194:7: note: ‘class bustub::replication::ReplicaServer’ defined here
+  194 | class ReplicaServer {
+      |       ^~~~~~~~~~~~~

@@ -1,0 +1,19 @@
+UNCHANGED  src/include/replication/raft_state.h
+UNCHANGED  src/include/replication/hard_state.h
+UNCHANGED  src/replication/hard_state.cpp
+UNCHANGED  src/include/replication/config.h
+UNCHANGED  src/replication/config.cpp
+UNCHANGED  src/include/replication/startup.h
+UNCHANGED  src/replication/startup.cpp
+UNCHANGED  src/include/replication/log_store.h  (== C0 baseline)
+UNCHANGED  src/include/replication/state_machine_host.h  (== C0 baseline)
+UNCHANGED  src/replication/state_machine_host.cpp  (== C0 baseline)
+UNCHANGED  src/include/replication/raft_messages.h  (== C0 baseline)
+UNCHANGED  src/include/replication/client_messages.h  (== C0 baseline)
+N/A        src/include/replication/tcp_transport.h  (不在 C0 66 文件基线内；以 mtime/CI 门禁为准)
+N/A        src/replication/tcp_transport.cpp  (不在 C0 66 文件基线内；以 mtime/CI 门禁为准)
+N/A        CMakeLists.txt  (不在 C0 66 文件基线内；以 mtime/CI 门禁为准)
+N/A        test/CMakeLists.txt  (不在 C0 66 文件基线内；以 mtime/CI 门禁为准)
+N/A        tools/CMakeLists.txt  (不在 C0 66 文件基线内；以 mtime/CI 门禁为准)
+mtime: 2026-04-02 06:46:00.000000000 +0800 CMakeLists.txt|2026-11-29 00:11:32.915061200 +0800 test/CMakeLists.txt|2026-11-28 17:24:38.343799400 +0800 tools/CMakeLists.txt|2026-11-28 18:31:15.793438700 +0800 src/include/replication/tcp_transport.h|2026-11-29 01:53:20.589186300 +0800 src/replication/tcp_transport.cpp|
+verify_phase6_static=PASS

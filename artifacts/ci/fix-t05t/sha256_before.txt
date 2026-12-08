@@ -1,0 +1,3 @@
+# S4-B0-1 T05T pre-change baseline (2026-11-27 15:23)
+1c5fc1c3312e0a6eded733c633410c8f4e981c5a229b38c35dc90d2f6d625ec9  artifacts/ci/fix-t05t/baseline/tcp_transport.h.orig
+980829554c4a6ff8acdb70ffdd40a9608a13fbca899c2e00233e27d7849cef2b  artifacts/ci/fix-t05t/baseline/tcp_transport.cpp.orig

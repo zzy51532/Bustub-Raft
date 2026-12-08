@@ -1,0 +1,29 @@
+--- artifacts/rollback/P2_5c_20261202/files/scripts/linux/ci.sh	2026-12-02 10:47:04.594087300 +0800
++++ scripts/linux/ci.sh	2026-12-02 11:09:06.509331900 +0800
+@@ -249,13 +249,20 @@
+   tail -40 "$format_check_log" 2>/dev/null | sed 's/^/  /'
+ fi
+ 
+-# ---------------------------------------------------------------- 2.72 代码形状门禁（P2-5a；quick/full 都跑）
+-# 只读、秒级，scripts/readability/code_shape_check.py + 基线 code_shape_baseline.json：
+-# 新/改动文件函数 <= 120 行、嵌套 <= 3、文件 <= 1000 行（硬失败）；std::string *error 与
+-# TODO 只提示不阻断；存量债务（90 个文件）按 sha256 + 函数头指纹 ratchet 豁免，只卡新增/变差。
++# ---------------------------------------------------------------- 2.72 代码形状 + 命名 + C1 门禁（P2-5a/P2-5c；quick/full 都跑）
++# 只读、秒级，串接 3 个脚本（任一失败即本阶段 FAILED）：
++#   1) code_shape_check.sh：新/改动文件函数 <= 120 行、嵌套 <= 3、文件 <= 1000 行（硬失败），
++#      std::string *error / TODO 只提示；存量债务按 code_shape_baseline.json ratchet 豁免；
++#   2) naming_check.sh（P2-5c，49c §6.5）：类型 PascalCase / 常量与枚举值 kCamel / 函数
++#      PascalCase / 变量 snake_case / 命名空间 lower_snake / 文件名 snake_case，只卡
++#      新增文件/新增符号（存量债按 naming_baseline.json allowlist 豁免）；
++#   3) c1_static_gate.sh（P2-5c，49c §6.6）：src/** 不 include test/support/crash_point.h、
++#      不引用 crash_point 测试符号（注释里的规则说明不算违规）。
+ step "code shape gate"
+-if bash "$ROOT/scripts/readability/code_shape_check.sh" --check >/tmp/ci_code_shape.log 2>&1; then
+-  record "code shape gate" "ok"
++if bash "$ROOT/scripts/readability/code_shape_check.sh" --check >/tmp/ci_code_shape.log 2>&1 &&
++  bash "$ROOT/scripts/readability/naming_check.sh" --check >>/tmp/ci_code_shape.log 2>&1 &&
++  bash "$ROOT/scripts/readability/c1_static_gate.sh" >>/tmp/ci_code_shape.log 2>&1; then
++  record "code shape gate" "ok (shape + naming + C1)"
+   tail -1 /tmp/ci_code_shape.log | sed 's/^/  /'
+ else
+   record "code shape gate" "FAILED"

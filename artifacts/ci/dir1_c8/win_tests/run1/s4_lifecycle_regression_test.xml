@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="7" failures="0" disabled="0" errors="0" time="9.559" timestamp="2026-11-29T05:41:08.658" name="AllTests">
+  <testsuite name="S4B01LifecycleRegressionTest" tests="7" failures="0" disabled="0" skipped="2" errors="0" time="9.559" timestamp="2026-11-29T05:41:08.658">
+    <testcase name="Tlk01SetMetricsWhileHttpScrapeNoDeadlock" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp" line="334" status="run" result="skipped" time="0." timestamp="2026-11-29T05:41:08.658" classname="S4B01LifecycleRegressionTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:336&#x0A;HTTP scrape 用例只在 POSIX 上跑（与 metrics_test 一致）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:336
+HTTP scrape 用例只在 POSIX 上跑（与 metrics_test 一致）
+]]></skipped>
+    </testcase>
+    <testcase name="Tlk14RepeatedSetMetricsWhileRenderNoDeadlock" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp" line="407" status="run" result="completed" time="0.161" timestamp="2026-11-29T05:41:08.658" classname="S4B01LifecycleRegressionTest" />
+    <testcase name="T11ShutdownWithInflightProposeUnder2s" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp" line="451" status="run" result="skipped" time="0." timestamp="2026-11-29T05:41:08.820" classname="S4B01LifecycleRegressionTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:453&#x0A;集群用例只在 POSIX 上跑（与 multi_node_test 一致）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:453
+集群用例只在 POSIX 上跑（与 multi_node_test 一致）
+]]></skipped>
+    </testcase>
+    <testcase name="T12LifecycleIdempotentAndRestartRejected" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp" line="515" status="run" result="completed" time="3.27" timestamp="2026-11-29T05:41:08.820" classname="S4B01LifecycleRegressionTest" />
+    <testcase name="Tlk06ConcurrentStopAndStartRaftNoTerminate" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp" line="572" status="run" result="completed" time="0.075" timestamp="2026-11-29T05:41:12.091" classname="S4B01LifecycleRegressionTest" />
+    <testcase name="Tlk06ShutdownFromWorkerThreadRejected" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp" line="610" status="run" result="completed" time="3.039" timestamp="2026-11-29T05:41:12.166" classname="S4B01LifecycleRegressionTest" />
+    <testcase name="C3SetterAfterStartWarnsWithoutChangingBehavior" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp" line="665" status="run" result="completed" time="3.012" timestamp="2026-11-29T05:41:15.206" classname="S4B01LifecycleRegressionTest" />
+  </testsuite>
+</testsuites>

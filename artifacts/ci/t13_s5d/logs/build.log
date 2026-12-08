@@ -1,0 +1,17 @@
+[1/17] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replicated_wal.cpp.o
+[2/17] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.o
+[3/17] Building CXX object test/CMakeFiles/election_test.dir/recovery/election_test.cpp.o
+[4/17] Building CXX object test/CMakeFiles/prevote_test.dir/recovery/prevote_test.cpp.o
+[5/17] Building CXX object test/CMakeFiles/partition_test.dir/recovery/partition_test.cpp.o
+[6/17] Building CXX object test/CMakeFiles/symmetric_raft_test.dir/recovery/symmetric_raft_test.cpp.o
+[7/17] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[8/17] Building CXX object test/CMakeFiles/multi_node_test.dir/recovery/multi_node_test.cpp.o
+[9/17] Building CXX object test/CMakeFiles/log_replication_test.dir/recovery/log_replication_test.cpp.o
+[10/17] Linking CXX static library lib/libbustub.a
+[11/17] Linking CXX executable test/linearizability_test
+[12/17] Linking CXX executable test/prevote_test
+[13/17] Linking CXX executable test/symmetric_raft_test
+[14/17] Linking CXX executable test/multi_node_test
+[15/17] Linking CXX executable test/election_test
+[16/17] Linking CXX executable test/partition_test
+[17/17] Linking CXX executable test/log_replication_test

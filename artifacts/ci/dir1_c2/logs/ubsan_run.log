@@ -1,0 +1,46 @@
+Running main() from gmock_main.cc
+[==========] Running 12 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 12 tests from WalAckDurabilityTest
+[ RUN      ] WalAckDurabilityTest.WalWriterAppendReturnsOnlyAfterFsync
+[       OK ] WalAckDurabilityTest.WalWriterAppendReturnsOnlyAfterFsync (2 ms)
+[ RUN      ] WalAckDurabilityTest.ProposeRequiresLeaderRole
+[       OK ] WalAckDurabilityTest.ProposeRequiresLeaderRole (0 ms)
+[ RUN      ] WalAckDurabilityTest.ProposeAckImpliesPersistCommitAndApply
+[       OK ] WalAckDurabilityTest.ProposeAckImpliesPersistCommitAndApply (92 ms)
+[ RUN      ] WalAckDurabilityTest.ProposeWalFailureNeverAcksAndRollsBackMemoryLog
+2026-11-28T17:10:10.191Z error node=0 event=persist_fail op=propose index=2
+[       OK ] WalAckDurabilityTest.ProposeWalFailureNeverAcksAndRollsBackMemoryLog (91 ms)
+[ RUN      ] WalAckDurabilityTest.ProposeWithoutMajorityNeverAcks
+[       OK ] WalAckDurabilityTest.ProposeWithoutMajorityNeverAcks (616 ms)
+[ RUN      ] WalAckDurabilityTest.ProposeApplyFailureNeverAcksThenRecovers
+2026-11-28T17:10:10.903Z error node=0 event=apply_fail target=2 last_applied=1 error=injected state machine apply failure
+2026-11-28T17:10:10.904Z error node=0 event=apply_fail target=2 last_applied=1 error=injected state machine apply failure
+[       OK ] WalAckDurabilityTest.ProposeApplyFailureNeverAcksThenRecovers (102 ms)
+[ RUN      ] WalAckDurabilityTest.FollowerAckRequiresWalSuccessAndRollsBack
+2026-11-28T17:10:10.916Z error node=0 event=persist_fail op=append_entries match_index=3
+[       OK ] WalAckDurabilityTest.FollowerAckRequiresWalSuccessAndRollsBack (1 ms)
+[ RUN      ] WalAckDurabilityTest.FollowerConflictRewindFailureRollsBackMemoryLog
+2026-11-28T17:10:10.919Z error node=0 event=persist_fail op=append_entries match_index=3
+[       OK ] WalAckDurabilityTest.FollowerConflictRewindFailureRollsBackMemoryLog (3 ms)
+[ RUN      ] WalAckDurabilityTest.FollowerWalFailureDoesNotAdvanceLeaderMatch
+2026-11-28T17:10:11.227Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-11-28T17:10:11.229Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-11-28T17:10:11.231Z error node=0 event=persist_fail op=append_entries match_index=2
+[       OK ] WalAckDurabilityTest.FollowerWalFailureDoesNotAdvanceLeaderMatch (315 ms)
+[ RUN      ] WalAckDurabilityTest.RestartRecoversAckedWalTailAndReapplies
+[       OK ] WalAckDurabilityTest.RestartRecoversAckedWalTailAndReapplies (184 ms)
+[ RUN      ] WalAckDurabilityTest.CrashPointChildWorkload
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp:922: Skipped
+child-only：本用例只由 CrashHarness 以 --gtest_filter=WalAckDurabilityTest.CrashPointChildWorkload 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过
+
+[  SKIPPED ] WalAckDurabilityTest.CrashPointChildWorkload (0 ms)
+[ RUN      ] WalAckDurabilityTest.CrashPointsP2P3F2F3RecoverAsDocumented
+[       OK ] WalAckDurabilityTest.CrashPointsP2P3F2F3RecoverAsDocumented (295 ms)
+[----------] 12 tests from WalAckDurabilityTest (1707 ms total)
+
+[----------] Global test environment tear-down
+[==========] 12 tests from 1 test suite ran. (1707 ms total)
+[  PASSED  ] 11 tests.
+[  SKIPPED ] 1 test, listed below:
+[  SKIPPED ] WalAckDurabilityTest.CrashPointChildWorkload

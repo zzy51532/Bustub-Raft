@@ -1,0 +1,69 @@
+===== object_store_test (rc=1) =====
+[  FAILED  ] ObjectStoreTest.LocalStoreRejectsUnusableRoot (2 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:1169: Failure
+Expected equality of these values:
+  MakeObjectStore("file:///C:/Users/x", &error)
+    Which is: (ptr = 0x1c812f8, value = 4-byte object <44-0A 16-01>)
+  nullptr
+    Which is: (nullptr)
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:1170: Failure
+Value of: error.empty()
+  Actual: true
+Expected: false
+
+[  FAILED  ] ObjectStoreTest.ParseRejectsUnsafeUriShapes (0 ms)
+[==========] 31 tests from 1 test suite ran. (321 ms total)
+[  PASSED  ] 28 tests.
+[  SKIPPED ] 1 test.
+
+===== wal_timeline_test (rc=1) =====
+[  FAILED  ] WalTimelineTest.PathForWalDir (0 ms)
+2026-11-28T21:41:29.045Z warn node=0 event=wal_timeline_open_failed path=C:\Users\Administrator\AppData\Local\Temp\dir1_c8_win\run1\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker\wal_timeline.jsonl error=cannot create wal timeline directory C:\Users\Administrator\AppData\Local\Temp\dir1_c8_win\run1\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker: Not a directory
+2026-11-28T21:41:29.051Z warn node=0 event=wal_timeline_open_failed path=C:\Users\Administrator\AppData\Local\Temp\dir1_c8_win\run1\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker\wal_timeline.jsonl error=cannot create wal timeline directory C:\Users\Administrator\AppData\Local\Temp\dir1_c8_win\run1\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker: Not a directory
+[==========] 23 tests from 4 test suites ran. (302 ms total)
+[  PASSED  ] 22 tests.
+
+===== crash_matrix_smoke_test (rc=1) =====
+[  FAILED  ] CrashMatrixSmokeTest.FaultyFsInjectsFiniteFailures (12 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:372: Skipped
+Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:419: Skipped
+Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:461: Skipped
+Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:497: Skipped
+Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异
+
+[==========] 8 tests from 1 test suite ran. (14 ms total)
+[  PASSED  ] 2 tests.
+[  SKIPPED ] 5 tests.
+
+===== install_atomicity_test (rc=1) =====
+[  FAILED  ] InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart (143 ms)
+2026-11-28T21:41:41.835Z error node=0 event=install_fail stage=publish index=3 error=injected snapshot save failure
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:566: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:599: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:631: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:672: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:712: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:747: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+[==========] 10 tests from 1 test suite ran. (318 ms total)
+[  PASSED  ] 2 tests.
+[  SKIPPED ] 7 tests.
+

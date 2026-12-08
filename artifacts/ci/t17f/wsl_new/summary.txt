@@ -1,0 +1,26 @@
+binary: 2026-11-27 10:31:09.512304603 +0800
+== A. 10x sequential, independent fresh TMPDIR ==
+iso_run1  rc=0 passed=10 failed_lines=0 retry_logs=0
+iso_run2  rc=0 passed=10 failed_lines=0 retry_logs=0
+iso_run3  rc=0 passed=10 failed_lines=0 retry_logs=0
+iso_run4  rc=0 passed=10 failed_lines=0 retry_logs=0
+iso_run5  rc=0 passed=10 failed_lines=0 retry_logs=0
+iso_run6  rc=0 passed=10 failed_lines=0 retry_logs=0
+iso_run7  rc=0 passed=10 failed_lines=0 retry_logs=0
+iso_run8  rc=0 passed=10 failed_lines=0 retry_logs=0
+iso_run9  rc=0 passed=10 failed_lines=0 retry_logs=0
+iso_run10 rc=0 passed=10 failed_lines=0 retry_logs=0
+== B. 10 rounds x 3 concurrent, shared TMPDIR, SnapshotStoreTest.* ==
+conc round=1 tasks=3 green_tasks=3/3
+conc round=2 tasks=3 green_tasks=3/3
+conc round=3 tasks=3 green_tasks=3/3
+conc round=4 tasks=3 green_tasks=3/3
+conc round=5 tasks=3 green_tasks=3/3
+conc round=6 tasks=3 green_tasks=3/3
+conc round=7 tasks=3 green_tasks=3/3
+conc round=8 tasks=3 green_tasks=3/3
+conc round=9 tasks=3 green_tasks=3/3
+conc round=10 tasks=3 green_tasks=3/3
+== Linux branch must not emit Windows-only retry logs ==
+ok: no [snapshot_store] retry log in any Linux run
+== done 2026-11-27 10:31:27 ==

@@ -1,0 +1,4 @@
+Running main() from gmock_main.cc
+2026-11-28T18:47:06.444Z error node=0 event=recovery_fence reason=wal_fence: injected recover failure
+[==========] 23 tests from 1 test suite ran. (7 ms total)
+[  PASSED  ] 23 tests.

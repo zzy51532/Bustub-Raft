@@ -1,0 +1,24 @@
+[on] root=/mnt/c/Users/Administrator/Desktop/bustub-master build-dir=/mnt/c/Users/Administrator/Desktop/bustub-master/build-p24-on
+[on] == configure（默认 ON 的开关显式传 ON）==
+[on] PASS configure：BUSTUB_ENABLE_LEGACY_REPLICATION=ON
+[on] == build 8 legacy + 5 production regression targets ==
+[on] PASS build：2s（日志 evidence/p2_4_on_build.log）
+[on] == target/symbol 检查 ==
+[on] PASS：libbustub_legacy_replication.a 有 111 个 ReplicatedWal 符号
+[on] PASS：ON 构建下生产库 libbustub.a 无 legacy 类 ReplicatedWal 符号（AttachReplicatedWal 测试后门按设计存在）
+[on] PASS：ON 构建含 AttachReplicatedWal（1 个符号，测试后门按设计只在 legacy 构建暴露）
+[on] == run targets ==
+[on] PASS log_replication_test（9 例）
+[on] PASS replication_concurrency_test（1 例）
+[on] PASS wal_file_test（9 例）
+[on] PASS idempotency_test（4 例）
+[on] PASS election_test（4 例）
+[on] PASS snapshot_test（1 例）
+[on] PASS partition_test（3 例）
+[on] PASS compaction_test（4 例）
+[on] PASS raft_node_test（23 例）
+[on] PASS replica_app_test（15 例）
+[on] PASS startup_test（11 例）
+[on] PASS log_recovery_test（1 例）
+[on] PASS durability_test（6 例）
+[on] RESULT: PASS（13 target / 91 例；其中 8 个 legacy target = 35 例）

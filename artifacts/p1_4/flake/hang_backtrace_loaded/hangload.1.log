@@ -1,0 +1,6 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/x86_64-linux-gnu/libthread_db.so.1".
+Running main() from gmock_main.cc
+[==========] 2 tests from 1 test suite ran. (545 ms total)
+[  PASSED  ] 2 tests.
+[Inferior 1 (process 6203) exited normally]

@@ -1,0 +1,42 @@
+P1-S8/S9 收尾与全量验证 —— 结果速查（2026-12-02）
+====================================================
+
+S8（49b §3.10）
+- raft_node.cpp：425 → 421 行（纯删除 4 行：raft_node_internal.h include + 2 注释 + using；0 插入/改写）
+- CMakeLists.txt：123 → 135 行；源列表分 4 组（raft → tcp → 平台 → 其余）；源集合不变
+  - verify_cmake_sources.py：PASS 20/20（POSIX/Windows 双分支；37 显式 .cpp + 1 平台变量 = 38 编译）
+- 行数确认：tcp_transport.cpp = 793 行（✓）；raft_node.cpp S7 收口 = 425 行（✓）→ S8 后 421
+- clang-format 19.1.5：2 旧 .cpp + 11 新 .cpp + 4 内部头 = 17/17 clean
+- 构建：build-linux replicationd/raftctl/bustub-replica RC=0（raft_node.cpp.o 重编）
+
+S9（49b §3.11）
+- docs/代码阅读地图.md：94 → 119 行（§0 旧→新文件去向表 + 全量锚点刷新）
+- scripts/run_project_step_by_step.py：DEBUG_VIEWS 38/38 锚点可定位、0 条残留旧文件错位（verify_debug_views.py PASS 6/6）
+- 联动：README / 36 §13 / 48b §3 / 49 §0.0 / 00 总纲 / 48 §3 / docs/README
+- 新增：docs/整合/50_P1代码拆分完成报告.md（P1 整体报告）
+- 静态门禁（最终复验，final_gates.sh）：verify_dir1 6/0 PASS、verify_phase6 PASS、check_layers PASS、lint_docs 93 文件 PASS、format 17 文件 PASS → FINAL GATES: PASS
+- 等价性 V2（最终态）：107/107 PASS —— raft 97/97 函数体逐字节、tcp 144/144 逐 token（4 个平台分支按 D3 白名单重建比对）
+- 未触碰：test/ 0 改动；wire/disk/61 API 头/版本头/c.i 脚本哈希不变；ci.sh TARGETS 仍 65
+
+Linux 全量 CI（bash scripts/linux/ci.sh，WSL2）
+- 起止 03:59:22 → 04:36:01，duration 2199s = 36m39s；ci_rc=1
+- 22 行 summary = 19 执行阶段 + 3 附加行；唯一 FAILED = format check（14 个 P1-4 时代既有欠账，非本次引入）
+- 其余全 ok：build、65 target unit、layer、docs、p6/dir1 static、crash matrix gate(28 pts)/crash matrix(7 targets)、
+  online backup、pitr e2e、p4/p5、stress x10、ASan/TSan(0 races)/UBSan(0 markers) 各 65/65、valgrind
+- coverage PASS：src/replication 84.8% (8508/10032, ≥83.7%)；新增文件 89.5% (3467/3873, ≥80%)；
+  bustub_replica 78.2%；combined 83.3%
+- 单测重跑（/tmp 被清理后补拍）：65/65 target rc=0；ran=572、PASS=566、SKIP=6、FAIL=0；0 次 flake 重试
+
+Windows（MinGW 13.2.0 + Ninja，build/）
+- cmake --build build -j8 RC=0（reconfigure + raft_node.cpp.obj 重编）
+- 65 测试 target 显式构建 RC=0（65/65；test/* 是 EXCLUDE_FROM_ALL）
+- 运行：519 例 = 459 PASS / 0 断言失败 / 59 SKIP / 1 平台边界失败
+  - 唯一失败：recovery_e2e_test 的 PITR 进程级 e2e —— MinGW std::system() 无法启动带引号绝对路径（已最小复现；
+    P0 时因未构建 bustub-pitr 而 SKIP）；不改测试（S9 边界），作为平台边界记录
+  - 8 个 target 0 用例（POSIX-only，与 P0 一致）
+
+交付物
+- artifacts/rollback/P1_S8S9_20261202/：REPORT.md + MANIFEST.md + SHA256SUMS（12/12）+ FILELIST.tsv + files/ + _meta/（脚本与证据）
+- docs/整合/50_P1代码拆分完成报告.md
+- docs/整合/49 状态回填（§0.0）
+- 回滚：bash artifacts/rollback/P1_S8S9_20261202/_meta/rollback.sh --yes（需 reconfigure）

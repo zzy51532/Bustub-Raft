@@ -1,0 +1,8 @@
+[1/8] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[2/8] Linking CXX static library lib/libbustub.a
+[3/8] Linking CXX executable test/startup_test
+[4/8] Linking CXX executable test/election_test
+[5/8] Linking CXX executable test/fault_injection_test
+[6/8] Linking CXX executable test/tcp_robustness_test
+[7/8] Linking CXX executable test/multi_node_test
+[8/8] Linking CXX executable test/log_replication_test

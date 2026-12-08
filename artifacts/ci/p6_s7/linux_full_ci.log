@@ -1,0 +1,61 @@
+
+== build (RelWithDebInfo) ==
+
+== unit tests ==
+
+== layer check ==
+[layers] ok：core 不依赖 test harness；下层不依赖 bustub_replica/*
+
+== docs check ==
+[docs-lint] ok：66 个文件，链接/围栏/符号引用通过
+
+== format check ==
+[format] skipped：clang-format 未安装（建议 clang-format >= 15）
+
+== p6 static gate ==
+
+== online backup ==
+
+== p6 pitr e2e ==
+
+== p4 deployment drills ==
+
+== p5 fault injection + soak ==
+
+== stress (repeat + shuffle) ==
+
+== ASan (Debug) ==
+
+== TSan (data races) ==
+
+== UBSan (undefined behavior) ==
+
+== valgrind (memcheck) ==
+
+== coverage (src/replication) ==
+
+===== CI summary =====
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok
+p6 static gate         ok
+online backup          ok
+p6 pitr e2e            ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   ok
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage                 lines.......: 81.2% (6391 of 7875 lines)   functions...: 95.0% (531 of 559 functions) 
+
+RESULT: PASS
+
+==============================================
+CI_EXIT_CODE=0
+CI_ELAPSED_SECONDS=430
+CI_START=2026-11-28 11:05:56 CST
+CI_END=2026-11-28 11:13:06 CST

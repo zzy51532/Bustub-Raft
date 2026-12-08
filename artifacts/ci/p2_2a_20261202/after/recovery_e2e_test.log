@@ -1,0 +1,27 @@
+Running main() from gmock_main.cc
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from RecoveryE2ETest
+[ RUN      ] RecoveryE2ETest.WalRecoveryAfterRestartKeepsAckedPrefixAndServesQueries
+[       OK ] RecoveryE2ETest.WalRecoveryAfterRestartKeepsAckedPrefixAndServesQueries (374 ms)
+[ RUN      ] RecoveryE2ETest.SnapshotRecoveryRestoresBaseAndReplaysWalTail
+[       OK ] RecoveryE2ETest.SnapshotRecoveryRestoresBaseAndReplaysWalTail (393 ms)
+[ RUN      ] RecoveryE2ETest.RestartPreservesTermAndRejectsRollback
+2026-12-02T01:08:51.721Z error node=0 event=recovery_fence reason=term_fence: hard state term 1 < log term 2 (hard state rolled back)
+[       OK ] RecoveryE2ETest.RestartPreservesTermAndRejectsRollback (373 ms)
+[ RUN      ] RecoveryE2ETest.ChildAckedWritesThenExit
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:663: Skipped
+harness-only 子进程工作负载（由 CrashHarness 通过环境变量启动）
+
+[  SKIPPED ] RecoveryE2ETest.ChildAckedWritesThenExit (0 ms)
+[ RUN      ] RecoveryE2ETest.RealCrashThenRestartRecoversAckedWrites
+[       OK ] RecoveryE2ETest.RealCrashThenRestartRecoversAckedWrites (364 ms)
+[ RUN      ] RecoveryE2ETest.PitrRestoreToTargetIndexThenQueryAndTerm
+[       OK ] RecoveryE2ETest.PitrRestoreToTargetIndexThenQueryAndTerm (405 ms)
+[----------] 6 tests from RecoveryE2ETest (1928 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (1931 ms total)
+[  PASSED  ] 5 tests.
+[  SKIPPED ] 1 test, listed below:
+[  SKIPPED ] RecoveryE2ETest.ChildAckedWritesThenExit

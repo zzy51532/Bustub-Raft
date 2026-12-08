@@ -1,0 +1,15 @@
+P2-1a 测试结果（精确计数，2026-12-02）
+======================================
+命令：./build-linux/test/<target> --gtest_color=no（WSL2 Ubuntu，RelWithDebInfo）
+日志目录：artifacts/ci/p2_1a_20261202/after/
+
+target                         ran  PASSED  SKIPPED  FAILED  gtest耗时
+term_vote_lease_safety_test     14     14       0        0     602 ms
+crash_points_test               34     33       1(*)     0    1233 ms
+  (*) SKIPPED = CrashPointsTest.ChildCrashWorkload（仅作为 fork 子进程执行，父进程侧按设计 SKIP）
+      28 个崩溃点对应用例 28/28 全 OK（grep '^\[       OK \] CrashPointsTest\.[PFSIA][0-9]_' = 28）
+recovery_determinism_test        7      7       0        0      30 ms
+query_read_index_test            4      4       0        0    2284 ms
+replication_protocol_test       10     10       0        0     199 ms
+------------------------------------------------------------------
+合计                            69     68       1        0

@@ -1,0 +1,8 @@
+Running main() from gmock_main.cc
+2026-12-02T03:44:17.573Z error node=0 event=recovery_fence reason=term_fence: hard state term 1 < log term 2 (hard state rolled back)
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:663: Skipped
+harness-only 子进程工作负载（由 CrashHarness 通过环境变量启动）
+
+[==========] 6 tests from 1 test suite ran. (2283 ms total)
+[  PASSED  ] 5 tests.
+[  SKIPPED ] 1 test.

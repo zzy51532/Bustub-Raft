@@ -1,0 +1,84 @@
+
+== build (RelWithDebInfo) ==
+
+== unit tests ==
+scripts/linux/ci.sh: line 67:  5050 Aborted                    "./$dir/test/$target" --gtest_brief=1 > "/tmp/ci_${prefix}_${target}.log" 2>&1
+  FAILED: build-linux/test/replica_no_setter_after_start_test (see /tmp/ci_base_replica_no_setter_after_start_test.log)
+
+== layer check ==
+[layers] ok：core 不依赖 test harness；下层不依赖 bustub_replica/*
+
+== docs check ==
+[docs-lint] ok：72 个文件，链接/围栏/符号引用通过
+
+== format check ==
+[format] skipped：clang-format 未安装（建议 clang-format >= 15）
+
+== p6 static gate ==
+
+== crash matrix gate ==
+
+== crash matrix (POSIX real-crash) ==
+
+== online backup ==
+[verify] ports: 56273 47143 53495 (restore: 39919)
+[verify] 等待 leader ...
+[verify] leader=node0 port=56273 snap=/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/node0/snap
+[verify] 写 10 条 ...
+[verify] 触发在线备份 ...
+[backup] 触发快照 ...
+[backup] snapshot index=11 bytes=124
+backup: MANIFEST 校验通过 index=11 term=2 bytes=124
+[backup] 完成：/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/backup/snap-11
+[backup] 恢复：bash scripts/linux/restore_snapshot.sh --backup-dir '/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/backup' --snapshot-dir <目标节点>/snap
+[verify] 备份后再写 k0=after ...
+[verify] 恢复到一个全新单节点 ...
+[restore] 已恢复 snap-11 到 /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/restore/snap
+[restore] 启动：replicationd --snapshot-dir '/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/restore/snap' --data-dir <空 WAL 目录> --hard-state <新文件> --state-machine kv ...
+verify_backup: 恢复节点没有选出 leader
+2026-11-28T20:14:48.080Z warn node=0 event=wal_rebase_on_recovery base=11 next=12
+2026-11-28T20:14:48.086Z error node=0 event=recovery_fence reason=term_fence: hard state term 0 < log term 2 (hard state rolled back)
+replicationd: recover failed: term_fence: hard state term 0 < log term 2 (hard state rolled back)
+
+== p6 pitr e2e ==
+
+== p4 deployment drills ==
+
+== p5 fault injection + soak ==
+
+== stress (repeat + shuffle) ==
+
+== ASan (Debug) ==
+
+== TSan (data races) ==
+
+== UBSan (undefined behavior) ==
+
+== valgrind (memcheck) ==
+
+== coverage (src/replication + src/bustub_replica) ==
+scripts/linux/ci.sh: line 316: 19947 Aborted                    "./test/$target" --gtest_brief=1 > /dev/null 2>&1
+
+===== CI summary =====
+build                  ok
+unit tests             FAILED
+layer check            ok
+docs check             ok
+format check           ok
+p6 static gate         ok
+crash matrix gate      ok (28 pts: 25 real + 3 eq)
+crash matrix           ok (7 targets)
+online backup          FAILED
+p6 pitr e2e            ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   ok
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage               src/replication lines 85.0% (8280/9741); new-files 90.5% (3210/3547)
+coverage detail        src/bustub_replica lines 77.3% (2214/2866); combined 83.2% (10494/12607)
+coverage gate          PASS (line >=83.7%, new-files >=80.0%)
+
+RESULT: FAILED

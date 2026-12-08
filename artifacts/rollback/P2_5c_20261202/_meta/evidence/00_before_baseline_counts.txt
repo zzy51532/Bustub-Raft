@@ -1,0 +1,5 @@
+== format_baseline 计数（before） ==
+entries=187 clean=118 debt=69 other=0
+
+== code_shape_baseline 摘要（before） ==
+{"files": 90, "summary": {"debt_files": 90, "debt_functions": 48, "deep_functions": 32, "error_api": 447, "long_files": 11, "long_functions": 24, "todos": 0}}

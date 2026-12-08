@@ -1,0 +1,31 @@
+--- create: sql=[CREATE TABLE e2e(v int);] rc=0
+Table created with id = 0	
+OK
+--- insert-42: sql=[INSERT INTO e2e VALUES (42);] rc=0
+1	
+OK
+--- select-42: sql=[SELECT v FROM e2e;] rc=0
+42	
+OK
+--- select-42-again: sql=[SELECT v FROM e2e;] rc=0
+42	
+OK
+--- insert-43-with-node2-down: sql=[INSERT INTO e2e VALUES (43);] rc=0
+1	
+OK
+--- select-43: sql=[SELECT v FROM e2e;] rc=0
+42	
+43	
+OK
+--- select-after-restart: sql=[SELECT v FROM e2e;] rc=0
+42	
+43	
+OK
+--- insert-44-after-restart: sql=[INSERT INTO e2e VALUES (44);] rc=0
+1	
+OK
+--- select-44-after-restart: sql=[SELECT v FROM e2e;] rc=0
+42	
+43	
+44	
+OK

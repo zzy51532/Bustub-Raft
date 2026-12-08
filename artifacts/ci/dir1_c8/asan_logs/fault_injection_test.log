@@ -1,0 +1,11 @@
+Running main() from gmock_main.cc
+2026-11-28T21:40:29.830Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-11-28T21:40:29.849Z error node=0 event=recovery_fence reason=wal_fence: injected recover failure
+2026-11-28T21:40:29.853Z error node=0 event=snapshot_fail stage=save index=4 error=injected snapshot save failure
+2026-11-28T21:40:29.874Z error node=0 event=install_fail stage=publish index=2 error=injected snapshot save failure
+2026-11-28T21:40:29.898Z error node=0 event=install_fail stage=wal_reset index=2
+2026-11-28T21:40:29.898Z error node=0 event=install_fenced reason=install_base wal reset failed at index 2
+2026-11-28T21:40:29.899Z error node=0 event=install_fail stage=install_base index=2
+2026-11-28T21:40:29.918Z warn node=0 event=wal_rebase_on_recovery base=2 next=3
+[==========] 5 tests from 1 test suite ran. (122 ms total)
+[  PASSED  ] 5 tests.

@@ -1,0 +1,86 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/HOW_TO_RUN.md	2026-11-28 18:16:38.173020200 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/HOW_TO_RUN.md	2026-12-02 10:34:37.115442100 +0800
+@@ -15,13 +15,11 @@
+ cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+ cmake --build build-linux -j16
+ 
+-# 2) 跑复制模块的 14 个测试
+-cmake --build build-linux -j16 --target log_replication_test tcp_robustness_test \
+-  replication_concurrency_test replication_protocol_test wal_file_test durability_test
+-./build-linux/test/log_replication_test
++# 2) 跑复制模块的代表性测试（P2-4 起默认构建 OFF，不含 legacy harness 测试）
++cmake --build build-linux -j16 --target tcp_robustness_test replication_protocol_test durability_test
+ ./build-linux/test/replication_protocol_test
+-./build-linux/test/wal_file_test
+ ./build-linux/test/durability_test
++# legacy harness 的 8 个测试 / 35 用例：bash scripts/linux/ci_legacy.sh
+ 
+ # 3) 跑多进程复制 demo（3 个 follower 进程 + 故障切换）
+ bash scripts/linux/run_demo.sh
+@@ -87,7 +85,7 @@
+ cmake --build build-linux -j16
+ 
+ # 只编某个目标（最快，推荐）
+-cmake --build build-linux -j16 --target log_replication_test
++cmake --build build-linux -j16 --target replication_protocol_test
+ ```
+ 
+ > 改了头文件会触发一大片重编，这是正常的（头文件被很多 .cpp include）。
+@@ -96,26 +94,24 @@
+ 
+ ## 4. 跑测试（最常用）
+ 
+-### 4.1 复制模块的 14 个测试（这次改造过的，必须全绿）
++### 4.1 复制模块测试（6 个非 legacy target；legacy harness 走独立 job）
++
++> **P2-4（2026-12-02）起默认构建 `BUSTUB_ENABLE_LEGACY_REPLICATION=OFF`**：`log_replication_test` /
++> `replication_concurrency_test` / `wal_file_test` / `idempotency_test` / `election_test` /
++> `snapshot_test` / `partition_test` / `compaction_test` 这 8 个 legacy harness target（35 用例）
++> 默认不生成。需要完整跑时用 `bash scripts/linux/ci_legacy.sh`（自动 ON 配置到 `build-legacy/`），
++> 或手动 `cmake -S . -B build-legacy -DBUSTUB_ENABLE_LEGACY_REPLICATION=ON` 后构建对应 target。
+ 
+ ```bash
+-cmake --build build-linux -j16 --target log_replication_test tcp_robustness_test \
+-  replication_concurrency_test replication_protocol_test wal_file_test durability_test
++cmake --build build-linux -j16 --target tcp_robustness_test replication_protocol_test durability_test \
++  log_store_test symmetric_raft_test metrics_test
+ 
+-./build-linux/test/log_replication_test          # 9 个：日志复制、TCP 复制、批量提交
+ ./build-linux/test/tcp_robustness_test           # 3 个：快速失败、连接回收
+-./build-linux/test/replication_concurrency_test  # 1 个：慢 follower 不阻塞状态查询
+ ./build-linux/test/replication_protocol_test     # 10 个：帧格式、畸形输入、follower 回退
+-./build-linux/test/wal_file_test                 # 7 个：落盘、截断恢复、kill -9、组提交
+ ./build-linux/test/durability_test               # 6 个：ACK 前 fsync、投票落盘、kill -9
+-./build-linux/test/idempotency_test               # 4 个：client_id + seq 去重
+-./build-linux/test/election_test                  # 4 个：RPC 选举、PreVote、CheckQuorum、心跳
+-./build-linux/test/snapshot_test                  # 1 个：InstallSnapshot 追平 + 增量 + 重启恢复
+-./build-linux/test/partition_test                 # 3 个：少数派不提交、崩溃重启追平、反复掉线
+-./build-linux/test/log_store_test                 # 3 个：日志压缩的 base index 语义
+-./build-linux/test/compaction_test                # 4 个：leader 压缩 + 快照文件 + 自动追平 + 重启
+-./build-linux/test/symmetric_raft_test            # 1 个：三节点对称选举 + 故障切换 + 重启追平（POSIX）
+-./build-linux/test/metrics_test                   # 2 个：配置解析 + /metrics /healthz /readyz
++./build-linux/test/log_store_test                # 3 个：日志压缩的 base index 语义
++./build-linux/test/symmetric_raft_test           # 1 个：三节点对称选举 + 故障切换 + 重启追平（POSIX）
++./build-linux/test/metrics_test                  # 2 个：配置解析 + /metrics /healthz /readyz
+ ```
+ 
+ 或者一条命令：
+@@ -151,7 +147,7 @@
+ ctest --test-dir build-linux -j8 --output-on-failure
+ 
+ # 只跑复制相关
+-ctest --test-dir build-linux -R 'LogReplicationTest|TcpRobustnessTest|ReplicationProtocolTest|WalFileTest' --output-on-failure
++ctest --test-dir build-linux -R 'TcpRobustnessTest|ReplicationProtocolTest|DurabilityTest|LogStoreTest' --output-on-failure
+ ```
+ 
+ > 注意：ctest 里还有 B+Tree、缓冲区、事务、SQLLogicTest 等课程实验；
+@@ -341,7 +337,8 @@
+ ```
+ /home/administrator/bustub
+ ├── src/                     # 源码（不能直接运行）
+-│   ├── replication/         #   复制模块：replicated_wal / tcp_transport / wal_file
++│   ├── replication/         #   复制模块（生产）：tcp_transport / raft_* / wal_file
++│   ├── legacy/replication/  #   P2-4：legacy ReplicatedWal harness（test-only，默认 OFF 不编译）
+ │   ├── buffer/ storage/ ... #   课程实验代码
+ │   └── include/             #   头文件
+ ├── test/recovery/           # 复制相关测试

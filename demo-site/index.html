@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Raft 复制与数据生命周期层 · 系统有效性证明</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">SYSTEM EVIDENCE / 2026-11-30</div>
+        <h1>BusTub + Raft<br /><span>复制与数据生命周期层</span></h1>
+        <p class="hero-lead">
+          从单机数据库出发，验证“SQL 命令复制 + Raft + WAL + 快照 + PITR”能否让单机存储底座具备故障切换与崩溃恢复能力。
+        </p>
+        <div class="hero-actions">
+          <button class="btn primary" id="run-demo">▶ 运行数据流演示</button>
+          <a class="btn" href="#evidence">查看证据</a>
+        </div>
+        <div class="badge-row">
+          <span class="badge run">静态证据页 · P0 final</span>
+          <span class="badge ok">Linux CI 19/19 PASS</span>
+          <span class="badge ok">TSan 0 data races</span>
+          <span class="badge warn">非生产级</span>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div class="card-label">当前边界</div>
+        <ul class="boundary-list">
+          <li><b>单组 Raft</b>，静态成员</li>
+          <li>Windows 有平台差异用例</li>
+          <li>真实 S3 未运行时验证</li>
+          <li>不是生产数据库</li>
+        </ul>
+        <div class="hero-stat">
+          <span id="hero-state">等待演示</span>
+          <small>点击左侧按钮，逐段点亮主链路</small>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="flow" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">01 / DATA FLOW</div>
+          <h2>一条 SQL 如何变成多数派持久化</h2>
+        </div>
+        <p>点击“运行数据流演示”，观察每一步的数据形态。</p>
+      </div>
+
+      <div class="flow-wrap">
+        <div class="flow" id="flow-track">
+          <div class="node" data-step="0"><b>Client</b><small>SqlRequest</small></div>
+          <div class="arrow">→</div>
+          <div class="node" data-step="1"><b>TcpTransport</b><small>wire v3</small></div>
+          <div class="arrow">→</div>
+          <div class="node" data-step="2"><b>ReplicaServer</b><small>Facade / 分发</small></div>
+          <div class="arrow">→</div>
+          <div class="node" data-step="3"><b>SqlReplicaService</b><small>BEGIN / DML / COMMIT</small></div>
+          <div class="arrow">→</div>
+          <div class="node" data-step="4"><b>SqlCommand</b><small>request_id / txn_id</small></div>
+          <div class="arrow">→</div>
+          <div class="node" data-step="5"><b>RaftNode</b><small>Propose / 复制 / commit</small></div>
+          <div class="arrow">→</div>
+          <div class="node" data-step="6"><b>WAL</b><small>WALR / WLS1 / fsync</small></div>
+          <div class="arrow">→</div>
+          <div class="node" data-step="7"><b>StateMachineHost</b><small>apply batch</small></div>
+          <div class="arrow">→</div>
+          <div class="node" data-step="8"><b>BusTub</b><small>catalog / B+tree / MVCC</small></div>
+        </div>
+        <div class="console" id="flow-console">
+          <div class="console-head">runtime trace</div>
+          <pre id="flow-log">$ 等待运行…</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="evidence" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">02 / EVIDENCE</div>
+          <h2>不是“能跑通”，而是“有证据”</h2>
+        </div>
+        <p>点击卡片查看证据来源与边界。</p>
+      </div>
+      <div class="metrics">
+        <button class="metric" data-title="Linux 全量 CI" data-detail="19/19 阶段 PASS；64 target；567 用例 = 561 PASS + 6 SKIP + 0 FAIL。证据：artifacts/p0_final/SUMMARY.md">
+          <span class="num">19/19</span><span class="label">CI 阶段</span><span class="hint">全量 PASS</span>
+        </button>
+        <button class="metric" data-title="测试用例" data-detail="64 个 target，567 用例；Linux 561 PASS + 6 设计 SKIP；Windows 454 PASS + 60 SKIP + 0 FAIL。">
+          <span class="num">567</span><span class="label">用例</span><span class="hint">0 失败</span>
+        </button>
+        <button class="metric" data-title="崩溃矩阵" data-detail="28 个崩溃点：P/F/S/I/A 五类；25 个 fork + _exit(9) 真崩，3 个等价覆盖。证据：docs/整合/34。">
+          <span class="num">28</span><span class="label">崩溃点</span><span class="hint">25 真崩 + 3 等价</span>
+        </button>
+        <button class="metric" data-title="Sanitizer" data-detail="ASan 64/64、TSan 64/64（0 races）、UBSan 64/64、Valgrind 0 errors / 0 leaks。">
+          <span class="num">0</span><span class="label">TSan race</span><span class="hint">ASan / UBSan / Valgrind 0</span>
+        </button>
+        <button class="metric" data-title="覆盖率" data-detail="src/replication 行覆盖 84.9%（8534/10050），门禁 ≥83.7%；新增 8 文件 89.3%。">
+          <span class="num">84.9%</span><span class="label">replication 行覆盖</span><span class="hint">门禁通过</span>
+        </button>
+        <button class="metric" data-title="Windows" data-detail="64/64 target 构建通过；514 例 = 454 PASS + 60 SKIP + 0 FAIL；54 例 POSIX-only 编译掉。">
+          <span class="num">0</span><span class="label">Windows 失败</span><span class="hint">64/64 target</span>
+        </button>
+      </div>
+
+      <div class="proof-table">
+        <h3>证据链：每个数字都能回到命令</h3>
+        <table>
+          <thead><tr><th>指标</th><th>来源</th><th>复现命令</th><th>日期</th></tr></thead>
+          <tbody>
+            <tr><td>19/19 阶段 · 64 target · 567 用例</td><td><code>artifacts/p0_final/SUMMARY.md</code></td><td><code>bash scripts/linux/ci.sh</code></td><td>2026-11-30</td></tr>
+            <tr><td>28 崩溃点</td><td><code>docs/整合/34_崩溃矩阵与恢复语义.md</code></td><td><code>./build-linux/test/crash_points_test</code></td><td>2026-11-30</td></tr>
+            <tr><td>84.9% replication 行覆盖</td><td><code>artifacts/p0_final/SUMMARY.md</code></td><td><code>bash scripts/linux/ci.sh</code> coverage 阶段</td><td>2026-11-30</td></tr>
+            <tr><td>PITR index/time</td><td><code>artifacts/p0_6/REPORT.md</code></td><td><code>bash scripts/linux/verify_pitr.sh</code></td><td>2026-11-30</td></tr>
+            <tr><td>Windows 64/64 target · 0 fail</td><td><code>artifacts/p0_final/SUMMARY.md</code></td><td>Windows build + 64 target 测试</td><td>2026-11-30</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="contribution" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">02.5 / OWNERSHIP</div>
+          <h2>哪些是课程骨架，哪些是我做的</h2>
+        </div>
+        <p>主动区分，避免“课程项目冒充自研”。</p>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <div class="card-label">BusTub 课程骨架</div>
+          <ul class="plain-list">
+            <li>缓冲池 / ARC / PageGuard</li>
+            <li>B+ 树索引 / TableHeap</li>
+            <li>MVCC / undo log</li>
+            <li>单机 WAL / ARIES 基础</li>
+          </ul>
+        </div>
+        <div class="panel accent">
+          <div class="card-label">本人实现</div>
+          <ul class="plain-list">
+            <li>RaftNode：选举 / 复制 / commit / apply / ReadIndex</li>
+            <li>SQL 命令复制：SqlCommand / 事务 / 幂等 / FENCE</li>
+            <li>快照 / 安装 / 恢复 / PITR</li>
+            <li>ReplicaBuilder / App / CI / 崩溃矩阵</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="capability" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">02.6 / CAPABILITY</div>
+          <h2>每个功能的效果与边界</h2>
+        </div>
+        <p>效果有测试，边界先说明。</p>
+      </div>
+      <div class="table-wrap">
+        <table class="matrix">
+          <thead><tr><th>功能</th><th>效果</th><th>证据</th><th>边界</th></tr></thead>
+          <tbody>
+            <tr><td>SQL 命令复制</td><td>写路径经 Raft 多数派后 apply；request_id 去重</td><td>wal_ack_durability / replica_sql_e2e</td><td>单组；命令日志大于物理页日志</td></tr>
+            <tr><td>kill follower</td><td>3 节点挂 1 个，多数派仍可写</td><td>multi_node / e2e</td><td>单节点故障；不覆盖双节点同时坏</td></tr>
+            <tr><td>kill leader</td><td>剩余多数派重选，term 前进</td><td>multi_node / verify_p4</td><td>静态 3 节点；无动态成员</td></tr>
+            <tr><td>WAL/ACK</td><td>失败不 ACK；内存日志回滚</td><td>wal_ack_durability</td><td>crash-stop 模型；无拜占庭</td></tr>
+            <tr><td>快照</td><td>日志可压缩，落后节点可追平</td><td>chunked_snapshot / snapshot_atomicity</td><td>无增量快照；大库序列化停顿</td></tr>
+            <tr><td>恢复</td><td>缺段/空洞/term 回退 FENCE，不静默错恢复</td><td>recovery_determinism</td><td>FENCE 后需人工修复</td></tr>
+            <tr><td>归档/PITR</td><td>file:// 归档；index/time 恢复</td><td>verify_pitr / pitr_cli_e2e</td><td>真实 S3/MinIO 未运行时验证；timeline 必须随 WAL 上传</td></tr>
+            <tr><td>可观测/CI</td><td>9 个归档指标；format 真门禁</td><td>archive_metrics_test / ci.sh</td><td>P1 后只跑过 quick，完整 CI 以 P0 为基线</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="crash" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">03 / FAILURE MATRIX</div>
+          <h2>每个持久化边界都被打断过</h2>
+        </div>
+        <p>点击任意点，查看“崩溃位置 / 期望恢复 / 覆盖类型”。</p>
+      </div>
+      <div class="crash-layout">
+        <div class="crash-groups" id="crash-groups"></div>
+        <aside class="crash-detail" id="crash-detail">
+          <div class="card-label">选择一个崩溃点</div>
+          <h3>28 个崩溃点</h3>
+          <p>覆盖 Propose、follower、快照、安装、apply/ACK 五类持久化边界。</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="pitr" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">04 / PITR</div>
+          <h2>恢复到目标点，而不是“大概恢复” <span class="tag">示意</span></h2>
+        </div>
+        <p>拖动 target index，观察 WAL 被重放/裁剪的范围。</p>
+      </div>
+      <div class="pitr-card">
+        <div class="pitr-top">
+          <div><span class="card-label">snapshot base</span><b>index 12</b></div>
+          <div><span class="card-label">WAL range</span><b>13 – 17</b></div>
+          <div><span class="card-label">target</span><b id="pitr-target">15</b></div>
+        </div>
+        <input id="pitr-range" type="range" min="12" max="17" value="15" step="1" />
+        <div class="pitr-track">
+          <div class="pitr-seg base">snapshot 12</div>
+          <div class="pitr-seg replay" id="pitr-replay">replay 13–15</div>
+          <div class="pitr-seg trim" id="pitr-trim">trim 16–17</div>
+        </div>
+        <div class="pitr-readout">
+          <div><span>重放记录</span><b id="pitr-replayed">3</b></div>
+          <div><span>裁剪记录</span><b id="pitr-trimmed">2</b></div>
+          <div><span>恢复后可见</span><b id="pitr-visible">13 行</b></div>
+        </div>
+        <p class="muted">示意值。真实 e2e 见 scripts/linux/verify_pitr.sh 与 artifacts/p0_6/REPORT.md。</p>
+      </div>
+    </section>
+
+    <section id="failure" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">05 / FAILURE SEMANTICS</div>
+          <h2>故障不是“重试一下”，而是有明确语义</h2>
+        </div>
+        <p>点击故障，查看系统应该发生什么。</p>
+      </div>
+      <div class="failure-grid">
+        <button class="failure" data-fault="follower">kill follower</button>
+        <button class="failure" data-fault="leader">kill leader</button>
+        <button class="failure" data-fault="wal">WAL 写入失败</button>
+        <button class="failure" data-fault="snapshot">快照损坏</button>
+        <button class="failure" data-fault="install">安装后 WAL reset 失败</button>
+      </div>
+      <div class="failure-result" id="failure-result">
+        <span class="card-label">预期语义</span>
+        <p>选择一个故障。</p>
+      </div>
+    </section>
+
+    <section id="known" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">05.5 / KNOWN ISSUES</div>
+          <h2>主动暴露：还没修好的</h2>
+        </div>
+        <p>比“全绿”更可信。</p>
+      </div>
+      <div class="issue-grid">
+        <div class="issue high"><b>产品竞态（约 3%）</b><p><code>replica_no_setter_after_start_test</code>：运行期 <code>SetStateMachine</code> 替换/析构 host，apply 线程无同步解引用；CI 暂用重试隔离。</p></div>
+        <div class="issue"><b>Windows 平台差异</b><p>64/64 target 构建；514 例 = 454 PASS + 60 SKIP；54 例 POSIX-only 编译掉。</p></div>
+        <div class="issue"><b>真实 S3 未验证</b><p>file:// 已验证；aws-sdk-cpp 仅编译，MinIO 未跑。</p></div>
+        <div class="issue"><b>Retention/GC 未做</b><p>P1-1/P1-2 仍是计划；归档会增长。</p></div>
+        <div class="issue"><b>单组/静态成员</b><p>无动态成员、多 Raft、分片。</p></div>
+        <div class="issue"><b>P1 后未跑全量</b><p>P1-3/P1-4 只跑 quick；19 阶段基线来自 P0 final。</p></div>
+      </div>
+    </section>
+
+    <section id="limits" class="section limits">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">06 / BOUNDARIES</div>
+          <h2>有效性成立的前提</h2>
+        </div>
+        <p>主动说边界，比声称“生产级”更可信。</p>
+      </div>
+      <div class="limit-grid">
+        <div class="limit"><b>单组 Raft</b><p>没有多 Raft、分片、动态成员。</p></div>
+        <div class="limit"><b>静态成员</b><p>3 节点固定 peers，不支持在线扩缩容。</p></div>
+        <div class="limit"><b>对象存储</b><p>file:// 已验证；真实 S3/MinIO 未运行时验证。</p></div>
+        <div class="limit"><b>平台</b><p>Windows 有 POSIX-only 跳过；PITR e2e 在 POSIX。</p></div>
+        <div class="limit"><b>运维</b><p>retention/GC、S3 生命周期、TLS 尚未完成。</p></div>
+        <div class="limit"><b>生产</b><p>没有真实多机、压测、故障演练 SLA。</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>证据入口：
+      <a href="../docs/整合/36_系统总体结构.md">系统结构</a> ·
+      <a href="../docs/整合/35_方向一正确性硬化完成报告.md">正确性</a> ·
+      <a href="../docs/整合/34_崩溃矩阵与恢复语义.md">崩溃矩阵</a> ·
+      <a href="../artifacts/p0_final/SUMMARY.md">P0 验证</a>
+    </div>
+    <div class="muted">静态证据页 · 最后验证 2026-11-30 · 不是实时监控，不是生产系统。</div>
+  </footer>
+
+  <dialog id="modal">
+    <button class="modal-close" id="modal-close">×</button>
+    <div class="card-label">EVIDENCE</div>
+    <h3 id="modal-title"></h3>
+    <p id="modal-detail"></p>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

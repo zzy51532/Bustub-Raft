@@ -1,0 +1,3 @@
+2026-11-29T15:04:39.895Z warn node=0 event=wal_rebase_on_recovery base=11 next=12
+2026-11-29T15:04:39.900Z error node=0 event=recovery_fence reason=term_fence: hard state term 1 < log term 2 (hard state rolled back)
+replicationd: recover failed: term_fence: hard state term 1 < log term 2 (hard state rolled back)

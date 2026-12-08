@@ -1,0 +1,32 @@
+/mnt/c/Users/Administrator/Desktop/bustub-master/build_support/cpplint.py:52: DeprecationWarning: module 'sre_compile' is deprecated
+  import sre_compile
+/mnt/c/Users/Administrator/Desktop/bustub-master/build_support/cpplint.py:6356: DeprecationWarning: codecs.open() is deprecated. Use open() instead.
+  lines = codecs.open(filename, 'r', 'utf8', 'replace').read().split('\n')
+src/include/replication/tcp_transport.h:91:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/include/replication/tcp_transport.h:118:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/include/replication/tcp_transport.h:610:  Add #include <utility> for move  [build/include_what_you_use] [4]
+src/replication/tcp_transport.cpp:1474:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:1536:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:1554:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:1723:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:1970:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2031:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2034:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2054:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2135:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2243:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2244:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2463:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2497:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2514:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2517:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+src/replication/tcp_transport.cpp:2549:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+/mnt/c/Users/Administrator/Desktop/bustub-master/build_support/cpplint.py:5768: DeprecationWarning: codecs.open() is deprecated. Use open() instead.
+  headerfile = io.open(filename, 'r', 'utf8', 'replace')
+src/include/replication/raft_node.h:16:  <chrono> is an unapproved C++11 header.  [build/c++11] [5]
+src/replication/raft_node.cpp:559:  Missing space before {  [whitespace/braces] [5]
+Done processing src/include/replication/tcp_transport.h
+Done processing src/replication/tcp_transport.cpp
+Done processing src/include/replication/raft_node.h
+Done processing src/replication/raft_node.cpp
+Total errors found: 21

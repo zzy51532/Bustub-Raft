@@ -1,0 +1,9 @@
+phase	target	runs	pass	fail	fail_rate	avg_s	max_s	failed_runs
+pre_fix_idle	chunked_snapshot_test	40	39	1	2.50%	0.80	1.14	19
+pre_fix_idle	cluster_faults_test	40	40	0	0.00%	0.53	0.75	none
+pre_fix_idle	replica_no_setter_after_start_test	40	39	1	2.50%	3.53	120.04	28
+pre_fix_idle_extra	replica_no_setter_after_start_test	50	48	2	4.00%	5.31	120.03	10 49
+post_fix_idle	chunked_snapshot_test	50	50	0	0.00%	0.78	1.17	none
+post_fix_idle	cluster_faults_test	50	50	0	0.00%	0.50	1.15	none
+post_fix_loaded	chunked_snapshot_test	30	30	0	0.00%	0.78	1.37	none
+post_fix_loaded	cluster_faults_test	30	30	0	0.00%	0.54	1.13	none

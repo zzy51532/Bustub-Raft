@@ -1,0 +1,27 @@
+== 1. fault injection ==
+[p5] fault_injection_test passed
+== 2. crash matrix (fork + _Exit before/after fsync) ==
+[p5] crash_matrix_test passed
+== 3. soak: 20s with random kill -9 ==
+[p5] killed and restarted node 1 at round 6 (acked=18)
+[p5] killed and restarted node 2 at round 12 (acked=36)
+[p5] killed and restarted node 0 at round 18 (acked=54)
+[p5] killed and restarted node 1 at round 24 (acked=72)
+[p5] killed and restarted node 2 at round 30 (acked=90)
+[p5] killed and restarted node 0 at round 36 (acked=108)
+[p5] killed and restarted node 1 at round 42 (acked=126)
+[p5] killed and restarted node 2 at round 48 (acked=144)
+[p5] killed and restarted node 0 at round 54 (acked=162)
+[p5] killed and restarted node 1 at round 60 (acked=180)
+[p5] killed and restarted node 2 at round 66 (acked=198)
+[p5] killed and restarted node 0 at round 72 (acked=216)
+[p5] killed and restarted node 1 at round 78 (acked=234)
+[p5] proposed and ACKed 243 entries in 81 rounds
+[p5] all 3 replicas reached log >= 243
+[p5] drain proposal committed (acked=244)
+[p5] min commit index = 248 (acked=244)
+[p5] max RSS=5396KB, max threads=8
+24200 role=0 leader=2 term=6 log=249 commit=248
+24210 role=0 leader=2 term=6 log=249 commit=248
+24220 role=2 leader=2 term=6 log=249 commit=249
+[p5] PASS

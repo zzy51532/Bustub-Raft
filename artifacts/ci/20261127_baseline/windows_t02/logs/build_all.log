@@ -1,0 +1,33 @@
+=== build all start 2026-11-27 09:51:19 ===
+[1/30] Building CXX object tools/b_plus_tree_printer/CMakeFiles/b_plus_tree_printer.dir/b_plus_tree_printer.cpp.obj
+[2/30] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/sql_replica_service.cpp.obj
+[3/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_service.cpp.obj
+[4/30] Building CXX object tools/shell/CMakeFiles/shell.dir/shell.cpp.obj
+[5/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replicated_wal.cpp.obj
+[6/30] Building CXX object tools/btree_bench/CMakeFiles/btree-bench.dir/btree_bench.cpp.obj
+[7/30] Building CXX object tools/bpm_bench/CMakeFiles/bpm-bench.dir/bpm_bench.cpp.obj
+[8/30] Building CXX object tools/terrier_bench/CMakeFiles/terrier-bench.dir/terrier.cpp.obj
+[9/30] Building CXX object tools/sqllogictest/CMakeFiles/sqllogictest.dir/sqllogictest.cpp.obj
+[10/30] Building CXX object tools/raftctl/CMakeFiles/raftctl.dir/raftctl.cpp.obj
+[11/30] Building CXX object tools/bustub-sql-client/CMakeFiles/bustub-sql-client.dir/main.cpp.obj
+[12/30] Building CXX object tools/replication-demo/CMakeFiles/replication-demo.dir/replication-demo.cpp.obj
+[13/30] Building CXX object tools/replicationd/CMakeFiles/replicationd.dir/replicationd.cpp.obj
+[14/30] Building CXX object tools/bustub-replica/CMakeFiles/bustub-replica.dir/main.cpp.obj
+[15/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.obj
+[16/30] Linking CXX static library lib\libbustub.a
+[17/30] Linking CXX executable bin\bustub-bpm-bench.exe
+[18/30] Linking CXX executable bin\replicationd.exe
+[19/30] Linking CXX executable bin\b_plus_tree_printer.exe
+[20/30] Linking CXX executable bin\bustub-btree-bench.exe
+[21/30] Linking CXX executable bin\raftctl.exe
+[22/30] Linking CXX executable bin\lincheck.exe
+[23/30] Linking CXX executable bin\replication-demo.exe
+[24/30] Linking CXX executable bin\bustub-sql-client.exe
+[25/30] Linking CXX executable bin\bustub-shell.exe
+[26/30] Linking CXX executable bin\bustub-terrier-bench.exe
+[27/30] Linking CXX executable bin\bustub-sqllogictest.exe
+[28/30] Linking CXX executable bin\bustub-replica.exe
+[29/30] Building CXX object tools/htable_bench/CMakeFiles/htable-bench.dir/htable_bench.cpp.obj
+[30/30] Linking CXX executable bin\bustub-htable-bench.exe
+BUILD_ALL_EXIT=0
+=== build all end 2026-11-27 09:51:49 ===

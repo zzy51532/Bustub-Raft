@@ -1,0 +1,11 @@
+== baseline entries sha check (2 promoted entries)
+OK src/replication/raft_node.cpp 48f83422ca3593e20f7ea7ae816a689eb1fdf0c5bf88ef736b03af2bbb020303
+OK src/replication/tcp_transport.cpp 653dcf271140c1554602f472a338e5d6a87a9826dbf7d5c0eec02dfc1893ca0d
+
+== baseline unchanged except the 2 expected lines
+OK: all other baseline lines byte-identical
+
+== baseline counts
+debt=89 clean=81 lines=176
+6f2c9473d9a8c66bc789299f0c9fb64a65a9969ed19db5df6538e3b893e48eb2  scripts/linux/format_baseline.txt
+baseline_verify rc=0

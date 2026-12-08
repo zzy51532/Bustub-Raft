@@ -1,0 +1,5 @@
+term_vote_lease_safety_test      rc=0   passed_lines=14   failed_lines=0   skipped=0   passed_suites_lines=1
+crash_points_test                rc=0   passed_lines=34   failed_lines=0   skipped=3   passed_suites_lines=2
+recovery_determinism_test        rc=0   passed_lines=7    failed_lines=0   skipped=0   passed_suites_lines=1
+query_read_index_test            rc=0   passed_lines=4    failed_lines=0   skipped=0   passed_suites_lines=1
+replication_protocol_test        rc=0   passed_lines=10   failed_lines=0   skipped=0   passed_suites_lines=1

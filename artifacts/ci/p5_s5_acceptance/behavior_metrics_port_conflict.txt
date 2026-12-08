@@ -1,0 +1,4 @@
+== 端口冲突行为对比（old vs new）==
+old: exit=1 stderr=bustub-replica: metrics: cannot bind metrics port 28201
+new: exit=2 stderr=bustub-replica: config invalid: metrics_port must differ from the raft port (monitoring must not share the data path)
+（new 在 Build 前由 ValidateConfig 拒绝，属计划 §3.4 的 fail-fast 规则）

@@ -1,0 +1,6 @@
+verify_at = 2026-11-29 23:27:25 +0800
+sha256_self_check = OK:108 FAILED:0
+workspace_compare = SAME:108 DIFF:0 ABSENT:0
+restore_dryrun = SAME:108 DIFF:0
+mac_chain = OK:yes BAD:0
+RESULT: PASS

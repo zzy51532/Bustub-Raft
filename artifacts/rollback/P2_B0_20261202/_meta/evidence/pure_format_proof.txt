@@ -1,0 +1,27 @@
+[OK] src/include/replication/raft_node.h
+       bytes 50003->50009, lines 889->891, +8/-6 (3 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=False token_multiset_equal=False
+[OK] src/include/replication/tcp_transport.h
+       bytes 29936->29977, lines 627->641, +29/-15 (13 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=True) comment_words_equal=True no_ws_equal=False token_multiset_equal=False
+       API: decls 65->65 (compat 61), equals_public_api_61=True
+[OK] src/include/replication/readiness.h
+       bytes 4745->4753, lines 96->96, +8/-8 (2 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+[OK] src/include/replication/snapshot_store.h
+       bytes 8693->8789, lines 178->178, +5/-5 (2 hunks), CRLF 178->178
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+[OK] src/replication/snapshot_store.cpp
+       bytes 27388->27297, lines 766->766, +6/-6 (3 hunks), CRLF 766->766
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+[OK] src/include/replication/replicated_wal.h
+       bytes 14449->14455, lines 363->364, +3/-2 (1 hunks), CRLF 363->364
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=False
+[OK] test/replica/term_vote_lease_safety_test.cpp
+       bytes 40111->40055, lines 874->874, +5/-5 (4 hunks), CRLF 874->874
+       code_tokens_equal=True include_set_equal=True (order_changed=True) comment_words_equal=True no_ws_equal=False token_multiset_equal=True
+[OK] test/replica/replica_app_test.cpp
+       bytes 42686->42704, lines 1019->1021, +4/-2 (1 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+
+[summary] files=8 failed=0 -> PASS

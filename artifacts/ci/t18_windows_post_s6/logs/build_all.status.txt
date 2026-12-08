@@ -1,0 +1,5 @@
+== command: cmake --build build -j 8 (target: all)
+== started: 2026-11-27 20:19:00
+== finished: 2026-11-27 20:19:20
+== elapsed_sec: 20
+== exit_code: 0

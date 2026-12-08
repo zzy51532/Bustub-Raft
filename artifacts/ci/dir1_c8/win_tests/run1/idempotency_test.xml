@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="4" failures="0" disabled="0" errors="0" time="0.028" timestamp="2026-11-29T05:39:41.502" name="AllTests">
+  <testsuite name="IdempotencyTest" tests="4" failures="0" disabled="0" skipped="0" errors="0" time="0.028" timestamp="2026-11-29T05:39:41.502">
+    <testcase name="DuplicateSeqReturnsSameIndexAndDoesNotGrowLog" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/idempotency_test.cpp" line="27" status="run" result="completed" time="0.001" timestamp="2026-11-29T05:39:41.502" classname="IdempotencyTest" />
+    <testcase name="NextSeqAppendsNewEntry" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/idempotency_test.cpp" line="43" status="run" result="completed" time="0." timestamp="2026-11-29T05:39:41.504" classname="IdempotencyTest" />
+    <testcase name="DifferentClientsDoNotCollide" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/idempotency_test.cpp" line="51" status="run" result="completed" time="0." timestamp="2026-11-29T05:39:41.504" classname="IdempotencyTest" />
+    <testcase name="DedupWorksInAsyncMode" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/idempotency_test.cpp" line="58" status="run" result="completed" time="0.026" timestamp="2026-11-29T05:39:41.504" classname="IdempotencyTest" />
+  </testsuite>
+</testsuites>

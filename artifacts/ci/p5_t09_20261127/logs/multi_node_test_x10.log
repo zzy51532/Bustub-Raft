@@ -1,0 +1,186 @@
+Running main() from gmock_main.cc
+2026-11-27T14:57:52.910Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:52.910Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:52.910Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:53.354Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:53.355Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:53.779Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:53.779Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:53.780Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:54.204Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:54.204Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:54.629Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:54.630Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:54.630Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:55.054Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:55.054Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:55.054Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:55.556Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3368 ms total)
+[  PASSED  ] 8 tests.
+2026-11-27T14:57:56.256Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:56.256Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:56.701Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:56.702Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:57.126Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:57.126Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:57.127Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:57.551Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:57.551Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:57.976Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:57.976Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:57:57.976Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:57:57.977Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T14:57:58.400Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:58.765Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=3 new_term=4
+2026-11-27T14:57:59.264Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3707 ms total)
+[  PASSED  ] 8 tests.
+2026-11-27T14:57:59.965Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:57:59.965Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:57:59.967Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T14:58:00.409Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:00.409Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:00.410Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:00.834Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:58:00.834Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:58:00.835Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T14:58:01.258Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:01.258Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:01.259Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:01.683Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:01.683Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:02.108Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:02.108Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:02.108Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:02.610Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3345 ms total)
+[  PASSED  ] 8 tests.
+2026-11-27T14:58:03.310Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:03.310Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:03.311Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:03.755Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:03.755Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:58:03.756Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T14:58:04.180Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:04.180Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:04.180Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:04.605Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:04.605Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:04.605Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:05.030Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:05.030Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:05.030Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:05.454Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:05.454Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:58:05.456Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T14:58:05.956Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3346 ms total)
+[  PASSED  ] 8 tests.
+2026-11-27T14:58:06.658Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:06.658Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:06.658Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:07.104Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:07.104Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:07.104Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:07.528Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:07.528Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:07.953Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:07.953Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:07.953Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:08.377Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:08.378Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:08.802Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:08.803Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:09.565Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3607 ms total)
+[  PASSED  ] 8 tests.
+2026-11-27T14:58:10.286Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:10.286Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:10.730Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:10.730Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:10.731Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:11.155Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:11.155Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:11.156Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:11.580Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:11.580Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T14:58:11.580Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:12.004Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:12.004Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:12.429Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:12.429Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:58:12.430Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:12.931Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3365 ms total)
+[  PASSED  ] 8 tests.
+2026-11-27T14:58:13.631Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:13.631Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:14.075Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:14.075Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:14.075Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:14.500Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:14.500Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:14.500Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:14.946Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:14.946Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:15.371Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:15.371Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:15.795Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:15.795Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:16.298Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3366 ms total)
+[  PASSED  ] 8 tests.
+2026-11-27T14:58:16.998Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:16.998Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:16.999Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:17.443Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:17.443Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:17.443Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:17.867Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:17.867Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:18.292Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:18.292Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:18.717Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:18.717Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:18.717Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:19.142Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:19.143Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T14:58:19.644Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3346 ms total)
+[  PASSED  ] 8 tests.
+2026-11-27T14:58:20.346Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:20.346Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:21.091Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:21.958Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:21.959Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:22.383Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:22.383Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:22.807Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:22.808Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:22.808Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:23.232Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:23.232Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:23.234Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:23.736Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (4090 ms total)
+[  PASSED  ] 8 tests.
+2026-11-27T14:58:24.437Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:58:24.437Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:58:24.437Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T14:58:24.882Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:24.882Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:24.882Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:25.306Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:25.307Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:25.732Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:58:25.732Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-27T14:58:25.732Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-27T14:58:26.157Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:26.157Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:26.157Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:26.582Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:26.582Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T14:58:27.084Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3347 ms total)
+[  PASSED  ] 8 tests.

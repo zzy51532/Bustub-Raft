@@ -1,0 +1,68 @@
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":768: line is hit but no branches on line have been evaluated.
+	To skip consistency checks, see the 'check_data_consistency' section in man lcovrc(5).
+	(use "lcov --ignore-errors inconsistent,inconsistent ..." to suppress this warning)
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":565: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":814: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":668: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":629: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":521: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":455: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":984: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":880: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":1090: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":1143: line is hit but no branches on line have been evaluated.
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/bus_tub_storage_engine.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_builder.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_readiness.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/sql_command.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/sql_replica_service.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/sql_state_machine.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/config.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/fault_injection.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/file_util.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/filesystem_retry.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/hard_state.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/http_server.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/log.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/metrics.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_apply.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_election.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node_internal.h
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_read.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_recovery.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_replication.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_snapshot.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/readiness.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/replica_probe.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/replica_server.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/replica_server_serve.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/s3_object_store_common.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/s3_object_store_internal.h
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/s3_sigv4.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/s3_sigv4.h
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_file.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_service.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_store.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/socket_internal.h
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/socket_posix.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/startup.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/state_machine_host.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/tcp_transport.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_file.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_log.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_record.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_writer.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wire_codec.cpp
+Excluding /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wire_codec_internal.h
+Removed 45 files
+Writing data to /tmp/ci_cov_new.info
+Summary coverage rate:
+  source files: 9
+  lines.......: 89.7% (3512 of 3917 lines)
+  functions...: 100.0% (240 of 240 functions)
+  branches....: 52.2% (3724 of 7131 branches)
+Message summary:
+  11 warning messages:
+    inconsistent: 11

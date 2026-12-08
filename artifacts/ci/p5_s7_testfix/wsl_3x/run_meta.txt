@@ -1,0 +1,9 @@
+== wsl run start=2026-11-28 02:14:41 ==
+== host=Linux 6.18.40.1-microsoft-standard-WSL2 g++=g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+== exe sha256:
+6e2a43b41add939896cb658b096901342e7647bacb070c5bb8b052eaa9e6d1de  build-linux/test/replica_app_test
+e8a531944de6d141286dc435cd7535073aec00d48aaf5a3fa3ee98bdade3d593  build-linux/test/s4_lifecycle_regression_test
+== test src sha256:
+0e773fc0401fde7c3f5e1a4f902c0db96d185c949c5e2dea70ee3e0669043c61  test/replica/replica_app_test.cpp
+c6c2c68ca0101a9ca76c71a877e9e787010dae4a482b2f24756dcfa5c445275b  test/replica/s4_lifecycle_regression_test.cpp
+== timeout=240s, fresh TMPDIR per (round,target)

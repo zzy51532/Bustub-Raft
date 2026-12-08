@@ -1,0 +1,74 @@
+--- artifacts/rollback/P2_1a_20261202/files/src/include/replication/raft_node.h	2026-12-02 08:20:27.829594700 +0800
++++ src/include/replication/raft_node.h	2026-12-02 08:42:29.605674800 +0800
+@@ -1,3 +24,7 @@
+ #include "replication/log_store.h"
+ #include "replication/metrics.h"
+ #include "replication/raft_state.h"
++#include "replication/raft_test_hooks.h"
+@@ -45,38 +46,6 @@
+ struct ProposeReply;
+ struct QueryReply;
+ struct QueryRequest;
+-
+-/**
+- * CONTRACT: 写路径崩溃点测试钩子（崩溃矩阵 docs/整合/34；仅测试注入；生产默认全 nullptr，零行为变化）。WHY:
+- * 真崩测试需指令边界打点，生产不能依赖测试头，故注入回调指针。 回调一律锁外 / 短临界区调用，不得重入 RaftNode；生产不
+- * include test/support/crash_point.h（C1 门禁），默认值必须 nullptr。
+- *
+- * | 崩溃点 | 回调 | 可见窗口（参数 = 当时逻辑下标） |
+- * | P-1 | before_wal_append | Propose 已 log_.Append、尚未 wal_writer->Append |
+- * | P-3 | after_wal_append | WAL write+fsync 完成、persisted_index_ 未更新 |
+- * | F-1/F-2 | follower_before_wal_write / follower_after_rewind | 已改内存未写 WAL / 截断后未 re-append |
+- * | F-3 | follower_after_wal_fsync | AppendBatch fsync 完成、reply.success 未发出 |
+- * | I-7 | on_install_stage | v1 安装：ResetToBase 后 / Write 后 / WAL reset 后（reply 未发） |
+- * | A-1 | mid_apply_batch | 逐条 apply 之间（参数含批内条数；仅非空时逐条，生产一次 ApplyBatch） |
+- * | A-2..A-4 | after_apply_before_{last_applied,reply,ack} | 写回前 / reply 前 / return 前 |
+- * 其余：P-2 在 WalWriter::SetIoTestHook；I-1…I-6 在 SnapshotService::SnapshotContext::test_stage；
+- * hard_state_save_fail=true 是软故障注入（测 I4/I5 无外部效果）；I-5 的 reset 中途在 WalLog::SetTestResetHook。
+- */
+-struct RaftTestHooks {
+-  void (*before_wal_append)(int index){nullptr};
+-  void (*after_wal_append)(int index){nullptr};
+-  void (*follower_before_wal_write)(int last_index){nullptr};
+-  void (*follower_after_rewind)(int last_index){nullptr};
+-  void (*follower_after_wal_fsync)(int last_index){nullptr};
+-  void (*on_install_stage)(int stage){nullptr};
+-  // ---- 方向一 C5：A 类探针（doc34 §6）----
+-  void (*mid_apply_batch)(int index, int applied_in_batch){nullptr};
+-  void (*after_apply_before_last_applied)(int target){nullptr};
+-  void (*after_apply_before_reply)(int index){nullptr};
+-  void (*after_apply_before_ack)(bool success, int index){nullptr};
+-  // ---- 方向一 C5：I4/I5 软故障注入（默认 nullptr = 不注入）----
+-  bool (*hard_state_save_fail)(int term, int voted_for){nullptr};
+-};
+ 
+ /**
+  * RaftNode 的外部依赖集合：全部是借来的指针（不拥有）。
+@@ -118,17 +87,6 @@
+    * 只读、不置位；nullptr 视为"未停机"（独立 RaftNode 单测不装配 Facade 时的内存语义）。
+    */
+   const std::atomic<bool> *stopping{nullptr};
+-
+-  /**
+-   * 方向一 C5：可注入的**单调时钟**（测试钩子；生产默认 nullptr = `std::chrono::steady_clock::now()`）。
+-   *
+-   * 只用于单调时间语义的判定：lease 有效期/续约、选举 deadline、心跳节流、last_ack 时间窗、
+-   * CheckQuorum 宽限。**不得**用于墙钟（日志时间戳/指标时间戳仍走 system_clock）。
+-   *
+-   * LeaseValid 的安全边界依赖"节点间时钟漂移有界"（docs/整合/32 §5.3）：注入时钟让测试能
+-   * 不 sleep 地精确验证"漂移/跳变只可能提前结束 lease、绝不可能延长"。
+-   */
+-  std::function<std::chrono::steady_clock::time_point()> monotonic_now{};
+ 
+   // ---- S5d：leader 循环 / 客户端路径 / Raft 线程方法体迁入后新增的借用钩子 ----
+   //
+@@ -155,7 +113,11 @@
+   std::function<bool()> raft_start_allowed;
+ 
+   /**
+-   * 方向一 C2/C5：写路径崩溃点测试钩子（默认全 nullptr = 生产零行为变化）。
++   * 方向一 C2/C5：测试钩子集合（写路径崩溃点探针 + 可注入单调钟；默认全 nullptr = 生产零行为变化）。
+    *
+    * 只允许测试装配方设置；ReplicaBuilder / Replicationd 等生产入口永不设置
+    * （C1 静态门禁检查 src/** 不存在非 nullptr 默认值 / 不 include crash_point.h）。
++   * 类型定义见 replication/raft_test_hooks.h（P2-1a 从本头拆出，字段/契约原样搬移）。

@@ -1,0 +1,8 @@
+Running main() from gmock_main.cc
+unknown file: Failure
+C++ exception with description "filesystem error: cannot remove all: 另一个程序正在使用此文件，进程无法访问。
+ [C:\Users\Administrator\AppData\Local\Temp\t17f_old_shared\bustub_snapshot_state_test\roundtrip] [C:\Users\Administrator\AppData\Local\Temp\t17f_old_shared\bustub_snapshot_state_test\roundtrip\snap-7.tmp\MANIFEST]" thrown in the test body.
+
+[  FAILED  ] SnapshotStoreTest.SaveAndLoadRoundTrip (2 ms)
+[==========] 6 tests from 1 test suite ran. (104 ms total)
+[  PASSED  ] 5 tests.

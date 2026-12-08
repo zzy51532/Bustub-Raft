@@ -1,0 +1,29 @@
+Running main() from gmock_main.cc
+[==========] Running 10 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 10 tests from ReplicationProtocolTest
+[ RUN      ] ReplicationProtocolTest.StatusFrameRoundTrip
+[       OK ] ReplicationProtocolTest.StatusFrameRoundTrip (22 ms)
+[ RUN      ] ReplicationProtocolTest.BadMagicClosesConnectionButServerSurvives
+[       OK ] ReplicationProtocolTest.BadMagicClosesConnectionButServerSurvives (20 ms)
+[ RUN      ] ReplicationProtocolTest.OversizeFrameRejectedWithoutAllocating
+[       OK ] ReplicationProtocolTest.OversizeFrameRejectedWithoutAllocating (20 ms)
+[ RUN      ] ReplicationProtocolTest.HugeEntryCountRejected
+[       OK ] ReplicationProtocolTest.HugeEntryCountRejected (20 ms)
+[ RUN      ] ReplicationProtocolTest.FollowerReportsXLenWhenLogIsTooShort
+[       OK ] ReplicationProtocolTest.FollowerReportsXLenWhenLogIsTooShort (20 ms)
+[ RUN      ] ReplicationProtocolTest.FollowerReportsXTermOnTermConflict
+[       OK ] ReplicationProtocolTest.FollowerReportsXTermOnTermConflict (20 ms)
+[ RUN      ] ReplicationProtocolTest.FollowerAppendsOnMatchAndAdvancesCommit
+[       OK ] ReplicationProtocolTest.FollowerAppendsOnMatchAndAdvancesCommit (20 ms)
+[ RUN      ] ReplicationProtocolTest.StaleTermRequestIsRejected
+[       OK ] ReplicationProtocolTest.StaleTermRequestIsRejected (20 ms)
+[ RUN      ] ReplicationProtocolTest.StopIsIdempotent
+[       OK ] ReplicationProtocolTest.StopIsIdempotent (0 ms)
+[ RUN      ] ReplicationProtocolTest.BackpressureRejectsBeyondConnectionCap
+[       OK ] ReplicationProtocolTest.BackpressureRejectsBeyondConnectionCap (21 ms)
+[----------] 10 tests from ReplicationProtocolTest (197 ms total)
+
+[----------] Global test environment tear-down
+[==========] 10 tests from 1 test suite ran. (199 ms total)
+[  PASSED  ] 10 tests.

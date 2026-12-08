@@ -1,0 +1,7 @@
+[1/6] Building CXX object test/CMakeFiles/append_batch_test.dir/recovery/append_batch_test.cpp.o
+[2/6] Building CXX object test/CMakeFiles/chunked_snapshot_test.dir/recovery/chunked_snapshot_test.cpp.o
+[3/6] Building CXX object test/CMakeFiles/sql_rpc_version_test.dir/replica/sql_rpc_version_test.cpp.o
+[4/6] Linking CXX executable test/append_batch_test
+[5/6] Linking CXX executable test/sql_rpc_version_test
+[6/6] Linking CXX executable test/chunked_snapshot_test
+RC=0

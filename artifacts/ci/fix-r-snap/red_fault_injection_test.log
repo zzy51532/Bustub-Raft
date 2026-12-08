@@ -1,0 +1,33 @@
+Running main() from gmock_main.cc
+Note: Google Test filter = FaultInjectionTest.InstallChunkWalResetFailureIsReportedAndSurvivesRestart
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from FaultInjectionTest
+[ RUN      ] FaultInjectionTest.InstallChunkWalResetFailureIsReportedAndSurvivesRestart
+/home/administrator/bustub/test/recovery/fault_injection_test.cpp:280: Failure
+Value of: last_reply.success
+  Actual: true
+Expected: false
+R-SNAP-03：WAL reset 失败必须把失败传给发送方
+
+/home/administrator/bustub/test/recovery/fault_injection_test.cpp:281: Failure
+Expected: (server.PersistErrors()) >= (1), actual: 0 vs 1
+R-SNAP-03/08：install 失败必须计数
+
+/home/administrator/bustub/test/recovery/fault_injection_test.cpp:283: Failure
+Expected equality of these values:
+  server.SnapshotIndex()
+    Which is: 2
+  0
+install 失败不能推进 SetPosition
+
+[  FAILED  ] FaultInjectionTest.InstallChunkWalResetFailureIsReportedAndSurvivesRestart (21 ms)
+[----------] 1 test from FaultInjectionTest (22 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (23 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] FaultInjectionTest.InstallChunkWalResetFailureIsReportedAndSurvivesRestart
+
+ 1 FAILED TEST

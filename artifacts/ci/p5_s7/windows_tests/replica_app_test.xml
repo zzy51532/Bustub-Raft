@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="10" failures="2" disabled="0" errors="0" time="0.897" timestamp="2026-11-28T01:59:05.559" name="AllTests">
+  <testsuite name="ReplicaAppTest" tests="10" failures="2" disabled="0" skipped="0" errors="0" time="0.897" timestamp="2026-11-28T01:59:05.559">
+    <testcase name="BuildLeavesAppReadyWithoutStarting" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="227" status="run" result="completed" time="0.002" timestamp="2026-11-28T01:59:05.559" classname="ReplicaAppTest" />
+    <testcase name="StartRunsAndRegistersOwnedMetricsExactlyOnce" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="261" status="run" result="completed" time="0.057" timestamp="2026-11-28T01:59:05.562" classname="ReplicaAppTest" />
+    <testcase name="StopIsIdempotentReleasesServerAndBlocksRestart" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="300" status="run" result="completed" time="0.034" timestamp="2026-11-28T01:59:05.619" classname="ReplicaAppTest" />
+    <testcase name="StartFailureOnBoundPortRollsBackToFailed" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="339" status="run" result="completed" time="0.061" timestamp="2026-11-28T01:59:05.654" classname="ReplicaAppTest">
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:352&#x0A;Value of: app-&gt;Start(&amp;error)&#x0A;  Actual: true&#x0A;Expected: false&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:352
+Value of: app->Start(&error)
+  Actual: true
+Expected: false
+]]></failure>
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:355&#x0A;Expected equality of these values:&#x0A;  app-&gt;State()&#x0A;    Which is: 1-byte object &lt;04&gt;&#x0A;  ReplicaAppState::kFailed&#x0A;    Which is: 1-byte object &lt;07&gt;&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:355
+Expected equality of these values:
+  app->State()
+    Which is: 1-byte object <04>
+  ReplicaAppState::kFailed
+    Which is: 1-byte object <07>
+]]></failure>
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:356&#x0A;Expected equality of these values:&#x0A;  app-&gt;StateName()&#x0A;    Which is: &quot;RUNNING&quot;&#x0A;  &quot;FAILED&quot;&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:356
+Expected equality of these values:
+  app->StateName()
+    Which is: "RUNNING"
+  "FAILED"
+]]></failure>
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:357&#x0A;Expected: (error.find(&quot;bind port&quot;)) != (std::string::npos), actual: 4294967295 vs 4294967295&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:357
+Expected: (error.find("bind port")) != (std::string::npos), actual: 4294967295 vs 4294967295
+]]></failure>
+    </testcase>
+    <testcase name="HttpStartFailureRollsBackStartedServer" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="373" status="run" result="completed" time="0.208" timestamp="2026-11-28T01:59:05.715" classname="ReplicaAppTest">
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:396&#x0A;Value of: app-&gt;Start(&amp;error)&#x0A;  Actual: true&#x0A;Expected: false&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:396
+Value of: app->Start(&error)
+  Actual: true
+Expected: false
+]]></failure>
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:399&#x0A;Expected equality of these values:&#x0A;  app-&gt;State()&#x0A;    Which is: 1-byte object &lt;04&gt;&#x0A;  ReplicaAppState::kFailed&#x0A;    Which is: 1-byte object &lt;07&gt;&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:399
+Expected equality of these values:
+  app->State()
+    Which is: 1-byte object <04>
+  ReplicaAppState::kFailed
+    Which is: 1-byte object <07>
+]]></failure>
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:400&#x0A;Expected: (error.find(&quot;http&quot;)) != (std::string::npos), actual: 4294967295 vs 4294967295&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:400
+Expected: (error.find("http")) != (std::string::npos), actual: 4294967295 vs 4294967295
+]]></failure>
+    </testcase>
+    <testcase name="DestructorStopsRunningAppWithoutHanging" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="418" status="run" result="completed" time="0.047" timestamp="2026-11-28T01:59:05.924" classname="ReplicaAppTest" />
+    <testcase name="DestructorBeforeStartDoesNotBindPort" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="443" status="run" result="completed" time="0.001" timestamp="2026-11-28T01:59:05.972" classname="ReplicaAppTest" />
+    <testcase name="RunRejectsWhenNotRunning" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="464" status="run" result="completed" time="0.001" timestamp="2026-11-28T01:59:05.973" classname="ReplicaAppTest" />
+    <testcase name="RunRejectsNonSqlStateMachine" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="478" status="run" result="completed" time="0.027" timestamp="2026-11-28T01:59:05.974" classname="ReplicaAppTest" />
+    <testcase name="SqlAppStartsTxnMonitorAndRunsOneShot" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="499" status="run" result="completed" time="0.455" timestamp="2026-11-28T01:59:06.001" classname="ReplicaAppTest" />
+  </testsuite>
+</testsuites>

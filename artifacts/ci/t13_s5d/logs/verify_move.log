@@ -1,0 +1,8 @@
+StartRaft      identical tokens: True  len 417 -> 417
+StopRaft       identical tokens: True  len 263 -> 263
+RaftLoop       identical tokens: True  len 1096 -> 1096
+StartElection  identical tokens: True  len 4875 -> 4875
+ReplicateOnce  identical tokens: True  len 2728 -> 2728
+Propose        identical tokens: True  len 2679 -> 2679
+Query          identical tokens: True  len 3265 -> 3265
+VERIFY_MOVE_OK

@@ -1,0 +1,21 @@
+[fixture] source=repo-artifacts:/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify snapshot_index=11 snapshot_term=2 wal_last_index=12 target=12 hard_state_term=2
+[fixture] replicationd=/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux/bin/replicationd
+[fixture] raftctl=/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux/bin/raftctl
+[work] /tmp/pitr-e2e-b0qxsn09
+[PASS] basic-pitr-and-runtime (0.60s)
+[PASS] target-equal-snapshot-rejected (0.40s)
+[PASS] target-before-only-snapshot-rejected (0.07s)
+[PASS] bad-record-crc-rejected (0.18s)
+[PASS] bad-segment-header-crc-rejected (0.10s)
+[PASS] bad-segment-magic-rejected (0.09s)
+[PASS] snapshot-crc-corrupt-rejected (0.08s)
+[PASS] missing-segment-gap-rejected (0.08s)
+[PASS] archive-ends-before-target-rejected (0.16s)
+[PASS] hard-state-prevents-term-rollback (1.18s)
+[PASS] post-gc-archive-starting-after-snapshot (0.61s)
+[PASS] older-snapshot-selected-and-replayed (0.58s)
+[PASS] multi-segment-restore (0.87s)
+[PASS] truncation-drops-records-beyond-target (1.14s)
+[PASS] output-dir-policy (0.21s)
+
+PITR TEST PASSED: 15/15 用例通过

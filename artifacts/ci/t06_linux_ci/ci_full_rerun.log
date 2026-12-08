@@ -1,0 +1,51 @@
+=== full CI rerun start: Fri Nov 27 12:59:16 CST 2026 ===
+
+== build (RelWithDebInfo) ==
+
+== unit tests ==
+
+== layer check ==
+[layers] ok：core 不依赖 test harness
+
+== docs check ==
+[docs-lint] ok：62 个文件，链接/围栏/符号引用通过
+
+== format check ==
+[format] skipped：clang-format 未安装（建议 clang-format >= 15）
+
+== online backup ==
+
+== p4 deployment drills ==
+
+== p5 fault injection + soak ==
+
+== stress (repeat + shuffle) ==
+
+== ASan (Debug) ==
+
+== TSan (data races) ==
+
+== UBSan (undefined behavior) ==
+
+== valgrind (memcheck) ==
+
+== coverage (src/replication) ==
+
+===== CI summary =====
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok
+online backup          ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   ok
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage                 lines.......: 79.7% (4138 of 5193 lines)   functions...: 93.0% (356 of 383 functions) 
+
+RESULT: PASS
+CI_FULL_EXIT=0

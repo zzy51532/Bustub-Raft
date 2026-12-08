@@ -1,0 +1,30 @@
+=== quick CI rerun start: Fri Nov 27 12:58:52 CST 2026 ===
+
+== build (RelWithDebInfo) ==
+
+== unit tests ==
+
+== layer check ==
+[layers] ok：core 不依赖 test harness
+
+== docs check ==
+[docs-lint] ok：62 个文件，链接/围栏/符号引用通过
+
+== format check ==
+[format] skipped：clang-format 未安装（建议 clang-format >= 15）
+
+== online backup ==
+
+== stress (repeat + shuffle) ==
+
+===== CI summary =====
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok
+online backup          ok
+stress x10             ok
+
+RESULT: PASS
+CI_QUICK_EXIT=0

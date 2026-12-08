@@ -1,0 +1,12 @@
+--- files/src/replication/CMakeLists.txt (P1-S6 after, 120 行)
++++ src/replication/CMakeLists.txt (P1-S7 after, 123 行)
+@@ -53,6 +53,9 @@
+   # Propose）与读路径（ReadIndex + lease 快路径）从 raft_node.cpp 拆出；函数体逐字搬移。
+   raft_replication.cpp
+   raft_read.cpp
++  # P1-S7（49b §3.9）：RaftNode 的快照安装 / SnapshotContext 回调 / FENCE 路径从
++  # raft_node.cpp 拆出；函数体逐字搬移，锁序 / 调用点 / 崩溃点钩子不变。
++  raft_snapshot.cpp
+   tcp_transport.cpp
+   # P1-S3（49b §3.5）：ReplicaServer 服务端从 tcp_transport.cpp 拆出（装配/生命周期 +
+   # 入站 RPC 分发两个 TU）；线程归属标记在 replica_server_internal.h（inline thread_local）。

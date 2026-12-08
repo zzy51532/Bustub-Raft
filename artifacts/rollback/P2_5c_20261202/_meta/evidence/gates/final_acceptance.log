@@ -1,0 +1,27 @@
+== P2-5c 最终验收（2026-12-02 11:19:01 +0800；仓库根 scripts 最终状态）==
+[1] code_shape --check
+[shape] 检查 185 个文件（豁免债务 90 / ratchet 复核 0 / 全量阈值 95；基线债务文件 90）
+[shape] ok：0 处新增/变差（存量债务按基线豁免；error API/TODO 提示 0 条，不阻断）
+rc=0
+[2] naming --check
+[naming] 检查 185 个文件（基线：scripts/readability/naming_baseline.json；豁免 13 / ratchet 0 / 全新 172）
+[naming] ok：0 处新增命名违规（存量债按基线豁免；不追历史债）
+rc=0
+[3] c1
+[c1] ok：src 下 442 个文件，0 处 C1 违规（不 include crash_point.h / 不引用 crash_point 测试符号）
+rc=0
+[4] rollback --dry-run
+[rollback] 回滚点：/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_5c_20261202（mode=dry）
+[rollback] 备份完整性：SHA256SUMS OK（5 条）
+[rollback] 将恢复 scripts/readability/code_shape_check.py
+[rollback] 将恢复 scripts/readability/code_shape_check.sh
+[rollback] 将恢复 scripts/readability/code_shape_baseline.json
+[rollback] 将恢复 scripts/linux/ci.sh
+[rollback] 将恢复 scripts/linux/format_baseline.txt
+[rollback] 将删除 scripts/readability/c1_static_gate.py
+[rollback] 将删除 scripts/readability/c1_static_gate.sh
+[rollback] 将删除 scripts/readability/naming_check.py
+[rollback] 将删除 scripts/readability/naming_check.sh
+[rollback] 将删除 scripts/readability/naming_baseline.json
+[rollback] 预演结束（未写仓库）；真正执行：bash artifacts/rollback/P2_5c_20261202/_meta/rollback.sh --yes
+rc=0

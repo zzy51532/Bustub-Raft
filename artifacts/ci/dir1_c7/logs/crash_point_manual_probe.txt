@@ -1,0 +1,1 @@
+MANUAL_PROBE total=28 bad=0 out=artifacts/ci/dir1_c7/logs/crash_point_manual_probe.tsv

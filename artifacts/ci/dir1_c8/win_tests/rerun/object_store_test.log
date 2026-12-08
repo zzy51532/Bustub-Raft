@@ -1,0 +1,109 @@
+Running main() from gmock_main.cc
+[==========] Running 31 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 31 tests from ObjectStoreTest
+[ RUN      ] ObjectStoreTest.ParseRejectsMalformedUris
+[       OK ] ObjectStoreTest.ParseRejectsMalformedUris (0 ms)
+[ RUN      ] ObjectStoreTest.ParseFileUriAbsolutePath
+[       OK ] ObjectStoreTest.ParseFileUriAbsolutePath (0 ms)
+[ RUN      ] ObjectStoreTest.ParseWindowsDriveFileUri
+[       OK ] ObjectStoreTest.ParseWindowsDriveFileUri (0 ms)
+[ RUN      ] ObjectStoreTest.ParsePlainAbsoluteDirectoryPath
+[       OK ] ObjectStoreTest.ParsePlainAbsoluteDirectoryPath (0 ms)
+[ RUN      ] ObjectStoreTest.ParseS3Uri
+[       OK ] ObjectStoreTest.ParseS3Uri (0 ms)
+[ RUN      ] ObjectStoreTest.ValidateKeyAcceptsCanonicalNestedKeys
+[       OK ] ObjectStoreTest.ValidateKeyAcceptsCanonicalNestedKeys (0 ms)
+[ RUN      ] ObjectStoreTest.ValidateKeyRejectsUnsafeKeys
+[       OK ] ObjectStoreTest.ValidateKeyRejectsUnsafeKeys (0 ms)
+[ RUN      ] ObjectStoreTest.PutGetBinaryRoundTrip
+[       OK ] ObjectStoreTest.PutGetBinaryRoundTrip (15 ms)
+[ RUN      ] ObjectStoreTest.PutOverwriteReplacesExistingObject
+[       OK ] ObjectStoreTest.PutOverwriteReplacesExistingObject (7 ms)
+[ RUN      ] ObjectStoreTest.PutFileGetFileStreamsMultiChunkWithCrc
+[       OK ] ObjectStoreTest.PutFileGetFileStreamsMultiChunkWithCrc (139 ms)
+[ RUN      ] ObjectStoreTest.ExistsReportsQueryStatusAndPresence
+[       OK ] ObjectStoreTest.ExistsReportsQueryStatusAndPresence (5 ms)
+[ RUN      ] ObjectStoreTest.ListPrefixSortingAndNestedKeys
+[       OK ] ObjectStoreTest.ListPrefixSortingAndNestedKeys (19 ms)
+[ RUN      ] ObjectStoreTest.ListEmptyNamespaceAndMissingRoot
+[       OK ] ObjectStoreTest.ListEmptyNamespaceAndMissingRoot (1 ms)
+[ RUN      ] ObjectStoreTest.DeleteIsIdempotent
+[       OK ] ObjectStoreTest.DeleteIsIdempotent (5 ms)
+[ RUN      ] ObjectStoreTest.NotFoundIsDistinguishableFromIoError
+[       OK ] ObjectStoreTest.NotFoundIsDistinguishableFromIoError (1 ms)
+[ RUN      ] ObjectStoreTest.PathTraversalIsRejected
+[       OK ] ObjectStoreTest.PathTraversalIsRejected (0 ms)
+[ RUN      ] ObjectStoreTest.SymlinkEscapeIsRejected
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:561: Skipped
+cannot create directory symlink: Function not implemented
+
+[  SKIPPED ] ObjectStoreTest.SymlinkEscapeIsRejected (0 ms)
+[ RUN      ] ObjectStoreTest.FailedPutKeepsExistingObjectIntact
+[       OK ] ObjectStoreTest.FailedPutKeepsExistingObjectIntact (10 ms)
+[ RUN      ] ObjectStoreTest.ChecksumMismatchIsDetectedAndVerified
+[       OK ] ObjectStoreTest.ChecksumMismatchIsDetectedAndVerified (30 ms)
+[ RUN      ] ObjectStoreTest.PutFileOverwritesExistingObject
+[       OK ] ObjectStoreTest.PutFileOverwritesExistingObject (20 ms)
+[ RUN      ] ObjectStoreTest.GetRejectsOversizedObject
+[       OK ] ObjectStoreTest.GetRejectsOversizedObject (1 ms)
+[ RUN      ] ObjectStoreTest.MakeObjectStoreLocalAndUnsupported
+[       OK ] ObjectStoreTest.MakeObjectStoreLocalAndUnsupported (4 ms)
+[ RUN      ] ObjectStoreTest.UnsupportedObjectStoreFailsEveryOperation
+[       OK ] ObjectStoreTest.UnsupportedObjectStoreFailsEveryOperation (0 ms)
+[ RUN      ] ObjectStoreTest.OptionalS3AdapterIsExplicitlyUnsupportedOrPlaceholder
+[       OK ] ObjectStoreTest.OptionalS3AdapterIsExplicitlyUnsupportedOrPlaceholder (0 ms)
+[ RUN      ] ObjectStoreTest.OptionalS3AdapterBackendKindMatchesBuild
+[       OK ] ObjectStoreTest.OptionalS3AdapterBackendKindMatchesBuild (0 ms)
+[ RUN      ] ObjectStoreTest.OptionalS3AdapterRejectsNonS3Uris
+[       OK ] ObjectStoreTest.OptionalS3AdapterRejectsNonS3Uris (0 ms)
+[ RUN      ] ObjectStoreTest.ErrorClassificationHelpers
+[       OK ] ObjectStoreTest.ErrorClassificationHelpers (0 ms)
+[ RUN      ] ObjectStoreTest.LocalStoreDerivesUriWhenNormalizedUriIsEmpty
+[       OK ] ObjectStoreTest.LocalStoreDerivesUriWhenNormalizedUriIsEmpty (0 ms)
+[ RUN      ] ObjectStoreTest.LocalStoreRejectsUnusableRoot
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:910: Failure
+Value of: IsObjectNotFound(error)
+  Actual: true
+Expected: false
+not found: a
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:912: Failure
+Value of: store.Exists("a", &exists, &error)
+  Actual: true
+Expected: false
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:913: Failure
+Value of: store.Delete("a", &error)
+  Actual: true
+Expected: false
+
+[  FAILED  ] ObjectStoreTest.LocalStoreRejectsUnusableRoot (2 ms)
+[ RUN      ] ObjectStoreTest.LocalStoreRejectsInvalidArgumentsAndObjectShapes
+[       OK ] ObjectStoreTest.LocalStoreRejectsInvalidArgumentsAndObjectShapes (8 ms)
+[ RUN      ] ObjectStoreTest.ParseRejectsUnsafeUriShapes
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:1169: Failure
+Expected equality of these values:
+  MakeObjectStore("file:///C:/Users/x", &error)
+    Which is: (ptr = 0x269efa8, value = 4-byte object <44-0A 16-01>)
+  nullptr
+    Which is: (nullptr)
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:1170: Failure
+Value of: error.empty()
+  Actual: true
+Expected: false
+
+[  FAILED  ] ObjectStoreTest.ParseRejectsUnsafeUriShapes (0 ms)
+[----------] 31 tests from ObjectStoreTest (278 ms total)
+
+[----------] Global test environment tear-down
+[==========] 31 tests from 1 test suite ran. (278 ms total)
+[  PASSED  ] 28 tests.
+[  SKIPPED ] 1 test, listed below:
+[  SKIPPED ] ObjectStoreTest.SymlinkEscapeIsRejected
+[  FAILED  ] 2 tests, listed below:
+[  FAILED  ] ObjectStoreTest.LocalStoreRejectsUnusableRoot
+[  FAILED  ] ObjectStoreTest.ParseRejectsUnsafeUriShapes
+
+ 2 FAILED TESTS

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="23" failures="1" disabled="0" errors="0" time="0.302" timestamp="2026-11-29T05:41:28.862" name="AllTests">
+  <testsuite name="WalTimelineTest" tests="17" failures="1" disabled="0" skipped="0" errors="0" time="0.144" timestamp="2026-11-29T05:41:28.863">
+    <testcase name="PathForWalDir" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="136" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:28.863" classname="WalTimelineTest">
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp:138&#x0A;Expected equality of these values:&#x0A;  WalTimeline::PathForWalDir(&quot;wal&quot;)&#x0A;    Which is: &quot;wal\\wal_timeline.jsonl&quot;&#x0A;  &quot;wal/wal_timeline.jsonl&quot;&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp:138
+Expected equality of these values:
+  WalTimeline::PathForWalDir("wal")
+    Which is: "wal\\wal_timeline.jsonl"
+  "wal/wal_timeline.jsonl"
+]]></failure>
+    </testcase>
+    <testcase name="AppendThenLoad" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="142" status="run" result="completed" time="0.009" timestamp="2026-11-29T05:41:28.863" classname="WalTimelineTest" />
+    <testcase name="NowMsIsPlausibleWallClock" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="182" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:28.872" classname="WalTimelineTest" />
+    <testcase name="FsyncOptionIsHonored" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="188" status="run" result="completed" time="0.009" timestamp="2026-11-29T05:41:28.872" classname="WalTimelineTest" />
+    <testcase name="LookupIndexAtOrBefore" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="205" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:28.882" classname="WalTimelineTest" />
+    <testcase name="TimestampIsClampedNonDecreasing" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="233" status="run" result="completed" time="0.008" timestamp="2026-11-29T05:41:28.883" classname="WalTimelineTest" />
+    <testcase name="DuplicateIndexRejectedByAppend" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="256" status="run" result="completed" time="0.001" timestamp="2026-11-29T05:41:28.891" classname="WalTimelineTest" />
+    <testcase name="NonMonotonicIndexRejectedByAppend" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="273" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:28.893" classname="WalTimelineTest" />
+    <testcase name="ScanReportsDuplicateAndNonMonotonic" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="289" status="run" result="completed" time="0.014" timestamp="2026-11-29T05:41:28.894" classname="WalTimelineTest" />
+    <testcase name="CorruptLineSkipped" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="324" status="run" result="completed" time="0.009" timestamp="2026-11-29T05:41:28.908" classname="WalTimelineTest" />
+    <testcase name="TornTailIsTruncatedNotLoaded" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="353" status="run" result="completed" time="0.014" timestamp="2026-11-29T05:41:28.917" classname="WalTimelineTest" />
+    <testcase name="RestartContinuesAppending" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="377" status="run" result="completed" time="0.015" timestamp="2026-11-29T05:41:28.932" classname="WalTimelineTest" />
+    <testcase name="TruncateAfterDropTailAndAllowReuse" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="410" status="run" result="completed" time="0.031" timestamp="2026-11-29T05:41:28.947" classname="WalTimelineTest" />
+    <testcase name="OpenRejectsInvalidPaths" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="631" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:28.979" classname="WalTimelineTest" />
+    <testcase name="LoadHandlesTolerantJsonAndClampsTimestamps" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="664" status="run" result="completed" time="0.013" timestamp="2026-11-29T05:41:28.980" classname="WalTimelineTest" />
+    <testcase name="ScanReportCapsErrorMessages" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="693" status="run" result="completed" time="0.012" timestamp="2026-11-29T05:41:28.994" classname="WalTimelineTest" />
+    <testcase name="EmptyTimelineLookupsReturnFalse" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="711" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.006" classname="WalTimelineTest" />
+  </testsuite>
+  <testsuite name="WalTimelineWriterTest" tests="3" failures="0" disabled="0" skipped="0" errors="0" time="0.1" timestamp="2026-11-29T05:41:29.007">
+    <testcase name="AppendHookWritesTimeline" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="436" status="run" result="completed" time="0.036" timestamp="2026-11-29T05:41:29.007" classname="WalTimelineWriterTest" />
+    <testcase name="TimelineFailureNeverBlocksAppend" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="479" status="run" result="completed" time="0.022" timestamp="2026-11-29T05:41:29.043" classname="WalTimelineWriterTest" />
+    <testcase name="RealWalLogTimelineMatchesImplicitIndex" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="536" status="run" result="completed" time="0.041" timestamp="2026-11-29T05:41:29.066" classname="WalTimelineWriterTest" />
+  </testsuite>
+  <testsuite name="WalTimelineWalLogTest" tests="1" failures="0" disabled="0" skipped="0" errors="0" time="0.037" timestamp="2026-11-29T05:41:29.107">
+    <testcase name="NextAppendIndexMatchesImplicitWalIndex" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="515" status="run" result="completed" time="0.037" timestamp="2026-11-29T05:41:29.107" classname="WalTimelineWalLogTest" />
+  </testsuite>
+  <testsuite name="WalTimelineConfigTest" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0.019" timestamp="2026-11-29T05:41:29.145">
+    <testcase name="DefaultsAreEnabledWithDerivedPath" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="568" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.145" classname="WalTimelineConfigTest" />
+    <testcase name="LoadFromFileParsesTimelineKeys" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/wal_timeline_test.cpp" line="590" status="run" result="completed" time="0.019" timestamp="2026-11-29T05:41:29.145" classname="WalTimelineConfigTest" />
+  </testsuite>
+</testsuites>

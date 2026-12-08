@@ -1,0 +1,9 @@
+P2-5b ci.sh --quick 终验单测汇总（2026-12-02 09:59:07-10:00:08）
+ci_targets=66
+unit_test_logs=66
+missing_logs=[]
+extra_logs=[]
+failed_logs=0
+total_passed_tests=582
+total_skipped_tests=6  (设计内: fork 子进程专用 crash/atomicity/e2e 各 1)
+total_failed_tests=0

@@ -1,0 +1,25 @@
+PASS  add_library 无重复源（38 项）
+PASS  [POSIX 分支] 源列表 == ls src/replication/*.cpp − 3 个有意排除项 − 另一平台分支（38 == 38）
+PASS  [Windows 分支] 源列表 == ls src/replication/*.cpp − 3 个有意排除项 − 另一平台分支（38 == 38）
+PASS  P1 新增的 11 个 .cpp 全部存在
+PASS  P1 新增平台源 socket_posix.cpp 由 ${BUSTUB_SOCKET_SOURCES} 覆盖（另一平台分支）
+PASS  P1 新增平台源 socket_win32.cpp 由 ${BUSTUB_SOCKET_SOURCES} 覆盖（另一平台分支）
+PASS  P1 新增 wire_codec.cpp 在源列表内
+PASS  P1 新增 replica_server.cpp 在源列表内
+PASS  P1 新增 replica_server_serve.cpp 在源列表内
+PASS  P1 新增 raft_recovery.cpp 在源列表内
+PASS  P1 新增 raft_apply.cpp 在源列表内
+PASS  P1 新增 raft_election.cpp 在源列表内
+PASS  P1 新增 raft_replication.cpp 在源列表内
+PASS  P1 新增 raft_read.cpp 在源列表内
+PASS  P1 新增 raft_snapshot.cpp 在源列表内
+PASS  P1 新增 cpp 数量登记 = 11
+PASS  P1 新增内部头 socket_internal.h 存在
+PASS  P1 新增内部头 wire_codec_internal.h 存在
+PASS  P1 新增内部头 replica_server_internal.h 存在
+PASS  P1 新增内部头 raft_node_internal.h 存在
+PASS  分组顺序 raft → tcp → 平台 → 既有模块：rafter@0 < tcp@7 < platform@11 < rest@12
+
+src/replication/*.cpp = 42；排除 3：['replicated_wal.cpp', 's3_object_store_aws.cpp', 's3_object_store_curl.cpp']
+add_library 实际编译 .cpp = 38（POSIX 分支含 socket_posix.cpp）；P1 新增 .cpp = 11；P1 新增文件（含 4 个内部头）= 15
+RESULT: PASS

@@ -1,0 +1,16 @@
+--- a/src/replication/snapshot_store.cpp
++++ b/src/replication/snapshot_store.cpp
+@@ -327,7 +327,13 @@
+   }
+   output.close();
+   {
++#if defined(_WIN32)
++    // Windows 上 _commit/FlushFileBuffers 要求句柄可写，对 "rb" 只读句柄会返回 EBADF；
++    // 这里用可写句柄重开再同步。Linux 分支保持 "rb" 原样（fsync 对只读 fd 合法，语义等价）。
++    std::FILE *state_file = std::fopen(state_out.c_str(), "r+b");
++#else
+     std::FILE *state_file = std::fopen(state_out.c_str(), "rb");
++#endif
+     const bool synced = state_file != nullptr && file::SyncFile(state_file);
+     if (state_file != nullptr) {
+       std::fclose(state_file);

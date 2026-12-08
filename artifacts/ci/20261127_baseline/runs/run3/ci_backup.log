@@ -1,0 +1,3 @@
+[verify] ports: 43397 45843 57203 (restore: 34563)
+[verify] 等待 leader ...
+raftctl: no leader

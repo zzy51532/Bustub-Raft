@@ -1,0 +1,6 @@
+src/replication/raft_node.cpp: OK
+src/replication/raft_recovery.cpp: OK
+src/replication/raft_apply.cpp: OK
+src/replication/raft_node_internal.h: OK
+src/replication/CMakeLists.txt: OK
+src/include/replication/raft_node.h: OK

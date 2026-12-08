@@ -1,0 +1,17 @@
+PASS transport_port_test                    [  PASSED  ] 4 tests.
+PASS tcp_robustness_test                    [  PASSED  ] 3 tests.
+PASS auth_test                              [  PASSED  ] 1 test.
+PASS metrics_test                           [  PASSED  ] 3 tests.
+PASS s4_lifecycle_regression_test           [  PASSED  ] 7 tests.
+PASS replica_app_test                       [  PASSED  ] 12 tests.
+PASS replica_builder_test                   [  PASSED  ] 23 tests.
+PASS replica_embedded_test                  [  PASSED  ] 3 tests.
+PASS query_read_index_test                  [  PASSED  ] 4 tests.
+PASS raft_p0_regression_test                [  PASSED  ] 10 tests.
+PASS multi_node_test                        [  PASSED  ] 8 tests.
+PASS replication_protocol_test              [  PASSED  ] 10 tests.
+PASS sql_state_machine_test                 [  PASSED  ] 17 tests.
+PASS sql_command_test                       [  PASSED  ] 5 tests.
+PASS replica_no_setter_after_start_test     [  PASSED  ] 2 tests.
+PASS startup_test                           [  PASSED  ] 11 tests.
+PASS fault_rpc_test                         [  PASSED  ] 1 test.

@@ -1,0 +1,9 @@
+[       OK ] S4B01LifecycleRegressionTest.T12LifecycleIdempotentAndRestartRejected (355 ms)
+[       OK ] S4B01LifecycleRegressionTest.Tlk06ShutdownFromWorkerThreadRejected (20 ms)
+[  PASSED  ] 2 tests.
+[       OK ] S4B01LifecycleRegressionTest.T12LifecycleIdempotentAndRestartRejected (356 ms)
+[       OK ] S4B01LifecycleRegressionTest.Tlk06ShutdownFromWorkerThreadRejected (20 ms)
+[  PASSED  ] 2 tests.
+[       OK ] S4B01LifecycleRegressionTest.T12LifecycleIdempotentAndRestartRejected (355 ms)
+[       OK ] S4B01LifecycleRegressionTest.Tlk06ShutdownFromWorkerThreadRejected (20 ms)
+[  PASSED  ] 2 tests.

@@ -1,0 +1,29 @@
+--- artifacts/rollback/P2_1a_20261202/files/docs/整合/34_崩溃矩阵与恢复语义.md	2026-11-29 05:48:36.464522000 +0800
++++ docs/整合/34_崩溃矩阵与恢复语义.md	2026-12-02 08:43:51.551332300 +0800
+@@ -101,7 +101,7 @@
+   └─ waitpid() 收尸 → 父进程用同一目录重新构造并恢复 → 断言"期望恢复状态"
+ ```
+ 
+-- **崩溃点选择**：`RaftDeps` 的测试钩子（`RaftTestHooks`，默认全 `nullptr`，见 [`33`](33_方向一正确性硬化方案.md) W5）
++- **崩溃点选择**：`RaftDeps` 的测试钩子（`RaftTestHooks`，`src/include/replication/raft_test_hooks.h`，默认全 `nullptr`，见 [`33`](33_方向一正确性硬化方案.md) W5）
+   在固定位置调用；子进程钩子函数内 `_exit(9)`。
+ - **判据**：父进程恢复必须成功（或按预期 fail-fast），且状态断言通过；**不允许**"子进程没崩（exit 0）却算通过"。
+ - **平台**：`fork` + `_exit` 仅 POSIX；Windows 整文件编译掉（0 用例），在报告登记（同
+@@ -324,7 +324,7 @@
+ `snapshot` 的任何一步。因此它**不能**证明：
+ ①写 ACK 语义（P-3/P-6）；②commit 重推进（P-5）；③安装快照原子性（I-4/I-5）；④apply 去重（A-1/A-2）。
+ C5 的 `crash_points_test` 必须把钩子放在 **`RaftNode` 的指令边界**（`RaftDeps` 测试钩子），不是 WAL 层。
+-**C5 已落地**（§13）：P/F/A 走 `RaftDeps::RaftTestHooks`；S/I 走 C4 的 `SnapshotContext::test_stage` / `SnapshotStore::SetTestStageHook` / `WalLog::SetTestResetHook`；全部默认 `nullptr`、`src/**` 零改动。
++**C5 已落地**（§13）：P/F/A 走 `RaftTestHooks`（`src/include/replication/raft_test_hooks.h`，P2-1a 从 `raft_node.h` 拆出）；S/I 走 C4 的 `SnapshotContext::test_stage` / `SnapshotStore::SetTestStageHook` / `WalLog::SetTestResetHook`；全部默认 `nullptr`、`src/**` 零改动。
+ 
+ ---
+ 
+@@ -334,7 +334,7 @@
+ 
+ | 步骤 | 内容 | 产出 |
+ |---|---|---|
+-| 1 | 崩溃点探针（全部默认 `nullptr`，生产装配方永不设置）：`RaftDeps::RaftTestHooks` 的 `before_wal_append` / `after_wal_append` / `follower_*` / `on_install_stage(stage)`（**C2 已实现前 5 个，C4 补 I-7 的 `on_install_stage`**）；`SnapshotService::SnapshotContext::test_stage`（S-1/S-4、I-1…I-6）；`SnapshotStore::SetTestStageHook`（S-2/S-3）；`WalLog::SetTestResetHook`（I-5/S-5）；`WalWriter::SetIoTestHook`（P-2） | `raft_node.h/.cpp`、`snapshot_service.h/.cpp`、`snapshot_store.h/.cpp`、`wal_log.h/.cpp`、`wal_writer.h/.cpp` |
++| 1 | 崩溃点探针（全部默认 `nullptr`，生产装配方永不设置）：`RaftTestHooks`（`src/include/replication/raft_test_hooks.h`，P2-1a 从 `raft_node.h` 拆出）的 `before_wal_append` / `after_wal_append` / `follower_*` / `on_install_stage(stage)`（**C2 已实现前 5 个，C4 补 I-7 的 `on_install_stage`**）；`SnapshotService::SnapshotContext::test_stage`（S-1/S-4、I-1…I-6）；`SnapshotStore::SetTestStageHook`（S-2/S-3）；`WalLog::SetTestResetHook`（I-5/S-5）；`WalWriter::SetIoTestHook`（P-2） | `raft_test_hooks.h`、`raft_node.h/.cpp`、`snapshot_service.h/.cpp`、`snapshot_store.h/.cpp`、`wal_log.h/.cpp`、`wal_writer.h/.cpp` |
+ | 2 | 新增 `test/recovery/crash_points_test.cpp`：每个点一个 `TEST`，`fork` 后在钩子里 `_exit(9)`，父进程重启恢复并断言 | 新测试目标 |
+ | 3 | 断言模板：①恢复成功/按预期拒绝；②`LogSize`/`LastIndex`/`LastApplied`/`commit` 数值；③状态机查询（KV/SQL）值；④WAL 文件残留形态（可选） | 测试内 helper |
+ | 4 | 平台：POSIX-only；Windows 整文件 0 用例并登记 | CI 平台差异表 |

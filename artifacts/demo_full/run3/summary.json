@@ -1,0 +1,17 @@
+{
+  "schema": "bustub-demo/full/1",
+  "result": "PASS",
+  "base": {
+    "rc": 0,
+    "result": "PASS",
+    "assertions": "83/83",
+    "json": "/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/demo_full/run3/base.json"
+  },
+  "sql": {
+    "rc": 0,
+    "result": "PASS",
+    "assertions": "27/27",
+    "json": "/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/demo_full/run3/sql.json"
+  },
+  "out_dir": "/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/demo_full/run3"
+}

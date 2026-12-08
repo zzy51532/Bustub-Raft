@@ -1,0 +1,5 @@
+[shape] 检查 187 个文件（豁免债务 82 / ratchet 复核 8 / 全量阈值 97；基线债务文件 90）
+[shape] WARN：2 条提示（不阻断）
+  WARN src/include/replication/status.h:1: error_api: 新增 std::string *error 1 处（只提示不阻断；P2-3 后新代码应走 Status）
+  WARN src/replication/status.cpp:1: error_api: 新增 std::string *error 1 处（只提示不阻断；P2-3 后新代码应走 Status）
+[shape] ok：0 处新增/变差（存量债务按基线豁免；error API/TODO 提示 2 条，不阻断）

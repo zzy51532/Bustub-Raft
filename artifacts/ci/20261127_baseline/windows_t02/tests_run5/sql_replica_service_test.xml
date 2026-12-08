@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="2" failures="0" disabled="0" errors="0" time="0.008" timestamp="2026-11-27T10:01:44.140" name="AllTests">
+  <testsuite name="SqlReplicaServiceTest" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0.008" timestamp="2026-11-27T10:01:44.140">
+    <testcase name="ExtractedServiceHandlesDdlAndInsert" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/sql_replica_service_test.cpp" line="52" status="run" result="completed" time="0.005" timestamp="2026-11-27T10:01:44.140" classname="SqlReplicaServiceTest" />
+    <testcase name="ExtractedServiceReturnsNotLeader" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/sql_replica_service_test.cpp" line="78" status="run" result="completed" time="0.002" timestamp="2026-11-27T10:01:44.146" classname="SqlReplicaServiceTest" />
+  </testsuite>
+</testsuites>

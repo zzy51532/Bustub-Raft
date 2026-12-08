@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="6" failures="1" disabled="0" errors="0" time="2.5" timestamp="2026-12-02T12:35:49.978" name="AllTests">
+  <testsuite name="RecoveryE2ETest" tests="6" failures="1" disabled="0" skipped="2" errors="0" time="2.5" timestamp="2026-12-02T12:35:49.978">
+    <testcase name="WalRecoveryAfterRestartKeepsAckedPrefixAndServesQueries" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp" line="492" status="run" result="completed" time="0.689" timestamp="2026-12-02T12:35:49.978" classname="RecoveryE2ETest" />
+    <testcase name="SnapshotRecoveryRestoresBaseAndReplaysWalTail" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp" line="546" status="run" result="completed" time="0.747" timestamp="2026-12-02T12:35:50.667" classname="RecoveryE2ETest" />
+    <testcase name="RestartPreservesTermAndRejectsRollback" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp" line="610" status="run" result="completed" time="0.545" timestamp="2026-12-02T12:35:51.415" classname="RecoveryE2ETest" />
+    <testcase name="ChildAckedWritesThenExit" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp" line="659" status="run" result="skipped" time="0." timestamp="2026-12-02T12:35:51.961" classname="RecoveryE2ETest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:663&#x0A;harness-only 子进程工作负载（由 CrashHarness 通过环境变量启动）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:663
+harness-only 子进程工作负载（由 CrashHarness 通过环境变量启动）
+]]></skipped>
+    </testcase>
+    <testcase name="RealCrashThenRestartRecoversAckedWrites" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp" line="679" status="run" result="skipped" time="0." timestamp="2026-12-02T12:35:51.961" classname="RecoveryE2ETest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:681&#x0A;Windows：真崩用例需要 POSIX fork/exec harness（与 crash_points_test 同一平台差异）；WAL/快照/term 用例仍覆盖重启恢复&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:681
+Windows：真崩用例需要 POSIX fork/exec harness（与 crash_points_test 同一平台差异）；WAL/快照/term 用例仍覆盖重启恢复
+]]></skipped>
+    </testcase>
+    <testcase name="PitrRestoreToTargetIndexThenQueryAndTerm" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp" line="731" status="run" result="completed" time="0.516" timestamp="2026-12-02T12:35:51.961" classname="RecoveryE2ETest">
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:770&#x0A;Expected equality of these values:&#x0A;  first_write_index + 7&#x0A;    Which is: 8&#x0A;  total_index&#x0A;    Which is: 9&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_e2e_test.cpp:770
+Expected equality of these values:
+  first_write_index + 7
+    Which is: 8
+  total_index
+    Which is: 9
+]]></failure>
+    </testcase>
+  </testsuite>
+</testsuites>

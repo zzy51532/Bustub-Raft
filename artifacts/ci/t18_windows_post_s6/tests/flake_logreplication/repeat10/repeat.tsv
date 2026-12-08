@@ -1,0 +1,11 @@
+iter	rc	async_ms	sync_ms	ratio	sends_async	sends_sync	verdict
+1	0	16.025	38.61	0.42	sync=38.61 ms / 800 socket round-trips, async=16.025 ms / 2	2	PASS
+2	0	15.858	39.597	0.40	sync=39.597 ms / 800 socket round-trips, async=15.858 ms / 2	2	PASS
+3	0	16.088	41.157	0.39	sync=41.157 ms / 800 socket round-trips, async=16.088 ms / 2	2	PASS
+4	0	15.532	37.924	0.41	sync=37.924 ms / 800 socket round-trips, async=15.532 ms / 2	2	PASS
+5	0	14.896	41.365	0.36	sync=41.365 ms / 800 socket round-trips, async=14.896 ms / 2	2	PASS
+6	0	15.18	43.297	0.35	sync=43.297 ms / 800 socket round-trips, async=15.18 ms / 2	2	PASS
+7	0	15.934	39.838	0.40	sync=39.838 ms / 800 socket round-trips, async=15.934 ms / 2	2	PASS
+8	0	15.388	42.722	0.36	sync=42.722 ms / 800 socket round-trips, async=15.388 ms / 2	2	PASS
+9	0	15.904	44.723	0.36	sync=44.723 ms / 800 socket round-trips, async=15.904 ms / 2	2	PASS
+10	1	124.96	41.415	3.02	sync=41.415 ms / 800 socket round-trips, async=124.96 ms / 2	2	FAIL

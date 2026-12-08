@@ -1,0 +1,46 @@
+== P1-S6 apply split（raft 复制/写路径 + 读路径拆分） ==
+PASS  before 副本 sha256 == P1-S5 after 基线
+PASS  工作区 raft_node.cpp == before 基线（尚未改动）
+PASS  工作区 CMakeLists.txt == before 基线（尚未改动）
+PASS  raft_node.h == 冻结基线（S6 不写头）
+PASS  raft_replication.cpp / raft_read.cpp 尚不存在（S5 后状态）
+PASS  before raft_node.cpp 含 76 个 RaftNode 定义（实际 76）
+PASS  6 个 S6 定义全部在 before 文件中（缺失 []）
+PASS  6 个定义行号与登记值一致（387-394 / 396-405 / 413-612 / 620-737 / 739-893 / 895-1047）
+PASS  chunk1 起点 387 正确（386 空行）
+PASS  chunk2 = 407-612（follower 入站横幅 + doc 注释 + AppendEntries）
+PASS  chunk3 = 614-893（leader 循环横幅 + ReplicateOnce + Propose）
+PASS  chunk4 起点 895 正确（894 空行）
+PASS  删除段尾部 1048 为空行，1049 起为下一段横幅（S5e）
+PASS  删除段前一行 385 为 InstallSnapshot 的右花括号（保留段不动）
+      chunk replication before  387-405 （ 19 行）
+      chunk replication before  407-612 （206 行）
+      chunk replication before  614-893 （280 行）
+      chunk read        before  895-1047（153 行）
+PASS  raft_replication.cpp 素材含 5 个定义；chunk1/2/3 拼接后逐字节来自 before
+PASS  raft_read.cpp 素材含 Query 恰好 1 个定义
+PASS  CMake 基线含恰好 1 处 '  raft_election.cpp'
+PASS  生成内容为 LF（无 CRLF）
+PASS  raft_node.cpp after + 被删段 == before（插回后逐字节还原，无改写/重排）
+PASS  raft_node.cpp after == before − 1 段 387-1048（comment: 单段 delete）
+PASS  行数账：1272 − 662 = 610
+PASS  raft_node.cpp after 含 70 个定义（实际 70）
+PASS  raft_replication.cpp 含 5 个定义（实际 5）
+PASS  raft_read.cpp 含 1 个定义（实际 1）
+PASS  定义守恒：before 76 == raft_node 70 + replication 5 + read 1
+PASS  5 个复制/写路径定义全部搬入 raft_replication.cpp
+PASS  Query 定义搬入 raft_read.cpp
+PASS  6 个定义全部从 raft_node.cpp 删除
+PASS  raft_read.cpp 不含测试钩子（Query 无 InvokeTestHook 调用点）
+PASS  InvokeTestHook 调用点账：12 = raft_node.cpp 保留 3（InstallSnapshot 内）+ raft_replication 9（AE 5 + Propose 4）
+PASS  rng（static thread_local mt19937）留在 raft_node.cpp（ResetElectionDeadline 纯函数）
+PASS  raft_node.cpp after 无连续 3 个空行（删除后无空洞）
+PASS  CMake 只插入 S6 两个源 + 注释 4 行
+PASS  CMake 行数 +4
+
+      src/replication/raft_replication.cpp（新）	550 行	26573 B	5a5a8aca9dff81469b8310527e7519959f31fb7b5af3a3e97785185372e41b3b
+      src/replication/raft_read.cpp（新）	190 行	8723 B	5c853143daa7c972611409bfd07927eef814ea4738e3923c7dce4e3545c528e3
+      src/replication/raft_node.cpp	610 行	25589 B	350ba24694eda833d8af42b6305f4d8c7cddb86cbbcf928478d18e37f185a834
+      src/replication/CMakeLists.txt	120 行	5771 B	ebc67e510dd7dca80bc71b97e98c4557ce736165b7d1d3d25a0fa61e2142414d
+
+== apply_s6_split: OK ==

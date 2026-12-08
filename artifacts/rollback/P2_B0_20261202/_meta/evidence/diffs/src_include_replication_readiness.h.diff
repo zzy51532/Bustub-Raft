@@ -1,0 +1,32 @@
+--- a/src/include/replication/readiness.h
++++ b/src/include/replication/readiness.h
+@@ -18,11 +18,11 @@
+ 
+ /** `/readyz` 判定失败原因（优先级见文件头）。 */
+ enum class ReadinessReason : std::uint8_t {
+-  kReady = 0,           ///< 四项全满足
+-  kProcessNotAlive = 1, ///< 进程不存活（能执行判定时通常不会出现）
+-  kFenced = 2,          ///< SQL FENCE 或 Raft 安装快照失败 fence
+-  kRaftNotStarted = 3,  ///< Raft 服务/选举循环尚未启动（或启动流程未完成）
+-  kNoLeader = 4,        ///< Raft 服务已启动但没有已知 leader（未选主/被动副本未连上 leader）
++  kReady = 0,            ///< 四项全满足
++  kProcessNotAlive = 1,  ///< 进程不存活（能执行判定时通常不会出现）
++  kFenced = 2,           ///< SQL FENCE 或 Raft 安装快照失败 fence
++  kRaftNotStarted = 3,   ///< Raft 服务/选举循环尚未启动（或启动流程未完成）
++  kNoLeader = 4,         ///< Raft 服务已启动但没有已知 leader（未选主/被动副本未连上 leader）
+ };
+ 
+ /** 原因 → 稳定短名（响应体 / 日志 / 测试断言用）。 */
+@@ -78,9 +78,9 @@
+  * **不新增 ReplicaServer 公有声明**（tcp_transport.h 的 public 段零改动）。
+  */
+ struct ReplicaProbeResult {
+-  bool fenced{false};       ///< `RaftNode::InstallFenced()`（安装快照失败 fence）
+-  bool raft_started{false}; ///< `RaftNode::RaftStarted()`（选举/心跳线程在跑）
+-  bool has_leader{false};   ///< `LeaderId() >= 0`
++  bool fenced{false};        ///< `RaftNode::InstallFenced()`（安装快照失败 fence）
++  bool raft_started{false};  ///< `RaftNode::RaftStarted()`（选举/心跳线程在跑）
++  bool has_leader{false};    ///< `LeaderId() >= 0`
+ };
+ 
+ /**

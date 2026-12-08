@@ -1,0 +1,5 @@
+# 改动前的原始文件备份（%TEMP%\p1_ci_backup）sha256
+8a34f3be78dd8dc6bc71a35941b12b9011ede878fb66d85ce49ac3b9a8da45bd  /mnt/c/Users/Administrator/AppData/Local/Temp/p1_ci_backup/ci.sh
+0ccb77bc3ebaf1887457c11be9a13bcf8c2366a644c6da4492b08049b431e489  /mnt/c/Users/Administrator/AppData/Local/Temp/p1_ci_backup/format_check.sh
+68d03e4e59e6d4c84201fb89b52ae7c3ffc0557c8319402257700e227c6ca42f  /mnt/c/Users/Administrator/AppData/Local/Temp/p1_ci_backup/tests/chunked_snapshot_test.cpp
+6a45431b1b00e4b78b657ba19597693b9d9c4f83ef7e3aee4c3b07d54f3970ff  /mnt/c/Users/Administrator/AppData/Local/Temp/p1_ci_backup/tests/cluster_faults_test.cpp

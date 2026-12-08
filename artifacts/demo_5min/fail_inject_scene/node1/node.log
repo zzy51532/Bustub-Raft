@@ -1,0 +1,9 @@
+2026-12-01T08:55:04.094Z info node=1 event=recovered snapshot=0 base=0 tail=12 truncated_bytes=0 last_term=2
+2026-12-01T08:55:04.094Z info node=1 event=wal_timeline_config path=/tmp/bustub-demo-kii9wk2h/node1/raft/wal_timeline.jsonl fsync=false
+2026-12-01T08:55:04.095Z info node=1 event=archive_coordinator_started interval_ms=5000 data_dir=/tmp/bustub-demo-kii9wk2h/node1/raft
+2026-12-01T08:55:04.962Z info node=1 event=election_start proposed_term=3 last_index=17 last_term=2
+2026-12-01T08:55:04.963Z info node=1 event=election_win term=3 elapsed_ms=1
+LEADER id=1 port=46269
+2026-12-01T08:55:06.144Z info node=1 event=snapshot_start index=18 term=3
+2026-12-01T08:55:06.146Z info node=1 event=snapshot_complete index=18 bytes=139614 elapsed_ms=2
+2026-12-01T08:55:06.147Z info node=1 event=wal_gc base=18 segments=1

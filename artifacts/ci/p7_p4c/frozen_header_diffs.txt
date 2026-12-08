@@ -1,0 +1,147 @@
+===== src/include/replication/wal_log.h
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/R3_after_20261127/files/src/include/replication/wal_log.h	2026-11-26 10:01:34.538700800 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/wal_log.h	2026-11-28 17:06:10.645480000 +0800
+@@ -76,6 +76,20 @@
+   auto FsyncCount() const -> std::uint64_t override { return fsync_count_; }
+   void SetBaseIndex(int index) override;
+   auto BaseIndex() const -> int override { return base_index_; }
++  /**
++   * Phase 7 P2a：下一次追加的逻辑下标 = 活动段起始下标 + 活动段已写记录数。
++   *
++   * 不能用基类的 `base + 条数 + 1`：GC 只删完整旧段，`base_index_` 可能已经前移到
++   * 活动段内部，二者不再等价。这里直接按"活动段物理位置"算，与恢复时的隐式下标一致
++   * （段内第 j 条的下标 = start_index + j，所以下一条 = start_index + records）。
++   */
++  auto NextAppendIndex() const -> int override {
++    if (segments_.empty()) {
++      return base_index_ + 1;
++    }
++    const auto &last = segments_.back();
++    return last.start_index + static_cast<int>(last.records);
++  }
+ 
+  private:
+   struct Segment {
+--- current sha256: 635305af952129cfab3725d330cfe4c8c7209f1ee10f5ac6b41a36102499b38f
+--- frozen  sha256: d44fe357225d3e905d020fe49baa80778c30d5e7cade2a0c027c765d95bf9135
+===== src/include/replication/wal_storage.h
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/R3_after_20261127/files/src/include/replication/wal_storage.h	2026-11-13 10:33:41.605101100 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/wal_storage.h	2026-11-28 17:08:39.812382300 +0800
+@@ -15,9 +15,11 @@
+ #include <cstddef>
+ #include <cstdint>
+ #include <string>
++#include <utility>
+ #include <vector>
+ 
+ #include "replication/wal_entry.h"
++#include "replication/wal_timeline.h"
+ 
+ namespace bustub::replication {
+ 
+@@ -60,6 +62,28 @@
+     (void)error;
+     return true;
+   }
++
++  // ── Phase 7 P2a：WAL 时间线 sidecar（纯旁路；不影响任何磁盘格式）──────────────
++  /**
++   * Builder 在 `SetWalStorage` 之前注入时间线配置（空 path = 关闭）。
++   *
++   * 刻意做成**非虚的普通配置字段**：WalLog/WalFile/测试内存实现都自动继承，
++   * 不需要各自转发；`WalWriter` 构造时读取一次。
++   */
++  void SetTimelineOptions(WalTimelineOptions options) { timeline_options_ = std::move(options); }
++  auto GetTimelineOptions() const -> const WalTimelineOptions & { return timeline_options_; }
++
++  /**
++   * 下一次追加会拿到的逻辑下标（1-based）。
++   *
++   * 默认 = `BaseIndex() + RecordCount() + 1`（单文件/内存实现）；分段 WAL 覆盖为
++   * "活动段起始下标 + 活动段记录数"（GC 删段后 base 与物理位置不再等价）。
++   */
++  virtual auto NextAppendIndex() const -> int { return BaseIndex() + static_cast<int>(RecordCount()) + 1; }
++
++ private:
++  /** P2a：时间线 sidecar 配置（默认空 = 关闭，测试/嵌入式内存实现零行为变化）。 */
++  WalTimelineOptions timeline_options_;
+ };
+ 
+ }  // namespace bustub::replication
+--- current sha256: 5d424c93b0f5fddc7cfce4243f1602f713a9707ad6d337368483cbc8cc5ea111
+--- frozen  sha256: 4963c0371b59ac9c3bbff8bc2f3799d630ca8dfe73a546d7000a78dc4e0d7490
+===== src/include/replication/wal_writer.h
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/R3_after_20261127/files/src/include/replication/wal_writer.h	2026-11-27 10:25:03.374584300 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/wal_writer.h	2026-11-28 16:56:01.817610000 +0800
+@@ -28,6 +28,7 @@
+ namespace bustub::replication {
+ 
+ class WalStorage;
++class WalTimeline;
+ 
+ /**
+  * 组提交（group commit）：一个专用 IO 线程 + 队列。
+@@ -88,6 +89,28 @@
+   /** 已经成功落盘的记录条数。 */
+   auto RecordsAppended() const -> std::uint64_t { return appended_records_.load(); }
+ 
++  // ── Phase 7 P2a：WAL 时间线 sidecar（纯旁路；失败只告警，绝不阻塞/回滚 WAL）──
++  //
++  // 时间线记录 `{index,term,ts_ms}` 追加到独立文件（默认 `<wal_dir>/wal_timeline.jsonl`），
++  // 不改变 WalRecord/WalLog 的磁盘格式。写入点在 IO 线程、物理 append 成功之后：
++  // 时间线失败只计 metric + 告警，**不影响** task->ok，调用方看不到任何差异。
++  //
++  // 构造时若 `WalStorage::GetTimelineOptions().path` 非空会自动打开（Builder 注入的
++  // 生产路径）；`SetTimelinePath` 用于显式注入（测试/嵌入式）。建议在 `Start()` 之前调用。
++
++  /** 启用/替换时间线文件（空 `path` = 关闭）。打开失败只记录错误计数 + 告警。 */
++  void SetTimelinePath(std::string path);
++  void SetTimelineFsync(bool enabled);
++
++  auto TimelineEnabled() const -> bool;
++  auto TimelinePath() const -> std::string;
++  /** 时间线追加成功 / 失败次数（metrics 口径，供 /metrics gauge 读取）。 */
++  auto TimelineWrites() const -> std::uint64_t;
++  auto TimelineErrors() const -> std::uint64_t;
++  /** Rewind/Reset 后成功裁剪时间线尾部的次数（诊断用）。 */
++  auto TimelineTrims() const -> std::uint64_t;
++  auto TimelineLastError() const -> std::string;
++
+  private:
+   struct Task {
+     std::vector<WalEntry> entries;
+@@ -105,6 +128,15 @@
+   auto Submit(const std::shared_ptr<Task> &task) -> bool;
+   void Loop();
+ 
++  /** 物理 append 成功之后追加时间线条目（只告警：失败不改变 task->ok）。 */
++  void RecordTimelineEntries(const std::vector<WalEntry> &entries, int first_index);
++  /** Rewind/Reset 之后把时间线尾部裁到 `max_index`（best-effort；失败只告警）。 */
++  void TrimTimelineTo(int max_index);
++  /** 用 `WalStorage` 注入的配置打开时间线（构造时调用一次）。 */
++  void AttachTimelineFromStorage();
++  /** 持有 `timeline_mutex_` 时调用：替换/打开时间线文件。 */
++  void AttachTimelineLocked(const std::string &path, bool fsync);
++
+   WalStorage *file_;
+   std::thread thread_;
+   /**
+@@ -121,6 +153,16 @@
+   std::atomic<bool> stop_{false};
+   std::atomic<bool> running_{false};
+   std::atomic<std::uint64_t> appended_records_{0};
++
++  // ── Phase 7 P2a：WAL 时间线 sidecar（旁路；不参与 WAL 格式/提交语义）──────────
++  /** 时间线对象（Builder 创建时与 metrics gauge 共享；空 = 关闭）。 */
++  std::shared_ptr<WalTimeline> timeline_;
++  /** 保护 `timeline_` / `timeline_last_error_`：SetTimelinePath 与 IO 线程互斥。 */
++  mutable std::mutex timeline_mutex_;
++  std::atomic<std::uint64_t> timeline_writes_{0};
++  std::atomic<std::uint64_t> timeline_errors_{0};
++  std::atomic<std::uint64_t> timeline_trims_{0};
++  std::string timeline_last_error_;  // timeline_mutex_ 保护
+ };
+ 
+ }  // namespace bustub::replication
+--- current sha256: 0b1ce9b43f6f34c4276a69af7ed929c8b04b7b6c6818f61f0e3c7f54da968962
+--- frozen  sha256: 82b92aeeea674359d84f24ac19cb3989ebab28127f77468c48949c50fe56798d

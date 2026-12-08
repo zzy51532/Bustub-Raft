@@ -1,0 +1,10 @@
+# 批次 1（旧统计脚本：单数 "1 test from 1 test suite ran." 未被正则匹配，故 conc 迭代数显示 0；
+# 原始日志 after_tsan_replication_concurrency_test_repeat20.log 实际为 20 次 ran. + 20 次 PASSED + 0 warning）
+started_at=2026-11-27T20:21:54,034179022+08:00
+build_dir=build-tsan
+repeat=20 shuffle=1
+loadavg_before=1.33 0.59 0.22 1/312 598
+raft_p0_regression_test: rc=0 iterations=20 tsan_warnings=0 gtest_failed_lines=0 passed_lines=20
+replication_concurrency_test: rc=0 iterations=0 tsan_warnings=0 gtest_failed_lines=0 passed_lines=20
+loadavg_after=0.35 0.44 0.19 1/305 947
+OVERALL rc=1   # 仅因旧脚本的迭代计数正则误判 iterations!=20，非测试失败

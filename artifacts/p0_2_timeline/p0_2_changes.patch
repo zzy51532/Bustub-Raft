@@ -1,0 +1,1875 @@
+--- a/scripts/linux/pitr_cli_e2e.py
++++ b/scripts/linux/pitr_cli_e2e.py
+@@ -1,3 +128,27 @@
+         )
+     first_index = segments[0]["start"]
+     last_index = segments[-1]["start"] + len(segments[-1]["records"]) - 1
++
++    # WalTimeline sidecar（真实 JSONL 格式；ts_ms 单调递增，隔 1 秒一条）。
++    # P0-2：timeline 与 WAL 段同属一个归档集合，manifest 记录其指纹；manifest
++    # 最后发布（先写 timeline，再写 manifest）。
++    records_by_index = pitr_test.records_by_index(fixture.wal_archive)
++    timeline_lines = [
++        f'{{"index":{index},"term":{records_by_index[index]["term"]},"ts_ms":{TIMELINE_BASE_MS + index * 1000}}}'
++        for index in sorted(records_by_index)
++    ]
++    timeline_text = "\n".join(timeline_lines) + "\n"
++    timeline_bytes = timeline_text.encode("utf-8")
++    (wal_dir / "wal_timeline.jsonl").write_bytes(timeline_bytes)
++
++    timeline_first = timeline_lines and min(records_by_index) or 0
++    timeline_last = timeline_lines and max(records_by_index) or 0
++    timeline_line = (
++        f"timeline=wal_timeline.jsonl bytes={len(timeline_bytes)} "
++        f"crc32={zlib.crc32(timeline_bytes) & 0xFFFFFFFF:08x} "
++        f"records={len(timeline_lines)} first_index={timeline_first} last_index={timeline_last} "
++        f"sha256={hashlib.sha256(timeline_bytes).hexdigest()}"
++    )
+@@ -139,14 +156,7 @@
+             f"first_index={first_index}",
+             f"last_index={last_index}",
+             f"total_bytes={total_bytes}",
++            timeline_line,
+         + manifest_lines
+     ) + "\n"
+-
+-    # WalTimeline sidecar（真实 JSONL 格式；ts_ms 单调递增，隔 1 秒一条）。
+-    records_by_index = pitr_test.records_by_index(fixture.wal_archive)
+-    timeline_lines = [
+-        f'{{"index":{index},"term":{records_by_index[index]["term"]},"ts_ms":{TIMELINE_BASE_MS + index * 1000}}}'
+-        for index in sorted(records_by_index)
+-    ]
+-    (wal_dir / "wal_timeline.jsonl").write_text("\n".join(timeline_lines) + "\n", encoding="utf-8")
+         "fixture": fixture,
+@@ -356,14 +370,34 @@
+         check("refusing to guess" in result.stderr.lower(), f"缺 timeline 应声明不猜: {result.stderr.strip()}")
+         check(not (case_dir / "out-no-timeline").exists(), "缺 timeline 失败后未清理输出目录")
+ 
+-        # --timeline 本地文件兜底：把同一份时间线放在归档外，恢复应成功。
++        # manifest 记录 timeline 但对象缺失 = 归档集合不完整：即使显式给 --timeline，
++        # P0-2 口径也拒绝（"只认快照+WAL+timeline 完整集合"，不能绕过校验）。
+         local_timeline = case_dir / "wal_timeline.jsonl"
+         shutil.copy2(hidden, local_timeline)
+         result = run_cli(
+-            ctx.bustub_pitr, archive, case_dir / "out-local-timeline",
++            ctx.bustub_pitr, archive, case_dir / "out-no-timeline-override",
+             "--target-time", str(TIMELINE_BASE_MS + archive["target"] * 1000), timeline=local_timeline,
+         )
+-        expect_exit(result, EXIT_OK, "--timeline 本地兜底应成功")
++        expect_exit(result, EXIT_ARCHIVE_INVALID, "manifest 记录 timeline 但对象缺失时 --timeline 也不能绕过")
++        check("timeline" in result.stderr.lower(), f"不完整集合报错应提到 timeline: {result.stderr.strip()}")
++
++        # 归档集合本来就没有 timeline（旧格式 manifest，没有 timeline= 行）时，
++        # --timeline 本地文件才作为显式兜底生效。
++        manifest_path = archive["store_root"] / archive["prefix"] / "wal" / "wal_archive.manifest"
++        manifest_text = manifest_path.read_text(encoding="utf-8")
++        manifest_without_timeline = (
++            "\n".join(line for line in manifest_text.splitlines() if not line.startswith("timeline=")) + "\n"
++        )
++        check(manifest_without_timeline != manifest_text, "测试夹具应从 manifest 移除 timeline 行")
++        manifest_path.write_text(manifest_without_timeline, encoding="utf-8")
++        try:
++            result = run_cli(
++                ctx.bustub_pitr, archive, case_dir / "out-local-timeline",
++                "--target-time", str(TIMELINE_BASE_MS + archive["target"] * 1000), timeline=local_timeline,
++            )
++            expect_exit(result, EXIT_OK, "--timeline 本地兜底应成功（归档集合本来无 timeline）")
++        finally:
++            manifest_path.write_text(manifest_text, encoding="utf-8")
+     finally:
+         hidden.rename(timeline_path)
+ 
+--- a/src/bustub_replica/archive_coordinator.cpp
++++ b/src/bustub_replica/archive_coordinator.cpp
+@@ -922,11 +922,28 @@
+     std::lock_guard<std::mutex> guard(mutex_);
+     last_index = last_wal_index_;
+   }
+-  if (local_max_start <= last_index || (requested_index > 0 && requested_index <= last_index)) {
++  // P0-2：升级/历史归档补齐。段已经归档过、但远端 manifest 还没有 timeline 指纹
++  // （P0-2 之前上传的归档，或先在旧版本完成上传）时，重新归档一次把 timeline
++  // 纳入集合；manifest 一旦记录 timeline 就不再重复（后续 timeline 增长随新段
++  // 同批上传，保证归档集合里的 timeline 覆盖所有已归档 index）。
++  const bool segments_pending =
++      local_max_start > last_index && (requested_index <= 0 || requested_index > last_index);
++  bool timeline_needs_heal = false;
++  const auto &timeline_path = service_->Options().wal_timeline_path;
++  if (!segments_pending && !timeline_path.empty() && IsRegularFile(timeline_path)) {
++    replication::wal_archive::Manifest remote_manifest;
++    bool remote_manifest_exists = false;
++    std::string list_error;
++    if (service_->ListWal(&remote_manifest, &remote_manifest_exists, &list_error) && remote_manifest_exists &&
++        !remote_manifest.has_timeline) {
++      timeline_needs_heal = true;
++    }
++  }
++  if (!segments_pending && !timeline_needs_heal) {
+     if (skipped != nullptr) {
+       *skipped = true;
+     }
+-    return true;  // 幂等：最新段已经归档过
++    return true;  // 幂等：最新段已经归档过（且 timeline 已随集合发布）
+   }
+   std::string archive_error;
+   if (!service_->ArchiveWal(&archive_error)) {
+--- a/src/bustub_replica/replica_archive_service.cpp
++++ b/src/bustub_replica/replica_archive_service.cpp
+@@ -207,7 +207,8 @@
+   if (!NormalizedPrefix(&prefix, error)) {
+     return false;
+   }
+-  return replication::wal_archive::CopyTo(options_.wal_archive_dir, object_store_, JoinKey(prefix, "wal"), error);
++  return replication::wal_archive::CopyTo(options_.wal_archive_dir, options_.wal_timeline_path, object_store_,
++                                          JoinKey(prefix, "wal"), error);
+ }
+ 
+ auto ReplicaArchiveService::ArchiveNow(std::string *error) -> bool {
+--- a/src/bustub_replica/replica_builder.cpp
++++ b/src/bustub_replica/replica_builder.cpp
+@@ -1,3 +299,9 @@
+   ReplicaArchiveOptions options;
+   options.snapshot_dir = config.snapshot_dir;
+   options.wal_archive_dir = config.archive_dir;
++  // P0-2：把节点 WAL 目录里的时间线 sidecar 一并归档（ArchiveWal 严格校验后上传，
++  // manifest 记录其指纹）；路径推导与 `WalWriter` 注入的时间线路径同一口径。
++  options.wal_timeline_path = replication::ResolveWalTimelinePath(config);
+--- a/src/include/bustub_replica/archive_coordinator.h
++++ b/src/include/bustub_replica/archive_coordinator.h
+@@ -1,3 +14,10 @@
+ //
+ //   - 后台单线程 worker：周期（`interval_ms`）扫描本地 SnapshotStore 的完整代与
+ //     WAL 归档段，只有出现"比已归档更新"的内容时才调用归档服务（幂等）；
++//     归档 WAL 时把节点 `<data_dir>/wal_timeline.jsonl`（若存在，P0-2）随段一起
++//     严格校验上传，manifest 记录其指纹并最后发布——target-time PITR 因此能只从
++//     归档集合闭环恢复；历史（P0-2 之前）已归档但 manifest 缺 timeline 的集合会在
++//     下一次扫描时自动补传一次 timeline 指纹；
+--- a/src/include/bustub_replica/replica_archive_service.h
++++ b/src/include/bustub_replica/replica_archive_service.h
+@@ -16,7 +16,12 @@
+ // 目录约定（与 docs/整合/25_Phase6实施计划.md §5.5/§5.6 对齐；`<p>` = archive_prefix）：
+ //
+ //   <p>/snapshots/snap-<index>/{MANIFEST,state.bin,ARCHIVE_META}   # SnapshotArchiver 布局
+-//   <p>/wal/wal-<start>.log + <p>/wal/wal_archive.manifest          # wal_archive 布局
++//   <p>/wal/wal-<start>.log + <p>/wal/wal_timeline.jsonl（可选）
++//       + <p>/wal/wal_archive.manifest                            # wal_archive 布局
+ //
+ // 其中 `p` 为空时两段命名空间仍是 `snapshots/...` 与 `wal/...`（不会互相覆盖）。
++// P0-2 起 `wal_archive.manifest` 会记录 timeline 的文件名/size/crc/index_range/
++// sha256；manifest 最后发布，因此"远端存在 manifest"= 段 + timeline 都已完整上传。
+ //
+@@ -57,6 +60,14 @@
+   std::string snapshot_dir;
+   /** 本地 WAL 归档目录（= `ReplicaConfig::archive_dir`；空 = 不归档 WAL）。 */
+   std::string wal_archive_dir;
++  /**
++   * WAL 时间线 sidecar 路径（= `ResolveWalTimelinePath(config)`；空 = 不归档 timeline）。
++   *
++   * P0-2：`ArchiveWal()` 会严格校验它并随 WAL 段一起上传，manifest 记录
++   * `timeline` 的 size/crc/index_range/文件名；PITR `--target-time` 只认这份
++   * 归档集合里的 timeline。文件不存在 = 本次归档不含 timeline（不报错）。
++   */
++  std::string wal_timeline_path;
+   /** 远端命名空间前缀（= `ReplicaConfig::archive_prefix`；空 = URI 根）。 */
+   std::string archive_prefix;
+   /** 快照上传后回读校验（默认 true；排障可关）。 */
+@@ -120,7 +131,9 @@
+   auto ArchiveSnapshots(std::vector<replication::SnapshotArchiveInfo> *archived, std::string *error) -> bool;
+ 
+   /**
+-   * 归档本地 WAL 归档目录（`wal_archive::CopyTo`：严格校验 + 逐段上传 + manifest 最后写）。
++   * 归档本地 WAL 归档目录（`wal_archive::CopyTo`：严格校验 + 逐段上传 + timeline
++   * 上传 + manifest 最后写）。配置了 `wal_timeline_path` 且文件存在时，timeline
++   * 会严格校验后随段一起上传；manifest 记录其 size/crc/index_range/文件名。
+    * 未配置 `archive_dir` 或目录为空 = false + error。
+    */
+   auto ArchiveWal(std::string *error) -> bool;
+--- a/src/include/replication/wal_archive.h
++++ b/src/include/replication/wal_archive.h
+@@ -15,8 +15,19 @@
+ //      version / start_index / base_term / 段头 CRC，记录头/记录边界/记录 CRC），
+ //      并校验"段与段之间的 index 连续"（下一段 start == 上一段 last + 1）；
+ //   2) 按 index 区间扫描记录；
+-//   3) 生成归档 manifest（段清单 + index 范围 + 字节数 + CRC32 + SHA-256），
+-//      **原子写**（`file::WriteFileAtomic`：tmp → fsync → rename → fsync 父目录）；
++//   3) 生成归档 manifest（段清单 + index 范围 + 字节数 + CRC32 + SHA-256 +
++//      可选的 WAL 时间线 sidecar 指纹），**原子写**（`file::WriteFileAtomic`：
++//      tmp → fsync → rename → fsync 父目录）；
+ //   4) 通过 `ObjectStore` Port 上传/下载整份归档（旁路对象存储，数据面零改动）。
++//
++// 归档集合（P0-2 闭环）：`<archive_dir>/wal-*.log` + `wal_timeline.jsonl`（可选）
++// + `wal_archive.manifest` 三件套构成一个**可校验集合**：
++//   - timeline 文件存在时，manifest 记录其文件名/字节数/CRC32/记录数/index 范围/
++//     SHA-256，Verify 会把磁盘上的 timeline 与 manifest 逐字段比对；
++//   - 上传顺序固定为 段 → timeline → manifest，**manifest 最后发布**：远端出现
++//     manifest 等价于整份集合（含 timeline）已完整上传，半上传不会被当成完整归档；
++//   - 下载侧逐文件核对 size/CRC32/SHA-256 并把 timeline 落到本地目录，最后用
++//     Verify 复核清单 == 磁盘。
+ //
+ // 盘上常量（与 `wal_log.cpp` 的私有常量逐字节一致，本文件不修改它们）：
+@@ -44,6 +54,7 @@
+ #include <vector>
+ 
+ #include "common/config.h"
++#include "replication/wal_timeline.h"
+ 
+ namespace bustub::replication {
+ 
+@@ -92,7 +103,38 @@
+   std::string payload;         ///< payload 原始字节
+ };
+ 
+-/** 归档 manifest：段清单 + 连续 index 范围 + 总字节数。 */
++/**
++ * 归档 manifest 中的 WAL 时间线（sidecar）指纹（`timeline=` 行）。
++ *
++ * P0-2：timeline 与 WAL 段同属一个归档集合；它存在时必须在 manifest 里留下
++ * 可校验的指纹，PITR 只认"manifest 描述且校验通过"的 timeline，绝不猜。
++ */
++struct TimelineInfo {
++  std::string file;             ///< 文件名（固定 = `wal_timeline.jsonl`）
++  std::uint64_t bytes{0};       ///< 文件字节数（空时间线 = 0）
++  std::uint32_t crc32{0};       ///< 整文件 CRC32（IEEE）
++  std::uint64_t records{0};     ///< 有效记录条数
++  int first_index{0};           ///< 第一条记录 index（空时间线 = 0）
++  int last_index{0};            ///< 最后一条记录 index（空时间线 = 0）
++  std::string sha256;           ///< 整文件 SHA-256（64 位小写 hex）
++};
++
++/** 归档 manifest：段清单 + 连续 index 范围 + 总字节数 + 可选 timeline 指纹。 */
+ struct Manifest {
+   std::uint32_t format{kManifestFormat};  ///< = kManifestFormat
+   int first_index{0};                     ///< 第一段 start_index（空归档 = 0）
+   int last_index{0};                      ///< 最后一段 last_index（空归档 = 0）
+   std::uint64_t total_bytes{0};           ///< 所有段文件字节数之和
+   std::vector<SegmentInfo> segments;      ///< 按 start_index 严格递增、index 连续的段
++  /**
++   * 归档集合是否包含 WAL 时间线。
++   *
++   * 兼容口径：旧版本（P0-2 之前）写出的 manifest 没有 `timeline=` 行，解析后
++   * `has_timeline=false`，仍然可用（只是 PITR `--target-time` 会明确报错退出 3，
++   * 不会退化成"按 index 猜时间"）。
++   */
++  bool has_timeline{false};
++  TimelineInfo timeline;  ///< has_timeline=true 时有效
+@@ -153,23 +189,46 @@
+  *
+  * 步骤固定：严格校验本地归档 → 在本地 `<archive_dir>/wal_archive.manifest`
+  * **原子写** manifest（刷新过期清单）→ 逐段 `PutFile(<prefix>/<file>)`（校验
+- * 上传字节数/CRC32 与本地一致）→ 最后 `Put(<prefix>/wal_archive.manifest)`。
+- * manifest 最后写，使"远端出现 manifest"等价于"整份归档已上传"。
++ * 上传字节数/CRC32 与本地一致）→（若归档含 timeline）`PutFile(<prefix>/wal_timeline.jsonl)`
++ * → 最后 `Put(<prefix>/wal_archive.manifest)`。
++ * manifest 最后写，使"远端出现 manifest"等价于"整份归档（段 + timeline）已上传"。
+  * 同 key 重复上传幂等（覆盖写）。
+  *
+  * `prefix` 为空 = 对象键就是 `wal-<start>.log` / `wal_archive.manifest`；
+  * 非空时必须是合法对象 key（无首尾 '/'、无 `..` 等，见 `ValidateObjectKey`）。
+  * 空归档没有可归档的内容，返回 false。
++ *
++ * 本重载不追加 timeline：只使用 `archive_dir` 里已经存在的 `wal_timeline.jsonl`
++ * （例如上一次带 timeline 的 CopyTo 留下的副本）。`ArchiveWal` 生产路径应使用
++ * 下面的重载，把节点 WAL 目录里的 timeline 一起带进归档集合。
+  */
+ auto CopyTo(const std::string &archive_dir, ObjectStore *store, const std::string &prefix, std::string *error) -> bool;
++
++/**
++ * 同 `CopyTo`，但在上传前把 `timeline_source_path`（节点的
++ * `<data_dir>/wal_timeline.jsonl`）严格校验并原子复制进归档目录，使 manifest
++ * 记录 timeline 指纹并与 WAL 段一起上传。
++ *
++ * - `timeline_source_path` 为空或文件不存在 = 本次归档没有 timeline（不报错；
++ *   PITR `--target-time` 随后会明确报"缺 timeline"而不是猜）；
++ * - 文件存在但内容不是合法时间线（坏行/重复 index/ts 回退）= false + error，
++ *   **任何对象都不会上传**（manifest 不会发布，半上传不成立）；
++ * - 顺序：段 → timeline → manifest（manifest 最后发布）。
++ */
++auto CopyTo(const std::string &archive_dir, const std::string &timeline_source_path, ObjectStore *store,
++            const std::string &prefix, std::string *error) -> bool;
+ 
+ /**
+  * 从对象存储下载整份归档到本地目录（PITR 的下载侧）。
+  *
+  * 只认远端 manifest（`<prefix>/wal_archive.manifest`）：先读 manifest，再逐段
+- * `GetFile` 到 `local_dir/<file>`，核对 size/CRC32/SHA-256；全部通过后把 manifest
+- * 原子写到 `local_dir/wal_archive.manifest`，最后再 `Verify(local_dir, ...)` 复核
+- * 格式与 index 连续性。`local_dir` 必须不存在或为空目录（避免与旧归档混合）。
++ * `GetFile` 到 `local_dir/<file>`，核对 size/CRC32/SHA-256；manifest 记录了
++ * timeline 指纹时再 `GetFile` 时间线并用同一口径核对，落到
++ * `local_dir/wal_timeline.jsonl`（缺对象/内容不一致 = 以 `... timeline ...`
++ * 开头的稳定错误）；全部通过后把 manifest 原子写到
++ * `local_dir/wal_archive.manifest`，最后再 `Verify(local_dir, ...)` 复核
++ * 格式、index 连续性与 timeline 指纹。`local_dir` 必须不存在或为空目录
++ * （避免与旧归档混合）。
+  *
+  * 失败可能留下已下载的部分段文件（每个文件本身是原子发布的）；调用方应删除
+  * 输出目录后重试。manifest 不存在/损坏返回 false。
+--- a/src/include/replication/wal_timeline.h
++++ b/src/include/replication/wal_timeline.h
+@@ -1,3 +23,42 @@
+ namespace bustub::replication {
+ 
+ class WalTimeline;
++
++/**
++ * 时间线 sidecar 的固定文件名（`<wal_dir>/wal_timeline.jsonl`）。
++ *
++ * 归档侧（`wal_archive` 的 manifest / `bustub-pitr`）复用这一个常量，避免
++ * "写的人用 A、读的人用 B" 的漂移；它只是旁路文件，不属于 WAL 磁盘格式。
++ */
++inline constexpr const char *kTimelineFileName = "wal_timeline.jsonl";
++
++/**
++ * 归档校验用的时间线文件指纹（`ValidateTimelineText` 的输出）。
++ *
++ * 语义与 `WalTimeline` 的"加载侧宽容"不同：这里是**归档严格校验**——
++ * 文件里任何一行解析不了都算损坏（不做崩溃尾巴截断）。
++ */
++struct WalTimelineFileInfo {
++  std::uint64_t bytes{0};       ///< 文件字节数（含换行；空文件 = 0）
++  std::uint64_t records{0};     ///< 有效记录条数（空文件 = 0）
++  std::int64_t first_index{0};  ///< 第一条记录 index（空文件 = 0）
++  std::int64_t last_index{0};   ///< 最后一条记录 index（空文件 = 0）
++};
++
++/**
++ * 只读**严格**校验一段时间线文本（归档上传 / 下载侧共用）。
++ *
++ * 规则：
++ *   - 空文件合法（records=0）；空行（含末尾换行）被忽略；
++ *   - 每一非空行必须是合法 JSONL 记录（`index`/`term`/`ts_ms` 三个整数）；
++ *   - `index` 必须严格递增且为正；`ts_ms` 必须非降序（与 `WalTimeline` 写出侧
++ *     的 clamp 语义一致，回退即视为被篡改）；
++ *   - 本函数**不修改**输入、不做任何 IO。
++ *
++ * 失败返回 false + error（以稳定前缀 `corrupt wal timeline` 开头，便于 PITR
++ * 归类为"归档非法"）；成功时 `*info` = 文件指纹。
++ */
++auto ValidateTimelineText(const std::string &text, WalTimelineFileInfo *info, std::string *error) -> bool;
+--- a/src/replication/wal_archive.cpp
++++ b/src/replication/wal_archive.cpp
+@@ -1,3 +398,147 @@
+ //===----------------------------------------------------------------------===//
+ // manifest 序列化/解析
+ //===----------------------------------------------------------------------===//
++
++/** 把时间线文件字节解析成 manifest 指纹（严格校验；任何坏行都拒绝）。 */
++auto BuildTimelineInfo(const std::string &context, const std::vector<char> &content, TimelineInfo *info,
++                       std::string *error) -> bool {
++  WalTimelineFileInfo file_info;
++  const std::string text(content.begin(), content.end());
++  std::string validate_error;
++  if (!ValidateTimelineText(text, &file_info, &validate_error)) {
++    SetError(error, validate_error + " (" + context + ")");
++    return false;
++  }
++  if (file_info.first_index < 0 || file_info.last_index < 0 || file_info.first_index > kMaxIndex ||
++      file_info.last_index > kMaxIndex) {
++    SetError(error, "corrupt wal timeline index range [" + std::to_string(file_info.first_index) + ", " +
++                        std::to_string(file_info.last_index) + "] is outside the int32 raft index range (" +
++                        context + ")");
++    return false;
++  }
++  TimelineInfo parsed;
++  parsed.file = kTimelineFileName;
++  parsed.bytes = static_cast<std::uint64_t>(content.size());
++  parsed.crc32 = Crc32(content.data(), content.size());
++  parsed.records = file_info.records;
++  parsed.first_index = static_cast<int>(file_info.first_index);
++  parsed.last_index = static_cast<int>(file_info.last_index);
++  parsed.sha256 = Sha256Hex(content.data(), content.size());
++  *info = std::move(parsed);
++  return true;
++}
++
++/**
++ * 读归档目录里的 `wal_timeline.jsonl`（若存在）并严格校验，回填指纹。
++ * `exists=false` = 该归档集合不含 timeline（不是错误；PITR target-time 会明确报错）。
++ */
++auto ReadArchiveTimeline(const std::string &archive_dir, bool *exists, std::vector<char> *content, TimelineInfo *info,
++                         std::string *error) -> bool {
++  *exists = false;
++  const auto path = JoinPath(archive_dir, kTimelineFileName);
++  std::error_code fs_error;
++  const auto status = fs::symlink_status(fs::path(path), fs_error);
++  if (fs_error) {
++    if (fs_error == std::errc::no_such_file_or_directory) {
++      return true;  // 该归档集合没有 timeline（不是错误）
++    }
++    SetError(error, "cannot stat wal timeline '" + path + "': " + fs_error.message());
++    return false;
++  }
++  if (!fs::exists(status)) {
++    return true;
++  }
++  if (!fs::is_regular_file(status)) {
++    SetError(error, "wal timeline is not a regular file: " + path);
++    return false;
++  }
++  if (!ReadFileBytes(path, content, error)) {
++    return false;
++  }
++  if (!BuildTimelineInfo(path, *content, info, error)) {
++    return false;
++  }
++  *exists = true;
++  return true;
++}
++
++auto FormatTimelineLine(const TimelineInfo &timeline) -> std::string {
++  std::ostringstream out;
++  out << "timeline=" << timeline.file << " bytes=" << timeline.bytes << " crc32=" << HexU32(timeline.crc32)
++      << " records=" << timeline.records << " first_index=" << timeline.first_index
++      << " last_index=" << timeline.last_index << " sha256=" << timeline.sha256 << "\n";
++  return out.str();
++}
++
++/** 解析一行 `timeline=...`（字段顺序固定，与 FormatTimelineLine 对称）。 */
++auto ParseManifestTimelineLine(const std::string &line, TimelineInfo *timeline, std::string *error) -> bool {
++  static const std::string kLinePrefix = "timeline=";
++  const auto tokens = SplitSpaces(line.substr(kLinePrefix.size()));
++  if (tokens.size() != 7) {
++    SetError(error, "manifest: bad timeline line (expected 7 space-separated fields): " + line);
++    return false;
++  }
++  static constexpr const char *kFieldKeys[6] = {"bytes", "crc32", "records", "first_index", "last_index", "sha256"};
++  std::string values[6];
++  for (std::size_t index = 0; index < 6; index++) {
++    std::string key;
++    if (!SplitKeyValue(tokens[index + 1], &key, &values[index]) || key != kFieldKeys[index]) {
++      SetError(error,
++               "manifest: bad timeline field '" + tokens[index + 1] + "' (expected " + kFieldKeys[index] + "=...)");
++      return false;
++    }
++  }
++  if (tokens[0].find('=') != std::string::npos || tokens[0] != kTimelineFileName) {
++    SetError(error, "manifest: bad timeline file name '" + tokens[0] + "' (expected " + kTimelineFileName + ")");
++    return false;
++  }
++
++  TimelineInfo parsed;
++  parsed.file = tokens[0];
++  std::uint64_t number = 0;
++  if (!ParseU64(values[0], std::numeric_limits<std::uint64_t>::max(), &number)) {
++    SetError(error, "manifest: bad timeline bytes: " + values[0]);
++    return false;
++  }
++  parsed.bytes = number;
++  if (!ParseHexU32(values[1], &parsed.crc32)) {
++    SetError(error, "manifest: bad timeline crc32 (expected 8 hex chars): " + values[1]);
++    return false;
++  }
++  if (!ParseU64(values[2], std::numeric_limits<std::uint64_t>::max(), &number)) {
++    SetError(error, "manifest: bad timeline records count: " + values[2]);
++    return false;
++  }
++  parsed.records = number;
++  if (!ParseU64(values[3], static_cast<std::uint64_t>(kMaxIndex), &number) || number > kMaxIndex) {
++    SetError(error, "manifest: bad timeline first_index: " + values[3]);
++    return false;
++  }
++  parsed.first_index = static_cast<int>(number);
++  if (!ParseU64(values[4], static_cast<std::uint64_t>(kMaxIndex), &number) || number > kMaxIndex) {
++    SetError(error, "manifest: bad timeline last_index: " + values[4]);
++    return false;
++  }
++  parsed.last_index = static_cast<int>(number);
++  if (!IsHexString(values[5], 64)) {
++    SetError(error, "manifest: bad timeline sha256 (expected 64 hex chars)");
++    return false;
++  }
++  parsed.sha256 = LowerAscii(values[5]);
++
++  if (parsed.records == 0) {
++    // 空时间线（没有记录）允许非 0 字节（例如只有空行/换行的文件）；index 范围必须为 0。
++    if (parsed.first_index != 0 || parsed.last_index != 0) {
++      SetError(error, "manifest: an empty timeline must have index_range [0, 0]");
++      return false;
++    }
++  } else if (parsed.bytes == 0 || parsed.first_index < 1 || parsed.last_index < parsed.first_index) {
++    SetError(error, "manifest: non-empty timeline must have bytes>0 and a valid index range");
++    return false;
++  }
++  *timeline = std::move(parsed);
++  return true;
++}
+@@ -406,6 +547,9 @@
+   out << "first_index=" << manifest.first_index << "\n";
+   out << "last_index=" << manifest.last_index << "\n";
+   out << "total_bytes=" << manifest.total_bytes << "\n";
++  if (manifest.has_timeline) {
++    out << FormatTimelineLine(manifest.timeline);
++  }
+   for (const auto &segment : manifest.segments) {
+     out << "segment=" << segment.file << " start_index=" << segment.start_index << " last_index=" << segment.last_index
+         << " records=" << segment.record_count << " base_term=" << segment.base_term << " bytes=" << segment.bytes
+@@ -510,6 +654,7 @@
+   bool have_first = false;
+   bool have_last = false;
+   bool have_total = false;
++  bool have_timeline = false;
+   std::uint64_t segment_count = 0;
+ 
+   std::size_t line_number = 0;
+@@ -533,6 +678,21 @@
+         return false;
+       }
+       segments.push_back(std::move(segment));
++      continue;
++    }
++
++    if (StartsWith(line, "timeline=")) {
++      if (have_timeline) {
++        SetError(error, where + ": duplicate timeline field");
++        return false;
++      }
++      TimelineInfo timeline;
++      if (!ParseManifestTimelineLine(line, &timeline, error)) {
++        return false;
++      }
++      parsed.timeline = std::move(timeline);
++      parsed.has_timeline = true;
++      have_timeline = true;
+       continue;
+     }
+ 
+@@ -923,6 +1083,18 @@
+     return false;
+   }
+   auto computed = BuildManifest(segments);
++  {
++    std::vector<char> timeline_content;
++    TimelineInfo timeline;
++    bool timeline_exists = false;
++    if (!ReadArchiveTimeline(archive_dir, &timeline_exists, &timeline_content, &timeline, error)) {
++      return false;
++    }
++    computed.has_timeline = timeline_exists;
++    if (timeline_exists) {
++      computed.timeline = std::move(timeline);
++    }
++  }
+ 
+   const auto manifest_path = JoinPath(archive_dir, kManifestFileName);
+   bool exists = false;
+@@ -990,6 +1162,11 @@
+ }
+ 
+ auto CopyTo(const std::string &archive_dir, ObjectStore *store, const std::string &prefix, std::string *error) -> bool {
++  return CopyTo(archive_dir, std::string(), store, prefix, error);
++}
++
++auto CopyTo(const std::string &archive_dir, const std::string &timeline_source_path, ObjectStore *store,
++            const std::string &prefix, std::string *error) -> bool {
+   if (store == nullptr) {
+     SetError(error, "object store must not be null");
+     return false;
+@@ -997,6 +1174,38 @@
+   if (!prefix.empty()) {
+     std::string normalized;
+     if (!ValidateObjectKey(prefix, &normalized, error)) {
++      return false;
++    }
++  }
++
++  // 0) 先把节点 WAL 目录里的 timeline 严格校验并原子复制进归档目录。
++  //    校验失败 → 一个对象都不上传（manifest 不会发布，半上传不成立）。
++  if (!timeline_source_path.empty()) {
++    std::error_code source_error;
++    const auto source_status = fs::symlink_status(fs::path(timeline_source_path), source_error);
++    const bool source_missing = source_error == std::errc::no_such_file_or_directory;
++    if (source_error && !source_missing) {
++      SetError(error, "cannot stat wal timeline source '" + timeline_source_path + "': " + source_error.message());
+       return false;
++    }
++    if (!source_missing && fs::exists(source_status)) {  // 不存在 = 本次归档"没有 timeline"（不报错）
++      if (!fs::is_regular_file(source_status)) {
++        SetError(error, "wal timeline source is not a regular file: " + timeline_source_path);
++        return false;
++      }
++      std::vector<char> timeline_content;
++      if (!ReadFileBytes(timeline_source_path, &timeline_content, error)) {
++        return false;
++      }
++      TimelineInfo staged_info;
++      if (!BuildTimelineInfo(timeline_source_path, timeline_content, &staged_info, error)) {
++        return false;
++      }
++      const auto staged_path = JoinPath(archive_dir, kTimelineFileName);
++      if (!file::WriteFileAtomic(staged_path, timeline_content.data(), timeline_content.size())) {
++        SetError(error, "cannot stage wal timeline into the archive directory: " + staged_path);
++        return false;
++      }
+     }
+   }
+@@ -1010,7 +1218,19 @@
+     SetError(error, "wal archive is empty (nothing to copy): " + archive_dir);
+     return false;
+   }
+-  const Manifest manifest = BuildManifest(segments);
++  auto manifest = BuildManifest(segments);
++  {
++    std::vector<char> timeline_content;
++    TimelineInfo timeline;
++    bool timeline_exists = false;
++    if (!ReadArchiveTimeline(archive_dir, &timeline_exists, &timeline_content, &timeline, error)) {
++      return false;
++    }
++    if (timeline_exists) {
++      manifest.has_timeline = true;
++      manifest.timeline = std::move(timeline);
++    }
++  }
+   const std::string manifest_text = FormatManifest(manifest);
+ 
+   // 1) 本地 manifest 原子写（tmp → fsync → rename → fsync 父目录）。
+@@ -1037,7 +1257,26 @@
+     }
+   }
+ 
+-  // 3) manifest 最后写：远端"出现 manifest"= 整份归档已完整上传。
++  // 3) timeline 在 manifest 之前上传（它是归档集合的一部分；manifest 最后发布）。
++  if (manifest.has_timeline) {
++    const auto timeline_key = JoinObjectKey(prefix, kTimelineFileName);
++    ObjectFileInfo info;
++    std::string put_error;
++    const auto timeline_path = JoinPath(archive_dir, kTimelineFileName);
++    if (!store->PutFile(timeline_key, timeline_path, &info, &put_error)) {
++      SetError(error, "cannot upload wal timeline '" + timeline_key + "': " + put_error);
++      return false;
++    }
++    if (info.bytes != manifest.timeline.bytes || info.crc32 != manifest.timeline.crc32) {
++      SetError(error, "uploaded wal timeline integrity mismatch: '" + timeline_key + "' (uploaded " +
++                          std::to_string(info.bytes) + " bytes / crc32 " + HexU32(info.crc32) + ", expected " +
++                          std::to_string(manifest.timeline.bytes) + " bytes / crc32 " +
++                          HexU32(manifest.timeline.crc32) + ")");
++      return false;
++    }
++  }
++
++  // 4) manifest 最后写：远端"出现 manifest"= 整份归档（段 + timeline）已完整上传。
+   const auto manifest_key = JoinObjectKey(prefix, kManifestFileName);
+   std::string put_error;
+   if (!store->Put(manifest_key, manifest_text.data(), manifest_text.size(), &put_error)) {
+@@ -1150,7 +1389,65 @@
+     }
+   }
+ 
+-  // 3) 把远端 manifest 原子写成本地清单，再用 Verify 复核"清单 == 磁盘段"。
++  // 3) manifest 记录了 timeline 指纹时下载并核对（与段同一口径：size/CRC32/SHA-256
++  //    + 严格 JSONL 校验；任何不一致都以 `... timeline ...` 稳定串拒绝）。
++  if (manifest.has_timeline) {
++    const auto timeline_key = JoinObjectKey(prefix, kTimelineFileName);
++    const auto local_timeline = JoinPath(local_dir, kTimelineFileName);
++    ObjectFileInfo info;
++    std::string download_error;
++    if (!store->GetFile(timeline_key, local_timeline, &info, &download_error)) {
++      if (IsObjectNotFound(download_error)) {
++        SetError(error, "archived wal timeline is missing from the archive set: '" + timeline_key +
++                            "' is listed in the manifest but not found (" + download_error + ")");
++      } else {
++        SetError(error, "cannot download archived wal timeline '" + timeline_key + "': " + download_error);
++      }
++      return false;
++    }
++    if (info.bytes != manifest.timeline.bytes || info.crc32 != manifest.timeline.crc32) {
++      SetError(error, "checksum mismatch: archived wal timeline '" + timeline_key + "' was transferred as " +
++                          std::to_string(info.bytes) + " bytes / crc32 " + HexU32(info.crc32) + ", manifest says " +
++                          std::to_string(manifest.timeline.bytes) + " bytes / crc32 " +
++                          HexU32(manifest.timeline.crc32));
++      return false;
++    }
++    std::vector<char> content;
++    if (!ReadFileBytes(local_timeline, &content, error)) {
++      return false;
++    }
++    if (static_cast<std::uint64_t>(content.size()) != manifest.timeline.bytes) {
++      SetError(error, "downloaded wal timeline size mismatch: '" + timeline_key + "' (" +
++                          std::to_string(content.size()) + " bytes, manifest says " +
++                          std::to_string(manifest.timeline.bytes) + ")");
++      return false;
++    }
++    const auto crc32 = Crc32(content.data(), content.size());
++    if (crc32 != manifest.timeline.crc32) {
++      SetError(error, "checksum mismatch: archived wal timeline '" + timeline_key + "' crc32 is " + HexU32(crc32) +
++                          ", manifest says " + HexU32(manifest.timeline.crc32));
++      return false;
++    }
++    const auto sha256 = Sha256Hex(content.data(), content.size());
++    if (sha256 != manifest.timeline.sha256) {
++      SetError(error, "checksum mismatch: archived wal timeline '" + timeline_key + "' sha256 is " + sha256 +
++                          ", manifest says " + manifest.timeline.sha256);
++      return false;
++    }
++    TimelineInfo downloaded;
++    if (!BuildTimelineInfo(timeline_key, content, &downloaded, error)) {
++      return false;
++    }
++    if (downloaded.records != manifest.timeline.records || downloaded.first_index != manifest.timeline.first_index ||
++        downloaded.last_index != manifest.timeline.last_index || downloaded.bytes != manifest.timeline.bytes ||
++        downloaded.crc32 != manifest.timeline.crc32 || downloaded.sha256 != manifest.timeline.sha256) {
++      SetError(error, "checksum mismatch: archived wal timeline '" + timeline_key +
++                          "' content does not match the manifest fingerprints (records/index_range/size/crc32/sha256)");
++      return false;
++    }
++  }
++
++  // 4) 把远端 manifest 原子写成本地清单，再用 Verify 复核"清单 == 磁盘段 + timeline"。
+   const auto local_manifest = JoinPath(local_dir, kManifestFileName);
+   if (!file::WriteFileAtomic(local_manifest, manifest_text)) {
+     SetError(error, "cannot write downloaded wal archive manifest atomically: " + local_manifest);
+--- a/src/replication/wal_timeline.cpp
++++ b/src/replication/wal_timeline.cpp
+@@ -27,8 +1,3 @@
+ 
+ namespace {
+ 
+-/** 文件名：固定放在 WAL 目录下（分段 WAL 直接用 `<data_dir>/wal_timeline.jsonl`）。 */
+-constexpr char kTimelineFileName[] = "wal_timeline.jsonl";
+@@ -111,6 +109,55 @@
+ }
+ 
+ }  // namespace
++
++auto ValidateTimelineText(const std::string &text, WalTimelineFileInfo *info, std::string *error) -> bool {
++  WalTimelineFileInfo parsed;
++  std::int64_t last_index = 0;
++  std::int64_t last_ts = std::numeric_limits<std::int64_t>::min();
++  std::size_t line_number = 0;
++  std::size_t position = 0;
++  auto fail = [&](const std::string &detail) {
++    if (error != nullptr) {
++      *error = "corrupt wal timeline line " + std::to_string(line_number) + ": " + detail;
++    }
++    return false;
++  };
++  while (position < text.size()) {
++    const auto newline = text.find('\n', position);
++    const std::string raw = newline == std::string::npos ? text.substr(position) : text.substr(position, newline - position);
++    position = newline == std::string::npos ? text.size() : newline + 1;
++    line_number++;
++    const auto line = TrimLine(raw);  // 去掉 `\r` 与首尾空白（兼容 CRLF）
++    if (line.empty()) {
++      continue;  // 空行不改变语义（末尾换行/手工整理都允许）
++    }
++    WalTimelineRecord record;
++    if (!ParseRecordLine(line, &record)) {
++      return fail("expected a JSON object with integer index/term/ts_ms fields");
++    }
++    if (record.index < 1) {
++      return fail("index must be positive");
++    }
++    if (parsed.records != 0 && record.index <= last_index) {
++      return fail("index must be strictly increasing (previous index is " + std::to_string(last_index) + ")");
++    }
++    if (record.ts_ms < last_ts) {
++      return fail("ts_ms must be non-decreasing (previous ts_ms is " + std::to_string(last_ts) + ")");
++    }
++    if (parsed.records == 0) {
++      parsed.first_index = record.index;
++    }
++    parsed.last_index = record.index;
++    parsed.records++;
++    last_index = record.index;
++    last_ts = record.ts_ms;
++  }
++  parsed.bytes = static_cast<std::uint64_t>(text.size());
++  if (info != nullptr) {
++    *info = parsed;
++  }
++  return true;
++}
+ 
+ WalTimeline::WalTimeline(std::string path, bool fsync) : path_(std::move(path)), fsync_(fsync) {}
+ 
+--- a/test/replica/archive_coordinator_test.cpp
++++ b/test/replica/archive_coordinator_test.cpp
+@@ -1,3 +54,7 @@
+ #include "replication/wal_archive.h"
+ #include "replication/wal_log.h"
+ #include "replication/wal_record.h"
++#include "replication/wal_timeline.h"
+@@ -573,6 +574,56 @@
+ 
+   fixture.coordinator->Stop(true);
+   EXPECT_FALSE(fixture.coordinator->Start(&error));  // Stop 后一次性
++}
++
++TEST(ArchiveCoordinatorTest, RunOnceArchivesWalTimelineIntoArchiveCollection) {
++  // P0-2：协调器归档 WAL 时，把节点 WAL 目录里的 timeline 一起严格校验上传，
++  // manifest 记录其指纹（target-time PITR 的闭环入口）。
++  const auto wal = BuildWalFixture("run-once-timeline-wal", 5, 2, 4);  // 归档段：1-2 / 3-4
++  const auto case_dir = TempDir("run-once-timeline");
++  std::string error;
++  const auto timeline_path = replication::WalTimeline::PathForWalDir(wal.wal_dir);
++  {
++    // 真实 WalTimeline 写出 sidecar（index 1..5，ts_ms 递增）。
++    replication::WalTimeline timeline(timeline_path, false);
++    ASSERT_TRUE(timeline.Open(&error)) << error;
++    for (int index = 1; index <= 5; index++) {
++      ASSERT_TRUE(timeline.Append(index, 1, 1700000000000LL + static_cast<std::int64_t>(index) * 1000, &error))
++          << error;
++    }
++  }
++
++  auto options = MakeOptions("", wal.archive_dir, "node-timeline");
++  options.wal_timeline_path = timeline_path;
++  auto fixture =
++      MakeCoordinator(PathJoin(case_dir, "object-store"), options, MakeCoordinatorOptions(PathJoin(case_dir, "state"), 5000));
++  ASSERT_NE(fixture.coordinator, nullptr);
++  ASSERT_NE(fixture.service, nullptr);
++  ASSERT_TRUE(fixture.coordinator->RunOnce(&error)) << error;
++
++  // 远端 timeline 对象存在；manifest 记录了 timeline 指纹。
++  bool exists = false;
++  ASSERT_TRUE(fixture.store->Exists("node-timeline/wal/wal_timeline.jsonl", &exists, &error)) << error;
++  EXPECT_TRUE(exists);
++  replication::wal_archive::Manifest manifest;
++  bool manifest_exists = false;
++  ASSERT_TRUE(fixture.service->ListWal(&manifest, &manifest_exists, &error)) << error;
++  ASSERT_TRUE(manifest_exists);
++  ASSERT_TRUE(manifest.has_timeline);
++  EXPECT_EQ(manifest.timeline.file, "wal_timeline.jsonl");
++  EXPECT_EQ(manifest.timeline.records, 5U);
++  EXPECT_EQ(manifest.timeline.first_index, 1);
++  EXPECT_EQ(manifest.timeline.last_index, 5);
++  EXPECT_EQ(manifest.timeline.bytes, fs::file_size(timeline_path));
++
++  // 下载侧把 timeline 一起恢复（PITR target-time 读的就是这份集合）。
++  const auto fetched = TempDir("run-once-timeline-fetched");
++  ASSERT_TRUE(fixture.service->FetchWal(fetched, &error)) << error;
++  EXPECT_TRUE(fs::exists(PathJoin(fetched, "wal_timeline.jsonl")));
++  replication::wal_archive::Manifest verified;
++  ASSERT_TRUE(replication::wal_archive::Verify(fetched, &verified, &error)) << error;
++  ASSERT_TRUE(verified.has_timeline);
++  EXPECT_EQ(verified.timeline.last_index, 5);
+ }
+ 
+ //===----------------------------------------------------------------------===//
+--- a/test/replica/replica_archive_service_test.cpp
++++ b/test/replica/replica_archive_service_test.cpp
+@@ -1,3 +23,9 @@
+ //
+ //===----------------------------------------------------------------------===//
+ 
++#include <algorithm>
+ #include <cstdint>
++#include <cstdio>
+@@ -42,6 +44,7 @@
+ #include "bustub_replica/replica_archive_service.h"
+ #include "gtest/gtest.h"
+ #include "replication/config.h"
++#include "replication/crc32.h"
+ #include "replication/local_object_store.h"
+ #include "replication/object_store.h"
+ #include "replication/snapshot_store.h"
+@@ -49,6 +52,7 @@
+ #include "replication/wal_archive.h"
+ #include "replication/wal_log.h"
+ #include "replication/wal_record.h"
++#include "replication/wal_timeline.h"
+ 
+ namespace bustub::replica {
+ 
+@@ -86,6 +90,13 @@
+ auto ReadAllBytes(const std::string &path) -> std::string {
+   std::ifstream input(path, std::ios::binary);
+   return std::string((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
++}
++
++/** 8 位小写 hex（manifest 的 crc32 字段口径）。 */
++auto Hex32(std::uint32_t value) -> std::string {
++  char buffer[16];
++  std::snprintf(buffer, sizeof(buffer), "%08x", value);
++  return buffer;
+ }
+ 
+ void WriteFile(const std::string &path, const std::string &content) {
+@@ -205,6 +216,20 @@
+ struct WalFixture {
+   std::string wal_dir;
+   std::string archive_dir;
++  /** 生产口径的时间线 sidecar（真实 `WalTimeline` 写出；与归档段 index 对齐）。 */
++  std::string timeline_path;
++  std::int64_t timeline_base_ms{1700000000000LL};
+ };
++
++/** 时间线里 index 对应的 ts_ms（隔 1 秒一条；与 pitr_test 同口径）。 */
++auto TimelineTs(std::int64_t base_ms, int index) -> std::int64_t {
++  return base_ms + static_cast<std::int64_t>(index) * 1000;
++}
+ 
+ /**
+  * 用真实 `WalLog` 写 `count` 条记录（每段 `per_segment` 条），再 `TruncateBefore`
+  * 把"整段都 <= truncate_index 的非活动段"复制到 `archive_dir`（生产归档路径）。
++ * 同时用真实 `WalTimeline` 在 WAL 目录写 `wal_timeline.jsonl`（P0-2 的归档输入）。
+@@ -233,6 +253,21 @@
+   }
+   if (!log.TruncateBefore(truncate_index, &error)) {
+     ADD_FAILURE() << "WalLog::TruncateBefore failed: " << error;
++    return fixture;
++  }
++
++  // 真实 WalTimeline 写出 sidecar（生产 `WalWriter` 追加的字节格式；index 1..count）。
++  fixture.timeline_path = replication::WalTimeline::PathForWalDir(fixture.wal_dir);
++  replication::WalTimeline timeline(fixture.timeline_path, false);
++  if (!timeline.Open(&error)) {
++    ADD_FAILURE() << "WalTimeline::Open failed: " << error;
+     return fixture;
++  }
++  for (int index = 1; index <= count; index++) {
++    if (!timeline.Append(index, TermFor(index), TimelineTs(fixture.timeline_base_ms, index), &error)) {
++      ADD_FAILURE() << "WalTimeline::Append(" << index << ") failed: " << error;
++      return fixture;
++    }
+   }
+   return fixture;
+@@ -260,6 +294,108 @@
+   options.wal_archive_dir = wal_archive_dir;
+   options.archive_prefix = prefix;
+   options.verify_remote = true;
++  return options;
++}
++
++/** 同 `MakeOptions`，额外配置 WAL 时间线 sidecar（P0-2 归档集合的一部分）。 */
++auto MakeOptionsWithTimeline(const std::string &snapshot_dir, const std::string &wal_archive_dir,
++                             const std::string &timeline_path, const std::string &prefix) -> ReplicaArchiveOptions {
++  auto options = MakeOptions(snapshot_dir, wal_archive_dir, prefix);
++  options.wal_timeline_path = timeline_path;
+   return options;
++}
++
++/**
++ * 测试用 `ObjectStore` 装饰器：委托真实 `LocalObjectStore`，并
++ *   - 记录成功写操作顺序（验证"段 → timeline → manifest（最后）"的发布顺序）；
++ *   - 可按 key 后缀注入 `Put`/`PutFile` 失败（模拟断网/半上传）。
++ */
++class HookedObjectStore final : public replication::ObjectStore {
++ public:
++  explicit HookedObjectStore(std::unique_ptr<replication::ObjectStore> inner) : inner_(std::move(inner)) {}
++
++  auto Kind() const -> const char * override { return inner_->Kind(); }
++  auto Uri() const -> const std::string & override { return inner_->Uri(); }
++
++  auto Put(const std::string &key, const void *data, std::size_t size, std::string *error) -> bool override {
++    if (ShouldFail(key)) {
++      Inject(error, "put", key);
++      return false;
++    }
++    if (!inner_->Put(key, data, size, error)) {
++      return false;
++    }
++    events_.push_back("put:" + key);
++    return true;
++  }
++
++  auto PutFile(const std::string &key, const std::string &local_path, replication::ObjectFileInfo *info,
++               std::string *error) -> bool override {
++    if (ShouldFail(key)) {
++      Inject(error, "putfile", key);
++      return false;
++    }
++    if (!inner_->PutFile(key, local_path, info, error)) {
++      return false;
++    }
++    events_.push_back("putfile:" + key);
++    return true;
++  }
++
++  auto Get(const std::string &key, std::string *data, std::string *error) const -> bool override {
++    return inner_->Get(key, data, error);
++  }
++  auto GetFile(const std::string &key, const std::string &local_path, replication::ObjectFileInfo *info,
++               std::string *error) const -> bool override {
++    return inner_->GetFile(key, local_path, info, error);
++  }
++  auto Exists(const std::string &key, bool *exists, std::string *error) const -> bool override {
++    return inner_->Exists(key, exists, error);
++  }
++  auto List(const std::string &prefix, std::vector<replication::ObjectInfo> *objects, std::string *error) const
++      -> bool override {
++    return inner_->List(prefix, objects, error);
++  }
++  auto Delete(const std::string &key, std::string *error) -> bool override { return inner_->Delete(key, error); }
++
++  /** 让所有 key 以 `suffix` 结尾的写操作失败（空串 = 清除注入）。 */
++  void FailPutsEndingWith(std::string suffix) { fail_suffix_ = std::move(suffix); }
++  void ClearFailures() { fail_suffix_.clear(); }
++  auto Events() const -> const std::vector<std::string> & { return events_; }
++
++ private:
++  auto ShouldFail(const std::string &key) const -> bool {
++    if (fail_suffix_.empty() || key.size() < fail_suffix_.size()) {
++      return false;
++    }
++    return key.compare(key.size() - fail_suffix_.size(), fail_suffix_.size(), fail_suffix_) == 0;
++  }
++  static void Inject(std::string *error, const char *operation, const std::string &key) {
++    if (error != nullptr) {
++      *error = std::string("io error: injected ") + operation + " failure: " + key;
++    }
++  }
++
++  std::unique_ptr<replication::ObjectStore> inner_;
++  std::string fail_suffix_;
++  std::vector<std::string> events_;
++};
++
++/** 带写操作钩子的 service 夹具；`*hooked` 回填装饰器指针（与 service 同生命周期）。 */
++auto MakeHookedService(const std::string &object_root, ReplicaArchiveOptions options, HookedObjectStore **hooked)
++    -> ServiceFixture {
++  ServiceFixture fixture;
++  auto inner = MakeLocalStore(object_root);
++  if (inner == nullptr) {
++    return fixture;
++  }
++  auto wrapper = std::make_unique<HookedObjectStore>(std::move(inner));
++  *hooked = wrapper.get();
++  fixture.store = std::move(wrapper);
++  fixture.service = std::make_unique<ReplicaArchiveService>(std::move(options), fixture.store.get());
++  return fixture;
+ }
++
+ 
+@@ -752,6 +886,228 @@
+   EXPECT_TRUE(fixture.service->List(&inventory, &error)) << error;
+   EXPECT_TRUE(inventory.wal_manifest_exists);
+   EXPECT_TRUE(inventory.wal.segments.empty());
++}
++
++//===----------------------------------------------------------------------===//
++// P0-2：归档 timeline 与快照/WAL 的一致性集合
++//
++// 覆盖：
++//   1. ArchiveWal 同时上传 wal_timeline.jsonl；manifest 记录 timeline 的
++//      文件名/size/crc/index_range/sha256；上传顺序 = 段 → timeline → manifest；
++//   2. 归档集合没有 timeline 时 manifest 保持旧格式（兼容），target-index 仍可恢复；
++//   3. timeline 损坏 → ArchiveWal 直接失败，一个对象都不发布；
++//   4. 半上传（manifest 写失败）→ 远端没有 manifest，Fetch 拒绝（不算完整归档）；
++//      修复后重复 ArchiveWal 幂等补齐。
++//===----------------------------------------------------------------------===//
++
++TEST(ReplicaArchiveServiceTest, ArchiveWalUploadsTimelineAndManifestRecordsIt) {
++  const auto case_dir = TempDir("p0-2-timeline-upload");
++  const auto wal = BuildWalFixture("p0-2-timeline-upload-local", 5, 2, 4);
++  HookedObjectStore *hooked = nullptr;
++  auto fixture = MakeHookedService(
++      PathJoin(case_dir, "object-store"),
++      MakeOptionsWithTimeline("", wal.archive_dir, wal.timeline_path, "cluster/node-0"), &hooked);
++  ASSERT_NE(fixture.service, nullptr);
++  ASSERT_NE(hooked, nullptr);
++  std::string error;
++
++  ASSERT_TRUE(fixture.service->ArchiveWal(&error)) << error;
++
++  // 1) timeline 对象已上传且逐字节一致。
++  const std::string timeline_key = "cluster/node-0/wal/wal_timeline.jsonl";
++  bool exists = false;
++  ASSERT_TRUE(fixture.store->Exists(timeline_key, &exists, &error)) << error;
++  ASSERT_TRUE(exists);
++  std::string remote_timeline;
++  ASSERT_TRUE(fixture.store->Get(timeline_key, &remote_timeline, &error)) << error;
++  const auto local_timeline = ReadAllBytes(wal.timeline_path);
++  ASSERT_FALSE(local_timeline.empty());
++  EXPECT_EQ(remote_timeline, local_timeline);
++
++  // 2) manifest 记录 timeline 指纹（文件名/bytes/crc32/records/index_range/sha256）。
++  std::string manifest_text;
++  ASSERT_TRUE(fixture.store->Get("cluster/node-0/wal/wal_archive.manifest", &manifest_text, &error)) << error;
++  const auto expected_crc = replication::Crc32(local_timeline.data(), local_timeline.size());
++  const auto expected_sha = replication::wal_archive::Sha256Hex(local_timeline.data(), local_timeline.size());
++  EXPECT_NE(manifest_text.find("timeline=wal_timeline.jsonl bytes=" + std::to_string(local_timeline.size()) +
++                               " crc32=" + Hex32(expected_crc) + " records=5 first_index=1 last_index=5 sha256=" +
++                               expected_sha),
++            std::string::npos)
++      << manifest_text;
++
++  replication::wal_archive::Manifest manifest;
++  ASSERT_TRUE(replication::wal_archive::ParseManifest(manifest_text, &manifest, &error)) << error;
++  ASSERT_TRUE(manifest.has_timeline);
++  EXPECT_EQ(manifest.timeline.file, "wal_timeline.jsonl");
++  EXPECT_EQ(manifest.timeline.bytes, static_cast<std::uint64_t>(local_timeline.size()));
++  EXPECT_EQ(manifest.timeline.crc32, expected_crc);
++  EXPECT_EQ(manifest.timeline.sha256, expected_sha);
++  EXPECT_EQ(manifest.timeline.records, 5U);
++  EXPECT_EQ(manifest.timeline.first_index, 1);
++  EXPECT_EQ(manifest.timeline.last_index, 5);
++
++  // ListWal 暴露同一份指纹（PITR 的只读清单入口）。
++  replication::wal_archive::Manifest listed;
++  bool manifest_exists = false;
++  ASSERT_TRUE(fixture.service->ListWal(&listed, &manifest_exists, &error)) << error;
++  ASSERT_TRUE(manifest_exists);
++  ASSERT_TRUE(listed.has_timeline);
++  EXPECT_EQ(listed.timeline.last_index, 5);
++
++  // 3) 上传顺序：段 → timeline → manifest（manifest 最后发布）。
++  const auto &events = hooked->Events();
++  ASSERT_EQ(events.size(), 4U);
++  EXPECT_EQ(events[0], "putfile:cluster/node-0/wal/wal-000000001.log");
++  EXPECT_EQ(events[1], "putfile:cluster/node-0/wal/wal-000000003.log");
++  EXPECT_EQ(events[2], "putfile:" + timeline_key);
++  EXPECT_EQ(events[3], "put:cluster/node-0/wal/wal_archive.manifest");
++
++  // 4) FetchWal 下载段 + timeline；字节一致且 Verify 通过（清单 == 磁盘集合）。
++  const auto fetched = TempDir("p0-2-timeline-fetched");
++  ASSERT_TRUE(fixture.service->FetchWal(fetched, &error)) << error;
++  EXPECT_EQ(ReadAllBytes(PathJoin(fetched, "wal_timeline.jsonl")), local_timeline);
++  replication::wal_archive::Manifest verified;
++  ASSERT_TRUE(replication::wal_archive::Verify(fetched, &verified, &error)) << error;
++  ASSERT_TRUE(verified.has_timeline);
++  EXPECT_EQ(verified.timeline.records, 5U);
++  EXPECT_EQ(verified.timeline.last_index, 5);
++
++  // 5) 远端 timeline 被篡改 → FetchWal 以 timeline checksum 错误拒绝（不静默降级）。
++  const std::string tampered = local_timeline + "{\"index\":99,\"term\":9,\"ts_ms\":1}\n";
++  ASSERT_TRUE(fixture.store->Put(timeline_key, tampered.data(), tampered.size(), &error)) << error;
++  const auto fetched_tampered = TempDir("p0-2-timeline-fetched-tampered");
++  EXPECT_FALSE(fixture.service->FetchWal(fetched_tampered, &error));
++  EXPECT_NE(error.find("timeline"), std::string::npos) << error;
++  EXPECT_NE(error.find("checksum mismatch"), std::string::npos) << error;
++}
++
++TEST(ReplicaArchiveServiceTest, ArchiveWalWithoutTimelineKeepsManifestCompatible) {
++  const auto case_dir = TempDir("p0-2-no-timeline");
++  const auto wal = BuildWalFixture("p0-2-no-timeline-local", 5, 2, 4);
++  auto fixture =
++      MakeService(PathJoin(case_dir, "object-store"), MakeOptions("", wal.archive_dir, "cluster/node-1"));
++  ASSERT_NE(fixture.service, nullptr);
++  std::string error;
++
++  ASSERT_TRUE(fixture.service->ArchiveWal(&error)) << error;
++
++  // 没有配置 timeline = 归档集合仍是旧格式（manifest 无 timeline= 行），保持兼容。
++  std::string manifest_text;
++  ASSERT_TRUE(fixture.store->Get("cluster/node-1/wal/wal_archive.manifest", &manifest_text, &error)) << error;
++  EXPECT_EQ(manifest_text.find("timeline="), std::string::npos) << manifest_text;
++  replication::wal_archive::Manifest manifest;
++  ASSERT_TRUE(replication::wal_archive::ParseManifest(manifest_text, &manifest, &error)) << error;
++  EXPECT_FALSE(manifest.has_timeline);
++
++  replication::wal_archive::Manifest listed;
++  bool manifest_exists = false;
++  ASSERT_TRUE(fixture.service->ListWal(&listed, &manifest_exists, &error)) << error;
++  EXPECT_TRUE(manifest_exists);
++  EXPECT_FALSE(listed.has_timeline);
++
++  // target-index 恢复不受影响：FetchWal 成功且不落地 timeline 文件。
++  const auto fetched = TempDir("p0-2-no-timeline-fetched");
++  ASSERT_TRUE(fixture.service->FetchWal(fetched, &error)) << error;
++  EXPECT_FALSE(fs::exists(PathJoin(fetched, "wal_timeline.jsonl")));
++  std::vector<replication::wal_archive::RecordInfo> records;
++  ASSERT_TRUE(replication::wal_archive::ScanRecords(fetched, 1, 4, &records, &error)) << error;
++  EXPECT_EQ(records.size(), 4U);
++}
++
++TEST(ReplicaArchiveServiceTest, ArchiveWalRejectsCorruptTimelineWithoutPublishing) {
++  const auto case_dir = TempDir("p0-2-bad-timeline");
++  const auto wal = BuildWalFixture("p0-2-bad-timeline-local", 5, 2, 4);
++  {
++    std::ofstream append(wal.timeline_path, std::ios::binary | std::ios::app);
++    append << "this-is-not-a-timeline-record\n";
++  }
++  HookedObjectStore *hooked = nullptr;
++  auto fixture = MakeHookedService(
++      PathJoin(case_dir, "object-store"),
++      MakeOptionsWithTimeline("", wal.archive_dir, wal.timeline_path, "cluster/node-2"), &hooked);
++  ASSERT_NE(fixture.service, nullptr);
++  ASSERT_NE(hooked, nullptr);
++  std::string error;
++
++  EXPECT_FALSE(fixture.service->ArchiveWal(&error));
++  EXPECT_NE(error.find("corrupt wal timeline"), std::string::npos) << error;
++
++  // 一个对象都没上传（manifest 不会发布；不存在"半套归档"）。
++  EXPECT_TRUE(hooked->Events().empty());
++  bool exists = false;
++  ASSERT_TRUE(fixture.store->Exists("cluster/node-2/wal/wal_archive.manifest", &exists, &error)) << error;
++  EXPECT_FALSE(exists);
++  ASSERT_TRUE(fixture.store->Exists("cluster/node-2/wal/wal-000000001.log", &exists, &error)) << error;
++  EXPECT_FALSE(exists);
++  ASSERT_TRUE(fixture.store->Exists("cluster/node-2/wal/wal_timeline.jsonl", &exists, &error)) << error;
++  EXPECT_FALSE(exists);
++}
++
++TEST(ReplicaArchiveServiceTest, ArchiveWalHalfUploadKeepsManifestUnpublished) {
++  const auto case_dir = TempDir("p0-2-half-upload");
++  const auto wal = BuildWalFixture("p0-2-half-upload-local", 5, 2, 4);
++  HookedObjectStore *hooked = nullptr;
++  auto fixture = MakeHookedService(
++      PathJoin(case_dir, "object-store"),
++      MakeOptionsWithTimeline("", wal.archive_dir, wal.timeline_path, "cluster/node-3"), &hooked);
++  ASSERT_NE(fixture.service, nullptr);
++  ASSERT_NE(hooked, nullptr);
++  const std::string prefix = "cluster/node-3/wal";
++  std::string error;
++
++  // 模拟"断网/半上传"：段与 timeline 都传成功，manifest 的 Put 失败。
++  hooked->FailPutsEndingWith("/wal_archive.manifest");
++  EXPECT_FALSE(fixture.service->ArchiveWal(&error));
++  EXPECT_NE(error.find("manifest"), std::string::npos) << error;
++
++  // 段 + timeline 已在远端，但 manifest 不存在 = 归档集合未发布。
++  bool exists = false;
++  ASSERT_TRUE(fixture.store->Exists(prefix + "/wal-000000001.log", &exists, &error)) << error;
++  EXPECT_TRUE(exists);
++  ASSERT_TRUE(fixture.store->Exists(prefix + "/wal_timeline.jsonl", &exists, &error)) << error;
++  EXPECT_TRUE(exists);
++  ASSERT_TRUE(fixture.store->Exists(prefix + "/wal_archive.manifest", &exists, &error)) << error;
++  EXPECT_FALSE(exists);
++
++  replication::wal_archive::Manifest manifest;
++  bool manifest_exists = true;
++  ASSERT_TRUE(fixture.service->ListWal(&manifest, &manifest_exists, &error)) << error;
++  EXPECT_FALSE(manifest_exists);
++  EXPECT_FALSE(manifest.has_timeline);
++
++  // Fetch 只认已发布的 manifest：半上传集合被拒绝。
++  const auto fetched_half = TempDir("p0-2-half-upload-fetched");
++  EXPECT_FALSE(replication::wal_archive::FetchFrom(fixture.store.get(), prefix, fetched_half, &error));
++  EXPECT_NE(error.find("not found"), std::string::npos) << error;
++
++  // 注入解除后重试：幂等补齐，归档集合完整可恢复（含 timeline）。
++  hooked->ClearFailures();
++  ASSERT_TRUE(fixture.service->ArchiveWal(&error)) << error;
++  const auto fetched = TempDir("p0-2-half-upload-repaired");
++  ASSERT_TRUE(fixture.service->FetchWal(fetched, &error)) << error;
++  EXPECT_EQ(ReadAllBytes(PathJoin(fetched, "wal_timeline.jsonl")), ReadAllBytes(wal.timeline_path));
++  replication::wal_archive::Manifest verified;
++  ASSERT_TRUE(replication::wal_archive::Verify(fetched, &verified, &error)) << error;
++  ASSERT_TRUE(verified.has_timeline);
++}
++
++TEST(ReplicaArchiveServiceTest, FetchWalRejectsMissingTimelineObject) {
++  const auto case_dir = TempDir("p0-2-missing-timeline");
++  const auto wal = BuildWalFixture("p0-2-missing-timeline-local", 5, 2, 4);
++  auto fixture = MakeService(
++      PathJoin(case_dir, "object-store"),
++      MakeOptionsWithTimeline("", wal.archive_dir, wal.timeline_path, "cluster/node-4"));
++  ASSERT_NE(fixture.service, nullptr);
++  std::string error;
++
++  ASSERT_TRUE(fixture.service->ArchiveWal(&error)) << error;
++  ASSERT_TRUE(fixture.store->Delete("cluster/node-4/wal/wal_timeline.jsonl", &error)) << error;
++
++  // manifest 记录了 timeline，但对象缺失 = 归档集合不完整 → 明确报错（PITR 归 3）。
++  const auto fetched = TempDir("p0-2-missing-timeline-fetched");
++  EXPECT_FALSE(fixture.service->FetchWal(fetched, &error));
++  EXPECT_NE(error.find("timeline"), std::string::npos) << error;
++  EXPECT_NE(error.find("missing"), std::string::npos) << error;
+ }
+ 
+ #if !defined(_WIN32)
+--- a/tools/bustub-pitr/main.cpp
++++ b/tools/bustub-pitr/main.cpp
+@@ -70,8 +70,9 @@
+                "                           TS = Unix epoch milliseconds, or YYYY-MM-DDTHH:MM:SS[.mmm]Z (UTC)\n"
+                "  --out DIR                output directory (non-empty needs --force)\n"
+                "  --force                  overwrite this tool's own outputs inside a non-empty DIR\n"
+-               "  --timeline PATH          local wal_timeline.jsonl (default: <P>/wal/wal_timeline.jsonl\n"
+-               "                           from the object store; required for --target-time)\n"
++               "  --timeline PATH          local wal_timeline.jsonl override (default: the timeline\n"
++               "                           archived inside <P>/wal/ and verified against the manifest;\n"
++               "                           required for --target-time, exit 3 when it is missing)\n"
+                "  --state-machine kv|log   recorded in PITR_INFO only (default: kv)\n"
+                "  -h, --help               print this help and exit 0\n"
+                "\n"
+--- a/tools/bustub-pitr/pitr_restore.cpp
++++ b/tools/bustub-pitr/pitr_restore.cpp
+@@ -14,9 +14,10 @@
+ //      （target 模式选 index <= target 的最大世代；--snapshot-index 模式钉死）；
+ //      SnapshotArchiver::FetchGeneration 下载到 `<out>/snap/snap-<N>/`；
+ //      本地再校验 MANIFEST/state_bytes/state_crc（不信任单次下载）；
+-//   3) --target-time：从 `--timeline` 或对象存储 `<p>/wal/wal_timeline.jsonl`
+-//      读 WalTimeline，用 LookupRecordAtOrBefore 解析目标 index；没有 timeline
+-//      或 timeline 损坏时明确报错（退出码 3），绝不猜；
++//   3) --target-time：先 `wal_archive::FetchFrom` 下载并校验**归档集合**里的
++//      timeline（manifest 记录 size/crc/index_range/sha256；`--timeline` 是显式
++//      本地兜底），再用 LookupRecordAtOrBefore 解析目标 index；归档集合没有
++//      timeline 或 timeline 损坏时明确报错（退出码 3），绝不猜；
+ //   4) 需要重放时：wal_archive::FetchFrom 下载 WAL 归档并严格校验；按
+ //      (snapshot_index, target] 取记录，处理缺段(5)/损坏(6)/提前结束(7)；
+ //   5) 复用 WalLog（WLS1 段 + CURRENT）写出截断后的 WAL，复用 HardState 写
+@@ -507,6 +508,17 @@
+ 
+ /**
+  * 把 `wal_archive::FetchFrom` 的失败串映射到退出码：
++ *   - 归档集合里的 timeline 缺失/损坏 = 3（快照/timeline 非法一族；P0-2 口径，
++ *     即使底层是 not-found/checksum 也优先归 3，绝不退化成 5/6 的信号）；
+  *   - 对象不存在（manifest/段缺失）= 5（缺段；与 bash 里"归档目录不存在 = 5"同口径）；
+  *   - manifest 合法但 0 段 = 7（WAL 在 target 之前就结束）；
+  *   - 校验/格式问题（CRC、magic、manifest、截断、不连续）= 6；
+  *   - 其余（本地目录/IO/参数）= 3。
+  */
+ auto ClassifyWalFetchError(const std::string &message) -> ExitCode {
++  if (message.find("timeline") != std::string::npos) {
++    return ExitCode::kArchiveInvalid;
++  }
+@@ -595,12 +601,15 @@
+ /**
+  * 解析 `--target-time`：读 WalTimeline，返回 `ts_ms` 之前（含）最后一条记录的 index。
+  *
+- * 时间线来源优先级：
+- *   1) `--timeline <path>`（运维从节点 data 目录拷出的 `wal_timeline.jsonl`）；
+- *   2) 对象存储 `<p>/wal/wal_timeline.jsonl`（归档里带了 sidecar 时）。
+- * 两者都没有 = 明确报错（退出码 3）——**绝不**用快照/WAL 猜时间。
++ * 时间线来源优先级（P0-2 归档闭环）：
++ *   1) `--timeline <path>`（运维显式提供本地 `wal_timeline.jsonl`，兼容旧用法）；
++ *   2) 默认使用**归档集合**里的 timeline：`wal_archive::FetchFrom` 会按 manifest
++ *      记录的 size/crc/index_range/sha256 校验并把它落到
++ *      `<work>/wal/wal_timeline.jsonl`，这里读同一份本地副本。
++ * 归档集合没有 timeline（manifest 不记录 / 对象缺失）= 明确报错（退出码 3）——
++ * **绝不**用快照/WAL 猜时间。
+  */
+-auto ResolveTargetTime(ObjectStore *store, const RestoreOptions &options, const std::string &work_dir,
++auto ResolveTargetTime(const std::string &local_wal_dir, const RestoreOptions &options,
+                        TimelineResolution *resolution, std::string *error) -> ExitCode {
+   const auto target_ms = options.target_time_ms;
+   std::string timeline_path;
+@@ -614,26 +623,34 @@
+       return Fail(ExitCode::kArchiveInvalid, "wal timeline file not found: " + timeline_path + " (--timeline)", error);
+     }
+   } else {
+-    const auto timeline_key = JoinKey(JoinKey(options.archive_prefix, "wal"), kTimelineFileName);
+-    std::string data;
+-    std::string get_error;
+-    if (!store->Get(timeline_key, &data, &get_error)) {
+-      return Fail(ExitCode::kArchiveInvalid,
+-                  "no wal timeline available for --target-time: object '" + timeline_key +
+-                      "' is not archived (" + get_error +
+-                      ") and --timeline was not given; refusing to guess the target index from a time",
+-                  error);
+-    }
+-    if (data.empty()) {
++    timeline_path = PathJoin(local_wal_dir, kTimelineFileName);
++    source = "archived wal timeline '" + timeline_path + "'";
++    std::error_code exists_error;
++    if (!fs::is_regular_file(fs::path(timeline_path), exists_error) || exists_error) {
+       return Fail(ExitCode::kArchiveInvalid,
+-                  "archived wal timeline is empty: '" + timeline_key + "'; refusing to guess the target index",
++                  "no wal timeline in the archived collection under '" + local_wal_dir +
++                      "' (the archive manifest does not describe a wal_timeline.jsonl object); "
++                      "refusing to guess the target index from a time",
+                   error);
+-    }
+-    timeline_path = PathJoin(work_dir, kTimelineFileName);
+-    if (!replication::file::WriteFileAtomic(timeline_path, data)) {
+-      return Fail(ExitCode::kArchiveInvalid, "cannot stage archived wal timeline to '" + timeline_path + "'", error);
+     }
+-    source = "object store '" + timeline_key + "'";
++  }
++
++  // 归档集合里的 timeline 已由 FetchFrom 按 manifest 校验过；这里再做一次
++  // **严格只读**校验（不截断尾巴、不修文件）：任何坏行/回退 index 都明确报 3。
++  std::string timeline_text;
++  if (!ReadTextFile(timeline_path, &timeline_text)) {
++    return Fail(ExitCode::kArchiveInvalid, "cannot read wal timeline " + source, error);
++  }
++  replication::WalTimelineFileInfo file_info;
++  std::string validate_error;
++  if (!replication::ValidateTimelineText(timeline_text, &file_info, &validate_error)) {
++    return Fail(ExitCode::kArchiveInvalid,
++                "wal timeline is corrupt in " + source + " (" + validate_error +
++                    "); refusing to guess the target index",
++                error);
++  }
++  if (file_info.records == 0) {
++    return Fail(ExitCode::kArchiveInvalid, "wal timeline has no records: " + source, error);
+   }
+ 
+   WalTimeline timeline(timeline_path, false);
+@@ -1047,17 +1064,62 @@
+   }
+   CreatedOutputGuard output_guard{options.out_dir, created_out, true};
+ 
+-  // ---- 2) --target-time → index（只信 WalTimeline） --------------------------
++  // ---- 2) WAL 归档集合（段 + timeline）：--target-time 必须先拿到并校验 ----
+   std::string work_dir;
+   TemporaryDirectoryGuard work_guard;
+-  TimelineResolution resolution;
+-  if (options.has_target_time) {
++  std::string local_wal_dir;
++  bool wal_fetched = false;
++  const std::string wal_prefix = JoinKey(options.archive_prefix, "wal");
++
++  auto ensure_work_dir = [&]() -> bool {
++    if (!work_dir.empty()) {
++      return true;
++    }
+     work_dir = MakeUniqueWorkDir();
+     if (work_dir.empty()) {
+-      return Fail(ExitCode::kArchiveInvalid, "cannot create a temporary work directory", error);
++      return false;
+     }
+     work_guard.path = work_dir;
+-    code = ResolveTargetTime(store.get(), options, work_dir, &resolution, error);
++    return true;
++  };
++  /** 下载并校验 WAL 归档集合（manifest + 段 + timeline）；返回退出码。 */
++  auto fetch_wal_archive = [&](std::string *fetch_error) -> ExitCode {
++    if (wal_fetched) {
++      return ExitCode::kOk;
++    }
++    if (fetch_error != nullptr) {
++      fetch_error->clear();
++    }
++    if (!ensure_work_dir()) {
++      if (fetch_error != nullptr) {
++        *fetch_error = "cannot create a temporary work directory";
++      }
++      return ExitCode::kArchiveInvalid;
++    }
++    local_wal_dir = PathJoin(work_dir, "wal");
++    std::string error_text;
++    if (!replication::wal_archive::FetchFrom(store.get(), wal_prefix, local_wal_dir, &error_text)) {
++      if (fetch_error != nullptr) {
++        *fetch_error = error_text;
++      }
++      return ClassifyWalFetchError(error_text);
++    }
++    wal_fetched = true;
++    return ExitCode::kOk;
++  };
++
++  // ---- 3) --target-time → index（只信归档集合里的 WalTimeline） --------------
++  TimelineResolution resolution;
++  if (options.has_target_time) {
++    std::string wal_fetch_error;
++    code = fetch_wal_archive(&wal_fetch_error);
++    if (code != ExitCode::kOk) {
++      return Fail(code,
++                  "cannot fetch WAL archive '" + wal_prefix + "' from " + store->Uri() + ": " + wal_fetch_error +
++                      "; refusing to guess the target index from a time",
++                  error);
++    }
++    code = ResolveTargetTime(local_wal_dir, options, &resolution, error);
+     if (code != ExitCode::kOk) {
+       return code;
+     }
+@@ -1156,20 +1218,17 @@
+   std::vector<replication::wal_archive::RecordInfo> records;
+ 
+   if (replay_wal) {
+-    // ---- 5) 下载 WAL 归档 + 截断区间校验 -----------------------------------
+-    if (work_dir.empty()) {
+-      work_dir = MakeUniqueWorkDir();
+-      if (work_dir.empty()) {
+-        return Fail(ExitCode::kArchiveInvalid, "cannot create a temporary work directory", error);
++    // ---- 5) 下载 WAL 归档集合（若 --target-time 已下载则复用）+ 截断区间校验 --
++    if (!wal_fetched) {
++      std::string wal_fetch_error;
++      const auto fetch_code = fetch_wal_archive(&wal_fetch_error);
++      if (fetch_code != ExitCode::kOk) {
++        return Fail(fetch_code,
++                    "cannot fetch WAL archive '" + wal_prefix + "' from " + store->Uri() + ": " + wal_fetch_error,
++                    error);
+       }
+-      work_guard.path = work_dir;
+-    }
+-    const auto local_wal = PathJoin(work_dir, "wal");
+-    const auto wal_prefix = JoinKey(options.archive_prefix, "wal");
+-    std::string wal_fetch_error;
+-    if (!replication::wal_archive::FetchFrom(store.get(), wal_prefix, local_wal, &wal_fetch_error)) {
+-      return Fail(ClassifyWalFetchError(wal_fetch_error),
+-                  "cannot fetch WAL archive '" + wal_prefix + "' from " + store->Uri() + ": " + wal_fetch_error, error);
+     }
++    const auto &local_wal = local_wal_dir;
+ 
+     std::vector<replication::wal_archive::SegmentInfo> archived_segments;
+--- a/tools/bustub-pitr/pitr_restore.h
++++ b/tools/bustub-pitr/pitr_restore.h
+@@ -87,7 +87,12 @@
+   std::string out_dir;
+   /** `--force`：允许覆盖非空输出目录（只清理本工具产物，不动其它文件）。 */
+   bool force{false};
+-  /** 可选 `--timeline <path>`：本地 `wal_timeline.jsonl`（缺省时从对象存储拉 `<p>/wal/wal_timeline.jsonl`）。 */
++  /**
++   * 可选 `--timeline <path>`：显式提供本地 `wal_timeline.jsonl`（运维兜底/审计）。
++   * 缺省 = 使用归档集合里的 timeline：`wal_archive::FetchFrom` 按 manifest 记录的
++   * size/crc/index_range/sha256 校验后落到临时目录，PITR 只读这份副本；归档集合
++   * 没有 timeline 时明确退出 3，绝不猜。
++   */
+   std::string timeline_path;
+   /** 恢复元数据里记录的 state machine 种类（kv|log；只写元数据，不影响字节）。 */
+   std::string state_machine{"kv"};
+--- a/tools/bustub-pitr/pitr_test.cpp
++++ b/tools/bustub-pitr/pitr_test.cpp
+@@ -14,9 +14,11 @@
+ //   2) --snapshot-index 只恢复快照（不重放 WAL）；
+ //   3) --snapshot-index 钉死 base + --target-index 重放；
+ //   4) --target-time：WalTimeline 时间→index（含"落在两条记录之间"）、
+-//      ISO-8601 UTC 参数解析；
++//      ISO-8601 UTC 参数解析；timeline 由**归档集合**提供（P0-2：
++//      manifest 记录 size/crc/index_range/sha256，FetchFrom 校验后使用）；
+ //   5) 缺 timeline → 明确报错（退出码 3，消息含 timeline，不猜）；--timeline 本地
+-//      文件可兜底；timeline 损坏 → 3；
++//      文件可兜底；timeline 损坏（校验和/结构）→ 3；timeline 对象缺失 → 3；
++//      半上传（manifest 未发布）→ 明确拒绝；
+ //   6) 坏归档：WAL 段字节损坏 → 6；快照 state 损坏 → 3；WAL 归档缺失 → 5；
+ //      归档缺段 → 5；归档提前结束 → 7；
+ //   7) target == 快照 index → 4；对象存储 URI 不可用 → 2；
+@@ -40,6 +42,7 @@
+ #include <memory>
+ #include <sstream>
+ #include <string>
++#include <utility>
+ #include <vector>
+ 
+ #include "pitr_restore.h"
+@@ -243,7 +246,10 @@
+ 
+ /**
+  * 把夹具发布到 file:// 对象存储的 `<prefix>/snapshots/... + <prefix>/wal/...`。
+- * 走生产同一条 C++ 路径：SnapshotArchiver::ArchiveGeneration + wal_archive::CopyTo。
++ *
++ * 走生产同一条 C++ 路径：`SnapshotArchiver::ArchiveGeneration` +
++ * `wal_archive::CopyTo`（P0-2：timeline 与 WAL 段同一次上传，manifest 记录
++ * timeline 指纹并最后发布；不再"手工 Put" timeline）。
+  */
+ auto PublishArchive(const Fixture &fixture, const std::string &prefix, bool with_wal, bool with_timeline,
+                     std::string *error) -> bool {
+@@ -257,14 +263,17 @@
+   if (!archiver.ArchiveGeneration(fixture.snapshot_index, error)) {
+     return false;
+   }
+-  if (with_wal) {
+-    if (!bustub::replication::wal_archive::CopyTo(fixture.source_wal_dir, store.get(), prefix + "/wal", error)) {
+-      return false;
+-    }
++  if (with_timeline && !with_wal) {
++    *error = "test fixture: a timeline can only be published together with a WAL archive";
++    return false;
+   }
+-  if (with_timeline) {
+-    const auto key = prefix + "/wal/wal_timeline.jsonl";
+-    if (!store->Put(key, fixture.timeline_text.data(), fixture.timeline_text.size(), error)) {
++  if (with_wal) {
++    const bool ok = with_timeline ? bustub::replication::wal_archive::CopyTo(
++                                        fixture.source_wal_dir, fixture.timeline_path, store.get(), prefix + "/wal",
++                                        error)
++                                  : bustub::replication::wal_archive::CopyTo(fixture.source_wal_dir, store.get(),
++                                                                             prefix + "/wal", error);
++    if (!ok) {
+       return false;
+     }
+   }
+@@ -278,6 +287,117 @@
+   options.out_dir = PathJoin(fixture.root, out_name);
+   options.state_machine = "kv";
+   return options;
++}
++
++//===----------------------------------------------------------------------===//
++// P0-2 辅助：归档 manifest 的 timeline 指纹 / 半上传注入
++//===----------------------------------------------------------------------===//
++
++/** 夹具 timeline 文本的期望指纹（与 CopyTo 写 manifest 的口径一致）。 */
++struct TimelineFingerprint {
++  std::uint64_t bytes{0};
++  std::uint32_t crc32{0};
++  std::string sha256;
++  std::uint64_t records{0};
++  int first_index{0};
++  int last_index{0};
++};
++
++auto FingerprintOf(const std::string &timeline_text, int first_index, int last_index) -> TimelineFingerprint {
++  TimelineFingerprint fingerprint;
++  fingerprint.bytes = static_cast<std::uint64_t>(timeline_text.size());
++  fingerprint.crc32 = Crc32(timeline_text.data(), timeline_text.size());
++  fingerprint.sha256 = bustub::replication::wal_archive::Sha256Hex(timeline_text.data(), timeline_text.size());
++  fingerprint.records = static_cast<std::uint64_t>(last_index - first_index + 1);
++  fingerprint.first_index = first_index;
++  fingerprint.last_index = last_index;
++  return fingerprint;
++}
++
++/** 生成 manifest 的 `timeline=...` 行（与 `FormatManifest` 的字段顺序一致）。 */
++auto FormatTimelineManifestLine(const TimelineFingerprint &fingerprint) -> std::string {
++  char crc_text[16];
++  std::snprintf(crc_text, sizeof(crc_text), "%08x", fingerprint.crc32);
++  std::ostringstream out;
++  out << "timeline=wal_timeline.jsonl bytes=" << fingerprint.bytes << " crc32=" << crc_text
++      << " records=" << fingerprint.records << " first_index=" << fingerprint.first_index
++      << " last_index=" << fingerprint.last_index << " sha256=" << fingerprint.sha256;
++  return out.str();
++}
++
++/** 把 manifest 文本里的 `timeline=` 行替换成给的行（没有该行时追加在 total_bytes 之后）。 */
++auto ReplaceManifestTimelineLine(const std::string &manifest_text, const std::string &new_line) -> std::string {
++  std::istringstream input(manifest_text);
++  std::ostringstream output;
++  std::string line;
++  bool replaced = false;
++  while (std::getline(input, line)) {
++    if (!line.empty() && line.back() == '\r') {
++      line.pop_back();
++    }
++    if (line.rfind("timeline=", 0) == 0) {
++      output << new_line << "\n";
++      replaced = true;
++      continue;
++    }
++    output << line << "\n";
++    if (!replaced && line.rfind("total_bytes=", 0) == 0 && manifest_text.find("timeline=") == std::string::npos) {
++      output << new_line << "\n";
++      replaced = true;
++    }
++  }
++  return output.str();
+ }
++
++/**
++ * 对象存储装饰器：可按 key 后缀注入 `Put` 失败（模拟断网/半上传），其余操作全部
++ * 委托真实 `LocalObjectStore`。用于验证"manifest 最后发布 → 半上传不发布"。
++ */
++class FailingManifestStore final : public bustub::replication::ObjectStore {
++ public:
++  FailingManifestStore(std::unique_ptr<bustub::replication::ObjectStore> inner, std::string fail_suffix)
++      : inner_(std::move(inner)), fail_suffix_(std::move(fail_suffix)) {}
++
++  auto Kind() const -> const char * override { return inner_->Kind(); }
++  auto Uri() const -> const std::string & override { return inner_->Uri(); }
++  auto Put(const std::string &key, const void *data, std::size_t size, std::string *error) -> bool override {
++    if (ShouldFail(key)) {
++      if (error != nullptr) {
++        *error = "io error: injected put failure (simulated connection loss): " + key;
++      }
++      return false;
++    }
++    return inner_->Put(key, data, size, error);
++  }
++  auto PutFile(const std::string &key, const std::string &local_path, bustub::replication::ObjectFileInfo *info,
++               std::string *error) -> bool override {
++    return inner_->PutFile(key, local_path, info, error);
++  }
++  auto Get(const std::string &key, std::string *data, std::string *error) const -> bool override {
++    return inner_->Get(key, data, error);
++  }
++  auto GetFile(const std::string &key, const std::string &local_path, bustub::replication::ObjectFileInfo *info,
++               std::string *error) const -> bool override {
++    return inner_->GetFile(key, local_path, info, error);
++  }
++  auto Exists(const std::string &key, bool *exists, std::string *error) const -> bool override {
++    return inner_->Exists(key, exists, error);
++  }
++  auto List(const std::string &prefix, std::vector<bustub::replication::ObjectInfo> *objects, std::string *error) const
++      -> bool override {
++    return inner_->List(prefix, objects, error);
++  }
++  auto Delete(const std::string &key, std::string *error) -> bool override { return inner_->Delete(key, error); }
++
++ private:
++  auto ShouldFail(const std::string &key) const -> bool {
++    return key.size() >= fail_suffix_.size() &&
++           key.compare(key.size() - fail_suffix_.size(), fail_suffix_.size(), fail_suffix_) == 0;
++  }
++
++  std::unique_ptr<bustub::replication::ObjectStore> inner_;
++  std::string fail_suffix_;
++};
+ 
+ //===----------------------------------------------------------------------===//
+@@ -523,7 +642,8 @@
+   const auto fixture = BuildFixture(root, 4, 1, 8);
+   std::string error;
+   // 有快照 + WAL，但故意不归档 timeline。
+-  Check(PublishArchive(fixture, "case-no-timeline", true, false, &error), "publish archive: " + error);
++  const bool published = PublishArchive(fixture, "case-no-timeline", true, false, &error);
++  Check(published, "publish archive: " + error);
+   auto options = MakeOptions(fixture, "case-no-timeline", "out");
+   options.has_target_time = true;
+   options.target_time_ms = TimelineTs(8);
+@@ -565,6 +685,140 @@
+   const auto code = RunRestore(options, &report, &error);
+   CheckFailure(code, ExitCode::kArchiveInvalid, error, "corrupt timeline", options.out_dir, true);
+   Check(error.find("timeline") != std::string::npos, "corrupt-timeline error must mention timeline: " + error);
++
++  // 变体：manifest 的 timeline 指纹被同步改成"与损坏字节一致"（模拟归档生成侧就
++  // 带进来一份坏 JSONL）。FetchFrom 的校验和会通过，但严格 JSONL 校验必须拒绝。
++  {
++    auto store = MakeObjectStore(fixture.store_uri, &error);
++    Check(store != nullptr, "open object store: " + error);
++    const std::string corrupt = "{\"index\":4,\"term\":1,\"ts_ms\":1700000004000}\nthis-is-not-json\n";
++    Check(store->Put("case-bad-timeline/wal/wal_timeline.jsonl", corrupt.data(), corrupt.size(), &error),
++          "corrupt timeline upload (consistent variant): " + error);
++    std::string manifest_text;
++    Check(store->Get("case-bad-timeline/wal/wal_archive.manifest", &manifest_text, &error),
++          "read manifest: " + error);
++    auto fingerprint = FingerprintOf(corrupt, 4, 4);
++    const auto rewritten = ReplaceManifestTimelineLine(manifest_text, FormatTimelineManifestLine(fingerprint));
++    Check(rewritten != manifest_text, "manifest timeline line must be rewritten");
++    Check(store->Put("case-bad-timeline/wal/wal_archive.manifest", rewritten.data(), rewritten.size(), &error),
++          "rewrite manifest: " + error);
++  }
++  auto corrupt_options = MakeOptions(fixture, "case-bad-timeline", "out-consistent");
++  corrupt_options.has_target_time = true;
++  corrupt_options.target_time_ms = TimelineTs(8);
++  RestoreReport corrupt_report;
++  const auto corrupt_code = RunRestore(corrupt_options, &corrupt_report, &error);
++  CheckFailure(corrupt_code, ExitCode::kArchiveInvalid, error, "structurally corrupt timeline",
++               corrupt_options.out_dir, true);
++  Check(error.find("timeline") != std::string::npos,
++        "structurally corrupt timeline error must mention timeline: " + error);
++  Check(error.find("corrupt") != std::string::npos,
++        "structurally corrupt timeline error must say corrupt: " + error);
++}
++
++void TestArchiveManifestRecordsTimeline(const std::string &root) {
++  const auto fixture = BuildFixture(root, 4, 1, 8);
++  std::string error;
++  Check(PublishArchive(fixture, "case-manifest-timeline", true, true, &error), "publish archive: " + error);
++
++  auto store = MakeObjectStore(fixture.store_uri, &error);
++  Check(store != nullptr, "open object store: " + error);
++  bool exists = false;
++  Check(store->Exists("case-manifest-timeline/wal/wal_timeline.jsonl", &exists, &error),
++        "stat archived timeline: " + error);
++  Check(exists, "archived timeline object must exist");
++  std::string manifest_text;
++  Check(store->Get("case-manifest-timeline/wal/wal_archive.manifest", &manifest_text, &error),
++        "read manifest: " + error);
++
++  bustub::replication::wal_archive::Manifest manifest;
++  Check(bustub::replication::wal_archive::ParseManifest(manifest_text, &manifest, &error),
++        "parse manifest: " + error);
++  Check(manifest.has_timeline, "manifest must record the archived timeline fingerprint");
++  const auto expected = FingerprintOf(fixture.timeline_text, 1, 8);
++  Check(manifest.timeline.file == "wal_timeline.jsonl", "manifest timeline file name");
++  Check(manifest.timeline.bytes == expected.bytes, "manifest timeline bytes");
++  Check(manifest.timeline.crc32 == expected.crc32, "manifest timeline crc32");
++  Check(manifest.timeline.sha256 == expected.sha256, "manifest timeline sha256");
++  Check(manifest.timeline.records == expected.records, "manifest timeline records");
++  Check(manifest.timeline.first_index == expected.first_index, "manifest timeline first_index");
++  Check(manifest.timeline.last_index == expected.last_index, "manifest timeline last_index");
++  Check(manifest_text.find("timeline=wal_timeline.jsonl") != std::string::npos,
++        "manifest text must contain the timeline line");
++}
++
++void TestMissingTimelineObjectRejected(const std::string &root) {
++  const auto fixture = BuildFixture(root, 4, 1, 8);
++  std::string error;
++  Check(PublishArchive(fixture, "case-missing-timeline-object", true, true, &error),
++        "publish archive: " + error);
++  {
++    auto store = MakeObjectStore(fixture.store_uri, &error);
++    Check(store != nullptr, "open object store: " + error);
++    Check(store->Delete("case-missing-timeline-object/wal/wal_timeline.jsonl", &error),
++          "delete archived timeline: " + error);
++  }
++  auto options = MakeOptions(fixture, "case-missing-timeline-object", "out");
++  options.has_target_time = true;
++  options.target_time_ms = TimelineTs(8);
++  RestoreReport report;
++  const auto code = RunRestore(options, &report, &error);
++  CheckFailure(code, ExitCode::kArchiveInvalid, error, "missing timeline object", options.out_dir, true);
++  Check(error.find("timeline") != std::string::npos,
++        "missing timeline object error must mention timeline: " + error);
++  Check(error.find("missing") != std::string::npos || error.find("not found") != std::string::npos,
++        "missing timeline object error must say it is missing: " + error);
++}
++
++void TestHalfUploadedArchiveRejected(const std::string &root) {
++  const auto fixture = BuildFixture(root, 4, 1, 8);
++  std::string error;
++
++  // 用生产同一条上传路径（ArchiveGeneration + CopyTo），只在 manifest 的 Put 上
++  // 注入失败：段与 timeline 都会上传成功，但 manifest 不发布 = 归档集合不完整。
++  {
++    auto raw_store = MakeObjectStore(fixture.store_uri, &error);
++    Check(raw_store != nullptr, "open object store: " + error);
++    FailingManifestStore failing_store(std::move(raw_store), "/wal_archive.manifest");
++    SnapshotArchiverOptions archive_options;
++    archive_options.key_prefix = "case-half-upload";
++    SnapshotArchiver archiver(fixture.snapshot_store_dir, &failing_store, archive_options);
++    Check(archiver.ArchiveGeneration(fixture.snapshot_index, &error), "snapshot archive: " + error);
++    const bool published = bustub::replication::wal_archive::CopyTo(
++        fixture.source_wal_dir, fixture.timeline_path, &failing_store, "case-half-upload/wal", &error);
++    Check(!published, "half-uploaded CopyTo must fail when the manifest Put is cut off");
++    Check(error.find("manifest") != std::string::npos, "half-upload error must mention manifest: " + error);
++  }
++
++  // 未发布的集合 → PITR 明确拒绝（缺 manifest = 归档集合不完整）。
++  auto options = MakeOptions(fixture, "case-half-upload", "out");
++  options.has_target_time = true;
++  options.target_time_ms = TimelineTs(8);
++  RestoreReport report;
++  const auto code = RunRestore(options, &report, &error);
++  CheckFailure(code, ExitCode::kWalGap, error, "half-uploaded archive", options.out_dir, true);
++  Check(error.find("manifest") != std::string::npos,
++        "half-uploaded archive error must mention the missing manifest: " + error);
++
++  // 清理半上传对象后按完整生产路径重发：target-time 恢复成功（证明失败原因是
++  // "未发布"，而不是"数据不可用"）。
++  {
++    std::error_code ignored;
++    fs::remove_all(fixture.store_root, ignored);
++    fs::create_directories(fixture.store_root, ignored);
++    Check(PublishArchive(fixture, "case-half-upload", true, true, &error), "republish archive: " + error);
++  }
++  auto retry = MakeOptions(fixture, "case-half-upload", "out-repaired");
++  retry.has_target_time = true;
++  retry.target_time_ms = TimelineTs(8);
++  RestoreReport retry_report;
++  const auto retry_code = RunRestore(retry, &retry_report, &error);
++  Check(retry_code == ExitCode::kOk, "republished archive target-time restore: " + error);
++  if (retry_code == ExitCode::kOk) {
++    Check(retry_report.target_index == 8, "republished archive resolved target index");
++    Check(retry_report.timeline_used, "republished archive must use the archived timeline");
++    CheckRestoredLayout(fixture, retry, retry_report, 8, 4, "snapshot+truncated_wal");
++  }
+ }
+ 
+ void TestBadWalArchiveRejected(const std::string &root) {
+@@ -718,12 +972,18 @@
+   const auto fixture = BuildFixture(root, 4, 1, 8);
+   std::string error;
+   Check(PublishArchive(fixture, "case-bad-manifest", true, true, &error), "publish archive: " + error);
+-  // P4c：远端 wal manifest 的 sha256 被改一位 → FetchFrom 的段校验必须失败（退出码 6）。
++  // P4c：远端 wal manifest 里**段**的 sha256 被改一位 → FetchFrom 的段校验必须失败（退出码 6）。
++  // 注意：manifest 现在也记录 timeline 指纹，这里必须定位到 `segment=` 行之后的 sha256，
++  // 否则会命中 timeline 的 sha256（那是"归档集合里的 timeline 损坏" = 退出码 3）。
+   const auto manifest_path = PathJoin(PathJoin(PathJoin(fixture.store_root, "case-bad-manifest"), "wal"),
+                                       "wal_archive.manifest");
+   auto manifest = ReadText(manifest_path);
+-  const auto sha_at = manifest.find("sha256=");
+-  Check(!manifest.empty() && sha_at != std::string::npos, "remote wal manifest should contain sha256=");
++  const auto segment_at = manifest.find("segment=wal-");
++  const auto sha_at = segment_at == std::string::npos
++                          ? std::string::npos
++                          : manifest.find("sha256=", segment_at);
++  Check(!manifest.empty() && sha_at != std::string::npos,
++        "remote wal manifest should contain a segment sha256=");
+   if (sha_at != std::string::npos) {
+     const auto hex_at = sha_at + std::string("sha256=").size();
+     manifest[hex_at] = manifest[hex_at] == '0' ? '1' : '0';
+@@ -783,6 +1043,9 @@
+       {"target-time-between-records", TestTargetTimeBetweenRecords},
+       {"missing-timeline-rejected", TestMissingTimelineRejected},
+       {"corrupt-timeline-rejected", TestCorruptTimelineRejected},
++      {"archive-manifest-records-timeline", TestArchiveManifestRecordsTimeline},
++      {"missing-timeline-object-rejected", TestMissingTimelineObjectRejected},
++      {"half-uploaded-archive-rejected", TestHalfUploadedArchiveRejected},
+       {"bad-wal-archive-rejected", TestBadWalArchiveRejected},
+       {"missing-wal-archive-is-gap", TestMissingWalArchiveIsGap},
+       {"wal-gap-rejected", TestWalGapRejected},
+--- a/tools/bustub-pitr/README.md
++++ b/tools/bustub-pitr/README.md
+@@ -26,7 +26,7 @@
+ | `--archive-prefix P` | 归档命名空间：快照在 `<P>/snapshots/snap-<N>/`、WAL 在 `<P>/wal/`；`""` = URI 根 |
+ | `--snapshot-index N` | 只恢复 `snap-<N>`（不重放 WAL；可再叠加 `--target-index` 钉死 base） |
+ | `--target-index N` | 选 `index <= N` 的最大快照，重放 WAL 到 `N`（PITR） |
+-| `--target-time TS` | 用 **WalTimeline** 把时间解析成 index 后按 `--target-index` 恢复。`TS` = Unix 毫秒或 `YYYY-MM-DDTHH:MM:SS[.mmm]Z`（UTC）。时间线来源：`--timeline PATH`，缺省从对象存储 `<P>/wal/wal_timeline.jsonl` 拉；两者都没有 → **明确报错退出 3，不猜** |
++| `--target-time TS` | 用 **WalTimeline** 把时间解析成 index 后按 `--target-index` 恢复。`TS` = Unix 毫秒或 `YYYY-MM-DDTHH:MM:SS[.mmm]Z`（UTC）。时间线来源（P0-2 闭环）：缺省读取**归档集合**里的 `<P>/wal/wal_timeline.jsonl`（`wal_archive.manifest` 记录其 size/crc/index_range/sha256，`FetchFrom` 校验后才使用）；`--timeline PATH` 是显式本地兜底。归档集合没有 timeline → **明确报错退出 3，不猜** |
+ | `--out DIR` | 输出目录（非空需要 `--force`） |
+ | `--force` | 只清理本工具自己的产物（`snap/`、`raft/`、`hard_state.bin`、`PITR_INFO`、`PITR_WAL_META`），不动用户其它文件 |
+ | `--state-machine kv\|log` | 只写进 `PITR_INFO` 元数据，不影响恢复字节 |
+@@ -69,7 +69,8 @@
+ python3 scripts/linux/pitr_cli_e2e.py --build-dir build-linux
+ ```
+ 
+-`pitr_test.cpp` 覆盖：index 模式、time 模式（含记录间时间）、缺 timeline、坏 timeline、
++`pitr_test.cpp` 覆盖：index 模式、time 模式（含记录间时间）、缺 timeline、timeline 对象缺失/
++损坏（校验和与结构两类）、manifest 的 timeline 指纹、半上传（manifest 未发布）拒绝、
+ 坏 WAL、缺 WAL、缺段、提前结束、坏快照、target==快照、`--force` 策略、不支持 URI、
+ 时间参数解析。`pitr_cli_e2e.py` 额外用真实 `replicationd` 验证恢复后 kv 状态精确等于
+ "快照 base + WAL 重放到 target"。

@@ -1,0 +1,22 @@
+==13256== Memcheck, a memory error detector
+==13256== Copyright (C) 2002-2024, and GNU GPL'd, by Julian Seward et al.
+==13256== Using Valgrind-3.26.0 and LibVEX; rerun with -h for copyright info
+==13256== Command: ./build-linux/test/replication_protocol_test --gtest_brief=1
+==13256== Parent PID: 475
+==13256== 
+==13256== 
+==13256== HEAP SUMMARY:
+==13256==     in use at exit: 160 bytes in 10 blocks
+==13256==   total heap usage: 1,282 allocs, 1,272 frees, 208,534 bytes allocated
+==13256== 
+==13256== LEAK SUMMARY:
+==13256==    definitely lost: 0 bytes in 0 blocks
+==13256==    indirectly lost: 0 bytes in 0 blocks
+==13256==      possibly lost: 0 bytes in 0 blocks
+==13256==    still reachable: 160 bytes in 10 blocks
+==13256==         suppressed: 0 bytes in 0 blocks
+==13256== Reachable blocks (those to which a pointer was found) are not shown.
+==13256== To see them, rerun with: --leak-check=full --show-leak-kinds=all
+==13256== 
+==13256== For lists of detected and suppressed errors, rerun with: -s
+==13256== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

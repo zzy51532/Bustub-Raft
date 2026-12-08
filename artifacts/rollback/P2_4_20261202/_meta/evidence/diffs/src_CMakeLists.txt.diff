@@ -1,0 +1,28 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/src/CMakeLists.txt	2026-11-28 19:16:37.397397800 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/src/CMakeLists.txt	2026-12-02 10:13:10.924135700 +0800
+@@ -68,14 +68,20 @@
+         bustub PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+ 
+-# ── P4b：legacy 进程内 Raft harness（[[deprecated]] 的 ReplicatedWal）────────────
++# ── P4b/P2-4：legacy 进程内 Raft harness（[[deprecated]] 的 ReplicatedWal）────────
+ #
+ # 单独编成一个静态库，而不是放进 `bustub` 的对象列表：
+ #   - `bustub`（生产 target）= 生产代码 + ReplicaServer/Builder/App，不含 ReplicatedWal 符号；
+-#   - `bustub_legacy_replication` 只有显式链接它的测试目标（test/recovery 中仍用该
+-#     harness 的 9 个 legacy 回归）才拉进来；生产工具/库一律不链接；
++#   - P2-4：源码移入 `src/legacy/replication/`（头文件对应 `src/include/legacy/replication/`），
++#     并由根 CMakeLists 的 `BUSTUB_ENABLE_LEGACY_REPLICATION` 开关控制：
++#       ON  = 构建本静态库（legacy job / 8 个 legacy 测试文件、35 个用例）；
++#       OFF = 默认生产构建，根本不生成该 target；
++#   - `bustub_legacy_replication` 只有显式链接它的 legacy 测试目标才拉进来；生产工具/库一律不链接；
+ #   - 依赖方向：legacy → bustub（PUBLIC），避免 bustub 反向依赖 legacy。
+ #
+ # 不改 wire（帧格式/版本）、disk（WAL/快照字节布局）与 ReplicaServer 的 61 个公有 API。
+-add_library(bustub_legacy_replication STATIC ${CMAKE_CURRENT_SOURCE_DIR}/replication/replicated_wal.cpp)
+-target_link_libraries(bustub_legacy_replication PUBLIC bustub)
++if (BUSTUB_ENABLE_LEGACY_REPLICATION)
++  add_library(bustub_legacy_replication STATIC
++    ${CMAKE_CURRENT_SOURCE_DIR}/legacy/replication/replicated_wal.cpp)
++  target_link_libraries(bustub_legacy_replication PUBLIC bustub)
++endif ()

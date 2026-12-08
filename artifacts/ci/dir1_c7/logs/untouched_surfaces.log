@@ -1,0 +1,9 @@
+# 本任务（dir1-c7-crashmatrix）开始时间：2026-11-29 03:52 +08:00
+# src/ 修改（应为 0 行）：
+# build/（Windows）修改（应为 0 行）：
+# CMake 核心/根 main.cpp 修改（应为 0 行）：
+# 本任务改动的文件 sha256：
+2f22e3f0f91b5d7d204f470b8062a9a849b291bde41b53aa52c6f23c81924b96  scripts/linux/ci.sh
+f0d3d7ce3dc6934af68e14c7d3bf28bcd6ecc0785a459797ad1fcd9a698e52f2  scripts/linux/verify_backup.sh
+262f289d31a2016cad484e8c6086d47339bf930b2b0fe76d7d043c7f8d1ba49c  docs/整合/34_崩溃矩阵与恢复语义.md
+bd9eda148f935b093f11a6639682f373b58bc6419ddd9afa1babb7e1aa9b2fd2  test/recovery/crash_points_test.cpp

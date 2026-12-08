@@ -1,0 +1,20 @@
+== files modified after 2026-12-02 00:20:00 under src/scripts/test/tools
+scripts/linux/format_baseline.txt
+src/replication/raft_node.cpp
+src/replication/tcp_transport.cpp
+
+== workspace vs S0 backup (cmp): expected SAME for 4 frozen files, CHANGED for 2 .cpp + format_baseline
+CHANGED src/replication/raft_node.cpp
+CHANGED src/replication/tcp_transport.cpp
+CHANGED scripts/linux/format_baseline.txt
+SAME    src/replication/CMakeLists.txt
+SAME    src/include/replication/raft_node.h
+SAME    src/include/replication/tcp_transport.h
+
+== backup self-check (all copies must be OK)
+files/scripts/linux/format_baseline.txt: OK
+files/src/include/replication/raft_node.h: OK
+files/src/include/replication/tcp_transport.h: OK
+files/src/replication/CMakeLists.txt: OK
+files/src/replication/raft_node.cpp: OK
+files/src/replication/tcp_transport.cpp: OK

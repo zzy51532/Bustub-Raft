@@ -1,0 +1,159 @@
+== wire_codec.cpp 结构 ==
+48:constexpr uint32_t kMagic = 0x314C5242;  // 内存里是小端：'B' 'R' 'L' '1'
+49:constexpr uint8_t kProtocolVersion = 3;
+67:class ByteReader {
+152:auto WriteFrame(Socket socket, MsgType type, const ByteWriter &body) -> bool {
+167:auto ReadFrame(Socket socket, MsgType *type, std::vector<char> *body) -> bool {
+196:auto EncodeAppendRequest(const AppendEntriesRequest &request, ByteWriter *body) -> bool {
+218:auto DecodeAppendRequest(const std::vector<char> &body, AppendEntriesRequest *request) -> bool {
+267:auto FillAppendEntries(const LogStore &log, int from_index, AppendEntriesRequest *request) -> void {
+291:auto EncodeAppendReply(const AppendEntriesReply &reply, ByteWriter *body) -> void {
+300:auto DecodeAppendReply(const std::vector<char> &body, AppendEntriesReply *reply) -> bool {
+311:auto EncodeSnapshotRequest(const SnapshotRequest &request, ByteWriter *body) -> bool {
+330:auto DecodeSnapshotRequest(const std::vector<char> &body, SnapshotRequest *request) -> bool {
+358:auto EncodeSnapshotReply(const SnapshotReply &reply, ByteWriter *body) -> void {
+363:auto DecodeSnapshotReply(const std::vector<char> &body, SnapshotReply *reply) -> bool {
+373:auto EncodeSnapshotChunk(const SnapshotChunkRequest &request, ByteWriter *body) -> bool {
+391:auto DecodeSnapshotChunk(const std::vector<char> &body, SnapshotChunkRequest *request) -> bool {
+411:auto EncodeSnapshotChunkReply(const SnapshotChunkReply &reply, ByteWriter *body) -> void {
+418:auto DecodeSnapshotChunkReply(const std::vector<char> &body, SnapshotChunkReply *reply) -> bool {
+431:auto EncodeQuery(const QueryRequest &request, ByteWriter *body) -> void {
+439:auto DecodeQuery(const std::vector<char> &body, QueryRequest *request) -> bool {
+452:auto EncodeQueryReply(const QueryReply &reply, ByteWriter *body) -> void {
+464:auto DecodeQueryReply(const std::vector<char> &body, QueryReply *reply) -> bool {
+483:auto EncodePeerFaults(const PeerFaultsRequest &request, ByteWriter *body) -> void {
+490:auto DecodePeerFaults(const std::vector<char> &body, PeerFaultsRequest *request) -> bool {
+501:auto EncodePeerFaultsReply(const PeerFaultsReply &reply, ByteWriter *body) -> void {
+506:auto DecodePeerFaultsReply(const std::vector<char> &body, PeerFaultsReply *reply) -> bool {
+516:auto EncodeAuth(const std::string &token, ByteWriter *body) -> void {
+521:auto DecodeAuth(const std::vector<char> &body, std::string *token) -> bool {
+535:auto EncodeTakeSnapshotReply(const TakeSnapshotReply &reply, ByteWriter *body) -> void {
+542:auto DecodeTakeSnapshotReply(const std::vector<char> &body, TakeSnapshotReply *reply) -> bool {
+572:auto EncodeProtocolHello(const ProtocolHelloRequest &request, ByteWriter *body) -> void {
+577:auto DecodeProtocolHello(const std::vector<char> &body, ProtocolHelloRequest *request) -> bool {
+585:auto EncodeProtocolReply(const ProtocolHelloReply &reply, ByteWriter *body) -> void {
+596:auto DecodeProtocolReply(const std::vector<char> &body, ProtocolHelloReply *reply) -> bool {
+612:auto EncodeSqlRequest(const SqlRequest &request, ByteWriter *body) -> void {
+637:auto DecodeSqlRequest(const std::vector<char> &body, SqlRequest *request) -> bool {
+689:auto EncodeSqlReply(const SqlReply &reply, ByteWriter *body) -> void {
+718:auto DecodeSqlReply(const std::vector<char> &body, SqlReply *reply) -> bool {
+770:auto EncodePropose(const ProposeRequest &request, ByteWriter *body) -> void {
+776:auto DecodePropose(const std::vector<char> &body, ProposeRequest *request) -> bool {
+
+== wire_codec.cpp 常量/帧 ==
+48:constexpr uint32_t kMagic = 0x314C5242;  // 内存里是小端：'B' 'R' 'L' '1'
+49:constexpr uint8_t kProtocolVersion = 3;
+51:constexpr size_t kFrameHeaderBytes = 12;
+52:constexpr uint32_t kMaxBodyBytes = 8U * 1024U * 1024U;     // 单帧上限 8 MiB
+53:constexpr uint32_t kMaxEntriesPerRequest = 4096;           // 单次 AppendEntries 的条目上限
+54:constexpr uint32_t kMaxPayloadBytes = 1U * 1024U * 1024U;  // 单条 payload 上限 1 MiB
+56:constexpr uint32_t kMaxSnapshotChunkBytes = 64U * 1024U;
+63:constexpr std::size_t kAppendEntryOverheadBytes = 16;
+64:constexpr std::size_t kAppendFrameReserveBytes = 256U * 1024U;
+154:  frame.PutU32(kMagic);
+155:  frame.PutU8(kProtocolVersion);
+168:  char header[kFrameHeaderBytes];
+182:  if (magic != kMagic || version != kProtocolVersion) {
+560:// 协商消息只走 MsgType::kProtocolHello / kProtocolReply（新类型），不改变任何既有帧：
+
+== wire_codec_internal.h 声明 ==
+14://   - 46 个 wire 函数声明：42 组 Encode/Decode + FillAppendEntries + 帧读写/常量时间比较。
+96:// ── wire 函数声明（42 组 Encode/Decode + FillAppendEntries + 帧读写/常量时间比较）──
+98:auto WriteFrame(Socket socket, MsgType type, const ByteWriter &body) -> bool;
+99:auto ReadFrame(Socket socket, MsgType *type, std::vector<char> *body) -> bool;
+103:auto FillAppendEntries(const LogStore &log, int from_index, AppendEntriesRequest *request) -> void;
+
+== socket_internal.h ==
+49:using Socket = SOCKET;
+50:constexpr Socket kInvalidSocket = INVALID_SOCKET;
+52:using Socket = int;
+53:constexpr Socket kInvalidSocket = -1;
+56:void CloseSocket(Socket s);
+60:auto SendAll(Socket s, const char *buffer, size_t length) -> bool;
+85:inline void SetNoDelay(Socket s) {
+90:/** 建立连接并配置超时 / NODELAY；失败返回 kInvalidSocket。 */
+107:auto WaitReadable(Socket s, int timeout_ms) -> bool;
+
+== replica_server_internal.h ==
+15:// 只放跨 TU 共用的一个符号：线程归属标记 `tls_server_thread`（原 tcp_transport.cpp
+16:// 匿名命名空间里的 TU 级 thread_local）。拆成 replica_server.cpp / replica_server_serve.cpp
+17:// 两个 TU 后必须保证全树只有一份变量，故改为 C++17 `inline thread_local` 放进本头；
+18:// 两个 TU 各自 `using tcp_internal::tls_server_thread;`，调用点逐字不变。
+39: * 用 thread_local 而不是比较 std::thread::id，是为了避免与 Start()/Stop() 并发时
+42:inline thread_local const ReplicaServer *tls_server_thread = nullptr;
+
+== raft_snapshot.cpp 函数 ==
+42:auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply {
+121:auto RaftNode::SnapshotTermAt(int index) -> int {
+127:auto RaftNode::SnapshotBaseIndex() -> int {
+132:void RaftNode::CompactRaftLog(int index) {
+137:auto RaftNode::OnHigherTerm(int term) -> bool {
+148:void RaftNode::OnSnapshotSent(int peer, int index) {
+157:auto RaftNode::AdoptLeader(int term, int leader_id) -> bool {
+175:auto RaftNode::InstallBase(int index, int term) -> bool {
+205:void RaftNode::FenceInstall(const std::string &reason) {
+220:auto RaftNode::InstallFenced() const -> bool { return install_fenced_.load(std::memory_order_acquire); }
+222:auto RaftNode::InstallFenceReason() -> std::string {
+
+== tcp_transport.cpp 文件结构 ==
+1://===----------------------------------------------------------------------===//
+11://===----------------------------------------------------------------------===//
+108://===----------------------------------------------------------------------===//
+110://===----------------------------------------------------------------------===//
+112:SocketHandle::~SocketHandle() { Reset(); }
+114:SocketHandle::SocketHandle(SocketHandle &&other) noexcept : value_(other.Release()) {}
+116:auto SocketHandle::operator=(SocketHandle &&other) noexcept -> SocketHandle & {
+123:auto SocketHandle::Release() -> std::uintptr_t {
+129:void SocketHandle::Reset(std::uintptr_t value) {
+136://===----------------------------------------------------------------------===//
+138://===----------------------------------------------------------------------===//
+140:TcpTransport::TcpTransport(std::vector<int> ports)
+151:TcpTransport::~TcpTransport() = default;
+153:TcpTransport::RpcScope::~RpcScope() {
+158:auto TcpTransport::RpcCalls(RpcKind kind) const -> std::uint64_t {
+163:auto TcpTransport::RpcErrors(RpcKind kind) const -> std::uint64_t {
+168:auto TcpTransport::RpcCallsCounter(RpcKind kind) -> const Counter * {
+173:auto TcpTransport::RpcErrorsCounter(RpcKind kind) -> const Counter * {
+178:auto TcpTransport::RpcLatency(RpcKind kind) -> Histogram * {
+183:void TcpTransport::RecordRpc(RpcKind kind, bool ok, double seconds) {
+196:void TcpTransport::SetNetworkFaults(int peer, const NetworkFaults &faults) {
+204:void TcpTransport::ClearNetworkFaults() {
+209:auto TcpTransport::ShouldDrop(int peer) -> bool {
+236:void TcpTransport::SetPeerAddress(int node, std::string host, int port) {
+244:auto TcpTransport::Connect(int follower) -> std::uintptr_t {
+289:auto TcpTransport::EnsureSqlProtocolVersion(int node, std::uintptr_t connection_value, SqlReply *reply)
+354:void TcpTransport::Warmup() {
+361:auto TcpTransport::Propose(int node, const std::string &payload, lsn_t lsn, ProposeReply *reply) -> bool {
+400:auto TcpTransport::Query(int node, const QueryRequest &request, QueryReply *reply) -> bool {
+436:auto TcpTransport::SetPeerFaults(int node, const PeerFaultsRequest &request, PeerFaultsReply *reply) -> bool {
+472:auto TcpTransport::InstallSnapshot(int follower, const SnapshotRequest &request, SnapshotReply *reply) -> bool {
+511:auto TcpTransport::InstallSnapshotChunk(int follower, const SnapshotChunkRequest &request, SnapshotChunkReply *reply)
+551:auto TcpTransport::RequestVote(int follower, const RequestVoteRequest &request, RequestVoteReply *reply) -> bool {
+589:auto TcpTransport::TakeSnapshot(int node, TakeSnapshotReply *reply) -> bool {
+623:auto TcpTransport::SqlQuery(int node, const SqlRequest &request, SqlReply *reply) -> bool {
+681:auto TcpTransport::QueryStats(int follower, ReplicaStats *stats) -> bool {
+715:auto TcpTransport::QueryStatus(int follower, int *log_size, int *commit_index) -> bool {
+729:auto TcpTransport::Probe(int port, int timeout_ms) -> bool {
+747:auto TcpTransport::SendAppendEntries(int follower, const AppendEntriesRequest &request, AppendEntriesReply *reply)
+
+== RaF 段横幅 ==
+1://===----------------------------------------------------------------------===//
+5:// raft_node.cpp
+7:// Identification: src/replication/raft_node.cpp
+9:// Copyright (c) 2015-2025, Carnegie Mellon University Database Group
+11://===----------------------------------------------------------------------===//
+43://===----------------------------------------------------------------------===//
+45://===----------------------------------------------------------------------===//
+93://===----------------------------------------------------------------------===//
+95://===----------------------------------------------------------------------===//
+280://===----------------------------------------------------------------------===//
+284://===----------------------------------------------------------------------===//
+304://===----------------------------------------------------------------------===//
+305:// S5e：Facade 去别名后的访问器 / 命令
+308://===----------------------------------------------------------------------===//
+367://===----------------------------------------------------------------------===//
+369://===----------------------------------------------------------------------===//
+
+== 测试文件数 ==
+39
+27

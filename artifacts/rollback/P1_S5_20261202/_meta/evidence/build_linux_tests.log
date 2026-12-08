@@ -1,0 +1,18 @@
+[1/15] Linking CXX executable test/crash_points_test
+[2/15] Linking CXX executable test/term_vote_lease_safety_test
+[3/15] Building CXX object test/CMakeFiles/election_test.dir/recovery/election_test.cpp.o
+[4/15] Building CXX object test/CMakeFiles/symmetric_raft_test.dir/recovery/symmetric_raft_test.cpp.o
+[5/15] Building CXX object test/CMakeFiles/prevote_test.dir/recovery/prevote_test.cpp.o
+[6/15] Building CXX object test/CMakeFiles/partition_test.dir/recovery/partition_test.cpp.o
+[7/15] Linking CXX executable test/election_test
+[8/15] Building CXX object test/CMakeFiles/multi_node_test.dir/recovery/multi_node_test.cpp.o
+[9/15] Building CXX object test/CMakeFiles/cluster_faults_test.dir/recovery/cluster_faults_test.cpp.o
+[10/15] Linking CXX executable test/replication_protocol_test
+[11/15] Linking CXX executable test/prevote_test
+[12/15] Linking CXX executable test/symmetric_raft_test
+[13/15] Linking CXX executable test/partition_test
+[14/15] Linking CXX executable test/multi_node_test
+[15/15] Linking CXX executable test/cluster_faults_test
+real 37.59
+user 24.87
+sys 15.05

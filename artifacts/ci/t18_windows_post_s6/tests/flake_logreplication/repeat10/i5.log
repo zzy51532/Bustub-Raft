@@ -1,0 +1,5 @@
+Running main() from gmock_main.cc
+[BENCH-TCP] 200 records: sync=41.365 ms / 800 socket round-trips, async=14.896 ms / 2 socket round-trips (speedup 2.77692x)
+[BENCH-TCP] batching also reduced wall time this run
+[==========] 1 test from 1 test suite ran. (286 ms total)
+[  PASSED  ] 1 test.

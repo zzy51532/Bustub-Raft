@@ -1,0 +1,246 @@
+== build tools (incremental) ==
+tools_build_rc=0
+
+===== verify_phase6 --static-only =====
+== 0. static gate（文件 / disk 25 / 61 API / S3 契约 / CI 接线） ==
+[p6] PASS  S1 Phase 6 文件存在（20 个）
+[p6] PASS  C1 disk 25 不变（25 个 WAL/Snapshot/HardState/SqlCommand/SQP5 文件 sha256）  [files=25]
+[p6] PASS  A2 ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+[p6] PASS  A3 公有声明逐字等于 public_api_61.txt 基线（U3：不新增/不删/不改签名）  [65 vs 65]
+[p6] PASS  S2 disk 25 + 61 API 不变量
+[p6] PASS  S4 S3 可选适配静态契约（默认 OFF / 明确 unsupported / 无 SDK 依赖）
+[p6] PASS  S5 CI 接线（4 个新测试 + p6 静态门禁 + PITR e2e）
+[p6] static gate PASS
+[p6] PASS (static only; 4 checks)
+verify_phase6 --static-only rc=0 sec=0s
+
+===== verify_phase6 full =====
+== 0. static gate（文件 / disk 25 / 61 API / S3 契约 / CI 接线） ==
+[p6] PASS  S1 Phase 6 文件存在（20 个）
+[p6] PASS  C1 disk 25 不变（25 个 WAL/Snapshot/HardState/SqlCommand/SQP5 文件 sha256）  [files=25]
+[p6] PASS  A2 ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+[p6] PASS  A3 公有声明逐字等于 public_api_61.txt 基线（U3：不新增/不删/不改签名）  [65 vs 65]
+[p6] PASS  S2 disk 25 + 61 API 不变量
+[p6] PASS  S4 S3 可选适配静态契约（默认 OFF / 明确 unsupported / 无 SDK 依赖）
+[p6] PASS  S5 CI 接线（4 个新测试 + p6 静态门禁 + PITR e2e）
+[p6] static gate PASS
+== 1. preflight ==
+== 2. Phase 6 新单测 ==
+[p6] PASS  object_store_test
+[p6] PASS  snapshot_archiver_test
+[p6] PASS  wal_archive_test
+[p6] PASS  replica_archive_service_test
+== 3. PITR 本地 e2e（真实 WalLog 段 + snap-<N> 快照归档） ==
+[p6] PASS  pitr_test.py 本地 e2e
+    PITR TEST PASSED: 15/15 用例通过
+
+[p6] checks: PASS=9 FAIL=0
+[p6] RESULT: PASS
+verify_phase6 full rc=0 sec=7s
+
+===== verify_phase5 =====
+== 0. static gate: scripts/phase5/verify_phase5.py ==
+PASS  0.0 门禁基线证据齐备（S1 快照 + P0/T18/Phase4 基线 + S7 终态记录）
+== 输入 ==
+repo      = /mnt/c/Users/Administrator/Desktop/bustub-master
+S1 快照   = 115 files; T18 快照 = 540 files
+P0 8 文件 = 8; S7 关键文件 = 23
+
+PASS  A1 ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+PASS  A2 公有声明逐字等于 Phase 4 基线 public_api_61.txt（65 条）  [65 vs 65]
+PASS  A3 公有声明逐字等于 S1 基线快照 public_api_61.txt（65 条）  [65 vs 65]
+PASS  A4 公有段（去注释）== P0 after（U4：65 条声明/20 setter 签名零改动）
+PASS  B1 wire kMagic = 0x314C5242 且 wire kProtocolVersion = 3
+PASS  B2 帧头写入/校验单处（PutU32(kMagic) / PutU8(kProtocolVersion) / 一次性校验）
+PASS  B3 编解码函数 = 39 个（38 个 Encode*/Decode* + FillAppendEntries）  [39]
+PASS  B4 39 个编解码函数体 == P0 after（U1：wire 编解码未重写）  [39 vs 39]
+PASS  B5 U2 消息结构 raft_messages.h / client_messages.h == T18 快照（逐字节）
+PASS  C1 U3 disk 格式 25 文件 == S1 基线（WAL/SnapshotStore/SnapshotFile/HardState/SqlCommand/SQP5）  [bad=[]]
+PASS  C2 SQP5 快照 magic 仍在 sql_state_machine.cpp
+PASS  D1 U6 根 CMakeLists.txt 哈希不变（自 R3_after/Phase 4 基线）  [1e2e98878909077b...]
+FAIL  D2 仅 src/bustub_replica + tools/bustub-replica 两处 CMakeLists 变化（U6 白名单）  [changed=['src/bustub_replica/CMakeLists.txt', 'src/replication/CMakeLists.txt', 'tools/bustub-replica/CMakeLists.txt']]
+PASS  D3 CMakeLists 集合与 T18 一致（无新增/删除）  [41 vs 41]
+PASS  D4 test/CMakeLists.txt 与 tools/CMakeLists.txt 未变（test GLOB 规则不漂移）
+PASS  E1 P0/T09/T14 冻结 8 文件 == S1 基线（U4/U5 哈希链）  [bad=[]]
+PASS  E2 P0/T09/T14 冻结文件 == S1 快照（8/8，跨基线互证）
+PASS  E3 U9 version.h 未变（wire 常量冻结；kReplicationVersion 仍为 0.4.0）
+FAIL  E4 U7 replicationd 未迁移（replicationd.cpp / CMakeLists == T18）
+PASS  F1 main.cpp = 76 行（430 → 76；门槛 ≤120）  [76 lines]
+PASS  F2 S5 前 15 个 CLI flag 全保留（逐项）  [missing=[]]
+PASS  F3 新增 3 个 CLI flag（--check-config / --help / --version）  [found=20, new_missing=[]]
+PASS  F4 options.{h,cpp} 落地且 main 只做 parse→Build→Start→Run
+PASS  G1 全仓 struct ReplicaConfig 仅 1 处定义（config.h；单一配置源，R-P5-01）  [hits=['src/include/replication/config.h']]
+PASS  G2 ReplicaConfig 13 个新增字段全部存在（共 27 = 14 旧 + 13 新，S2）  [missing=[]]
+PASS  G3 config.h 顶部声明'单一配置源'（Phase 5 语义）
+PASS  H1 Phase 5 交付文件 14/14 存在（4 源码 + 2 options + 6 测试 + 2 脚本）  [missing=[]]
+PASS  H2 ReplicaApp 无 Set* 配置 setter（构造期一次性装配，S4）  [hits=[]]
+PASS  H3 ReplicaBuilder 提供 Build() + WithOwnedRuntime()（S3/S5 唯一构造入口）
+PASS  H4 main 不直接 new 组件 / 不调 setter（只经 Builder）
+FAIL  I1 ci.sh TARGETS = 46（Phase 5 交付门禁：S1 的 38 + 8）  [n=50]
+PASS  I2 TARGETS 无重复
+FAIL  I3 TARGETS = S1 的 38 个（顺序不变）+ 8 个新增（0 删除）  [base=38, added=['object_store_test', 'replica_archive_service_test', 'snapshot_archiver_test', 'wal_archive_test']]
+PASS  I4 **24 个既有测试文件仍走 ReplicaServer 旧路径**（U8：Phase 5 零迁移）  [missing=[]]
+PASS  I5 6 个新测试文件中 5 个直接用 ReplicaServer + 1 个纯配置测试  [using=5]
+FAIL  I6 复制层测试文件总数 = 46（test/recovery 32 + test/replica 14，与 CI TARGETS 一一对应）  [50]
+PASS  J1 相对 T18 快照无源码/测试/工具缺失  [missing=[]]
+FAIL  J2 新增文件 = 12 个 Phase 5 文件（无白名单外新增）  [added=['src/bustub_replica/replica_app.cpp', 'src/bustub_replica/replica_archive_service.cpp', 'src/bustub_replica/replica_builder.cpp', 'src/include/bustub_replica/replica_app.h', 'src/include/bustub_replica/replica_archive_service.h', 'src/include/bustub_replica/replica_builder.h', 'src/include/replication/local_object_store.h', 'src/include/replication/object_store.h', 'src/include/replication/s3_object_store.h', 'src/include/replication/snapshot_archiver.h', 'src/include/replication/wal_archive.h', 'src/replication/local_object_store.cpp', 'src/replication/object_store.cpp', 'src/replication/s3_object_store.cpp', 'src/replication/snapshot_archiver.cpp', 'src/replication/wal_archive.cpp', 'test/replica/object_store_test.cpp', 'test/replica/replica_app_test.cpp', 'test/replica/replica_archive_service_test.cpp', 'test/replica/replica_builder_test.cpp', 'test/replica/replica_config_test.cpp', 'test/replica/replica_embedded_test.cpp', 'test/replica/replica_no_setter_after_start_test.cpp', 'test/replica/replica_sql_e2e_test.cpp', 'test/replica/snapshot_archiver_test.cpp', 'test/replica/wal_archive_test.cpp', 'tools/bustub-replica/options.cpp', 'tools/bustub-replica/options.h']]
+FAIL  J3 变更集 ⊆ 17 个 P5/P0 变更 + 2 个 S7 后 Windows 测试修复（0 白名单外漂移）  [changed=20, unexpected=['src/replication/CMakeLists.txt', 'tools/replicationd/replicationd.cpp']]
+FAIL  J4 S7 后测试修复只落在 2 个测试文件（s4_lifecycle 改、replica_app_test 属 P5 新增；生产代码零改动）  [changed=20, testfix_hits=['test/replica/s4_lifecycle_regression_test.cpp']]
+FAIL  K1 S7 终态 after.sha256 的 23 个关键文件哈希仍一致（S7 后生产代码零漂移）  [bad=['tools/bustub-replica/options.h', 'tools/bustub-replica/options.cpp', 'src/bustub_replica/replica_app.cpp']]
+FAIL  K2 ci.sh 仅按 S1→46 的计划变化（当前哈希 == S7 终态记录；其余行与 S1 基线逐行相同）  [diff_lines=22]
+FAIL  K3 S7 后源码清单仅 2 个测试文件变化 + 2 个门禁脚本新增（0 missing，生产代码不变）  [changed=['scripts/linux/ci.sh', 'scripts/linux/pitr_restore.sh', 'scripts/linux/pitr_truncate_wal.py', 'src/bustub_replica/CMakeLists.txt', 'src/bustub_replica/replica_app.cpp', 'src/bustub_replica/replica_builder.cpp', 'src/include/bustub_replica/replica_app.h', 'src/include/bustub_replica/replica_builder.h', 'src/include/replication/config.h', 'src/include/replication/startup.h', 'src/replication/CMakeLists.txt', 'src/replication/config.cpp', 'src/replication/startup.cpp', 'test/recovery/startup_test.cpp', 'test/replica/replica_app_test.cpp', 'test/replica/replica_builder_test.cpp', 'test/replica/replica_config_test.cpp', 'test/replica/s4_lifecycle_regression_test.cpp', 'tools/bustub-replica/options.cpp', 'tools/bustub-replica/options.h', 'tools/replicationd/replicationd.cpp'], added=['scripts/linux/pitr_test.py', 'scripts/linux/verify_phase5.sh', 'scripts/linux/verify_phase6.sh', 'scripts/phase5/verify_phase5.py', 'src/bustub_replica/replica_archive_service.cpp', 'src/include/bustub_replica/replica_archive_service.h', 'src/include/replication/local_object_store.h', 'src/include/replication/object_store.h', 'src/include/replication/s3_object_store.h', 'src/include/replication/snapshot_archiver.h', 'src/include/replication/wal_archive.h', 'src/replication/local_object_store.cpp', 'src/replication/object_store.cpp', 'src/replication/s3_object_store.cpp', 'src/replication/snapshot_archiver.cpp', 'src/replication/wal_archive.cpp', 'test/replica/object_store_test.cpp', 'test/replica/replica_archive_service_test.cpp', 'test/replica/snapshot_archiver_test.cpp', 'test/replica/wal_archive_test.cpp'], missing=[]]
+PASS  L1 check_layers.sh 含'下层不得 include bustub_replica/*'第 3 条规则（S3 依赖方向）
+
+== 汇总：34/45 PASS ==
+  FAIL  D2 仅 src/bustub_replica + tools/bustub-replica 两处 CMakeLists 变化（U6 白名单）  [changed=['src/bustub_replica/CMakeLists.txt', 'src/replication/CMakeLists.txt', 'tools/bustub-replica/CMakeLists.txt']]
+  FAIL  E4 U7 replicationd 未迁移（replicationd.cpp / CMakeLists == T18）  []
+  FAIL  I1 ci.sh TARGETS = 46（Phase 5 交付门禁：S1 的 38 + 8）  [n=50]
+  FAIL  I3 TARGETS = S1 的 38 个（顺序不变）+ 8 个新增（0 删除）  [base=38, added=['object_store_test', 'replica_archive_service_test', 'snapshot_archiver_test', 'wal_archive_test']]
+  FAIL  I6 复制层测试文件总数 = 46（test/recovery 32 + test/replica 14，与 CI TARGETS 一一对应）  [50]
+  FAIL  J2 新增文件 = 12 个 Phase 5 文件（无白名单外新增）  [added=['src/bustub_replica/replica_app.cpp', 'src/bustub_replica/replica_archive_service.cpp', 'src/bustub_replica/replica_builder.cpp', 'src/include/bustub_replica/replica_app.h', 'src/include/bustub_replica/replica_archive_service.h', 'src/include/bustub_replica/replica_builder.h', 'src/include/replication/local_object_store.h', 'src/include/replication/object_store.h', 'src/include/replication/s3_object_store.h', 'src/include/replication/snapshot_archiver.h', 'src/include/replication/wal_archive.h', 'src/replication/local_object_store.cpp', 'src/replication/object_store.cpp', 'src/replication/s3_object_store.cpp', 'src/replication/snapshot_archiver.cpp', 'src/replication/wal_archive.cpp', 'test/replica/object_store_test.cpp', 'test/replica/replica_app_test.cpp', 'test/replica/replica_archive_service_test.cpp', 'test/replica/replica_builder_test.cpp', 'test/replica/replica_config_test.cpp', 'test/replica/replica_embedded_test.cpp', 'test/replica/replica_no_setter_after_start_test.cpp', 'test/replica/replica_sql_e2e_test.cpp', 'test/replica/snapshot_archiver_test.cpp', 'test/replica/wal_archive_test.cpp', 'tools/bustub-replica/options.cpp', 'tools/bustub-replica/options.h']]
+  FAIL  J3 变更集 ⊆ 17 个 P5/P0 变更 + 2 个 S7 后 Windows 测试修复（0 白名单外漂移）  [changed=20, unexpected=['src/replication/CMakeLists.txt', 'tools/replicationd/replicationd.cpp']]
+  FAIL  J4 S7 后测试修复只落在 2 个测试文件（s4_lifecycle 改、replica_app_test 属 P5 新增；生产代码零改动）  [changed=20, testfix_hits=['test/replica/s4_lifecycle_regression_test.cpp']]
+  FAIL  K1 S7 终态 after.sha256 的 23 个关键文件哈希仍一致（S7 后生产代码零漂移）  [bad=['tools/bustub-replica/options.h', 'tools/bustub-replica/options.cpp', 'src/bustub_replica/replica_app.cpp']]
+  FAIL  K2 ci.sh 仅按 S1→46 的计划变化（当前哈希 == S7 终态记录；其余行与 S1 基线逐行相同）  [diff_lines=22]
+  FAIL  K3 S7 后源码清单仅 2 个测试文件变化 + 2 个门禁脚本新增（0 missing，生产代码不变）  [changed=['scripts/linux/ci.sh', 'scripts/linux/pitr_restore.sh', 'scripts/linux/pitr_truncate_wal.py', 'src/bustub_replica/CMakeLists.txt', 'src/bustub_replica/replica_app.cpp', 'src/bustub_replica/replica_builder.cpp', 'src/include/bustub_replica/replica_app.h', 'src/include/bustub_replica/replica_builder.h', 'src/include/replication/config.h', 'src/include/replication/startup.h', 'src/replication/CMakeLists.txt', 'src/replication/config.cpp', 'src/replication/startup.cpp', 'test/recovery/startup_test.cpp', 'test/replica/replica_app_test.cpp', 'test/replica/replica_builder_test.cpp', 'test/replica/replica_config_test.cpp', 'test/replica/s4_lifecycle_regression_test.cpp', 'tools/bustub-replica/options.cpp', 'tools/bustub-replica/options.h', 'tools/replicationd/replicationd.cpp'], added=['scripts/linux/pitr_test.py', 'scripts/linux/verify_phase5.sh', 'scripts/linux/verify_phase6.sh', 'scripts/phase5/verify_phase5.py', 'src/bustub_replica/replica_archive_service.cpp', 'src/include/bustub_replica/replica_archive_service.h', 'src/include/replication/local_object_store.h', 'src/include/replication/object_store.h', 'src/include/replication/s3_object_store.h', 'src/include/replication/snapshot_archiver.h', 'src/include/replication/wal_archive.h', 'src/replication/local_object_store.cpp', 'src/replication/object_store.cpp', 'src/replication/s3_object_store.cpp', 'src/replication/snapshot_archiver.cpp', 'src/replication/wal_archive.cpp', 'test/replica/object_store_test.cpp', 'test/replica/replica_archive_service_test.cpp', 'test/replica/snapshot_archiver_test.cpp', 'test/replica/wal_archive_test.cpp'], missing=[]]
+== Phase 5 静态门禁：FAIL ==
+[p5] FAILED: scripts/phase5/verify_phase5.py
+== 1. preflight ==
+== 2. start 3 nodes (base_port=31200) ==
+[p5] node0 pid=26378 port=31200 metrics=31300 log=/tmp/replicationd-p5-phase5.j20lJp/node0/node.log
+[p5] node1 pid=26380 port=31210 metrics=31301 log=/tmp/replicationd-p5-phase5.j20lJp/node1/node.log
+[p5] node2 pid=26382 port=31220 metrics=31302 log=/tmp/replicationd-p5-phase5.j20lJp/node2/node.log
+[p5] node0 /readyz 200
+[p5] node1 /readyz 200
+[p5] node2 /readyz 200
+[p5] leader = node0
+== 3. SQL e2e on 3-node cluster ==
+[p5] create OK
+[p5] insert-42 OK
+[p5] select-42 OK
+== 4. kill follower, cluster keeps serving ==
+[p5] victim = node2
+[p5] insert-43-while-node2-down OK
+[p5] select-43 OK
+== 5. restart victim with same data dir ==
+[p5] node2 restarted pid=26451
+[p5] node2 /readyz 200 after restart
+[p5] node2 last_applied=4 >= max_commit=4（自动追平）
+== 6. post-restart SQL + healthz ==
+[p5] select-after-restart OK
+[p5] insert-44-after-restart OK
+[p5] select-44-after-restart OK
+[p5] node0 /healthz 200
+[p5] node1 /healthz 200
+[p5] node2 /healthz 200
+== 7. graceful shutdown (SIGTERM) ==
+[p5] node0 exited after SIGTERM (rc=143, 预期 143/0：无信号 handler)
+[p5] node1 exited after SIGTERM (rc=143, 预期 143/0：无信号 handler)
+[p5] node2 exited after SIGTERM (rc=143, 预期 143/0：无信号 handler)
+[p5] RESULT: FAIL
+verify_phase5 rc=1 sec=19s
+
+===== verify_p4 =====
+== build ==
+== 1. --check-config rejects a bad config ==
+[p4] bad config rejected
+[p4] valid config accepted
+== 2. start a 3-node cluster and commit ==
+[p4] leader elected
+[p4] 20 entries committed on all 3 nodes
+== 3. SIGTERM follower: exit code 0, nothing lost after restart ==
+[p4] node 2 exited 0 on SIGTERM
+[p4] restarted node recovered 20 committed entries
+== 4. kill the leader and measure re-election ==
+[p4] current leader is node 0 (port 23000)
+[p4] new leader in 474ms after kill -9
+== 5. rolling restart ==
+[p4] rolling restart kept a leader throughout
+== 6. backup/restore drill ==
+23500 role=2 leader=0 term=6 log=35 commit=35
+[p4] restored node has log=35
+[p4] PASS
+verify_p4 rc=0 sec=4s
+
+===== verify_p5 =====
+== 1. fault injection ==
+[p5] fault_injection_test passed
+== 2. crash matrix (fork + _Exit before/after fsync) ==
+[p5] crash_matrix_test passed
+== 3. soak: 20s with random kill -9 ==
+[p5] killed and restarted node 1 at round 6 (acked=18)
+[p5] killed and restarted node 2 at round 12 (acked=36)
+[p5] killed and restarted node 0 at round 18 (acked=54)
+[p5] killed and restarted node 1 at round 24 (acked=72)
+[p5] killed and restarted node 2 at round 30 (acked=90)
+[p5] killed and restarted node 0 at round 36 (acked=108)
+[p5] killed and restarted node 1 at round 42 (acked=126)
+[p5] killed and restarted node 2 at round 48 (acked=144)
+[p5] killed and restarted node 0 at round 54 (acked=162)
+[p5] killed and restarted node 1 at round 60 (acked=180)
+[p5] killed and restarted node 2 at round 66 (acked=198)
+[p5] killed and restarted node 0 at round 72 (acked=216)
+[p5] proposed and ACKed 219 entries in 73 rounds
+[p5] all 3 replicas reached log >= 219
+[p5] drain proposal committed (acked=220)
+[p5] min commit index = 225 (acked=220)
+[p5] max RSS=5512KB, max threads=8
+24200 role=0 leader=1 term=7 log=226 commit=225
+24210 role=2 leader=1 term=7 log=226 commit=226
+24220 role=0 leader=1 term=7 log=226 commit=225
+[p5] PASS
+verify_p5 rc=0 sec=20s
+
+===== verify_backup =====
+[verify] ports: 38587 47725 55727 (restore: 60289)
+[verify] 等待 leader ...
+[verify] leader=node0 port=38587 snap=/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/node0/snap
+[verify] 写 10 条 ...
+[verify] 触发在线备份 ...
+[backup] 触发快照 ...
+[backup] snapshot index=11 bytes=124
+backup: MANIFEST 校验通过 index=11 term=2 bytes=124
+[backup] 完成：/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/backup/snap-11
+[backup] 恢复：bash scripts/linux/restore_snapshot.sh --backup-dir '/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/backup' --snapshot-dir <目标节点>/snap
+[verify] 备份后再写 k0=after ...
+[verify] 恢复到一个全新单节点 ...
+[restore] 已恢复 snap-11 到 /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/restore/snap
+[restore] 启动：replicationd --snapshot-dir '/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/restore/snap' --data-dir <空 WAL 目录> --hard-state <新文件> --state-machine kv ...
+[verify] 恢复节点 query k0 -> query key=k0 found=1 value=v0
+[verify] 备份之后的覆盖写未进入恢复点 ✓
+[verify] ALL PASS：在线快照备份 + 恢复闭环
+verify_backup rc=0 sec=2s
+
+===== verify_pitr(local) =====
+[fixture] source=repo-artifacts:/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify snapshot_index=11 snapshot_term=2 wal_last_index=12 target=12 hard_state_term=2
+[fixture] replicationd=/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux/bin/replicationd
+[fixture] raftctl=/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux/bin/raftctl
+[work] /tmp/pitr-e2e-2_8goeqk
+[PASS] basic-pitr-and-runtime (0.71s)
+[PASS] target-equal-snapshot-rejected (0.09s)
+[PASS] target-before-only-snapshot-rejected (0.02s)
+[PASS] bad-record-crc-rejected (0.10s)
+[PASS] bad-segment-header-crc-rejected (0.11s)
+[PASS] bad-segment-magic-rejected (0.10s)
+[PASS] snapshot-crc-corrupt-rejected (0.08s)
+[PASS] missing-segment-gap-rejected (0.08s)
+[PASS] archive-ends-before-target-rejected (0.15s)
+[PASS] hard-state-prevents-term-rollback (0.59s)
+[PASS] post-gc-archive-starting-after-snapshot (0.58s)
+[PASS] older-snapshot-selected-and-replayed (0.56s)
+[PASS] multi-segment-restore (0.81s)
+[PASS] truncation-drops-records-beyond-target (0.61s)
+[PASS] output-dir-policy (0.15s)
+
+PITR TEST PASSED: 15/15 用例通过
+verify_pitr(local) rc=0 sec=5s
+
+===== ops summary =====
+verify_phase6 --static-only rc=0 sec=0s
+verify_phase6 full       rc=0 sec=7s
+verify_phase5            rc=1 sec=19s
+verify_p4                rc=0 sec=4s
+verify_p5                rc=0 sec=20s
+verify_backup            rc=0 sec=2s
+verify_pitr(local)       rc=0 sec=5s
+OPS_RESULT=FAIL

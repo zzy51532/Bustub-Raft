@@ -1,0 +1,36 @@
+/mnt/c/Users/Administrator/Desktop/bustub-master/build_support/cpplint.py:52: DeprecationWarning: module 'sre_compile' is deprecated
+  import sre_compile
+/mnt/c/Users/Administrator/Desktop/bustub-master/build_support/cpplint.py:6356: DeprecationWarning: codecs.open() is deprecated. Use open() instead.
+  lines = codecs.open(filename, 'r', 'utf8', 'replace').read().split('\n')
+artifacts/ci/t11_s5b/before/tcp_transport.h:91:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.h:118:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.h:593:  Add #include <utility> for move  [build/include_what_you_use] [4]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:1377:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:1536:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:1628:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:1742:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:1760:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:1901:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:1918:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:1946:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2193:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2254:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2257:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2277:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2358:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2466:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2467:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2699:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2733:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2750:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2753:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:2785:  Lines should be <= 120 characters long  [whitespace/line_length] [2]
+artifacts/ci/t11_s5b/before/tcp_transport.cpp:13:  /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/ci/t11_s5b/before/tcp_transport.cpp should include its header file /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/ci/t11_s5b/before/tcp_transport.h  [build/include] [5]
+artifacts/ci/t11_s5b/before/raft_node.h:16:  <chrono> is an unapproved C++11 header.  [build/c++11] [5]
+artifacts/ci/t11_s5b/before/raft_node.cpp:232:  Missing space before {  [whitespace/braces] [5]
+artifacts/ci/t11_s5b/before/raft_node.cpp:13:  /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/ci/t11_s5b/before/raft_node.cpp should include its header file /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/ci/t11_s5b/before/raft_node.h  [build/include] [5]
+Done processing artifacts/ci/t11_s5b/before/tcp_transport.h
+Done processing artifacts/ci/t11_s5b/before/tcp_transport.cpp
+Done processing artifacts/ci/t11_s5b/before/raft_node.h
+Done processing artifacts/ci/t11_s5b/before/raft_node.cpp
+Total errors found: 27

@@ -1,0 +1,23 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_5b_20261202/files/src/include/replication/wal_log.h	2026-11-30 20:30:47.000000000 +0800
++++ src/include/replication/wal_log.h	2026-12-02 09:43:32.039293800 +0800
+@@ -53,13 +53,13 @@
+  * - `error`：最近一次拒绝原因（成功时为空）。
+  */
+ struct WalRecoveryDiagnostics {
+-  int base_index{0};                     ///< 本次恢复使用的逻辑 base（快照下标）
+-  std::size_t segments{0};               ///< 目录里参与恢复的段数
+-  std::size_t records_recovered{0};      ///< `Recover()` 返回的尾部记录数（base 之后）
+-  std::uint64_t truncated_bytes{0};      ///< 尾部被截掉的不完整字节数（0 = 无截断）
+-  std::size_t truncated_segments{0};     ///< 发生过尾部截断的段数
+-  bool contiguous{true};                 ///< 段首下标连续、无空洞
+-  std::string error;                     ///< 最近一次拒绝启动的原因（FENCE）
++  int base_index{0};                  ///< 本次恢复使用的逻辑 base（快照下标）
++  std::size_t segments{0};            ///< 目录里参与恢复的段数
++  std::size_t records_recovered{0};   ///< `Recover()` 返回的尾部记录数（base 之后）
++  std::uint64_t truncated_bytes{0};   ///< 尾部被截掉的不完整字节数（0 = 无截断）
++  std::size_t truncated_segments{0};  ///< 发生过尾部截断的段数
++  bool contiguous{true};              ///< 段首下标连续、无空洞
++  std::string error;                  ///< 最近一次拒绝启动的原因（FENCE）
+ };
+ 
+ /**

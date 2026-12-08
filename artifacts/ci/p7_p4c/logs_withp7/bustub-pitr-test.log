@@ -1,0 +1,18 @@
+[PASS] target-index-restore (40 checks, 6 ms)
+[PASS] snapshot-only-restore (35 checks, 1 ms)
+[PASS] pinned-snapshot-with-target (37 checks, 1 ms)
+[PASS] target-equal-snapshot-rejected (7 checks, 0 ms)
+[PASS] target-time-restore (41 checks, 2 ms)
+[PASS] target-time-between-records (37 checks, 1 ms)
+[PASS] missing-timeline-rejected (10 checks, 1 ms)
+[PASS] corrupt-timeline-rejected (9 checks, 0 ms)
+[PASS] bad-wal-archive-rejected (7 checks, 0 ms)
+[PASS] missing-wal-archive-is-gap (6 checks, 0 ms)
+[PASS] wal-gap-rejected (7 checks, 1 ms)
+[PASS] wal-ends-before-target-rejected (6 checks, 1 ms)
+[PASS] bad-snapshot-rejected (7 checks, 0 ms)
+[PASS] output-directory-policy (39 checks, 1 ms)
+[PASS] unsupported-object-store-rejected (3 checks, 0 ms)
+[PASS] parse-target-time (6 checks, 0 ms)
+
+bustub-pitr-test PASSED: 16/16 cases

@@ -1,0 +1,145 @@
+[1/102] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/keyword_helper.cpp.obj
+[2/102] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/bind_variable.cpp.obj
+[3/102] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/binder.cpp.obj
+[4/102] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/node_tag_to_string.cpp.obj
+[5/102] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/bind_insert.cpp.obj
+[6/102] Building CXX object src/binder/statement/CMakeFiles/bustub_statement.dir/explain_statement.cpp.obj
+[7/102] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/fmt_impl.cpp.obj
+[8/102] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/bind_create.cpp.obj
+[9/102] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/transformer.cpp.obj
+[10/102] Building CXX object src/buffer/CMakeFiles/bustub_buffer.dir/buffer_pool_manager.cpp.obj
+[11/102] Building CXX object src/catalog/CMakeFiles/bustub_catalog.dir/catalog_checkpoint.cpp.obj
+[12/102] Building CXX object src/catalog/CMakeFiles/bustub_catalog.dir/table_generator.cpp.obj
+[13/102] Building CXX object src/container/disk/hash/CMakeFiles/bustub_container_disk_hash.dir/disk_extendible_hash_table.cpp.obj
+[14/102] Building CXX object src/concurrency/CMakeFiles/bustub_concurrency.dir/transaction_manager_impl.cpp.obj
+[15/102] Building CXX object src/concurrency/CMakeFiles/bustub_concurrency.dir/lock_manager.cpp.obj
+[16/102] Building CXX object src/concurrency/CMakeFiles/bustub_concurrency.dir/transaction_manager.cpp.obj
+[17/102] Building CXX object src/binder/CMakeFiles/bustub_binder.dir/bind_select.cpp.obj
+[18/102] Building CXX object src/container/disk/hash/CMakeFiles/bustub_container_disk_hash.dir/disk_extendible_hash_table_utils.cpp.obj
+[19/102] Building CXX object src/container/disk/hash/CMakeFiles/bustub_container_disk_hash.dir/linear_probe_hash_table.cpp.obj
+[20/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/delete_executor.cpp.obj
+[21/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/aggregation_executor.cpp.obj
+[22/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/execution_common.cpp.obj
+[23/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/filter_executor.cpp.obj
+[24/102] Building CXX object src/common/CMakeFiles/bustub_common.dir/bustub_instance.cpp.obj
+[25/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/index_scan_executor.cpp.obj
+[26/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/init_check_executor.cpp.obj
+[27/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/hash_join_executor.cpp.obj
+[28/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/executor_factory.cpp.obj
+[29/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/insert_executor.cpp.obj
+[30/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/limit_executor.cpp.obj
+[31/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/external_merge_sort_executor.cpp.obj
+[32/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/fmt_impl.cpp.obj
+[33/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/nested_index_join_executor.cpp.obj
+[34/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/nested_loop_join_executor.cpp.obj
+[35/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/projection_executor.cpp.obj
+[36/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/plan_node.cpp.obj
+[37/102] Building CXX object src/common/CMakeFiles/bustub_common.dir/bustub_ddl.cpp.obj
+[38/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/seq_scan_executor.cpp.obj
+[39/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/topn_check_executor.cpp.obj
+[40/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/mock_scan_executor.cpp.obj
+[41/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/topn_executor.cpp.obj
+[42/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/values_executor.cpp.obj
+[43/102] Building CXX object src/recovery/CMakeFiles/bustub_recovery.dir/checkpoint_manager.cpp.obj
+[44/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/sort_executor.cpp.obj
+[45/102] Building CXX object src/recovery/CMakeFiles/bustub_recovery.dir/log_manager.cpp.obj
+[46/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/update_executor.cpp.obj
+[47/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/topn_per_group_executor.cpp.obj
+[48/102] Building CXX object src/recovery/CMakeFiles/bustub_recovery.dir/log_recovery.cpp.obj
+[49/102] Building CXX object src/storage/index/CMakeFiles/bustub_storage_index.dir/extendible_hash_table_index.cpp.obj
+[50/102] Building CXX object src/storage/index/CMakeFiles/bustub_storage_index.dir/index_iterator.cpp.obj
+[51/102] Building CXX object src/storage/index/CMakeFiles/bustub_storage_index.dir/b_plus_tree_index.cpp.obj
+[52/102] Building CXX object src/storage/index/CMakeFiles/bustub_storage_index.dir/linear_probe_hash_table_index.cpp.obj
+[53/102] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/b_plus_tree_internal_page.cpp.obj
+[54/102] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/b_plus_tree_page.cpp.obj
+[55/102] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/extendible_htable_page_utils.cpp.obj
+[56/102] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/extendible_htable_bucket_page.cpp.obj
+[57/102] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/page_guard.cpp.obj
+[58/102] Building CXX object src/execution/CMakeFiles/bustub_execution.dir/window_function_executor.cpp.obj
+[59/102] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/table_page.cpp.obj
+[60/102] Building CXX object src/storage/page/CMakeFiles/bustub_storage_page.dir/b_plus_tree_leaf_page.cpp.obj
+[61/102] Building CXX object src/storage/table/CMakeFiles/bustub_storage_table.dir/table_heap.cpp.obj
+[62/102] Building CXX object src/storage/table/CMakeFiles/bustub_storage_table.dir/table_iterator.cpp.obj
+[63/102] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_func_call.cpp.obj
+[64/102] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_expression.cpp.obj
+[65/102] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_window_function.cpp.obj
+[66/102] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_insert.cpp.obj
+[67/102] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_aggregation.cpp.obj
+[68/102] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/expression_factory.cpp.obj
+In file included from C:/Users/Administrator/Desktop/bustub-master/src/planner/expression_factory.cpp:20:
+C:/Users/Administrator/Desktop/bustub-master/src/include/execution/expressions/comparison_expression.h: In member function 'bustub::CmpBool bustub::ComparisonExpression::PerformComparison(const bustub::Value&, const bustub::Value&) const':
+C:/Users/Administrator/Desktop/bustub-master/src/include/execution/expressions/comparison_expression.h:77:7: warning: control reaches end of non-void function [-Wreturn-type]
+   77 |       default:
+      |       ^~~~~~~
+[69/102] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_select.cpp.obj
+[70/102] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/plan_table_ref.cpp.obj
+[71/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/eliminate_true_filter.cpp.obj
+[72/102] Building CXX object src/planner/CMakeFiles/bustub_planner.dir/planner.cpp.obj
+[73/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/merge_projection.cpp.obj
+[74/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/merge_filter_scan.cpp.obj
+[75/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/optimizer.cpp.obj
+[76/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/optimizer_custom_rules.cpp.obj
+[77/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/merge_filter_nlj.cpp.obj
+[78/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/sort_limit_as_topn.cpp.obj
+[79/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/order_by_index_scan.cpp.obj
+[80/102] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/status.cpp.obj
+[81/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/nlj_as_index_join.cpp.obj
+[82/102] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.obj
+[83/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/seqscan_as_indexscan.cpp.obj
+[84/102] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_recovery.cpp.obj
+[85/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/column_pruning.cpp.obj
+[86/102] Building CXX object src/optimizer/CMakeFiles/bustub_optimizer.dir/nlj_as_hash_join.cpp.obj
+In file included from C:/Users/Administrator/Desktop/bustub-master/src/optimizer/nlj_as_hash_join.cpp:24:
+C:/Users/Administrator/Desktop/bustub-master/src/include/execution/expressions/comparison_expression.h: In member function 'bustub::CmpBool bustub::ComparisonExpression::PerformComparison(const bustub::Value&, const bustub::Value&) const':
+C:/Users/Administrator/Desktop/bustub-master/src/include/execution/expressions/comparison_expression.h:77:7: warning: control reaches end of non-void function [-Wreturn-type]
+   77 |       default:
+      |       ^~~~~~~
+[87/102] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/filesystem_retry.cpp.obj
+[88/102] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_log.cpp.obj
+[89/102] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_readiness.cpp.obj
+[90/102] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_app.cpp.obj
+[91/102] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/bus_tub_storage_engine.cpp.obj
+[92/102] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_builder.cpp.obj
+[93/102] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_archive.cpp.obj
+[94/102] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_archiver.cpp.obj
+[95/102] Building CXX object tools/bustub-replica/CMakeFiles/bustub-replica.dir/main.cpp.obj
+[96/102] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_archive_service.cpp.obj
+[97/102] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/archive_coordinator.cpp.obj
+[98/102] Building CXX object tools/replicationd/CMakeFiles/replicationd.dir/replicationd.cpp.obj
+[99/102] Building CXX object src/storage/index/CMakeFiles/bustub_storage_index.dir/b_plus_tree.cpp.obj
+In file included from C:/Users/Administrator/Desktop/bustub-master/src/include/storage/page/b_plus_tree_page.h:21,
+                 from C:/Users/Administrator/Desktop/bustub-master/src/include/storage/page/b_plus_tree_leaf_page.h:19,
+                 from C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/index_iterator.h:24,
+                 from C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree.h:38,
+                 from C:/Users/Administrator/Desktop/bustub-master/src/storage/index/b_plus_tree.cpp:17:
+In member function 'void bustub::GenericKey<KeySize>::SetFromInteger(int64_t) [with unsigned int KeySize = 4]',
+    inlined from 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::InsertFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]' at C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:45:29:
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/generic_key.h:41:11: warning: writing 8 bytes into a region of size 4 [-Wstringop-overflow=]
+   41 |     memcpy(data_, &key, sizeof(int64_t));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from C:/Users/Administrator/Desktop/bustub-master/src/storage/index/b_plus_tree.cpp:20:
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h: In member function 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::InsertFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]':
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:44:13: note: destination object 'index_key' of size 4
+   44 |     KeyType index_key;
+      |             ^~~~~~~~~
+In member function 'void bustub::GenericKey<KeySize>::SetFromInteger(int64_t) [with unsigned int KeySize = 4]',
+    inlined from 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::RemoveFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]' at C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:62:29:
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/generic_key.h:41:11: warning: writing 8 bytes into a region of size 4 [-Wstringop-overflow=]
+   41 |     memcpy(data_, &key, sizeof(int64_t));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h: In member function 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::RemoveFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]':
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:61:13: note: destination object 'index_key' of size 4
+   61 |     KeyType index_key;
+      |             ^~~~~~~~~
+In member function 'void bustub::GenericKey<KeySize>::SetFromInteger(int64_t) [with unsigned int KeySize = 4]',
+    inlined from 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::BatchOpsFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]' at C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:279:29:
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/generic_key.h:41:11: warning: writing 8 bytes into a region of size 4 [-Wstringop-overflow=]
+   41 |     memcpy(data_, &key, sizeof(int64_t));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h: In member function 'void bustub::BPlusTree<KeyType, ValueType, KeyComparator, NumTombs>::BatchOpsFromFile(const std::filesystem::__cxx11::path&) [with KeyType = bustub::GenericKey<4>; ValueType = bustub::RID; KeyComparator = bustub::GenericComparator<4>; int NumTombs = 0]':
+C:/Users/Administrator/Desktop/bustub-master/src/include/storage/index/b_plus_tree_debug.h:278:13: note: destination object 'index_key' of size 4
+  278 |     KeyType index_key;
+      |             ^~~~~~~~~
+[100/102] Linking CXX static library lib\libbustub.a
+[101/102] Linking CXX executable bin\bustub-replica.exe
+[102/102] Linking CXX executable bin\replicationd.exe

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="12" failures="0" disabled="0" errors="0" time="1.905" timestamp="2026-11-29T05:40:45.232" name="AllTests">
+  <testsuite name="ReplicaAppTest" tests="12" failures="0" disabled="0" skipped="0" errors="0" time="1.905" timestamp="2026-11-29T05:40:45.232">
+    <testcase name="BuildLeavesAppReadyWithoutStarting" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="320" status="run" result="completed" time="0.002" timestamp="2026-11-29T05:40:45.232" classname="ReplicaAppTest" />
+    <testcase name="StartRunsAndRegistersOwnedMetricsExactlyOnce" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="354" status="run" result="completed" time="0.064" timestamp="2026-11-29T05:40:45.235" classname="ReplicaAppTest" />
+    <testcase name="StopIsIdempotentReleasesServerAndBlocksRestart" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="393" status="run" result="completed" time="0.031" timestamp="2026-11-29T05:40:45.299" classname="ReplicaAppTest" />
+    <testcase name="StartFailureOnBoundPortRollsBackToFailed" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="432" status="run" result="completed" time="0." timestamp="2026-11-29T05:40:45.330" classname="ReplicaAppTest" />
+    <testcase name="HttpStartFailureRollsBackStartedServer" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="477" status="run" result="completed" time="0.045" timestamp="2026-11-29T05:40:45.331" classname="ReplicaAppTest" />
+    <testcase name="DestructorStopsRunningAppWithoutHanging" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="533" status="run" result="completed" time="0.001" timestamp="2026-11-29T05:40:45.377" classname="ReplicaAppTest" />
+    <testcase name="DestructorBeforeStartDoesNotBindPort" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="558" status="run" result="completed" time="0." timestamp="2026-11-29T05:40:45.378" classname="ReplicaAppTest" />
+    <testcase name="StartWithRaftDisabledKeepsPassiveReplica" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="575" status="run" result="completed" time="0.745" timestamp="2026-11-29T05:40:45.379" classname="ReplicaAppTest" />
+    <testcase name="RunRejectsWhenNotRunning" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="607" status="run" result="completed" time="0.247" timestamp="2026-11-29T05:40:46.125" classname="ReplicaAppTest" />
+    <testcase name="RunRejectsNonSqlStateMachine" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="621" status="run" result="completed" time="0.05" timestamp="2026-11-29T05:40:46.372" classname="ReplicaAppTest" />
+    <testcase name="SqlAppStartsTxnMonitorAndRunsOneShot" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="642" status="run" result="completed" time="0.653" timestamp="2026-11-29T05:40:46.422" classname="ReplicaAppTest" />
+    <testcase name="ArchiveCoordinatorStartsAndStopsWithApp" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp" line="700" status="run" result="completed" time="0.061" timestamp="2026-11-29T05:40:47.076" classname="ReplicaAppTest" />
+  </testsuite>
+</testsuites>

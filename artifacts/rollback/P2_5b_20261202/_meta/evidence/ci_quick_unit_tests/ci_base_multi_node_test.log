@@ -1,0 +1,14 @@
+Running main() from gmock_main.cc
+2026-12-02T01:59:17.938Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T01:59:17.938Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-12-02T01:59:17.938Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-12-02T01:59:18.394Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T01:59:18.394Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T01:59:18.749Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T01:59:18.750Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T01:59:18.750Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T01:59:19.822Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T01:59:19.822Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-02T01:59:20.439Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3007 ms total)
+[  PASSED  ] 8 tests.

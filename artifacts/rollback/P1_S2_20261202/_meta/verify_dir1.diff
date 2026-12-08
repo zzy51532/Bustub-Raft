@@ -1,0 +1,22 @@
+--- artifacts/rollback/P1_S2_20261202/files/scripts/linux/verify_dir1.sh	2026-11-29 22:08:20.549231300 +0800
++++ scripts/linux/verify_dir1.sh	2026-12-02 01:10:04.576539200 +0800
+@@ -296,15 +296,16 @@
+ # ───────────────────────────── S5 wire 常量 ─────────────────────────────
+ 
+ static_gate_wire() {
+-  local transport="src/replication/tcp_transport.cpp"
++  # P1-S2（49b §3.4）：wire 编解码已搬到 wire_codec.cpp；本组断言条件不变，只重指读取路径。
++  local transport="src/replication/wire_codec.cpp"
+   local version="src/include/replication/version.h"
+   local baseline="artifacts/ci/p5_s1_baseline/wire_constants.txt"
+   local ok=1
+   [[ -f "$ROOT/$baseline" ]] || { ok=0; fail "S5a wire 基线缺失: $baseline"; }
+   grep -qF 'constexpr uint32_t kMagic = 0x314C5242;' "$ROOT/$transport" ||
+-    { ok=0; fail "S5b tcp_transport.cpp 的 kMagic 不等于 0x314C5242"; }
++    { ok=0; fail "S5b wire_codec.cpp 的 kMagic 不等于 0x314C5242"; }
+   grep -qF 'constexpr uint8_t kProtocolVersion = 3;' "$ROOT/$transport" ||
+-    { ok=0; fail "S5c tcp_transport.cpp 的 wire kProtocolVersion 不等于 3"; }
++    { ok=0; fail "S5c wire_codec.cpp 的 wire kProtocolVersion 不等于 3"; }
+   grep -qF 'frame.PutU32(kMagic);' "$ROOT/$transport" ||
+     { ok=0; fail "S5d 帧头没有写 kMagic"; }
+   grep -qF 'frame.PutU8(kProtocolVersion);' "$ROOT/$transport" ||

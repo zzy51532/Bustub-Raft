@@ -1,0 +1,30 @@
+Running main() from gmock_main.cc
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:688: Skipped
+child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashPointsTest.ChildCrashWorkload 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过
+
+2026-12-01T19:28:21.743Z warn node=0 event=wal_rebase_on_recovery base=3 next=4
+2026-12-01T19:28:21.756Z warn node=0 event=wal_rebase_on_recovery base=3 next=4
+[crash-harness] child did not crash as expected (action=exit):
+[crash-harness] status=exited exit_code=0 signal=0 timed_out=false spawn_ok=true
+  executable=/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux/test/crash_points_test
+  argv=/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux/test/crash_points_test --gtest_filter=CrashPointsTest.ChildCrashWorkload
+  --- child stdout tail ---
+Running main() from gmock_main.cc
+Note: Google Test filter = CrashPointsTest.ChildCrashWorkload
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from CrashPointsTest
+[ RUN      ] CrashPointsTest.ChildCrashWorkload
+[       OK ] CrashPointsTest.ChildCrashWorkload (0 ms)
+[----------] 1 test from CrashPointsTest (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 1 test.
+
+2026-12-01T19:28:21.984Z error node=0 event=wal_recover_reject reason=wal hole: segment /tmp/bustub_crash_points/wal_gap/wal/wal-000000005.log starts at 5, expected 3 (previous segment /tmp/bustub_crash_points/wal_gap/wal/wal-000000001.log ends at 2)
+2026-12-01T19:28:21.985Z error node=0 event=recovery_fence reason=term_fence: wal term regression at index 3 (term=2 < previous=3)
+[==========] 34 tests from 1 test suite ran. (1197 ms total)
+[  PASSED  ] 33 tests.
+[  SKIPPED ] 1 test.
+RC=0

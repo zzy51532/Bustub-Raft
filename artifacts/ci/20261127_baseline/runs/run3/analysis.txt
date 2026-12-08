@@ -1,0 +1,52 @@
+===== RUN3 STAGE HEADERS =====
+== build (RelWithDebInfo) ==
+== unit tests ==
+== layer check ==
+== docs check ==
+== format check ==
+== online backup ==
+== p4 deployment drills ==
+== p5 fault injection + soak ==
+== stress (repeat + shuffle) ==
+== ASan (Debug) ==
+== TSan (data races) ==
+== UBSan (undefined behavior) ==
+== valgrind (memcheck) ==
+== coverage (src/replication) ==
+
+===== RUN3 SUMMARY =====
+===== CI summary =====
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok
+online backup          FAILED
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   ok
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage                 lines.......: 79.8% (4021 of 5040 lines)   functions...: 92.6% (349 of 377 functions) 
+
+RESULT: FAILED
+===== T02 FULL CI RUN3 END =====
+END: 2026-11-27 09:08:11 +0800
+RC: 1
+
+===== RUN3 FAILED LINES =====
+(none)
+
+===== RUN3 ASAN SANITIZER MATCHES =====
+(none)
+
+===== RUN3 TSAN WARNINGS =====
+(none)
+
+===== RUN3 UBSAN ERRORS =====
+(none)
+
+===== RUN3 COVERAGE =====
+coverage                 lines.......: 79.8% (4021 of 5040 lines)   functions...: 92.6% (349 of 377 functions) 

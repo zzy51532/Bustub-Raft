@@ -1,0 +1,2 @@
+
+[replica_no_setter_after_start_test] watchdog timeout: 运行期 setter + App 停机 (stage=before propose)

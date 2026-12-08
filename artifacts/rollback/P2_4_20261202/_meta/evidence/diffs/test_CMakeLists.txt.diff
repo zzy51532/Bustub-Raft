@@ -1,0 +1,53 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/test/CMakeLists.txt	2026-11-29 00:11:32.915061200 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/test/CMakeLists.txt	2026-12-02 10:13:20.628881500 +0800
+@@ -17,6 +17,29 @@
+     target_include_directories(bustub_test_support PUBLIC "${PROJECT_SOURCE_DIR}/test")
+ endif ()
+ 
++# ── P2-4：legacy replicated_wal harness 测试清单（8 文件 / 35 用例）────────────
++# P4b 已把 [[deprecated]] 的 ReplicatedWal 移出生产库 `bustub`；P2-4 把源文件移入
++# src/legacy/replication/ 并由 BUSTUB_ENABLE_LEGACY_REPLICATION 控制构建：
++#   ON  = 默认 legacy job：保留这 8 个测试 target（35 个用例），链接 bustub_legacy_replication；
++#   OFF = 默认生产构建：从 BUSTUB_TEST_SOURCES 过滤掉它们，不生成 target、不链接 legacy 库。
++# 显式清单（不再按 include 字符串自动探测）避免"改 include 名字就静默断链"。
++set(BUSTUB_LEGACY_TEST_NAMES
++        compaction_test
++        election_test
++        idempotency_test
++        log_replication_test
++        partition_test
++        replication_concurrency_test
++        snapshot_test
++        wal_file_test)
++
++if (NOT BUSTUB_ENABLE_LEGACY_REPLICATION)
++  foreach (bustub_legacy_test ${BUSTUB_LEGACY_TEST_NAMES})
++    list(FILTER BUSTUB_TEST_SOURCES EXCLUDE REGEX "/${bustub_legacy_test}\\.cpp$")
++  endforeach ()
++  message(STATUS "BusTub/main: legacy replication harness OFF -> excluded 8 legacy test targets (${BUSTUB_LEGACY_TEST_NAMES})")
++endif ()
++
+ # #####################################################################################################################
+ # MAKE TARGETS
+ # #####################################################################################################################
+@@ -55,13 +78,13 @@
+       target_link_libraries(${bustub_test_name} bustub_test_support)
+     endif ()
+ 
+-    # ── P4b：legacy ReplicatedWal harness ─────────────────────────────────────
+-    # [[deprecated]] 的进程内 Raft harness 已被移出生产库 `bustub`，编进独立的
+-    # `bustub_legacy_replication`（src/CMakeLists.txt）。只有仍显式 include
+-    # `replication/replicated_wal.h` 的 legacy 测试才链接它；其它测试/生产工具不链接。
+-    file(READ ${bustub_test_source} bustub_test_source_text)
+-    string(FIND "${bustub_test_source_text}" "replicated_wal.h" bustub_test_legacy_pos)
+-    if (NOT bustub_test_legacy_pos EQUAL -1)
++    # ── P2-4：legacy ReplicatedWal harness（显式清单，见文件头 BUSTUB_LEGACY_TEST_NAMES）──
++    # 只有清单内的 8 个 legacy 测试链接 `bustub_legacy_replication`（src/CMakeLists.txt，
++    # 仅在 BUSTUB_ENABLE_LEGACY_REPLICATION=ON 时存在）；其它测试/生产工具一律不链接。
++    if (bustub_test_name IN_LIST BUSTUB_LEGACY_TEST_NAMES)
++      if (NOT TARGET bustub_legacy_replication)
++        message(FATAL_ERROR "${bustub_test_name} 依赖 legacy harness，但 BUSTUB_ENABLE_LEGACY_REPLICATION=OFF")
++      endif ()
+       target_link_libraries(${bustub_test_name} bustub_legacy_replication)
+     endif ()
+ 

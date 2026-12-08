@@ -1,0 +1,2 @@
+configure_rc=0
+duration_seconds=4

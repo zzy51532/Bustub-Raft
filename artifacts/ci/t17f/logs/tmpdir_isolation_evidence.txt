@@ -1,0 +1,16 @@
+# per-process temp root evidence (2026-11-27 10:38:07)
+
+## new binary, 3 concurrent processes sharing TEMP=C:\...\t17f_shared_ab (last round leftovers)
+bustub_snapshot_state_test_p28180
+bustub_snapshot_state_test_p68592
+bustub_snapshot_state_test_p75220
+
+## old binary, 2 concurrent processes sharing TEMP=C:\...\t17f_old_shared (fixed path, one root)
+bustub_snapshot_state_test
+
+## default-TEMP runs: process-unique roots under %TEMP%
+C:\Users\Administrator\AppData\Local\Temp\bustub_snapshot_state_test_p50820
+C:\Users\Administrator\AppData\Local\Temp\bustub_snapshot_state_test_p65632
+C:\Users\Administrator\AppData\Local\Temp\bustub_snapshot_state_test_p73916
+C:\Users\Administrator\AppData\Local\Temp\bustub_snapshot_state_test_p75436
+C:\Users\Administrator\AppData\Local\Temp\bustub_snapshot_state_test_p75700

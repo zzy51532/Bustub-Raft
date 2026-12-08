@@ -1,0 +1,14 @@
+--- a/src/include/replication/replicated_wal.h
++++ b/src/include/replication/replicated_wal.h
+@@ -142,8 +142,9 @@
+  * 本次拆分**不改**任何 wire（帧格式/版本）、disk（WAL/快照字节布局）与
+  * ReplicaServer 的 61 个公有 API：只是把 legacy harness 从生产链接图里摘出去。
+  */
+-class [[deprecated("legacy in-process Raft harness: test-only; production uses ReplicaServer/ReplicaBuilder")]]
+-    ReplicatedWal : public ReplicatedLogPort {
++class [[deprecated(
++    "legacy in-process Raft harness: test-only; production uses ReplicaServer/ReplicaBuilder")]] ReplicatedWal
++    : public ReplicatedLogPort {
+  public:
+   explicit ReplicatedWal(int num_replicas = 3);
+   ~ReplicatedWal() override;

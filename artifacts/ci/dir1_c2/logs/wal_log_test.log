@@ -1,0 +1,39 @@
+Running main() from gmock_main.cc
+[==========] Running 15 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 15 tests from WalLogTest
+[ RUN      ] WalLogTest.AppendAndRecoverRoundTrip
+[       OK ] WalLogTest.AppendAndRecoverRoundTrip (1 ms)
+[ RUN      ] WalLogTest.RotatesWhenSegmentIsFull
+[       OK ] WalLogTest.RotatesWhenSegmentIsFull (0 ms)
+[ RUN      ] WalLogTest.SegmentsSurviveReopen
+[       OK ] WalLogTest.SegmentsSurviveReopen (0 ms)
+[ RUN      ] WalLogTest.RecoverSkipsRecordsCoveredBySnapshot
+[       OK ] WalLogTest.RecoverSkipsRecordsCoveredBySnapshot (0 ms)
+[ RUN      ] WalLogTest.TruncateBeforeDeletesWholeSegments
+[       OK ] WalLogTest.TruncateBeforeDeletesWholeSegments (0 ms)
+[ RUN      ] WalLogTest.RewindToKeepsPrefixAndKeepsAppending
+[       OK ] WalLogTest.RewindToKeepsPrefixAndKeepsAppending (0 ms)
+[ RUN      ] WalLogTest.TornTailIsTruncated
+[       OK ] WalLogTest.TornTailIsTruncated (0 ms)
+[ RUN      ] WalLogTest.CorruptMiddleSegmentIsRejected
+[       OK ] WalLogTest.CorruptMiddleSegmentIsRejected (0 ms)
+[ RUN      ] WalLogTest.ServerRecoversSegmentedLogAfterRestart
+[       OK ] WalLogTest.ServerRecoversSegmentedLogAfterRestart (43 ms)
+[ RUN      ] WalLogTest.SnapshotBaseIndexSkipsCompactedSegments
+[       OK ] WalLogTest.SnapshotBaseIndexSkipsCompactedSegments (0 ms)
+[ RUN      ] WalLogTest.RecoveryRejectsSnapshotOlderThanCompactedWal
+[       OK ] WalLogTest.RecoveryRejectsSnapshotOlderThanCompactedWal (0 ms)
+[ RUN      ] WalLogTest.ServerCompactsWholeSegmentsAndExposesMetrics
+[       OK ] WalLogTest.ServerCompactsWholeSegmentsAndExposesMetrics (20 ms)
+[ RUN      ] WalLogTest.RewindToOnlyTruncatesAffectedSegment
+[       OK ] WalLogTest.RewindToOnlyTruncatesAffectedSegment (0 ms)
+[ RUN      ] WalLogTest.RewindToZeroResetsToBaseBoundary
+[       OK ] WalLogTest.RewindToZeroResetsToBaseBoundary (0 ms)
+[ RUN      ] WalLogTest.ResetStartsAtSnapshotBoundary
+[       OK ] WalLogTest.ResetStartsAtSnapshotBoundary (0 ms)
+[----------] 15 tests from WalLogTest (75 ms total)
+
+[----------] Global test environment tear-down
+[==========] 15 tests from 1 test suite ran. (77 ms total)
+[  PASSED  ] 15 tests.

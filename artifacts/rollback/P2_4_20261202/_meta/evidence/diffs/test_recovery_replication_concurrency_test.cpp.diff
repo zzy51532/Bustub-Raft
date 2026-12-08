@@ -1,0 +1,35 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/test/recovery/replication_concurrency_test.cpp	2026-11-28 19:18:14.789664100 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/replication_concurrency_test.cpp	2026-12-02 10:18:10.842863900 +0800
+@@ -20,7 +20,7 @@
+ #include <thread>  // NOLINT
+ #include <vector>
+ 
+-#include "replication/replicated_wal.h"
++#include "legacy/replication/replicated_wal.h"
+ #include "replication/tcp_transport.h"
+ 
+ #if !defined(_WIN32)
+@@ -122,9 +122,8 @@
+   std::this_thread::sleep_for(std::chrono::milliseconds(200));
+   const auto start = std::chrono::steady_clock::now();
+   const int log_size = wal.LogSize(leader);
+-  const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+-                           std::chrono::steady_clock::now() - start)
+-                           .count();
++  const auto elapsed =
++      std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+ 
+   EXPECT_GE(log_size, 1);
+   EXPECT_LT(elapsed, 200) << "LogSize 被慢 follower 阻塞了 " << elapsed << "ms";
+@@ -136,7 +135,7 @@
+ }
+ 
+ }  // namespace bustub::replication
+-
+-#if defined(__GNUC__)
+-#pragma GCC diagnostic pop
+-#endif
++
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif

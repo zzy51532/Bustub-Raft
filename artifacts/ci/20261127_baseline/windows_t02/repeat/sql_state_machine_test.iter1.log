@@ -1,0 +1,11 @@
+Running main() from gmock_main.cc
+2026-11-27T01:56:41.001Z error node=0 event=sql_fenced node=0 reason=test fence
+unknown file: Failure
+C++ exception with description "filesystem error: cannot remove: 另一个程序正在使用此文件，进程无法访问。
+ [C:\Users\ADMINI~1\AppData\Local\Temp\bustub_sql_file_snapshot_test\snapshot.bin.database.tmp]" thrown in the test body.
+
+[  FAILED  ] SqlStateMachineTest.FileSnapshotStreamsDatabase (26 ms)
+2026-11-27T01:56:41.078Z error node=0 event=sql_fenced node=0 reason=fence before snapshot restore
+2026-11-27T01:56:41.192Z error node=0 event=sql_fenced node=0 reason=persist fence
+[==========] 17 tests from 1 test suite ran. (241 ms total)
+[  PASSED  ] 16 tests.

@@ -1,0 +1,14 @@
+R0b_20261127 恢复 dry-run 记录
+执行时间: 2026-11-27 08:55:09 +0800
+临时恢复目录: artifacts/rollback/R0b_20261127/.dryrun_restore (复制自 files/)
+
+[1] 基线自校验: cd artifacts/rollback/R0b_20261127 && sha256sum -c SHA256SUMS
+    结果: OK=226 FAILED=0 rc=0  (raw: _meta/verify_self.log)
+
+[2] 恢复树校验: cd <临时目录> && sed 's#  files/#  #' SHA256SUMS | sha256sum -c
+    结果: OK=226 FAILED=0 rc=0  (raw: _meta/dryrun_restored.log)
+
+[3] diff -r <临时目录>/<dir> <工作区>/<dir> （13 个目录）
+    结果: 有差异目录数=0 / 13  (raw: _meta/dryrun_diff.log)
+
+结论: 恢复 dry-run 通过：复制恢复后逐文件 SHA256 全 OK 且与工作区无差异

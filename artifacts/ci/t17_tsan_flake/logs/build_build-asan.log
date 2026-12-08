@@ -1,0 +1,4 @@
+[1/4] Building CXX object test/CMakeFiles/transport_port_test.dir/replica/transport_port_test.cpp.o
+[2/4] Linking CXX executable test/transport_port_test
+[3/4] Building CXX object test/CMakeFiles/raft_p0_regression_test.dir/replica/raft_p0_regression_test.cpp.o
+[4/4] Linking CXX executable test/raft_p0_regression_test

@@ -1,0 +1,16 @@
+[backup] run 1/10 PASS (2163 ms)
+[backup] run 2/10 PASS (2180 ms)
+[backup] run 3/10 PASS (2023 ms)
+[backup] run 4/10 PASS (2084 ms)
+[backup] run 5/10 PASS (2060 ms)
+[backup] run 6/10 PASS (2186 ms)
+[backup] run 7/10 PASS (2045 ms)
+[backup] run 8/10 PASS (1811 ms)
+[backup] run 9/10 PASS (2065 ms)
+[backup] run 10/10 PASS (2030 ms)
+[backup] RESULT: 10/10 PASS, 0/10 FAIL, total=20720ms
+[pitr_test] PASS 15/15
+[pitr_cli_e2e] PASS 7/7
+[recovery_e2e] PASS (6 tests from)
+
+P0-6 TEST RESULT: PASS

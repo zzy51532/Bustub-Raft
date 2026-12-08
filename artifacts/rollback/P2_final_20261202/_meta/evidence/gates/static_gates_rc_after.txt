@@ -1,0 +1,22 @@
+verify_dir1 --static-only    rc=0 dur=1s log=verify_dir1_static_after.log
+    [dir1] checks: PASS=6 FAIL=0
+    [dir1] RESULT: PASS
+verify_phase6 --static-only  rc=0 dur=0s log=verify_phase6_static_after.log
+    [p6] static gate PASS
+    [p6] PASS (static only; 4 checks)
+format_check                 rc=0 dur=3s log=format_check_after.log
+    [format] ok：检查 118 个文件（clean=118 changed=0 new=0）；豁免历史欠账 69 个未改动文件（基线共 187 条）— clang-format version 19.1.5
+code_shape_check             rc=0 dur=1s log=code_shape_after.log
+    [shape] 检查 185 个文件（豁免债务 90 / ratchet 复核 0 / 全量阈值 95；基线债务文件 90）
+    [shape] ok：0 处新增/变差（存量债务按基线豁免；error API/TODO 提示 0 条，不阻断）
+naming_check                 rc=0 dur=1s log=naming_after.log
+    [naming] 检查 185 个文件（基线：scripts/readability/naming_baseline.json；豁免 13 / ratchet 0 / 全新 172）
+    [naming] ok：0 处新增命名违规（存量债按基线豁免；不追历史债）
+c1_static_gate               rc=0 dur=3s log=c1_after.log
+    [c1] ok：src 下 442 个文件，0 处 C1 违规（不 include crash_point.h / 不引用 crash_point 测试符号）
+lint_docs                    rc=0 dur=5s log=lint_docs_after.log
+    [docs-lint] ok：94 个文件，链接/围栏/符号引用通过
+check_layers                 rc=0 dur=0s log=check_layers_after.log
+    [layers] ok：core 不依赖 legacy harness（新路径 src/legacy/replication）；下层不依赖 bustub_replica/*
+=== rc summary (after) ===
+rc0_count=8

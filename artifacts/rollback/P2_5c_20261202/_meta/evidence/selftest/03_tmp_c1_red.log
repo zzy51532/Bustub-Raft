@@ -1,0 +1,9 @@
+== 3) /tmp C1 违规样例（应红）==
+[c1] FAILED：src 下 3 处 C1 违规（扫描 2 个文件）
+  FAIL src/replication/bad_include.cpp:2: c1_include: 生产代码 include 了测试崩溃点头 'test/support/crash_point.h'（C1：测试钩子只允许测试装配方设置，生产不 include test/support/crash_point.h）
+  FAIL src/replication/bad_symbol.cpp:2: c1_symbol: 生产代码引用了测试崩溃点符号 'crash_point::'（C1：crash_point 是测试基础设施，生产代码只能通过 RaftTestHooks 等 nullptr 默认的注入面配合测试）
+  FAIL src/replication/bad_symbol.cpp:2: c1_symbol: 生产代码引用了测试崩溃点符号 'CrashPointId'（C1：crash_point 是测试基础设施，生产代码只能通过 RaftTestHooks 等 nullptr 默认的注入面配合测试）
+[c1] 修复：测试崩溃点（crash_point.h / CrashPointId / crash_point::Hit 等）只能出现在 test/**；生产代码用 nullptr 默认的函数指针注入面（RaftTestHooks），由测试装配方设置。
+[selftest] c1 fixture rc=1（期望 1）
+[selftest] c1 kind c1_include -> 红 OK
+[selftest] c1 kind c1_symbol -> 红 OK

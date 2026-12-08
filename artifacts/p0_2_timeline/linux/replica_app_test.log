@@ -1,0 +1,38 @@
+Running main() from gmock_main.cc
+[==========] Running 12 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 12 tests from ReplicaAppTest
+[ RUN      ] ReplicaAppTest.BuildLeavesAppReadyWithoutStarting
+[       OK ] ReplicaAppTest.BuildLeavesAppReadyWithoutStarting (2 ms)
+[ RUN      ] ReplicaAppTest.StartRunsAndRegistersOwnedMetricsExactlyOnce
+[       OK ] ReplicaAppTest.StartRunsAndRegistersOwnedMetricsExactlyOnce (40 ms)
+[ RUN      ] ReplicaAppTest.StopIsIdempotentReleasesServerAndBlocksRestart
+[       OK ] ReplicaAppTest.StopIsIdempotentReleasesServerAndBlocksRestart (20 ms)
+[ RUN      ] ReplicaAppTest.StartFailureOnBoundPortRollsBackToFailed
+[       OK ] ReplicaAppTest.StartFailureOnBoundPortRollsBackToFailed (20 ms)
+[ RUN      ] ReplicaAppTest.HttpStartFailureRollsBackStartedServer
+[       OK ] ReplicaAppTest.HttpStartFailureRollsBackStartedServer (100 ms)
+[ RUN      ] ReplicaAppTest.DestructorStopsRunningAppWithoutHanging
+[       OK ] ReplicaAppTest.DestructorStopsRunningAppWithoutHanging (20 ms)
+[ RUN      ] ReplicaAppTest.DestructorBeforeStartDoesNotBindPort
+[       OK ] ReplicaAppTest.DestructorBeforeStartDoesNotBindPort (0 ms)
+[ RUN      ] ReplicaAppTest.StartWithRaftDisabledKeepsPassiveReplica
+[       OK ] ReplicaAppTest.StartWithRaftDisabledKeepsPassiveReplica (724 ms)
+[ RUN      ] ReplicaAppTest.RunRejectsWhenNotRunning
+replica app: Run() requires RUNNING state (current=READY)
+[       OK ] ReplicaAppTest.RunRejectsWhenNotRunning (1 ms)
+[ RUN      ] ReplicaAppTest.RunRejectsNonSqlStateMachine
+run modes require sql state machine
+[       OK ] ReplicaAppTest.RunRejectsNonSqlStateMachine (20 ms)
+[ RUN      ] ReplicaAppTest.SqlAppStartsTxnMonitorAndRunsOneShot
+LEADER id=0 port=28800
+OK
+Table created with id = 0	
+[       OK ] ReplicaAppTest.SqlAppStartsTxnMonitorAndRunsOneShot (389 ms)
+[ RUN      ] ReplicaAppTest.ArchiveCoordinatorStartsAndStopsWithApp
+[       OK ] ReplicaAppTest.ArchiveCoordinatorStartsAndStopsWithApp (21 ms)
+[----------] 12 tests from ReplicaAppTest (1379 ms total)
+
+[----------] Global test environment tear-down
+[==========] 12 tests from 1 test suite ran. (1381 ms total)
+[  PASSED  ] 12 tests.

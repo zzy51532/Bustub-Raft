@@ -1,0 +1,23 @@
+Running main() from gmock_main.cc
+2026-11-29T15:57:43.150Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=io error: object store local exists snapshots/snap-5/ARCHIVE_META: cannot stat path component '/tmp/bustub_replica_archive_coordinator_test_p14951/retry/blocked-object-store/snapshots': Not a directory
+2026-11-29T15:57:43.160Z warn node=0 event=archive_coordinator_retry kind=scan attempt=2 error=io error: object store local exists snapshots/snap-5/ARCHIVE_META: cannot stat path component '/tmp/bustub_replica_archive_coordinator_test_p14951/retry/blocked-object-store/snapshots': Not a directory
+2026-11-29T15:57:43.181Z warn node=0 event=archive_coordinator_failure kind=scan error=io error: object store local exists snapshots/snap-5/ARCHIVE_META: cannot stat path component '/tmp/bustub_replica_archive_coordinator_test_p14951/retry/blocked-object-store/snapshots': Not a directory
+2026-11-29T15:57:43.263Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=io error: object store local exists snapshots/snap-5/ARCHIVE_META: cannot stat path component '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_backoff_objects/blocked-object-root/snapshots': Not a directory
+2026-11-29T15:57:43.270Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=snapshot directory is not a directory: '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_state_escape_write/snap"quote	tab'
+2026-11-29T15:57:43.280Z warn node=0 event=archive_coordinator_failure kind=scan error=snapshot directory is not a directory: '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_state_escape_write/snap"quote	tab'
+2026-11-29T15:57:43.286Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=snapshot directory is not a directory: '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_state_escape_write/snap"quote	tab'
+2026-11-29T15:57:43.286Z warn node=0 event=archive_coordinator_failure kind=scan error=snapshot directory is not a directory: '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_state_escape_write/snap"quote	tab'
+2026-11-29T15:57:43.286Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=snapshot directory is not a directory: '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_state_escape_write/snap"quote	tab'
+2026-11-29T15:57:43.286Z warn node=0 event=archive_coordinator_failure kind=scan error=snapshot directory is not a directory: '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_state_escape_write/snap"quote	tab'
+2026-11-29T15:57:43.286Z warn node=0 event=archive_state_load_failed path=/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_state_broken_0/archive_state.json
+2026-11-29T15:57:43.287Z warn node=0 event=archive_state_load_failed path=/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_state_broken_1/archive_state.json
+2026-11-29T15:57:43.288Z warn node=0 event=archive_state_load_failed path=/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_state_broken_2/archive_state.json
+2026-11-29T15:57:43.290Z warn node=0 event=archive_state_load_failed path=/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_state_broken_4/archive_state.json
+2026-11-29T15:57:43.292Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=snapshot directory is not a directory: '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_scan_cases/snapshot-is-file'
+2026-11-29T15:57:43.302Z warn node=0 event=archive_coordinator_failure kind=scan error=snapshot directory is not a directory: '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_scan_cases/snapshot-is-file'
+2026-11-29T15:57:43.303Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=WAL archive directory is not a directory: '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_scan_cases/wal-is-file'
+2026-11-29T15:57:43.313Z warn node=0 event=archive_coordinator_failure kind=scan error=WAL archive directory is not a directory: '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_scan_cases/wal-is-file'
+2026-11-29T15:57:43.313Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=io error: object store local exists snapshots/snap-5/ARCHIVE_META: cannot stat path component '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_scan_cases/blocked-root/snapshots': Not a directory
+2026-11-29T15:57:43.323Z warn node=0 event=archive_coordinator_failure kind=scan error=io error: object store local exists snapshots/snap-5/ARCHIVE_META: cannot stat path component '/tmp/bustub_replica_archive_coordinator_test_p14951/p4c_scan_cases/blocked-root/snapshots': Not a directory
+[==========] 13 tests from 1 test suite ran. (185 ms total)
+[  PASSED  ] 13 tests.

@@ -1,0 +1,14 @@
+--- artifacts/rollback/P2_2a_20261202/files/src/replication/CMakeLists.txt	2026-12-02 03:37:46.931194900 +0800
++++ C:/Users/Administrator/Desktop/bustub-master/src/replication/CMakeLists.txt	2026-12-02 09:04:42.959504300 +0800
+@@ -78,7 +78,11 @@
+   ${BUSTUB_SOCKET_SOURCES}
+ 
+   # ---- ④ 既有模块（P0 之前；未参与 P1 拆分）----------------------------------------
+-  # P0-5：/readyz 统一判定（纯函数 + ReplicaServer friend 只读探针）。
++  # P0-5：/readyz 统一判定（纯函数）。
+   readiness.cpp
++  # P2-2a（49c §3 方案 A2）：/readyz 的 Facade friend 只读探针独立 TU
++  # （唯一为了探针而需要完整 ReplicaServer 定义的文件；readiness.cpp 不再依赖 tcp_transport.h）。
++  replica_probe.cpp
+   wal_file.cpp
+   wal_log.cpp

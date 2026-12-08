@@ -1,0 +1,23 @@
+Running main() from gmock_main.cc
+2026-12-02T03:36:13.022Z error node=0 event=persist_fail op=propose index=2
+2026-12-02T03:36:13.760Z error node=0 event=apply_fail target=2 last_applied=1 error=injected state machine apply failure
+2026-12-02T03:36:13.762Z error node=0 event=apply_fail target=2 last_applied=1 error=injected state machine apply failure
+2026-12-02T03:36:13.776Z error node=0 event=persist_fail op=append_entries match_index=3
+2026-12-02T03:36:13.780Z error node=0 event=persist_fail op=append_entries match_index=3
+2026-12-02T03:36:14.091Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-12-02T03:36:14.093Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-12-02T03:36:14.094Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-12-02T03:36:14.096Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-12-02T03:36:14.098Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-12-02T03:36:14.100Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-12-02T03:36:14.101Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-12-02T03:36:14.103Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-12-02T03:36:14.105Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-12-02T03:36:14.107Z error node=0 event=persist_fail op=append_entries match_index=2
+2026-12-02T03:36:14.108Z error node=0 event=persist_fail op=append_entries match_index=2
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp:922: Skipped
+child-only：本用例只由 CrashHarness 以 --gtest_filter=WalAckDurabilityTest.CrashPointChildWorkload 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过
+
+[==========] 12 tests from 1 test suite ran. (1812 ms total)
+[  PASSED  ] 11 tests.
+[  SKIPPED ] 1 test.

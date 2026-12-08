@@ -1,0 +1,9 @@
+--- artifacts/rollback/P1_S2_20261202/files/src/replication/CMakeLists.txt	2026-12-02 00:42:37.998958300 +0800
++++ src/replication/CMakeLists.txt	2026-12-02 01:10:04.576539200 +0800
+@@ -1,3 +45,9 @@
+   tcp_transport.cpp
+   # P1-S1（49b §3.3）：平台 socket 原语（SendAll/CloseSocket/WaitReadable/超时/NODELAY…）。
+   ${BUSTUB_SOCKET_SOURCES}
++  # P1-S2（49b §3.4）：wire 编解码（帧头 + 42 组 Encode/Decode + FillAppendEntries）。
++  # 声明在 wire_codec_internal.h；常量/帧格式/函数体逐字搬自拆分前的 tcp_transport.cpp。
++  wire_codec.cpp

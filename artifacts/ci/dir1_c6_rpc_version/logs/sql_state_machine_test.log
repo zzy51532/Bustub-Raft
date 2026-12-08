@@ -1,0 +1,46 @@
+Running main() from gmock_main.cc
+[==========] Running 17 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 17 tests from SqlStateMachineTest
+[ RUN      ] SqlStateMachineTest.ApplyCommandsAndReadBack
+[       OK ] SqlStateMachineTest.ApplyCommandsAndReadBack (9 ms)
+[ RUN      ] SqlStateMachineTest.DuplicateApplyIsIdempotent
+[       OK ] SqlStateMachineTest.DuplicateApplyIsIdempotent (1 ms)
+[ RUN      ] SqlStateMachineTest.LeaderDuplicateRequestUsesExecutedCache
+[       OK ] SqlStateMachineTest.LeaderDuplicateRequestUsesExecutedCache (0 ms)
+[ RUN      ] SqlStateMachineTest.SnapshotRestoreKeepsRequestDedup
+[       OK ] SqlStateMachineTest.SnapshotRestoreKeepsRequestDedup (2 ms)
+[ RUN      ] SqlStateMachineTest.TransactionCommandsApplyInOrder
+[       OK ] SqlStateMachineTest.TransactionCommandsApplyInOrder (0 ms)
+[ RUN      ] SqlStateMachineTest.FenceStopsFurtherCommands
+2026-11-28T19:47:04.232Z error node=0 event=sql_fenced node=0 reason=test fence
+[       OK ] SqlStateMachineTest.FenceStopsFurtherCommands (1 ms)
+[ RUN      ] SqlStateMachineTest.FileSnapshotStreamsDatabase
+[       OK ] SqlStateMachineTest.FileSnapshotStreamsDatabase (3 ms)
+[ RUN      ] SqlStateMachineTest.SnapshotRestoreKeepsIndexes
+[       OK ] SqlStateMachineTest.SnapshotRestoreKeepsIndexes (2 ms)
+[ RUN      ] SqlStateMachineTest.SnapshotRestoreDoesNotClearFence
+2026-11-28T19:47:04.241Z error node=0 event=sql_fenced node=0 reason=fence before snapshot restore
+[       OK ] SqlStateMachineTest.SnapshotRestoreDoesNotClearFence (3 ms)
+[ RUN      ] SqlStateMachineTest.TxnIdTracksBeginAndCommit
+[       OK ] SqlStateMachineTest.TxnIdTracksBeginAndCommit (0 ms)
+[ RUN      ] SqlStateMachineTest.TxnAbortRollsBack
+[       OK ] SqlStateMachineTest.TxnAbortRollsBack (0 ms)
+[ RUN      ] SqlStateMachineTest.TwoTxnsAreIndependent
+[       OK ] SqlStateMachineTest.TwoTxnsAreIndependent (0 ms)
+[ RUN      ] SqlStateMachineTest.CompletedTxnStatusSurvivesSnapshot
+[       OK ] SqlStateMachineTest.CompletedTxnStatusSurvivesSnapshot (2 ms)
+[ RUN      ] SqlStateMachineTest.CommitRetryAfterCompletedIsIdempotent
+[       OK ] SqlStateMachineTest.CommitRetryAfterCompletedIsIdempotent (0 ms)
+[ RUN      ] SqlStateMachineTest.LegacySqp3SnapshotRestores
+[       OK ] SqlStateMachineTest.LegacySqp3SnapshotRestores (1 ms)
+[ RUN      ] SqlStateMachineTest.FenceSurvivesRestartUntilReset
+2026-11-28T19:47:04.256Z error node=0 event=sql_fenced node=0 reason=persist fence
+[       OK ] SqlStateMachineTest.FenceSurvivesRestartUntilReset (2 ms)
+[ RUN      ] SqlStateMachineTest.IgnoresEmptyNoopPayload
+[       OK ] SqlStateMachineTest.IgnoresEmptyNoopPayload (0 ms)
+[----------] 17 tests from SqlStateMachineTest (46 ms total)
+
+[----------] Global test environment tear-down
+[==========] 17 tests from 1 test suite ran. (48 ms total)
+[  PASSED  ] 17 tests.

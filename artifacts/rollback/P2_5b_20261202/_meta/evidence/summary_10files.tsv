@@ -1,0 +1,11 @@
+path	lines_before	lines_after	bytes_before	bytes_after
+src/include/bustub_replica/archive_coordinator.h	319	320	14706	14714
+src/include/bustub_replica/replica_app.h	406	405	21357	21426
+src/include/bustub_replica/replica_archive_service.h	150	150	7650	7650
+src/include/bustub_replica/replica_builder.h	218	217	11471	11474
+src/include/bustub_replica/replica_readiness.h	43	43	2291	2291
+src/include/replication/filesystem_retry.h	43	43	2198	2181
+src/include/replication/snapshot_archiver.h	192	191	9810	9743
+src/include/replication/wal_archive.h	189	189	10603	10610
+src/include/replication/wal_log.h	205	205	10189	10168
+src/replication/wal_log.cpp	800	800	30280	30283

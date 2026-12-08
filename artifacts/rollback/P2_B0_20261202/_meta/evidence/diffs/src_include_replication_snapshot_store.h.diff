@@ -1,0 +1,26 @@
+--- a/src/include/replication/snapshot_store.h
++++ b/src/include/replication/snapshot_store.h
+@@ -50,9 +50,9 @@
+  * （快照是优化，不是唯一真相），但必须记录（日志 + 诊断），不能静默。
+  */
+ struct SnapshotSelection {
+-  int last_index{0};              ///< 选中代的 last_index（= 目录名里的数字）
+-  int last_term{0};               ///< 选中代的 last_term
+-  std::string state_path;         ///< 选中代的 state.bin 路径（交给状态机恢复）
++  int last_index{0};                    ///< 选中代的 last_index（= 目录名里的数字）
++  int last_term{0};                     ///< 选中代的 last_term
++  std::string state_path;               ///< 选中代的 state.bin 路径（交给状态机恢复）
+   std::size_t generations_seen{0};      ///< 磁盘上"形态完整"的代数（`Scan()` 结果）
+   std::size_t generations_rejected{0};  ///< 从新到旧被 MANIFEST/尺寸/CRC 校验拒绝的代数
+ };
+@@ -170,8 +170,8 @@
+   std::string dir_;
+   mutable std::mutex latch_;  // 指标线程会读 SizeBytes/GenerationCount
+   std::size_t keep_generations_{2};
+-  int fail_saves_{0};  // 测试钩子：>0 时下一次 Save 直接失败
+-  int retire_seq_{0};  // retired 目录名的进程内序号（避免同名冲突）
++  int fail_saves_{0};                                         // 测试钩子：>0 时下一次 Save 直接失败
++  int retire_seq_{0};                                         // retired 目录名的进程内序号（避免同名冲突）
+   void (*test_stage_hook_)(SnapshotStoreTestStage){nullptr};  // TEST HOOK: S-2/S-3 探针
+ };
+ 

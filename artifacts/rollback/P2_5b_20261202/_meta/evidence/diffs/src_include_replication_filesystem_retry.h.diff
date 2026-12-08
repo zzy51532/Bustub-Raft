@@ -1,0 +1,13 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_5b_20261202/files/src/include/replication/filesystem_retry.h	2026-11-30 20:02:20.000000000 +0800
++++ src/include/replication/filesystem_retry.h	2026-12-02 09:43:31.980241400 +0800
+@@ -26,8 +26,8 @@
+  * @param error 可为 nullptr；失败时写入最后一次 error_code，成功时清空。
+  * @return true = 成功；false = 失败（*error 有效）。
+  */
+-auto RenameWithRetry(const std::filesystem::path &from, const std::filesystem::path &to,
+-                     std::error_code *error) -> bool;
++auto RenameWithRetry(const std::filesystem::path &from, const std::filesystem::path &to, std::error_code *error)
++    -> bool;
+ 
+ /**
+  * 删除 `path`（目录则递归删除），重试语义同 `RenameWithRetry`。

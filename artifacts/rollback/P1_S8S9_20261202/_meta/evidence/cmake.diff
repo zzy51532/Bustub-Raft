@@ -1,0 +1,67 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P1_S8S9_20261202/files/src/replication/CMakeLists.txt	2026-12-02 03:26:09.970194000 +0800
++++ src/replication/CMakeLists.txt	2026-12-02 03:37:46.931194900 +0800
+@@ -41,31 +41,43 @@
+   # P4b：`replicated_wal.cpp` 是 [[deprecated]] 的 legacy 进程内 Raft harness，
+   # 已移入独立静态库 `bustub_legacy_replication`（见 src/CMakeLists.txt）；
+   # 生产 target `bustub` 不再编译/链接它，只有显式链接 legacy 库的测试目标才包含其符号。
++  #
++  # P1（49b §3）拆分后的源列表按「raft → tcp/服务端 → 平台 → 既有模块」四组排列，
++  # 与 docs/代码阅读地图.md 的主表顺序一致，便于按层跳读：
++  #   ① raft 层：raft_node.cpp（装配/观测/配置/纯函数）+ 6 个按路径拆出的 TU；
++  #   ② tcp 层：客户端 RPC/薄壳 + ReplicaServer 两 TU + wire 编解码；
++  #   ③ 平台层：POSIX/Win32 socket 原语二选一；
++  #   ④ 既有模块：P1 之前就存在、未参与本次拆分的 WAL/快照/存储/可观测模块。
++
++  # ---- ① raft 层（P1-S4~S7，从 raft_node.cpp 拆出）--------------------------------
+   raft_node.cpp
+-  # P1-S4（49b §3.6）：RaftNode 的持久化 / 启动恢复 / apply 从 raft_node.cpp 拆出两个 TU；
++  # S4：持久化 / 启动恢复 / apply 两个 TU；
+   # InvokeTestHook 模板移入 raft_node_internal.h（namespace raft_internal），raft_node.h 零改动。
+   raft_recovery.cpp
+   raft_apply.cpp
+-  # P1-S5（49b §3.7）：RaftNode 的选举路径（两阶段选举 / 投票 / CheckQuorum 退位 /
+-  # Raft 线程循环）从 raft_node.cpp 拆出；函数体逐字搬移，锁序/时序常量/调用点不变。
++  # S5：选举路径（两阶段选举 / 投票 / CheckQuorum 退位 / Raft 线程循环）；
++  # 函数体逐字搬移，锁序 / 时序常量 / 调用点不变。
+   raft_election.cpp
+-  # P1-S6（49b §3.8）：RaftNode 的复制 / 写路径（follower AE + leader 复制/commit +
+-  # Propose）与读路径（ReadIndex + lease 快路径）从 raft_node.cpp 拆出；函数体逐字搬移。
++  # S6：复制 / 写路径（follower AE + leader 复制/commit + Propose）与读路径（ReadIndex + lease）。
+   raft_replication.cpp
+   raft_read.cpp
+-  # P1-S7（49b §3.9）：RaftNode 的快照安装 / SnapshotContext 回调 / FENCE 路径从
+-  # raft_node.cpp 拆出；函数体逐字搬移，锁序 / 调用点 / 崩溃点钩子不变。
++  # S7：快照安装 / SnapshotContext 回调 / FENCE 路径；锁序 / 调用点 / 崩溃点钩子不变。
+   raft_snapshot.cpp
++
++  # ---- ② tcp / 服务端层（P1-S1~S3，从 tcp_transport.cpp 拆出）----------------------
+   tcp_transport.cpp
+-  # P1-S3（49b §3.5）：ReplicaServer 服务端从 tcp_transport.cpp 拆出（装配/生命周期 +
+-  # 入站 RPC 分发两个 TU）；线程归属标记在 replica_server_internal.h（inline thread_local）。
++  # S3：ReplicaServer 服务端（装配/生命周期 + 入站 RPC 分发两个 TU）；
++  # 线程归属标记在 replica_server_internal.h（inline thread_local）。
+   replica_server.cpp
+   replica_server_serve.cpp
+-  # P1-S1（49b §3.3）：平台 socket 原语（SendAll/CloseSocket/WaitReadable/超时/NODELAY…）。
+-  ${BUSTUB_SOCKET_SOURCES}
+-  # P1-S2（49b §3.4）：wire 编解码（帧头 + 42 组 Encode/Decode + FillAppendEntries）。
++  # S2：wire 编解码（帧头 + 42 组 Encode/Decode + FillAppendEntries）；
+   # 声明在 wire_codec_internal.h；常量/帧格式/函数体逐字搬自拆分前的 tcp_transport.cpp。
+   wire_codec.cpp
++
++  # ---- ③ 平台层（P1-S1：平台 socket 原语二选一）------------------------------------
++  ${BUSTUB_SOCKET_SOURCES}
++
++  # ---- ④ 既有模块（P0 之前；未参与 P1 拆分）----------------------------------------
+   # P0-5：/readyz 统一判定（纯函数 + ReplicaServer friend 只读探针）。
+   readiness.cpp
+   wal_file.cpp
+@@ -81,7 +93,7 @@
+   # P3 共享层（纯标准库；OFF 也编译，便于单测覆盖）
+   s3_object_store_common.cpp
+   s3_sigv4.cpp
+-  # P3 真实后端（由下面 include 的模块按 ON 展开；OFF 时为空）
++  # P3 真实后端（由上面 include 的模块按 ON 展开；OFF 时为空）
+   ${BUSTUB_S3_BACKEND_SOURCES}
+   snapshot_archiver.cpp
+   wal_archive.cpp

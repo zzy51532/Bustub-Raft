@@ -1,0 +1,97 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/scripts/linux/ci.sh	2026-12-02 09:33:42.339065100 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/scripts/linux/ci.sh	2026-12-02 10:47:04.594087300 +0800
+@@ -47,7 +47,18 @@
+ # P1-4（docs/整合/40 §P1-4）：既有 64 个 target 全部保留，另纳入 P1-3 的 archive_metrics_test
+ # （归档指标/RPO 看板），共 65 个 target；format 阶段改为真实 clang-format 门禁（不再 skip，
+ # 见 scripts/linux/format_check.sh / install_clang_format.sh）。
+-TARGETS=(log_replication_test tcp_robustness_test replication_concurrency_test replication_protocol_test wal_file_test durability_test idempotency_test election_test snapshot_test snapshot_state_test chunked_snapshot_test partition_test log_store_test compaction_test symmetric_raft_test metrics_test startup_test fault_injection_test file_util_test wal_record_test log_test auth_test multi_node_test crash_matrix_test append_batch_test prevote_test fault_rpc_test linearizability_test cluster_faults_test dst_test wal_log_test sql_command_test sql_state_machine_test raft_state_test raft_node_test raft_p0_regression_test transport_port_test sql_replica_service_test replica_config_test replica_builder_test replica_app_test replica_embedded_test replica_no_setter_after_start_test replica_sql_e2e_test log_recovery_test s4_lifecycle_regression_test object_store_test snapshot_archiver_test wal_archive_test replica_archive_service_test archive_coordinator_test wal_timeline_test s3_internal_test s3_sigv4_test crash_points_test crash_matrix_smoke_test wal_ack_durability_test query_read_index_test status_test snapshot_atomicity_test install_atomicity_test recovery_determinism_test term_vote_lease_safety_test sql_rpc_version_test recovery_e2e_test archive_metrics_test)
++# P2-4（docs/整合/_drafts/49c_readability_p2.md §5）：legacy ReplicatedWal harness 迁入
++# src/legacy/replication/ 并由 BUSTUB_ENABLE_LEGACY_REPLICATION 控制构建。默认构建翻 OFF：
++# 既有 66 个 target 中 8 个 legacy target（log_replication_test / replication_concurrency_test /
++# wal_file_test / idempotency_test / election_test / snapshot_test / partition_test /
++# compaction_test，共 35 用例）移出默认 TARGETS（66→58）；legacy job 由
++# scripts/linux/ci_legacy.sh（-DBUSTUB_ENABLE_LEGACY_REPLICATION=ON，build-legacy）在 full 里
++# 单独跑，quick 不阻塞；默认构建另有 legacy decoupling 静态断言（OFF + 无 legacy target/符号）。
++TARGETS=(tcp_robustness_test replication_protocol_test durability_test snapshot_state_test chunked_snapshot_test log_store_test symmetric_raft_test metrics_test startup_test fault_injection_test file_util_test wal_record_test log_test auth_test multi_node_test crash_matrix_test append_batch_test prevote_test fault_rpc_test linearizability_test cluster_faults_test dst_test wal_log_test sql_command_test sql_state_machine_test raft_state_test raft_node_test raft_p0_regression_test transport_port_test sql_replica_service_test replica_config_test replica_builder_test replica_app_test replica_embedded_test replica_no_setter_after_start_test replica_sql_e2e_test log_recovery_test s4_lifecycle_regression_test object_store_test snapshot_archiver_test wal_archive_test replica_archive_service_test archive_coordinator_test wal_timeline_test s3_internal_test s3_sigv4_test crash_points_test crash_matrix_smoke_test wal_ack_durability_test query_read_index_test status_test snapshot_atomicity_test install_atomicity_test recovery_determinism_test term_vote_lease_safety_test sql_rpc_version_test recovery_e2e_test archive_metrics_test)
++# P2-4：legacy harness 的 8 个 target / 35 用例（BUSTUB_ENABLE_LEGACY_REPLICATION=ON 才有）。
++# 默认 TARGETS 不含它们；full CI 由 scripts/linux/ci_legacy.sh 单独构建+运行，quick 不阻塞。
++LEGACY_TARGETS=(log_replication_test replication_concurrency_test wal_file_test idempotency_test \
++                election_test snapshot_test partition_test compaction_test)
+ # P4c 覆盖率门禁口径（与 docs/整合/31_Phase7_P4c_coverage.md 对齐）：
+ #   - 总行覆盖：src/replication（历史 83.7% 基线口径，Phase 5 起沿用）；
+ #   - 新增文件：P6/P7 新增源码（不含 P3 的 S3 后端共享层：默认 OFF 构建下其中
+@@ -150,6 +161,51 @@
+   exit 1
+ fi
+ 
++# ---------------------------------------------------------------- 1.5 legacy decoupling（P2-4）
++# 默认构建必须是 OFF：生产 target 不生成 legacy 库/8 个 legacy 测试，libbustub.a 不含
++# ReplicatedWal / AttachReplicatedWal / ReplicatedLogPort 任何符号（P2-4 L3/L4 验收；
++# 与 docs/整合/_drafts/49c_readability_p2.md §5.2 目标态对应）。只读检查，秒级。
++step "legacy decoupling (default OFF)"
++legacy_rc=0
++legacy_opt=$(grep -E '^BUSTUB_ENABLE_LEGACY_REPLICATION:' "$ROOT/build-linux/CMakeCache.txt" 2>/dev/null | cut -d= -f2)
++if [ "$legacy_opt" != "OFF" ]; then
++  echo "  FAILED: BUSTUB_ENABLE_LEGACY_REPLICATION=${legacy_opt:-<missing>}（默认构建要求 OFF）"
++  legacy_rc=1
++fi
++legacy_help=$(cmake --build "$ROOT/build-linux" --target help 2>/dev/null || true)
++case "$legacy_help" in
++  *bustub_legacy_replication*)
++    echo "  FAILED: 默认构建仍存在 bustub_legacy_replication target"
++    legacy_rc=1
++    ;;
++esac
++for legacy_target in "${LEGACY_TARGETS[@]}"; do
++  if [ -e "$ROOT/build-linux/test/$legacy_target" ]; then
++    echo "  FAILED: 默认构建仍产出 legacy 测试 $legacy_target"
++    legacy_rc=1
++  fi
++done
++LEGACY_LIB="$ROOT/build-linux/lib/libbustub.a"
++if [ -f "$LEGACY_LIB" ]; then
++  # 注意：CI 开了 pipefail，`nm | grep -q` 会因 grep 提前退出把 nm 变成 SIGPIPE(141)，
++  # 在"含 legacy 符号"时反而判成未命中；这里先完整收集输出再用 case 匹配。
++  legacy_syms=$(nm -C "$LEGACY_LIB" 2>/dev/null | grep -E 'ReplicatedWal|AttachReplicatedWal|ReplicatedLogPort' || true)
++  if [ -n "$legacy_syms" ]; then
++    echo "  FAILED: libbustub.a 仍含 legacy 符号（ReplicatedWal/AttachReplicatedWal/ReplicatedLogPort）"
++    echo "$legacy_syms" | head -5 | sed 's/^/    /'
++    legacy_rc=1
++  fi
++else
++  echo "  FAILED: 缺少 $LEGACY_LIB"
++  legacy_rc=1
++fi
++if [ "$legacy_rc" -eq 0 ]; then
++  record "legacy decoupling" "ok (OFF + no legacy target/symbol)"
++else
++  record "legacy decoupling" "FAILED"
++  FAILED=1
++fi
++
+ # ---------------------------------------------------------------- 2. 单测
+ step "unit tests"
+ if run_tests build-linux base; then record "unit tests" "ok"; else record "unit tests" "FAILED"; FAILED=1; fi
+@@ -302,6 +358,22 @@
+   fi
+ fi
+ 
++# ---------------------------------------------------------------- 2.79 legacy replication job（P2-4；仅 full）
++# 默认构建 OFF 后，35 个 legacy 用例不再进默认 TARGETS；本阶段用独立 build-legacy 配置
++# （-DBUSTUB_ENABLE_LEGACY_REPLICATION=ON）构建 8 个 legacy target 并运行，保证它们仍有
++# CI 覆盖。quick 不跑（49c §5.3 L5：legacy job 作为 nightly/手动，不阻塞 quick）。
++if [ "$QUICK" -eq 0 ]; then
++  step "legacy replication job (ON)"
++  if bash "$ROOT/scripts/linux/ci_legacy.sh" >/tmp/ci_legacy.log 2>&1; then
++    record "legacy job" "ok (8 targets / 35 cases, build-legacy ON)"
++    tail -2 /tmp/ci_legacy.log | sed 's/^/  /'
++  else
++    record "legacy job" "FAILED"
++    FAILED=1
++    tail -40 /tmp/ci_legacy.log
++  fi
++fi
++
+ # ---------------------------------------------------------------- 2.8 在线备份验证（目标 B 短周期项）
+ step "online backup"
+ if BUILD_DIR="$ROOT/build-linux" bash "$ROOT/scripts/linux/verify_backup.sh" >/tmp/ci_backup.log 2>&1; then

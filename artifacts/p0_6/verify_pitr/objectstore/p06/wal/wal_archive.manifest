@@ -1,0 +1,7 @@
+format=1
+segment_count=1
+first_index=1
+last_index=17
+total_bytes=1554
+timeline=wal_timeline.jsonl bytes=739 crc32=f45c0c3c records=17 first_index=1 last_index=17 sha256=ba05acc2a34e6ae206cef78c8ef5424932fd9cf0809b2467cec08ce0f0992afa
+segment=wal-000000001.log start_index=1 last_index=17 records=17 base_term=0 bytes=1554 crc32=9f1aaf75 sha256=dc86b39004be5f28223ebad7d5f397f0cfb2e2c1f886ca35cd41be72e350c887

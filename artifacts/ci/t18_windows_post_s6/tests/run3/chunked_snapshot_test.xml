@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="8" failures="0" disabled="0" errors="0" time="6.458" timestamp="2026-11-27T20:35:20.862" name="AllTests">
+  <testsuite name="ChunkedSnapshotTest" tests="8" failures="0" disabled="0" skipped="0" errors="0" time="6.458" timestamp="2026-11-27T20:35:20.862">
+    <testcase name="InstallsInChunksAndResetsLog" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp" line="152" status="run" result="completed" time="0.044" timestamp="2026-11-27T20:35:20.862" classname="ChunkedSnapshotTest" />
+    <testcase name="OutOfOrderChunkGetsResumeOffset" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp" line="181" status="run" result="completed" time="0.062" timestamp="2026-11-27T20:35:20.907" classname="ChunkedSnapshotTest" />
+    <testcase name="CorruptChunkIsRejectedWithoutSideEffects" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp" line="212" status="run" result="completed" time="0.063" timestamp="2026-11-27T20:35:20.969" classname="ChunkedSnapshotTest" />
+    <testcase name="AdoptFailureCarriesFollowerCurrentTerm" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp" line="239" status="run" result="completed" time="0.063" timestamp="2026-11-27T20:35:21.033" classname="ChunkedSnapshotTest" />
+    <testcase name="RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp" line="266" status="run" result="completed" time="3.019" timestamp="2026-11-27T20:35:21.097" classname="ChunkedSnapshotTest" />
+    <testcase name="AdoptLeaderCalledOncePerInstallStage" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp" line="299" status="run" result="completed" time="0.011" timestamp="2026-11-27T20:35:24.117" classname="ChunkedSnapshotTest" />
+    <testcase name="ReinstallWhenAlreadyCaughtUpIsIdempotent" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp" line="359" status="run" result="completed" time="0.062" timestamp="2026-11-27T20:35:24.128" classname="ChunkedSnapshotTest" />
+    <testcase name="ContinuesAppendingAfterInstallAndSurvivesRestart" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp" line="380" status="run" result="completed" time="3.129" timestamp="2026-11-27T20:35:24.191" classname="ChunkedSnapshotTest" />
+  </testsuite>
+</testsuites>

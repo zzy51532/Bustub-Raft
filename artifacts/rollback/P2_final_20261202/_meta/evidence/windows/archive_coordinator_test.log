@@ -1,0 +1,17 @@
+Running main() from gmock_main.cc
+2026-12-02T04:35:30.787Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=io error: object store local putfile snapshots/snap-5/state.bin: cannot create staging directory: Not a directory
+2026-12-02T04:35:30.803Z warn node=0 event=archive_coordinator_retry kind=scan attempt=2 error=io error: object store local putfile snapshots/snap-5/state.bin: cannot create staging directory: Not a directory
+2026-12-02T04:35:30.834Z warn node=0 event=archive_coordinator_failure kind=scan error=io error: object store local putfile snapshots/snap-5/state.bin: cannot create staging directory: Not a directory
+2026-12-02T04:35:31.777Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=io error: object store local putfile snapshots/snap-5/state.bin: cannot create staging directory: Not a directory
+2026-12-02T04:35:31.882Z warn node=0 event=archive_state_load_failed path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\archive_coordinator_test\bustub_replica_archive_coordinator_test_p110260\p4c_state_broken_0\archive_state.json
+2026-12-02T04:35:31.955Z warn node=0 event=archive_state_load_failed path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\archive_coordinator_test\bustub_replica_archive_coordinator_test_p110260\p4c_state_broken_1\archive_state.json
+2026-12-02T04:35:32.031Z warn node=0 event=archive_state_load_failed path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\archive_coordinator_test\bustub_replica_archive_coordinator_test_p110260\p4c_state_broken_2\archive_state.json
+2026-12-02T04:35:32.166Z warn node=0 event=archive_state_load_failed path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\archive_coordinator_test\bustub_replica_archive_coordinator_test_p110260\p4c_state_broken_4\archive_state.json
+2026-12-02T04:35:32.291Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=snapshot directory is not a directory: 'C:\Users\Administrator\AppData\Local\Temp\p2_final_win\archive_coordinator_test\bustub_replica_archive_coordinator_test_p110260\p4c_scan_cases\snapshot-is-file'
+2026-12-02T04:35:32.308Z warn node=0 event=archive_coordinator_failure kind=scan error=snapshot directory is not a directory: 'C:\Users\Administrator\AppData\Local\Temp\p2_final_win\archive_coordinator_test\bustub_replica_archive_coordinator_test_p110260\p4c_scan_cases\snapshot-is-file'
+2026-12-02T04:35:32.368Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=WAL archive directory is not a directory: 'C:\Users\Administrator\AppData\Local\Temp\p2_final_win\archive_coordinator_test\bustub_replica_archive_coordinator_test_p110260\p4c_scan_cases\wal-is-file'
+2026-12-02T04:35:32.386Z warn node=0 event=archive_coordinator_failure kind=scan error=WAL archive directory is not a directory: 'C:\Users\Administrator\AppData\Local\Temp\p2_final_win\archive_coordinator_test\bustub_replica_archive_coordinator_test_p110260\p4c_scan_cases\wal-is-file'
+2026-12-02T04:35:32.396Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=io error: object store local putfile snapshots/snap-5/state.bin: cannot create staging directory: Not a directory
+2026-12-02T04:35:32.423Z warn node=0 event=archive_coordinator_failure kind=scan error=io error: object store local putfile snapshots/snap-5/state.bin: cannot create staging directory: Not a directory
+[==========] 13 tests from 1 test suite ran. (1988 ms total)
+[  PASSED  ] 13 tests.

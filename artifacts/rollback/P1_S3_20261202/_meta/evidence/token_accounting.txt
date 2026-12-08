@@ -1,0 +1,26 @@
+== P1-S3 token / 行数 账 ==
+
+before:
+  tcp_transport.cpp                       1712 行   70755 B   10798 tokens
+after:
+  tcp_transport.cpp（纯删除后）             793 行   25782 B    4998 tokens
+  replica_server.cpp（新）                 642 行   32240 B    4190 tokens
+  replica_server_serve.cpp（新）           410 行   17516 B    2005 tokens
+  replica_server_internal.h（新）           46 行    1931 B      25 tokens
+
+删除块（= 被搬内容）:
+  匿名空间 tls_server_thread（108-122）  15 行  11 tokens
+  ReplicaServer 定义（151-1054）         904 行  5789 tokens
+    其中 53 个函数定义                      806 行   41297 B    5721 tokens
+    其中预处理器行（deprecation 抑制）    68 tokens（#if/#pragma/#endif，随块逐字搬）
+
+守恒:
+  10798 (before) = 4998 (after_tcp) + 11 (匿名空间) + 5789 (服务端块)  ✅
+
+新增脚手架 token（文件头/include/using/namespace/段注释）：
+  合计新文件 tokens = 6220（被搬块 5789 + 脚手架 431）
+
+行数:
+  1712 (before) - 919 (删除) = 793 (after tcp) ✅
+  新文件 642 + 410 + 46 = 1098 行
+  复制层 tcp 侧净变化：793 + 1098 - 1712 = +179 行

@@ -1,0 +1,78 @@
+diff --git "a/C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\t02w_backup\\sql_state_machine.cpp.orig" b/src/bustub_replica/sql_state_machine.cpp
+index 33e4748..beaa0e7 100644
+--- "a/C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\t02w_backup\\sql_state_machine.cpp.orig"
++++ b/src/bustub_replica/sql_state_machine.cpp
+@@ -682,19 +682,21 @@ auto SqlCommandStateMachine::SerializeToFile(const std::string &path) -> bool {
+     return false;
+   }
+   const auto temp_database = path + ".database.tmp";
++  std::error_code remove_error;
+   if (!storage_->SerializeDatabaseToFile(temp_database)) {
+     return false;
+   }
+   std::ifstream database_input(temp_database, std::ios::binary | std::ios::ate);
+   if (!database_input) {
+-    std::filesystem::remove(temp_database);
++    std::filesystem::remove(temp_database, remove_error);
+     return false;
+   }
+   const auto database_size = static_cast<std::uint64_t>(database_input.tellg());
+   database_input.seekg(0);
+   std::ofstream out(path, std::ios::binary | std::ios::trunc);
+   if (!out) {
+-    std::filesystem::remove(temp_database);
++    database_input.close();
++    std::filesystem::remove(temp_database, remove_error);
+     return false;
+   }
+   auto put_u32 = [&out](std::uint32_t value) {
+@@ -731,13 +733,15 @@ auto SqlCommandStateMachine::SerializeToFile(const std::string &path) -> bool {
+     const auto want = static_cast<std::size_t>(std::min<std::uint64_t>(buffer.size(), database_size - copied));
+     database_input.read(buffer.data(), static_cast<std::streamsize>(want));
+     if (database_input.gcount() != static_cast<std::streamsize>(want)) {
+-      std::filesystem::remove(temp_database);
++      database_input.close();
++      std::filesystem::remove(temp_database, remove_error);
+       return false;
+     }
+     out.write(buffer.data(), static_cast<std::streamsize>(want));
+     copied += want;
+   }
+-  std::filesystem::remove(temp_database);
++  database_input.close();
++  std::filesystem::remove(temp_database, remove_error);
+   return static_cast<bool>(out);
+ }
+ 
+@@ -828,6 +832,7 @@ auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool {
+   }
+   const auto database_offset = input.tellg();
+   const auto temp_database = path + ".database.tmp";
++  std::error_code remove_error;
+   {
+     std::ofstream database_output(temp_database, std::ios::binary | std::ios::trunc);
+     if (!database_output) {
+@@ -840,7 +845,8 @@ auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool {
+       const auto want = static_cast<std::size_t>(std::min<std::uint64_t>(buffer.size(), database_size - copied));
+       input.read(buffer.data(), static_cast<std::streamsize>(want));
+       if (input.gcount() != static_cast<std::streamsize>(want)) {
+-        std::filesystem::remove(temp_database);
++        database_output.close();
++        std::filesystem::remove(temp_database, remove_error);
+         return false;
+       }
+       database_output.write(buffer.data(), static_cast<std::streamsize>(want));
+@@ -850,11 +856,11 @@ auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool {
+   std::scoped_lock lock(mutex_);
+   AbortAllTxnsLocked();
+   if (!storage_->RestoreDatabaseFromFile(temp_database)) {
+-    std::filesystem::remove(temp_database);
++    std::filesystem::remove(temp_database, remove_error);
+     FenceLocked("file snapshot restore failed");
+     return false;
+   }
+-  std::filesystem::remove(temp_database);
++  std::filesystem::remove(temp_database, remove_error);
+   commands_.clear();
+   seen_requests_.clear();
+   executed_requests_.clear();

@@ -1,0 +1,26 @@
+--- /tmp/test_recovery_replication_concurrency_test.cpp.before	2026-12-02 10:11:44.855944300 +0800
++++ test/recovery/replication_concurrency_test.cpp	2026-12-02 10:18:10.842863900 +0800
+@@ -122,9 +122,8 @@
+   std::this_thread::sleep_for(std::chrono::milliseconds(200));
+   const auto start = std::chrono::steady_clock::now();
+   const int log_size = wal.LogSize(leader);
+-  const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+-                           std::chrono::steady_clock::now() - start)
+-                           .count();
++  const auto elapsed =
++      std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+ 
+   EXPECT_GE(log_size, 1);
+   EXPECT_LT(elapsed, 200) << "LogSize 被慢 follower 阻塞了 " << elapsed << "ms";
+@@ -136,7 +135,7 @@
+ }
+ 
+ }  // namespace bustub::replication
+-
+-#if defined(__GNUC__)
+-#pragma GCC diagnostic pop
+-#endif
++
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif

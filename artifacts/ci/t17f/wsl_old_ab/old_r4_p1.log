@@ -1,0 +1,24 @@
+Running main() from gmock_main.cc
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:141: Failure
+Value of: store.Load(&index, &term, &loaded, &error)
+  Actual: false
+Expected: true
+state.bin size does not match MANIFEST
+
+[  FAILED  ] SnapshotStoreTest.SaveAndLoadRoundTrip (13 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:152: Failure
+Value of: store.Save(i, 1, std::vector<char>{static_cast<char>('0' + i)}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.KeepsOnlyLatestGenerations (11 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:218: Failure
+Value of: store.Save(6, 1, std::vector<char>{'q'}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.RejectsManifestIndexMismatch (10 ms)
+[==========] 6 tests from 1 test suite ran. (91 ms total)
+[  PASSED  ] 3 tests.

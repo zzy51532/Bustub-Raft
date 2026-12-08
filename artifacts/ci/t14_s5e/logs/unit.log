@@ -1,0 +1,3 @@
+raft_node_test                   exit=0 passed=23
+raft_state_test                  exit=0 passed=9
+transport_port_test              exit=0 passed=4

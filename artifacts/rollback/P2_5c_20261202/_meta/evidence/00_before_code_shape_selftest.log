@@ -1,0 +1,13 @@
+[shape] self-test：代码形状检测 + ratchet 逻辑（内存样例，不写仓库）
+[shape] self-test PASS clean 文件通过（functions=2 kinds=[] warnings=0）
+[shape] self-test PASS 构造函数初始化列表 / 命名空间不被误判（functions=1 kinds=[] warnings=0）
+[shape] self-test PASS 函数超过 120 行 -> function_lines（functions=1 kinds=['function_lines'] warnings=0）
+[shape] self-test PASS 嵌套 4 层 -> nesting（functions=1 kinds=['nesting'] warnings=0）
+[shape] self-test PASS 字符串/注释里的花括号不影响识别（functions=1 kinds=[] warnings=0）
+[shape] self-test PASS std::string *error 只提示 -> 0 阻断（functions=1 kinds=[] warnings=1）
+[shape] self-test PASS TODO 未标 owner 只提示 -> 0 阻断（functions=1 kinds=[] warnings=1）
+[shape] self-test PASS 文件超过 1000 行 -> file_lines（functions=1 kinds=['file_lines'] warnings=0）
+[shape] self-test PASS ratchet：存量长函数未变差 -> 通过（functions=1 kinds=[] warnings=0）
+[shape] self-test PASS ratchet：改动文件新增长函数 -> function_lines（functions=2 kinds=['function_lines'] warnings=0）
+[shape] self-test PASS：10/10 通过
+[before] code_shape_check.py --self-test rc=0

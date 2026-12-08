@@ -1,0 +1,10 @@
+== start: 2026-11-29T23:32:00+08:00
+== host: Linux MM-202312111726 6.18.40.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Fri Jul 31 22:12:15 UTC 2026 x86_64 GNU/Linux
+== nproc: 16
+== gcc: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+== cmake: cmake version 4.2.3
+== ninja: 1.13.2
+== lcov: lcov: LCOV version 2.0-1
+== valgrind: valgrind-3.26.0
+== python3: Python 3.14.4
+== cwd: /mnt/c/Users/Administrator/Desktop/bustub-master

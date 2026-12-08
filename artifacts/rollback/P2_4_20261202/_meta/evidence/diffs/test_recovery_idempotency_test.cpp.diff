@@ -1,0 +1,11 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/test/recovery/idempotency_test.cpp	2026-11-28 19:17:58.569259700 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/idempotency_test.cpp	2026-12-02 10:11:44.852925600 +0800
+@@ -12,7 +12,7 @@
+ #include <string>
+ 
+ #include "gtest/gtest.h"
+-#include "replication/replicated_wal.h"
++#include "legacy/replication/replicated_wal.h"
+ 
+ // P4b：本文件回归的是 legacy 的进程内 Raft harness `ReplicatedWal`（已标 [[deprecated]]：
+ // 仅测试保留，生产 target 不链接）。它的进程内同步复制语义无法机械迁移到 ReplicaServer

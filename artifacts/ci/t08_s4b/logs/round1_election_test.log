@@ -1,0 +1,17 @@
+Running main() from gmock_main.cc
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from ElectionTest
+[ RUN      ] ElectionTest.ElectionUsesRequestVoteRpc
+[       OK ] ElectionTest.ElectionUsesRequestVoteRpc (21 ms)
+[ RUN      ] ElectionTest.PreVoteDoesNotChangeTerm
+[       OK ] ElectionTest.PreVoteDoesNotChangeTerm (20 ms)
+[ RUN      ] ElectionTest.LeaderStepsDownWithoutQuorum
+[       OK ] ElectionTest.LeaderStepsDownWithoutQuorum (202 ms)
+[ RUN      ] ElectionTest.HeartbeatKeepsLeaderAlive
+[       OK ] ElectionTest.HeartbeatKeepsLeaderAlive (1066 ms)
+[----------] 4 tests from ElectionTest (1310 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (1310 ms total)
+[  PASSED  ] 4 tests.

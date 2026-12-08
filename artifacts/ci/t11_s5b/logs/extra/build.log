@@ -1,0 +1,16 @@
+[1/16] Linking CXX executable test/linearizability_test
+[2/16] Linking CXX executable test/crash_matrix_test
+[3/16] Linking CXX executable test/raft_node_test
+[4/16] Building CXX object test/CMakeFiles/append_batch_test.dir/recovery/append_batch_test.cpp.o
+[5/16] Building CXX object test/CMakeFiles/compaction_test.dir/recovery/compaction_test.cpp.o
+[6/16] Building CXX object test/CMakeFiles/fault_injection_test.dir/recovery/fault_injection_test.cpp.o
+[7/16] Linking CXX executable test/append_batch_test
+[8/16] Building CXX object test/CMakeFiles/s4_lifecycle_regression_test.dir/replica/s4_lifecycle_regression_test.cpp.o
+[9/16] Building CXX object test/CMakeFiles/metrics_test.dir/recovery/metrics_test.cpp.o
+[10/16] Building CXX object test/CMakeFiles/wal_log_test.dir/recovery/wal_log_test.cpp.o
+[11/16] Linking CXX executable test/compaction_test
+[12/16] Linking CXX executable test/fault_injection_test
+[13/16] Linking CXX executable test/s4_lifecycle_regression_test
+[14/16] Linking CXX executable test/metrics_test
+[15/16] Linking CXX executable test/wal_log_test
+[16/16] Linking CXX executable test/log_recovery_test

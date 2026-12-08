@@ -1,0 +1,69 @@
+== P1-S4 等价性校验（raft 持久化/恢复/apply 拆分） ==
+PASS  E1a before 副本 == P1-S3 after 基线（raft_node.cpp sha256）
+PASS  E1b 冻结头 src/include/replication/raft_node.h 零 diff（sha256 相等）
+PASS  E1c 新增文件存在（raft_recovery.cpp / raft_apply.cpp / raft_node_internal.h）
+PASS  E1d raft_node_internal.h 恰有 1 个 #pragma once
+PASS  E1e before CMakeLists.txt == 登记基线
+PASS  E1f raft_node.cpp 已改动（sha256 变化）
+PASS  E2a after == before − 第 43-57、319-713 行 + include/using 4 行（逐字节重建）
+PASS  E2b 行数 2148 - 410 + 4 = 1742 行（实测 1742 行）
+PASS  E2c after 相对 before 只新增 4 行（内部头 include + 2 行注释 + using）
+PASS  E2d after 相对 before 只删除 410 行（第 43-57 行匿名空间 + 第 319-713 行持久化/恢复/apply 块）
+PASS  E2e after raft_node.cpp 无任何被搬定义残留
+PASS  E2f after 匿名空间已删除（namespace { 0 处）
+PASS  E2g after raft_node.cpp 无 InvokeTestHook 模板定义（已进内部头）
+PASS  E2h after 恰有 1 行内部头 include + 1 行 using
+PASS  E3a before RaftNode 定义恰好 96 个
+PASS  E3b after raft_node.cpp 恰好 86 个定义（96 − 10）
+PASS  E3c raft_recovery.cpp 恰好 9 个定义（顺序同 49b 清单）
+PASS  E3d raft_apply.cpp 恰好 1 个定义（ApplyCommitted）
+PASS  E3e 被搬定义名字集合 == 49b 清单（无丢失/无新增）
+PASS  E3f before 中 10 个被搬定义各恰 1 处
+PASS  E3g 10/10 被搬定义函数体逐字节相等
+PASS  E3h 10/10 被搬定义函数体逐 token 相等
+PASS  E3i 全仓 10 个被搬定义各恰 1 个（无重复定义）
+PASS  E3j 10 个被搬定义已全部离开 raft_node.cpp
+PASS  E3k recovery 文件 RaftNode:: 定义数 = 9
+PASS  E3l apply 文件 RaftNode:: 定义数 = 1
+PASS  E3m raft_recovery.cpp 逐字节包含 before 319-629 原文
+PASS  E3n raft_apply.cpp 逐字节包含 before 630-712 原文
+PASS  E3o raft_node_internal.h 逐字节包含 before 44-55 原文
+PASS  E3p 10/10 函数体锁 token 计数逐函数相等（latch_/apply_mutex_/apply_latch_/scoped_lock）
+PASS  E3q 全仓锁 token 守恒：before raft_node.cpp == after raft_node.cpp + recovery + apply
+PASS  E4a 内部头恰有 1 个 InvokeTestHook 模板定义
+PASS  E4b 内部头恰有 1 行 inline void InvokeTestHook( 定义
+PASS  E4c 内部头使用 bustub::replication::raft_internal 命名空间
+PASS  E4d 内部头无任何 #include test/support/crash_point.h（doc33 §1.3 硬边界；注释提及不算）
+PASS  E4e 内部头无匿名命名空间
+PASS  E4f 全仓 InvokeTestHook 定义恰 1 处（内部头）
+PASS  E4g 恰 2 处 using raft_internal::InvokeTestHook;（raft_node.cpp + raft_apply.cpp）
+PASS  E4h 钩子调用点恰 14 处（raft_node.cpp 12 + raft_apply.cpp 2，与拆分前相同）
+PASS  E4i 调用点分布 12（raft_node.cpp）+ 2（raft_apply.cpp）
+PASS  E4j recovery 文件不调用钩子（与拆分前一致）
+PASS  E4k before 钩子调用点 14 处（基线口径）
+PASS  E5a CMakeLists.txt == before + 恰 4 行（逐字节重建）
+PASS  E5b 两个新源各出现 1 次
+PASS  E5c raft_node.cpp 仍在 bustub_replication 源列表
+PASS  E5d CMake diff 只有 1 处 insert（4 行）
+PASS  E6a scripts/linux/verify_dir1.sh 未改
+PASS  E6b tcp_transport.cpp 未改（P1-S3 after）
+PASS  E6c wire_codec.cpp / wire_codec_internal.h 未改（S2 产物原样）
+PASS  E6d socket_internal.h / socket_posix.cpp 未改（S1 产物原样）
+PASS  E6e ReplicaServer 拆分产物未改（S3 产物原样）
+PASS  E6f raft_node.h 零 diff → 61 条兼容 API 门禁自动保持
+PASS  E7a 匿名空间包裹 token = 3（namespace { }），已随定义删除
+PASS  E7b token 守恒：12418 + 8 = 9995 + 36 + 2015 + 377 + 3
+PASS  E7c 被搬块 token ⊇ 10 个函数体 token
+PASS  E7d before 全文 token 数稳定（确定性词法）
+PASS  E8a 未做 S5-S7：raft_election/raft_replication/raft_read/raft_snapshot 都不存在
+PASS  E8b 选举/复制/读/快照定义仍留在 raft_node.cpp（S5-S7 范围未动）
+PASS  E8c S5 明确不搬的 ResetElectionDeadline 纯函数（含 thread_local rng）仍在 raft_node.cpp
+PASS  E8d raft_node.cpp 剩余定义数 86（96 − 10）
+
+      unified diff 形态：insert before[33:32] → after[33:33]，replace before[42:56] → after[43:45]，delete before[317:711] → after[306:305]
+      before raft_node.cpp: 12418 tokens / 2148 行 / 100077 B
+      after  raft_node.cpp: 9995 tokens / 1742 行 / 79329 B
+      被搬块 token: recovery 2015 + apply 377 + template 36 = 2428
+      10 个函数体 token = 2392；块内注释/空行/说明 token = 0
+
+== RESULT: PASS（PASS=60, FAIL=0） ==

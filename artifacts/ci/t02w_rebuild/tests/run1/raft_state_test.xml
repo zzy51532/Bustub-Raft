@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="9" failures="0" disabled="0" errors="0" time="0." timestamp="2026-11-27T11:04:00.783" name="AllTests">
+  <testsuite name="RaftStateTest" tests="9" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-11-27T11:04:00.783">
+    <testcase name="DefaultsAreFollower" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_state_test.cpp" line="9" status="run" result="completed" time="0." timestamp="2026-11-27T11:04:00.783" classname="RaftStateTest" />
+    <testcase name="SetAndGetRoundTrip" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_state_test.cpp" line="18" status="run" result="completed" time="0." timestamp="2026-11-27T11:04:00.783" classname="RaftStateTest" />
+    <testcase name="SettersOnlyTouchTheirOwnField" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_state_test.cpp" line="41" status="run" result="completed" time="0." timestamp="2026-11-27T11:04:00.783" classname="RaftStateTest" />
+    <testcase name="StepDownClearsVoteAndUpdatesTermAndLeader" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_state_test.cpp" line="65" status="run" result="completed" time="0." timestamp="2026-11-27T11:04:00.783" classname="RaftStateTest" />
+    <testcase name="StepDownClearsCandidateSelfVote" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_state_test.cpp" line="81" status="run" result="completed" time="0." timestamp="2026-11-27T11:04:00.783" classname="RaftStateTest" />
+    <testcase name="RepeatedStepDownAppliesLatestTermAndLeader" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_state_test.cpp" line="96" status="run" result="completed" time="0." timestamp="2026-11-27T11:04:00.783" classname="RaftStateTest" />
+    <testcase name="SnapshotHardStateDefaults" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_state_test.cpp" line="123" status="run" result="completed" time="0." timestamp="2026-11-27T11:04:00.783" classname="RaftStateTest" />
+    <testcase name="SnapshotHardStateReflectsTermAndVote" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_state_test.cpp" line="131" status="run" result="completed" time="0." timestamp="2026-11-27T11:04:00.783" classname="RaftStateTest" />
+    <testcase name="SnapshotHardStateIsReadOnlyAndSeesStepDown" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_state_test.cpp" line="147" status="run" result="completed" time="0." timestamp="2026-11-27T11:04:00.783" classname="RaftStateTest" />
+  </testsuite>
+</testsuites>

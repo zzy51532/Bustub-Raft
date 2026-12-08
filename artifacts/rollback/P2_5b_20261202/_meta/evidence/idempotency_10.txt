@@ -1,0 +1,1 @@
+[format_10] 幂等 PASS：第二遍 clang-format -i 后 10/10 sha256 与第一遍完全相同（0 diff）

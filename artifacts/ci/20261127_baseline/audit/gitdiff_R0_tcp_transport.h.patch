@@ -1,0 +1,74 @@
+diff --git a/artifacts/rollback/R0_20261127/src/include/replication/tcp_transport.h b/src/include/replication/tcp_transport.h
+index d847206..785d7e5 100644
+--- a/artifacts/rollback/R0_20261127/src/include/replication/tcp_transport.h
++++ b/src/include/replication/tcp_transport.h
+@@ -285,10 +285,16 @@ class ReplicaServer {
+   /** follower 侧投票；返回 granted=true 之前一定已经 fsync 过投票记录。 */
+   auto Vote(const RequestVoteRequest &request) -> RequestVoteReply;
+ 
+-  /** follower 侧安装快照：用前缀替换本地日志，并原子重写 WAL 文件。 */
++  /** follower 侧安装快照：用前缀替换本地日志，并原子重写 WAL 文件（全程持 apply_latch_）。 */
+   auto InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply;
+ 
+-  /** follower 侧分块安装（P3-B）：追加一块，最后一块时落盘 + 恢复状态机。 */
++  /**
++   * follower 侧分块安装（P3-B）：追加一块，最后一块时落盘 + 恢复状态机。
++   *
++   * R-SNAP-01 契约：与 v1 InstallSnapshot 一致，整条分块安装（含 SnapshotService::InstallChunk
++   * 内的 SaveFromFile/RestoreFromFile/install_base/SetPosition）都在 apply_latch_ 下执行，
++   * 因此与 follower 的 AppendEntries/Apply 串行；install_base 只允许把 commit/applied 往前推。
++   */
+   auto InstallSnapshotChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply;
+ 
+   // ---- 对称 Raft 节点 ----
+@@ -378,7 +384,15 @@ class ReplicaServer {
+   SnapshotFile *snapshot_file_{nullptr};
+   HardState *hard_state_{nullptr};
+   std::unique_ptr<WalWriter> wal_writer_;
+-  std::mutex apply_latch_;  // 串行化整条 AppendEntries（follower 只有一个 leader）
++  /**
++   * 串行化整条 AppendEntries（follower 只有一个 leader）。
++   *
++   * R-SNAP-01 起也串行化 v1/v2 快照安装（InstallSnapshot / InstallSnapshotChunk，见 cpp 注释）：
++   * 安装快照与 Apply() 改写的是同一份 log_/commit_index_/last_applied_/状态机，必须互斥。
++   * 锁序：apply_latch_ → apply_mutex_ → latch_ → StateMachineHost::latch_；快照安装路径为
++   * apply_latch_ → snapshot_stage_latch_ → latch_（没有任何反向路径）。
++   */
++  std::mutex apply_latch_;
+   /**
+    * P0-2：leader 侧 "log_.Append + wal_writer_->Append" 的顺序临界区。
+    *
+@@ -404,8 +418,31 @@ class ReplicaServer {
+   SqlHandler sql_handler_;
+   SnapshotStore *snapshot_store_{nullptr};
+   /**
+-   * 串行化"Apply 到状态机"和"序列化状态机"。
+-   * 快照必须是某一个确定下标上的完整状态：Apply 和 Serialize 交错会得到半新半旧的状态。
++   * R-INV-08：串行化"读 last_applied_ + 取 entries + ApplyBatch + 写回 last_applied_"。
++   *
++   * 三个调用点都会进 ApplyCommitted()：raft 线程的 ReplicateOnce()、客户端 Propose() 线程、
++   * 以及 worker 线程的 Apply()（AppendEntries）。没有串行化时，两个调用者会读到同一个
++   * last_applied_ = k 和同一个 commit_index_ = T，然后各自 Apply 同一批 (k, T]；非幂等
++   * 状态机（计数器 / LogPrefixStateMachine）就会重复生效，LastApplied 也会抖动。
++   *
++   * 必须是一把独立的锁，不能复用现有两把：
++   *   - latch_：ApplyBatch 故意放在 latch_ 外（apply 慢不阻塞选举/心跳/复制）；把 latch_ 扩到
++   *     整个 apply 临界区会把这个设计退化掉，而且 Propose/ReplicateOnce 的其它区间也要 latch_；
++   *   - apply_latch_：它只覆盖 follower 的整条 AppendEntries（leader 侧的 Propose/ReplicateOnce
++   *     完全不受它保护），且 Apply() 内部已经持有它，再取会自死锁。
++   *
++   * 锁序（全程唯一，与 docs/整合/13 §1.2 的 L0→L1→L2 兼容）：
++   *   apply_latch_ / apply_mutex_ → latch_ → StateMachineHost::latch_
++   *   （Apply() 的嵌套方向固定为 apply_latch_ → apply_mutex_；没有反方向路径。）
++   *
++   * 持 apply_mutex_ 期间只做内存 apply + 两次极短的 latch_ 区间，绝不调用会阻塞的
++   * RPC / 快照发送：那些动作都在本临界区之外（见 tcp_transport.cpp 的 ApplyCommitted）。
++   */
++  std::mutex apply_mutex_;
++
++  /**
++   * 已 Apply 到状态机的最高下标。读写都在持有 latch_（且 ApplyCommitted 另持 apply_mutex_）时进行；
++   * "Apply 与快照序列化不交错"由 StateMachineHost::latch_ 保证（ApplyBatch / Serialize 互斥）。
+    */
+   int last_applied_{0};
+   Counter snapshots_total_;

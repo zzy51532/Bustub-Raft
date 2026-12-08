@@ -1,0 +1,4 @@
+diff_tool=WinuxCmd 1.2.1 (MSYS usr/bin/diff.exe, not GNU diff)
+raw_header_lines=226
+real_diff_lines=0
+note=WinuxCmd prints one "diff diff -r ..." header line per compared file even when identical; only "Only in"/hunks/rc!=0 mean real differences. dryrun: 0 real diff lines, all 13 dirs rc=0.

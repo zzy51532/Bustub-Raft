@@ -1,0 +1,119 @@
+== P1-S1 等价性校验 ==
+PASS  E1a before 副本 == S0b 格式化后工作区 (sha256)
+PASS  E1b tcp_transport.h 零 diff（sha256 相等）
+      include block  : 行 36-53（18 行）
+      socket   block : 行 59-271（213 行，含尾空行）
+PASS  E2a after 恰有 1 行 `#include "socket_internal.h"`
+PASS  E2b after 恰有 17 行显式 using（Socket/8 函数/常量/RAII/SetNoDelay…）
+PASS  E2c tcp_transport.cpp 除两块删除 + include/using 外 token 逐 token 相等（调用点/锁/顺序不变）
+PASS  E3 平台 include 块（两分支共 18 行）逐 token 搬入 socket_internal.h
+PASS  E4 CloseSocket [posix] 函数体 token 逐 token 相等
+PASS  E4 CloseSocket [posix] 函数体文本（含注释）归一化后相等
+PASS  E4 CloseSocket [win32] 函数体 token 逐 token 相等
+PASS  E4 CloseSocket [win32] 函数体文本（含注释）归一化后相等
+PASS  E4 RecvAll [posix] 函数体 token 逐 token 相等
+PASS  E4 RecvAll [posix] 函数体文本（含注释）归一化后相等
+PASS  E4 RecvAll [win32] 函数体 token 逐 token 相等
+PASS  E4 RecvAll [win32] 函数体文本（含注释）归一化后相等
+PASS  E4 SendAll [posix] 函数体 token 逐 token 相等
+PASS  E4 SendAll [posix] 函数体文本（含注释）归一化后相等
+PASS  E4 SendAll [win32] 函数体 token 逐 token 相等
+PASS  E4 SendAll [win32] 函数体文本（含注释）归一化后相等
+PASS  E4 EnsureWinsock [posix] 函数体 token 逐 token 相等
+PASS  E4 EnsureWinsock [posix] 函数体文本（含注释）归一化后相等
+PASS  E4 EnsureWinsock [win32] 函数体 token 逐 token 相等
+PASS  E4 EnsureWinsock [win32] 函数体文本（含注释）归一化后相等
+PASS  E4 SetSocketTimeouts [posix] 函数体 token 逐 token 相等
+PASS  E4 SetSocketTimeouts [posix] 函数体文本（含注释）归一化后相等
+PASS  E4 SetSocketTimeouts [win32] 函数体 token 逐 token 相等
+PASS  E4 SetSocketTimeouts [win32] 函数体文本（含注释）归一化后相等
+PASS  E4 ConnectSocket [posix] 函数体 token 逐 token 相等
+PASS  E4 ConnectSocket [posix] 函数体文本（含注释）归一化后相等
+PASS  E4 ConnectSocket [win32] 函数体 token 逐 token 相等
+PASS  E4 ConnectSocket [win32] 函数体文本（含注释）归一化后相等
+PASS  E4 ShutdownSocket [posix] 函数体 token 逐 token 相等
+PASS  E4 ShutdownSocket [posix] 函数体文本（含注释）归一化后相等
+PASS  E4 ShutdownSocket [win32] 函数体 token 逐 token 相等
+PASS  E4 ShutdownSocket [win32] 函数体文本（含注释）归一化后相等
+PASS  E4 WaitReadable [posix] 函数体 token 逐 token 相等
+PASS  E4 WaitReadable [posix] 函数体文本（含注释）归一化后相等
+PASS  E4 WaitReadable [win32] 函数体 token 逐 token 相等
+PASS  E4 WaitReadable [win32] 函数体文本（含注释）归一化后相等
+PASS  E5 常量 `constexpr int kSocketTimeoutMs = 3000;` 在 socket_internal.h
+PASS  E5 常量 `constexpr int kConnectTimeoutMs = 500;` 在 socket_internal.h
+PASS  E5 常量 `constexpr int kVoteTimeoutMs = 200;` 在 socket_internal.h
+PASS  E5 常量 `constexpr int kAppendTimeoutMs = 500;` 在 socket_internal.h
+PASS  E5 常量 `constexpr int kAcceptPollMs = 20;` 在 socket_internal.h
+PASS  E5 别名/无效值 `using Socket = SOCKET;` 在 socket_internal.h
+PASS  E5 别名/无效值 `using Socket = int;` 在 socket_internal.h
+PASS  E5 别名/无效值 `constexpr Socket kInvalidSocket = INVALID_SOCKET;` 在 socket_internal.h
+PASS  E5 别名/无效值 `constexpr Socket kInvalidSocket = -1;` 在 socket_internal.h
+PASS  E5 SocketTimeoutScope（RAII）文本搬入 socket_internal.h
+PASS  E5 SetNoDelay（TCP_NODELAY）以 inline 形式搬入 socket_internal.h
+PASS  E5 常量 token 逐 token 等价：`constexpr int kSocketTimeoutMs = 3000;`
+PASS  E5 常量 token 逐 token 等价：`constexpr int kConnectTimeoutMs = 500;`
+PASS  E5 常量 token 逐 token 等价：`constexpr int kVoteTimeoutMs = 200;`
+PASS  E5 常量 token 逐 token 等价：`constexpr int kAppendTimeoutMs = 500;`
+PASS  E5 常量 token 逐 token 等价：`constexpr int kAcceptPollMs = 20;`
+PASS  E6 CloseSocket 声明 token 与 before 签名一致
+PASS  E6 RecvAll 声明 token 与 before 签名一致
+PASS  E6 SendAll 声明 token 与 before 签名一致
+PASS  E6 EnsureWinsock 声明 token 与 before 签名一致
+PASS  E6 SetSocketTimeouts 声明 token 与 before 签名一致
+PASS  E6 ConnectSocket 声明 token 与 before 签名一致
+PASS  E6 ShutdownSocket 声明 token 与 before 签名一致
+PASS  E6 WaitReadable 声明 token 与 before 签名一致
+PASS  E7 socket_posix.cpp 不含 _WIN32 条件 token
+PASS  E7 socket_posix.cpp 不含 #ifdef/#endif 指令 token
+PASS  E7 socket_posix.cpp 不含任何锁 token（纯平台原语）
+PASS  E7 socket_win32.cpp 不含 _WIN32 条件 token
+PASS  E7 socket_win32.cpp 不含 #ifdef/#endif 指令 token
+PASS  E7 socket_win32.cpp 不含任何锁 token（纯平台原语）
+PASS  E7 socket_internal.h 不含任何锁 token
+PASS  E7 tcp_transport.cpp 已无 _WIN32 token（平台细节完全外移）
+PASS  E8 E1b 复检：tcp_transport.h 零 diff
+PASS  E9a CMake 只有新增行（无删除/改写）
+PASS  E9b CMake 新增 WIN32 条件 + BUSTUB_SOCKET_SOURCES 二选一
+PASS  E9c CMake 源列表引用 ${BUSTUB_SOCKET_SOURCES}
+PASS  E10 CloseSocket 调用点计数保持 (8==8)
+      info CloseSocket          before_all= 16  after_tcp=  8  new_files=  9
+PASS  E10 RecvAll 调用点计数保持 (2==2)
+      info RecvAll              before_all=  4  after_tcp=  2  new_files=  3
+PASS  E10 SendAll 调用点计数保持 (1==1)
+      info SendAll              before_all=  3  after_tcp=  1  new_files=  3
+PASS  E10 EnsureWinsock 调用点计数保持 (3==3)
+      info EnsureWinsock        before_all=  5  after_tcp=  3  new_files=  3
+PASS  E10 SetSocketTimeouts 调用点计数保持 (3==3)
+      info SetSocketTimeouts    before_all=  6  after_tcp=  3  new_files=  6
+PASS  E10 ConnectSocket 调用点计数保持 (3==3)
+      info ConnectSocket        before_all=  4  after_tcp=  3  new_files=  3
+PASS  E10 ShutdownSocket 调用点计数保持 (1==1)
+      info ShutdownSocket       before_all=  2  after_tcp=  1  new_files=  3
+PASS  E10 WaitReadable 调用点计数保持 (1==1)
+      info WaitReadable         before_all=  2  after_tcp=  1  new_files=  3
+PASS  E10 Socket 调用点计数保持 (21==21)
+      info Socket               before_all= 38  after_tcp= 21  new_files= 29
+PASS  E10 kInvalidSocket 调用点计数保持 (7==7)
+      info kInvalidSocket       before_all= 17  after_tcp=  7  new_files= 12
+PASS  E10 kSocketTimeoutMs 调用点计数保持 (2==2)
+      info kSocketTimeoutMs     before_all=  7  after_tcp=  2  new_files=  7
+PASS  E10 kConnectTimeoutMs 调用点计数保持 (2==2)
+      info kConnectTimeoutMs    before_all=  3  after_tcp=  2  new_files=  1
+PASS  E10 kVoteTimeoutMs 调用点计数保持 (2==2)
+      info kVoteTimeoutMs       before_all=  3  after_tcp=  2  new_files=  1
+PASS  E10 kAppendTimeoutMs 调用点计数保持 (2==2)
+      info kAppendTimeoutMs     before_all=  3  after_tcp=  2  new_files=  1
+PASS  E10 kAcceptPollMs 调用点计数保持 (1==1)
+      info kAcceptPollMs        before_all=  2  after_tcp=  1  new_files=  1
+PASS  E10 SocketTimeoutScope 调用点计数保持 (2==2)
+      info SocketTimeoutScope   before_all=  4  after_tcp=  2  new_files=  2
+PASS  E10 SetNoDelay 调用点计数保持 (1==1)
+      info SetNoDelay           before_all=  3  after_tcp=  1  new_files=  3
+PASS  E10 EnsureWinsock 调用点计数保持 (3==3)
+      info EnsureWinsock        before_all=  5  after_tcp=  3  new_files=  3
+
+line/token 指标：before tcp 2774 行 / 18947 tokens；after tcp 2561 行 / 17650 tokens
+                 socket_internal.h 109 行 / 336 tokens；socket_posix.cpp 104 行 / 571 tokens；socket_win32.cpp 112 行 / 658 tokens
+                 3 新文件合计 325 行
+
+RESULT: PASS（92 项全部通过；8 函数 × 2 平台函数体 token+文本等价，16 组文本比较）

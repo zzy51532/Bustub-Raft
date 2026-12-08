@@ -1,0 +1,93 @@
+{
+  "task": "t02w-post-t06",
+  "snapshot": {
+    "files": 539,
+    "manifest_sha256": "3ce6a15f097c46c7ae33b244eab3e1854947ac2601a5a86600c3b98feb158726",
+    "tree": "T04+T05+T06+T17+T17F+t02w",
+    "t06_delta": [
+      "src/include/replication/client_messages.h (new)",
+      "src/include/replication/client_transport.h",
+      "src/include/replication/in_memory_raft_transport.h",
+      "src/include/replication/tcp_transport.h",
+      "src/include/bustub_replica/sql_replica_service.h",
+      "src/replication/snapshot_service.cpp"
+    ],
+    "source_drift_during_build_or_tests": false
+  },
+  "build": {
+    "generator": "Ninja",
+    "build_type": "RelWithDebInfo",
+    "build_dir": "build/ (reused, not deleted, not reconfigured)",
+    "all": {
+      "steps": 23,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    "tests39": {
+      "steps": 63,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0,
+      "exes_rebuilt": 39
+    },
+    "build_tests_extra43": {
+      "steps": 44,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0,
+      "exes_relinked": 43,
+      "ctest_registered": 398
+    },
+    "all_82_test_exes_fresh": true,
+    "all_13_bin_tools_fresh": true
+  },
+  "runs": [
+    {
+      "run": "run1",
+      "targets": 39,
+      "executed": 181,
+      "passed": 177,
+      "failed": 0,
+      "skipped": 4,
+      "xml": {
+        "files": 39,
+        "tests": 181,
+        "failures": 0,
+        "testcase_skipped": 4
+      },
+      "nonzero_rc": 0,
+      "leftover_processes": 0
+    },
+    {
+      "run": "run2",
+      "targets": 39,
+      "executed": 181,
+      "passed": 177,
+      "failed": 0,
+      "skipped": 4,
+      "xml": {
+        "files": 39,
+        "tests": 181,
+        "failures": 0,
+        "testcase_skipped": 4
+      },
+      "nonzero_rc": 0,
+      "leftover_processes": 0
+    }
+  ],
+  "pre_t06_reference": {
+    "executed": 181,
+    "passed": 177,
+    "failed": 0,
+    "skipped": 4,
+    "per_target_identical": true
+  },
+  "posix_only": {
+    "compiled_out_cases": 34,
+    "runtime_skips": 4,
+    "windows_only_stub": 1,
+    "linux_ref_cases": 214
+  },
+  "exe_sha_changed_vs_pre_t06": 39
+}

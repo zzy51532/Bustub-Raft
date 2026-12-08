@@ -1,0 +1,40 @@
+=== [1] 既有 CLI 不回归 + --archive-now 出现在 usage ===
+PASS  --help lists --archive-now
+PASS  --help (exit=0)
+PASS  --version (exit=0)
+PASS  --check-config (exit=0)
+=== [2] 没有对象存储：--archive-now 退出码 1 ===
+PASS  no-object-store --archive-now (exit=1)
+PASS  no-object-store error message
+PASS  disabled run did not persist state
+=== [3] 对象存储 + 空快照目录：--archive-now 退出码 0 ===
+PASS  object-store --archive-now (exit=0)
+PASS  archive-now ok message
+PASS  archive_state.json persisted (/tmp/p7_p1_smoke/run/pos/raft/archive_state.json)
+archive_state.json: {
+  "last_snapshot_index": 0,
+  "last_wal_index": 0,
+  "last_error": "",
+  "updated_at": 1795855549673
+}
+PASS  state key last_snapshot_index
+PASS  state key last_wal_index
+PASS  state key last_error
+PASS  state key updated_at
+=== [4] 真实 WAL 归档段经 CLI 上传（file:// 对象存储）===
+PASS  real WAL --archive-now (exit=0)
+PASS  remote WAL manifest (/tmp/p7_p1_smoke/remote-wal/cluster/node-0/wal/wal_archive.manifest)
+PASS  remote WAL segment 1 (/tmp/p7_p1_smoke/remote-wal/cluster/node-0/wal/wal-000000001.log)
+real archive_state.json: {
+  "last_snapshot_index": 0,
+  "last_wal_index": 4,
+  "last_error": "",
+  "updated_at": 1795855549705
+}
+PASS  last_wal_index=4 persisted
+=== [5] 幂等：重复 --archive-now ===
+PASS  second --archive-now (exit=0)
+PASS  second real WAL --archive-now (exit=0)
+==============================================
+SMOKE RESULT: PASS (warnings=0)
+logs: /tmp/p7_p1_smoke/run/*.log  object-store: /tmp/p7_p1_smoke/object-store  remote-wal: /tmp/p7_p1_smoke/remote-wal

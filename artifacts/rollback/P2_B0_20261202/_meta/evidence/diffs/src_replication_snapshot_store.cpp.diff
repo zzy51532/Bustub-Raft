@@ -1,0 +1,35 @@
+--- a/src/replication/snapshot_store.cpp
++++ b/src/replication/snapshot_store.cpp
+@@ -118,8 +118,8 @@
+   RemoveAllPublishedPath(path, &ignored);
+ }
+ 
+-auto SnapshotStore::PublishLocked(const std::string &tmp_path, const std::string &final_path,
+-                                  std::string *error) -> bool {
++auto SnapshotStore::PublishLocked(const std::string &tmp_path, const std::string &final_path, std::string *error)
++    -> bool {
+   // 方向一 C4：发布顺序的最后两步必须是 rename + fsync(父目录)；旧实现先 `remove_all(final)`
+   // 再 rename，删除与 rename 之间崩溃会让"最新一代"直接消失（磁盘上替身只有更老的代）。
+   // 这里改为：目标已存在时先 rename 成 retired 名（`snap-N.retired-X`，Scan 不认），再发布；
+@@ -453,8 +453,8 @@
+   return true;
+ }
+ 
+-auto SnapshotStore::SaveFromFile(int last_index, int last_term, const std::string &state_path,
+-                                 std::string *error) -> bool {
++auto SnapshotStore::SaveFromFile(int last_index, int last_term, const std::string &state_path, std::string *error)
++    -> bool {
+   if (last_index <= 0) {
+     if (error != nullptr) {
+       *error = "snapshot index must be positive";
+@@ -591,8 +591,8 @@
+   return true;
+ }
+ 
+-auto SnapshotStore::LatestStatePath(int *last_index, int *last_term, std::string *state_path,
+-                                    std::string *error) const -> bool {
++auto SnapshotStore::LatestStatePath(int *last_index, int *last_term, std::string *state_path, std::string *error) const
++    -> bool {
+   std::scoped_lock lock(latch_);
+   const auto generations = Scan();
+   if (generations.empty()) {

@@ -1,0 +1,93 @@
+--- artifacts/ci/p0_1/before/wal_log.cpp	2026-11-29 02:41:44.225948200 +0800
++++ src/replication/wal_log.cpp	2026-11-29 21:18:51.080820500 +0800
+@@ -1,3 +23,7 @@
+ #include "replication/byte_order.h"
+ #include "replication/crc32.h"
+ #include "replication/file_util.h"
++#include "replication/filesystem_retry.h"
+@@ -610,9 +610,13 @@
+     return false;
+   }
+   // 目标段之后的整段删除。
++  // 方向一 P0-1：这里的删除同样不能静默忽略——残留的"更靠后"的段会在下次恢复时
++  // 与已截断的目标段对不上（段链 hole），因此失败直接返回 false 交给上层处理。
+   for (std::size_t i = target + 1; i < segments_.size(); ++i) {
+-    std::error_code ignored;
+     const auto bytes = FileSize(segments_[i].path);
+-    std::filesystem::remove(segments_[i].path, ignored);
++    if (!RemoveSegmentFile(segments_[i].path, "rewind", error)) {
++      return false;
++    }
+     tracked_bytes_ -= std::min<std::uint64_t>(tracked_bytes_.load(), bytes);
+   }
+   segments_.resize(target + 1);
+@@ -677,8 +676,50 @@
+   tracked_bytes_ -= std::min<std::uint64_t>(tracked_bytes_.load(), old_size - offset);
+   segment.records = keep;
+   return true;
++}
++
++auto WalLog::RemoveSegmentFile(const std::string &path, const char *operation, std::string *error) -> bool {
++  // 方向一 P0-1（docs/整合/37 §2 P0-1 / doc35 R35-14）：删段失败是**错误**，不是可忽略的警告。
++  // 旧实现 `std::filesystem::remove(..., ignored)` 把 error_code 丢掉：Windows 上旧段被杀毒/
++  // 索引器/其它进程短暂持有（sharing violation）删不掉时，Reset 仍会继续创建 base+1 的新段，
++  // 磁盘上"旧段 + 新段"并存 → 下次恢复在段链校验（ValidateSegmentChain）里判 wal hole 并
++  // 拒绝启动，二次重启也起不来。这里复用 filesystem_retry 的有限重试（Windows 5 次、
++  // 10/20/30/40ms 递增退避；POSIX 保持单次调用语义），仍失败则返回 false + error。
++  if (test_remove_failure_hook_ != nullptr && test_remove_failure_hook_(path)) {
++    const std::string reason =
++        "cannot remove wal segment during " + std::string(operation) + ": " + path + ": injected remove failure";
++    if (error != nullptr) {
++      *error = reason;
++    }
++    Logger::Event(LogLevel::kError, "wal_segment_remove_failed",
++                  {{"operation", operation}, {"segment", path}, {"error", "injected"}});
++    return false;
++  }
++  std::error_code remove_error;
++  // remove_all 对普通文件等价 remove（段文件就是普通文件）；对目录是递归删除，语义也更安全。
++  if (file::RemoveAllWithRetry(std::filesystem::path(path), &remove_error)) {
++    return true;
++  }
++  const std::string reason =
++      "cannot remove wal segment during " + std::string(operation) + ": " + path + ": " + remove_error.message();
++  if (error != nullptr) {
++    *error = reason;
++  }
++  Logger::Event(LogLevel::kError, "wal_segment_remove_failed",
++                {{"operation", operation}, {"segment", path}, {"error", remove_error.message()}});
++  return false;
+ auto WalLog::Reset(std::string *error) -> bool {
+   CloseActive();
+ auto WalLog::Reset(std::string *error) -> bool {
+   CloseActive();
++  // 方向一 P0-1：先把旧段**全部**删干净，再创建新段。任何一个旧段删不掉都直接返回失败：
++  // 绝不继续 CreateSegment（那会在磁盘上留下"旧段 + 新段"的 wal hole），也绝不静默清空
++  // 内存段表假装成功。调用方（RaftNode 恢复 rebase / 安装快照）收到 false 后必须 FENCE
++  // 或拒绝安装；本函数返回后磁盘上至多只剩"旧段链的一个前缀"，仍是连续的，重启可恢复。
+   for (const auto &segment : segments_) {
+-    std::error_code ignored;
+-    std::filesystem::remove(segment.path, ignored);
++    if (!RemoveSegmentFile(segment.path, "reset", error)) {
++      return false;
++    }
+   }
+   segments_.clear();
+   total_records_ = 0;
+@@ -732,13 +774,9 @@
+           return false;
+         }
+       }
+-      std::error_code ignored;
+       const auto bytes = FileSize(segment.path);
+-      std::filesystem::remove(segment.path, ignored);
+-      if (ignored) {
+-        if (error != nullptr) {
+-          *error = "cannot remove wal segment: " + segment.path;
+-        }
++      // 方向一 P0-1：删旧段失败不得静默忽略（Retry 见 RemoveSegmentFile），
++      // 失败时 base/manifest 不前移，上层会收到 false 并拒绝这次回收。
++      if (!RemoveSegmentFile(segment.path, "truncate", error)) {
+         return false;
+       }
+       tracked_bytes_ -= std::min<std::uint64_t>(tracked_bytes_.load(), bytes);

@@ -1,0 +1,27 @@
+[1/26] Building CXX object tools/b_plus_tree_printer/CMakeFiles/b_plus_tree_printer.dir/b_plus_tree_printer.cpp.obj
+[2/26] Building CXX object tools/raftctl/CMakeFiles/raftctl.dir/raftctl.cpp.obj
+[3/26] Building CXX object tools/bustub-sql-client/CMakeFiles/bustub-sql-client.dir/main.cpp.obj
+[4/26] Building CXX object tools/replication-demo/CMakeFiles/replication-demo.dir/replication-demo.cpp.obj
+[5/26] Building CXX object tools/shell/CMakeFiles/shell.dir/shell.cpp.obj
+[6/26] Building CXX object tools/bustub-pitr/CMakeFiles/bustub-pitr-test.dir/pitr_test.cpp.obj
+[7/26] Building CXX object tools/bustub-pitr/CMakeFiles/bustub-pitr.dir/pitr_restore.cpp.obj
+[8/26] Building CXX object tools/bustub-pitr/CMakeFiles/bustub-pitr-test.dir/pitr_restore.cpp.obj
+[9/26] Linking CXX executable bin\replication-demo.exe
+[10/26] Linking CXX executable bin\b_plus_tree_printer.exe
+[11/26] Linking CXX executable bin\raftctl.exe
+[12/26] Linking CXX executable bin\lincheck.exe
+[13/26] Linking CXX executable bin\bustub-sql-client.exe
+[14/26] Linking CXX executable bin\bustub-pitr.exe
+[15/26] Linking CXX executable bin\bustub-pitr-test.exe
+[16/26] Linking CXX executable bin\bustub-shell.exe
+[17/26] Building CXX object tools/htable_bench/CMakeFiles/htable-bench.dir/htable_bench.cpp.obj
+[18/26] Building CXX object tools/terrier_bench/CMakeFiles/terrier-bench.dir/terrier.cpp.obj
+[19/26] Building CXX object tools/btree_bench/CMakeFiles/btree-bench.dir/btree_bench.cpp.obj
+[20/26] Building CXX object tools/sqllogictest/CMakeFiles/sqllogictest.dir/sqllogictest.cpp.obj
+[21/26] Building CXX object tools/bpm_bench/CMakeFiles/bpm-bench.dir/bpm_bench.cpp.obj
+[22/26] Linking CXX executable bin\bustub-htable-bench.exe
+[23/26] Linking CXX executable bin\bustub-btree-bench.exe
+[24/26] Linking CXX executable bin\bustub-bpm-bench.exe
+[25/26] Linking CXX executable bin\bustub-terrier-bench.exe
+[26/26] Linking CXX executable bin\bustub-sqllogictest.exe
+ninja_steps=26

@@ -1,0 +1,28 @@
+===== CI summary =====
+build (pitr cli)       ok
+build                  ok
+legacy decoupling      ok (OFF + no legacy target/symbol)
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok (real, clang-format 19.1.5)
+code shape gate        ok (shape + naming + C1)
+p6 static gate         ok
+dir1 static gate       ok
+crash matrix gate      ok (28 pts: 25 real + 3 eq)
+crash matrix           ok (7 targets)
+legacy job             ok (8 targets / 35 cases, build-legacy ON)
+online backup          ok
+p6 pitr e2e            ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   ok
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage               src/replication lines 84.7% (7890/9317); new-files 89.7% (3512/3917)
+coverage detail        src/bustub_replica lines 78.2% (2311/2955); combined 83.1% (10201/12272)
+coverage gate          PASS (line >=83.7%, new-files >=80.0%)
+
+RESULT: PASS

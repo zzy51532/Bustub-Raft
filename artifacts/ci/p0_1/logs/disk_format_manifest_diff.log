@@ -1,0 +1,24 @@
+--- artifacts/ci/p0_1/disk_format.sha256.before_p0_1	2026-11-29 02:44:15.224084500 +0800
++++ artifacts/ci/p5_s1_baseline/disk_format.sha256	2026-11-29 21:30:58.137991000 +0800
+@@ -20,12 +18,19 @@
+ # 旧/新哈希与逐行 diff 见 artifacts/ci/dir1_c4/frozen_header_diffs.md。其余 21 个文件哈希未变。
+ # 四者均不改变任何落盘字节格式（段文件/记录/MANIFEST/state.bin 布局逐字节不变）；
+ # 旧/新哈希与逐行 diff 见 artifacts/ci/dir1_c4/frozen_header_diffs.md。其余 21 个文件哈希未变。
++# P0-1（docs/整合/37 §2 / doc35 R35-14）rebaseline（2026-11-29）：wal_log.h / wal_log.cpp 把
++# Reset/TruncateBefore/RewindTo 的「删旧段失败被静默忽略」改为 filesystem_retry 有限重试后
++# 返回 false（调用方 FENCE / 拒绝安装），并新增默认 nullptr 的「删除失败注入」测试探针；
++# 只改错误处理与内存状态收口，不改任何 WAL 段/记录/CURRENT manifest 的字节布局；
++# 旧/新哈希与逐行 diff 见 artifacts/ci/p0_1/frozen_header_diffs.md。其余 23 个文件哈希未变。
+ 42e2cdeb44fd5312999f576290b1d6bbb75114fa3733cb1b47d0b04ebdbdca1e  src/include/replication/wal_entry.h
+ 64daf0e1b810a9d64cdd73813c5757b7b4a3c784fb08512c3e6d90230534670e  src/include/replication/wal_file.h
+-623676aeaeb6c7d6f2bd80aecaeef1927122de7d86cee599f8efd716a532337a  src/include/replication/wal_log.h
++c3f89d403b97bde5b6c20277696664d96f92cfac8ece20c6c2b3fefee5fe8d39  src/include/replication/wal_log.h
+ b9c63bd0c455b950fadd78a5b8854204a26be557a40461a64c4bb192deddce2a  src/include/replication/wal_record.h
+ 5d424c93b0f5fddc7cfce4243f1602f713a9707ad6d337368483cbc8cc5ea111  src/include/replication/wal_storage.h
+ a30b15ed2a18cd3c57f811870155ea831c3a9a8a6e8c2713765db8ae65314d7d  src/include/replication/wal_writer.h
+ 82e867533d20446377693d29871029054a5dfefd66b5acda6b0cb5803cca3b9a  src/replication/wal_file.cpp
+-277898a703e8a2c12cafec4d430f36f6ecb5bd0a65ac0c02c0580434b30aa81b  src/replication/wal_log.cpp
++d812d1fca03937abfa7716a60ff1c2fcc8d85a7fa95b6d12a0c993a4fc07a349  src/replication/wal_log.cpp
+ fc63ff4136ee394b2d4644c9cdc97012109f0e6f6ac811111cca1ea6ea54e90c  src/replication/wal_record.cpp
+ 7fe296bba8caa6178a7f10ff981c0bdb42ad47d4a9fb2ee1b055dbbed34f2b4b  src/replication/wal_writer.cpp
+ 5070ec24124a3282d43ff30de54c90cd82147b55975bcf2cd236979a149c98f4  src/include/replication/log.h

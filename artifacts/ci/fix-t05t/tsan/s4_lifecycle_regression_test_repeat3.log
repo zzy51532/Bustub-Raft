@@ -1,0 +1,80 @@
+Running main() from gmock_main.cc
+2026-11-27T07:32:47.295Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T07:32:47.437Z warn node=0 event=lifecycle_reject op=start reason=already_started
+2026-11-27T07:32:47.783Z warn node=0 event=lifecycle_reject op=start reason=start_after_stop
+2026-11-27T07:32:47.783Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.825Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.826Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.828Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.829Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.829Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.831Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.831Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.832Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.832Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.832Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.832Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.833Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.833Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.833Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.834Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.834Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.834Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:47.835Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+[==========] 7 tests from 1 test suite ran. (1634 ms total)
+[  PASSED  ] 7 tests.
+2026-11-27T07:32:49.111Z warn node=0 event=lifecycle_reject op=start reason=already_started
+2026-11-27T07:32:49.467Z warn node=0 event=lifecycle_reject op=start reason=start_after_stop
+2026-11-27T07:32:49.467Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.509Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.510Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.511Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.511Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.512Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.512Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.513Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.513Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.514Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.514Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.514Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.515Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.515Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.515Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.516Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.516Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.516Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.517Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.517Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.517Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:49.518Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+[==========] 7 tests from 1 test suite ran. (1682 ms total)
+[  PASSED  ] 7 tests.
+2026-11-27T07:32:50.796Z warn node=0 event=lifecycle_reject op=start reason=already_started
+2026-11-27T07:32:51.151Z warn node=0 event=lifecycle_reject op=start reason=start_after_stop
+2026-11-27T07:32:51.152Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.193Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.194Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.194Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.195Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.195Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.196Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.196Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.196Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.197Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.197Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.197Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.198Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.198Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.198Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.199Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.199Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.199Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.199Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.200Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.200Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T07:32:51.201Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+[==========] 7 tests from 1 test suite ran. (1682 ms total)
+[  PASSED  ] 7 tests.

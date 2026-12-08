@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="4" failures="0" disabled="0" errors="0" time="0.277" timestamp="2026-11-27T09:55:23.323" name="AllTests">
+  <testsuite name="DurabilityTest" tests="4" failures="0" disabled="0" skipped="0" errors="0" time="0.277" timestamp="2026-11-27T09:55:23.323">
+    <testcase name="FollowerPersistsBeforeAck" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/durability_test.cpp" line="93" status="run" result="completed" time="0.059" timestamp="2026-11-27T09:55:23.323" classname="DurabilityTest" />
+    <testcase name="FollowerWalTruncatesOnConflict" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/durability_test.cpp" line="123" status="run" result="completed" time="0.096" timestamp="2026-11-27T09:55:23.383" classname="DurabilityTest" />
+    <testcase name="VotePersistsTermAndVoteBeforeReply" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/durability_test.cpp" line="157" status="run" result="completed" time="0.059" timestamp="2026-11-27T09:55:23.479" classname="DurabilityTest" />
+    <testcase name="AppendEntriesTermIsPersisted" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/durability_test.cpp" line="218" status="run" result="completed" time="0.062" timestamp="2026-11-27T09:55:23.538" classname="DurabilityTest" />
+  </testsuite>
+</testsuites>

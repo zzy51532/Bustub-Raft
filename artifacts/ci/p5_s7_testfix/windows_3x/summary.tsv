@@ -1,0 +1,7 @@
+round	target	rc	sec	ran	passed	failed	skipped	failures
+1	replica_app_test	0	1	10	10	0	0	
+1	s4_lifecycle_regression_test	0	3	7	5	0	2	
+2	replica_app_test	0	0	10	10	0	0	
+2	s4_lifecycle_regression_test	0	9	7	5	0	2	
+3	replica_app_test	0	1	10	10	0	0	
+3	s4_lifecycle_regression_test	0	9	7	5	0	2	

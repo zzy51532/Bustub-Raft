@@ -1,0 +1,11 @@
+# P0/T09+T14 必需验收 target（build-linux，最终代码上重跑，2026-11-27）
+# 命令：./test/<target> --gtest_brief=1
+election_test              PASS  4 tests
+prevote_test               PASS  2 tests
+multi_node_test            PASS  8 tests  （另 --gtest_repeat=10：10/10 轮全绿，见 multi_node_test_x10.log）
+partition_test             PASS  3 tests
+log_replication_test       PASS  9 tests
+chunked_snapshot_test      PASS  9 tests
+linearizability_test       PASS  7 tests
+raft_p0_regression_test    PASS 10 tests  （含新增 T-03/T-04/T-05/T-15）
+REQUIRED_RC=0

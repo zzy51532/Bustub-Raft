@@ -1,0 +1,11 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/scripts/linux/format_check.sh	2026-11-30 09:56:22.242318200 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/scripts/linux/format_check.sh	2026-12-02 10:16:53.777693900 +0800
+@@ -109,6 +109,8 @@
+ scope_patterns=(
+   src/replication/**/*.cpp
+   src/include/replication/**/*.h
++  src/legacy/**/*.cpp
++  src/include/legacy/**/*.h
+   src/bustub_replica/**/*.cpp
+   src/include/bustub_replica/**/*.h
+   test/replica/**/*.cpp

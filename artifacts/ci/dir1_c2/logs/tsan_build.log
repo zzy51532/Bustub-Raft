@@ -1,0 +1,12 @@
+[1/12] Building CXX object test/CMakeFiles/bustub_test_support.dir/support/crash_point.cpp.o
+[2/12] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/wal_writer.cpp.o
+[3/12] Building CXX object test/CMakeFiles/bustub_test_support.dir/support/crash_harness.cpp.o
+[4/12] Linking CXX static library lib/libbustub_test_support.a
+[5/12] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_app.cpp.o
+[6/12] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_builder.cpp.o
+[7/12] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.o
+[8/12] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[9/12] Building CXX object test/CMakeFiles/wal_ack_durability_test.dir/__/tools/backtrace.cpp.o
+[10/12] Building CXX object test/CMakeFiles/wal_ack_durability_test.dir/recovery/wal_ack_durability_test.cpp.o
+[11/12] Linking CXX static library lib/libbustub.a
+[12/12] Linking CXX executable test/wal_ack_durability_test

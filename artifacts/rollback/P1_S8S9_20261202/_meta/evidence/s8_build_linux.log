@@ -1,0 +1,17 @@
+== build-linux：replicationd / raftctl / bustub-replica（触发 CMake reconfigure） ==
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- Configuring done (11.8s)
+-- Generating done (11.2s)
+-- Build files have been written to: /mnt/c/Users/Administrator/Desktop/bustub-master/build-linux
+[1/6] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.o
+[2/6] Linking CXX static library lib/libbustub.a
+[3/6] Linking CXX executable bin/raftctl
+[4/6] Linking CXX executable bin/bustub-replica
+[5/6] Linking CXX executable bin/replicationd
+RC=0
+
+== 确认 raft_node.cpp.o 实际重编 ==
+build-linux/src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.o

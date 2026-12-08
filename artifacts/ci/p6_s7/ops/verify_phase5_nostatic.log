@@ -1,0 +1,35 @@
+== 0. static gate: scripts/phase5/verify_phase5.py ==
+[p5] static gate skipped (--no-static)
+== 1. preflight ==
+== 2. start 3 nodes (base_port=31200) ==
+[p5] node0 pid=456 port=31200 metrics=31300 log=/tmp/replicationd-p5-phase5.YDT8hU/node0/node.log
+[p5] node1 pid=458 port=31210 metrics=31301 log=/tmp/replicationd-p5-phase5.YDT8hU/node1/node.log
+[p5] node2 pid=460 port=31220 metrics=31302 log=/tmp/replicationd-p5-phase5.YDT8hU/node2/node.log
+[p5] node0 /readyz 200
+[p5] node1 /readyz 200
+[p5] node2 /readyz 200
+[p5] leader = node0
+== 3. SQL e2e on 3-node cluster ==
+[p5] create OK
+[p5] insert-42 OK
+[p5] select-42 OK
+== 4. kill follower, cluster keeps serving ==
+[p5] victim = node2
+[p5] insert-43-while-node2-down OK
+[p5] select-43 OK
+== 5. restart victim with same data dir ==
+[p5] node2 restarted pid=529
+[p5] node2 /readyz 200 after restart
+[p5] node2 last_applied=4 >= max_commit=4（自动追平）
+== 6. post-restart SQL + healthz ==
+[p5] select-after-restart OK
+[p5] insert-44-after-restart OK
+[p5] select-44-after-restart OK
+[p5] node0 /healthz 200
+[p5] node1 /healthz 200
+[p5] node2 /healthz 200
+== 7. graceful shutdown (SIGTERM) ==
+[p5] node0 exited after SIGTERM (rc=143, 预期 143/0：无信号 handler)
+[p5] node1 exited after SIGTERM (rc=143, 预期 143/0：无信号 handler)
+[p5] node2 exited after SIGTERM (rc=143, 预期 143/0：无信号 handler)
+[p5] PASS

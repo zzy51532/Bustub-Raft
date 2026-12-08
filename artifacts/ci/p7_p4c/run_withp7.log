@@ -1,0 +1,22 @@
+== withp7: running 50 ci TARGETS
+FAILED cluster_faults_test (see /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/ci/p7_p4c/logs_withp7/cluster_faults_test.log)
+== withp7: running P7 tests not in ci TARGETS
+== withp7: running tools/bustub-pitr self test
+TEST_FAIL=1
+---- src: replication ----
+  lines.......: 80.7% (7284 of 9030 lines)
+  functions...: 93.4% (620 of 664 functions)
+  branches....: 46.2% (6327 of 13682 branches)
+---- src: bustub_replica ----
+  lines.......: 72.9% (2088 of 2866 lines)
+  functions...: 90.1% (182 of 202 functions)
+  branches....: 39.1% (1718 of 4390 branches)
+---- src: replication+bustub_replica ----
+  lines.......: 78.8% (9372 of 11896 lines)
+  functions...: 92.6% (802 of 866 functions)
+  branches....: 44.5% (8045 of 18072 branches)
+---- src: tools/bustub-pitr ----
+  lines.......: 83.2% (1071 of 1288 lines)
+  functions...: 97.1% (66 of 68 functions)
+  branches....: 44.1% (1339 of 3036 branches)
+DONE withp7

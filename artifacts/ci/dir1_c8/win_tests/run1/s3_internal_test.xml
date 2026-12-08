@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="13" failures="0" disabled="0" errors="0" time="0.02" timestamp="2026-11-29T05:41:29.833" name="AllTests">
+  <testsuite name="S3InternalTest" tests="13" failures="0" disabled="0" skipped="0" errors="0" time="0.02" timestamp="2026-11-29T05:41:29.833">
+    <testcase name="UrlEncodeFollowsRfc3986" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="84" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.833" classname="S3InternalTest" />
+    <testcase name="CanonicalQuerySortsAndEncodes" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="95" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.833" classname="S3InternalTest" />
+    <testcase name="KeyMappingRoundTrips" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="108" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.833" classname="S3InternalTest" />
+    <testcase name="ListPrefixNormalizationMatchesLocalSemantics" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="122" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.833" classname="S3InternalTest" />
+    <testcase name="RetryDelayGrowsAndStaysBounded" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="148" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.833" classname="S3InternalTest" />
+    <testcase name="RetryableHttpStatuses" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="166" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.833" classname="S3InternalTest" />
+    <testcase name="EnvValueParsers" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="184" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.833" classname="S3InternalTest" />
+    <testcase name="ErrorStringsUseObjectStorePrefixes" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="213" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.833" classname="S3InternalTest" />
+    <testcase name="Crc32AccumulatorMatchesReference" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="232" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.833" classname="S3InternalTest" />
+    <testcase name="ScanLocalFileReportsSizeAndCrc" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="241" status="run" result="completed" time="0.008" timestamp="2026-11-29T05:41:29.833" classname="S3InternalTest" />
+    <testcase name="PublishDownloadedFileIsAtomicReplace" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="262" status="run" result="completed" time="0.003" timestamp="2026-11-29T05:41:29.842" classname="S3InternalTest" />
+    <testcase name="Iso8601RoundTrip" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="287" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:29.845" classname="S3InternalTest" />
+    <testcase name="ParseSharedCredentialsFileProfiles" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/s3_internal_test.cpp" line="301" status="run" result="completed" time="0.007" timestamp="2026-11-29T05:41:29.845" classname="S3InternalTest" />
+  </testsuite>
+</testsuites>

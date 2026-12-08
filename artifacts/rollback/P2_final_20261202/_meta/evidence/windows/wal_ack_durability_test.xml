@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="12" failures="0" disabled="0" errors="0" time="2.146" timestamp="2026-12-02T12:35:37.360" name="AllTests">
+  <testsuite name="WalAckDurabilityTest" tests="12" failures="0" disabled="0" skipped="2" errors="0" time="2.146" timestamp="2026-12-02T12:35:37.360">
+    <testcase name="WalWriterAppendReturnsOnlyAfterFsync" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="462" status="run" result="completed" time="0.018" timestamp="2026-12-02T12:35:37.360" classname="WalAckDurabilityTest" />
+    <testcase name="ProposeRequiresLeaderRole" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="492" status="run" result="completed" time="0.013" timestamp="2026-12-02T12:35:37.378" classname="WalAckDurabilityTest" />
+    <testcase name="ProposeAckImpliesPersistCommitAndApply" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="512" status="run" result="completed" time="0.169" timestamp="2026-12-02T12:35:37.391" classname="WalAckDurabilityTest" />
+    <testcase name="ProposeWalFailureNeverAcksAndRollsBackMemoryLog" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="551" status="run" result="completed" time="0.177" timestamp="2026-12-02T12:35:37.561" classname="WalAckDurabilityTest" />
+    <testcase name="ProposeWithoutMajorityNeverAcks" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="592" status="run" result="completed" time="0.649" timestamp="2026-12-02T12:35:37.738" classname="WalAckDurabilityTest" />
+    <testcase name="ProposeApplyFailureNeverAcksThenRecovers" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="648" status="run" result="completed" time="0.187" timestamp="2026-12-02T12:35:38.388" classname="WalAckDurabilityTest" />
+    <testcase name="FollowerAckRequiresWalSuccessAndRollsBack" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="682" status="run" result="completed" time="0.048" timestamp="2026-12-02T12:35:38.576" classname="WalAckDurabilityTest" />
+    <testcase name="FollowerConflictRewindFailureRollsBackMemoryLog" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="735" status="run" result="completed" time="0.109" timestamp="2026-12-02T12:35:38.625" classname="WalAckDurabilityTest" />
+    <testcase name="FollowerWalFailureDoesNotAdvanceLeaderMatch" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="789" status="run" result="completed" time="0.463" timestamp="2026-12-02T12:35:38.734" classname="WalAckDurabilityTest" />
+    <testcase name="RestartRecoversAckedWalTailAndReapplies" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="860" status="run" result="completed" time="0.307" timestamp="2026-12-02T12:35:39.198" classname="WalAckDurabilityTest" />
+    <testcase name="CrashPointChildWorkload" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="919" status="run" result="skipped" time="0." timestamp="2026-12-02T12:35:39.506" classname="WalAckDurabilityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp:922&#x0A;child-only：本用例只由 CrashHarness 以 --gtest_filter=WalAckDurabilityTest.CrashPointChildWorkload 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp:922
+child-only：本用例只由 CrashHarness 以 --gtest_filter=WalAckDurabilityTest.CrashPointChildWorkload 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过
+]]></skipped>
+    </testcase>
+    <testcase name="CrashPointsP2P3F2F3RecoverAsDocumented" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp" line="982" status="run" result="skipped" time="0." timestamp="2026-12-02T12:35:39.506" classname="WalAckDurabilityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp:985&#x0A;Windows：crash harness 需要 POSIX fork/exec（当前实现未提供 CreateProcess 分支）；按 doc33 §5.3 登记平台差异&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_ack_durability_test.cpp:985
+Windows：crash harness 需要 POSIX fork/exec（当前实现未提供 CreateProcess 分支）；按 doc33 §5.3 登记平台差异
+]]></skipped>
+    </testcase>
+  </testsuite>
+</testsuites>

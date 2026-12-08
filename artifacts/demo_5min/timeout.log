@@ -1,0 +1,86 @@
+  现场目录: /tmp/bustub-demo-iUFcCsJ7
+============================================================================
+ BusTub + Raft 复制系统 · 5 分钟演示（能写 / 能切换 / 能恢复 / 能 PITR / 有指标）
+============================================================================
+  scenario=all  keep=0  ci=1  deadline=1s  pace=0s
+  端口: raft=60363 35849 40141 metrics=58695 43259 49381 peers=60363,35849,40141
+
+[1/5] 启动 3 节点
+  动作: 启动 3 个独立 bustub-replica 进程（raft=60363 35849 40141 metrics=58695 43259 49381，peers 固定）
+  观察: node0=6330 node1=6332 node2=6334
+  观察: ready (HTTP 200)
+  观察: ready (HTTP 200)
+  观察: ready (HTTP 200)
+  断言: [PASS] readyz_3_of_3
+  断言: [PASS] leader_elected
+  断言: [PASS] leader_port_in_cluster
+  断言: [PASS] leader_commit_index_ge_1
+  断言: [PASS] single_leader
+  断言: [PASS] followers_2
+  观察: raftctl --status
+    60363 role=2 leader=0 term=2 log=1 commit=1
+    35849 role=0 leader=0 term=2 log=1 commit=1
+    40141 role=0 leader=0 term=2 log=1 commit=1
+  断言: [PASS] processes_3_alive
+  观察: node0 term=2 commit=1
+  结论: PASS 7/7 断言, 耗时 568ms
+
+[2/5] SQL 写入
+  动作: CREATE TABLE demo(v int) + INSERT 0..9，查询 COUNT/SUM，等 3 节点日志 >= 12
+  断言: [PASS] create_table_rc
+  断言: [PASS] create_table_ok
+  断言: [PASS] inserts_10_ok
+  断言: [PASS] count_10
+  断言: [PASS] sum_45
+  断言: [PASS] all_nodes_log_ge_12
+  观察: COUNT(*)=10 SUM(v)=45
+  观察: ok log>=12
+  断言: [PASS] commit_eq_applied
+  断言: [PASS] apply_lag_0
+  观察: commit=12 applied=12 apply_lag=0
+  结论: PASS 8/8 断言, 耗时 304ms
+
+[3/5] 故障切换：kill follower / leader / 重启追平
+  动作: kill -9 follower → 2/3 继续写 → 重启追平 → kill -9 leader → 自动选主 → 重启旧 leader 追平
+  观察: node0 follower=node1 term=2
+  断言: [PASS] alive_after_follower_kill
+  断言: [PASS] quorum_writes_5_ok
+  断言: [PASS] count_15_with_2_of_3
+  观察: ready (HTTP 200)
+  断言: [PASS] follower_restart_readyz
+  断言: [PASS] follower_catchup_log_ge_17
+  观察: ok log>=17
+  断言: [PASS] new_leader_within_5s
+  断言: [PASS] new_leader_differs_from_old
+  断言: [PASS] term_increased
+  断言: [PASS] count_15_after_failover
+  观察: new_leader=node1 term=3 failover=638ms
+  观察: ready (HTTP 200)
+  断言: [PASS] old_leader_restart_readyz
+  断言: [PASS] old_leader_catchup_log_ge_18
+  观察: ok log>=18
+  断言: [PASS] processes_3_alive_after_recovery
+  观察: raftctl --status（追平后）
+    60363 role=0 leader=1 term=3 log=18 commit=18
+    35849 role=2 leader=1 term=3 log=18 commit=18
+    40141 role=0 leader=1 term=3 log=18 commit=18
+  观察: 60363 role=0 leader=1 term=3 log=18 commit=18;35849 role=2 leader=1 term=3 log=18 commit=18;40141 role=0 leader=1 term=3 log=18 commit=18
+  断言: [PASS] act_duration_le_5s
+  观察: 1705ms
+  结论: PASS 13/13 断言, 耗时 1717ms
+  超时保护: 已耗时 2742ms > --deadline 1s，跳过剩余幕并保留现场
+
+--deadline 1s 超时：已停止后续幕，以下为已完成步骤
+STEP NAME             RESULT TIME      EVIDENCE
+1    start_cluster    PASS   0.57s     node_pids=node0=6330 node1=6332 node2=6334; node0_readyz=ready (HTTP 200); node1_readyz=ready (HTTP 200); node
+2    sql_write        PASS   0.30s     rows=COUNT(*)=10 SUM(v)=45; wait_log=ok log>=12; leader_metrics=commit=12 applied=12 apply_lag=0; 
+3    failover         PASS   1.72s     leader_before=node0 follower=node1 term=2; follower_restart_readyz=ready (HTTP 200); follower_catchup=ok log>=
+
+============================================================================
+ RESULT: TIMEOUT  duration=2.74s  断言 28/28  DEMO_DIR=/tmp/bustub-demo-iUFcCsJ7
+ 已完成步骤见上表；现场保留，排查: tail -20 /tmp/bustub-demo-iUFcCsJ7/node*/node.log
+ 现场: /tmp/bustub-demo-iUFcCsJ7 (kept)
+============================================================================
+
+  现场保留: /tmp/bustub-demo-iUFcCsJ7
+  查看命令: ls /tmp/bustub-demo-iUFcCsJ7 && tail -20 /tmp/bustub-demo-iUFcCsJ7/node*/node.log

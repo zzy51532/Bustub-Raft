@@ -1,0 +1,1 @@
+verify_dir1 --static-only: before(S5 after) vs S6 after = IDENTICAL (0-byte diff)

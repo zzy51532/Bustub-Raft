@@ -1,0 +1,13 @@
+ninja: Entering directory `build-tsan'
+[1/12] Building CXX object test/CMakeFiles/s4_lifecycle_regression_test.dir/__/tools/backtrace.cpp.o
+[2/12] Building CXX object test/CMakeFiles/tcp_robustness_test.dir/recovery/tcp_robustness_test.cpp.o
+[3/12] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replicated_wal.cpp.o
+[4/12] Building CXX object test/CMakeFiles/replication_protocol_test.dir/recovery/replication_protocol_test.cpp.o
+[5/12] Building CXX object test/CMakeFiles/metrics_test.dir/recovery/metrics_test.cpp.o
+[6/12] Building CXX object test/CMakeFiles/s4_lifecycle_regression_test.dir/replica/s4_lifecycle_regression_test.cpp.o
+[7/12] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[8/12] Linking CXX static library lib/libbustub.a
+[9/12] Linking CXX executable test/tcp_robustness_test
+[10/12] Linking CXX executable test/s4_lifecycle_regression_test
+[11/12] Linking CXX executable test/metrics_test
+[12/12] Linking CXX executable test/replication_protocol_test

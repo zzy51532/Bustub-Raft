@@ -1,0 +1,16 @@
+---- src: replication ----
+  lines.......: 84.9% (7662 of 9030 lines)
+  functions...: 93.5% (621 of 664 functions)
+  branches....: 51.3% (7013 of 13682 branches)
+---- src: bustub_replica ----
+  lines.......: 76.4% (2190 of 2866 lines)
+  functions...: 91.1% (184 of 202 functions)
+  branches....: 43.1% (1890 of 4390 branches)
+---- src: replication+bustub_replica ----
+  lines.......: 82.8% (9852 of 11896 lines)
+  functions...: 93.0% (805 of 866 functions)
+  branches....: 49.3% (8903 of 18072 branches)
+---- src: tools/bustub-pitr ----
+  lines.......: 83.2% (1071 of 1288 lines)
+  functions...: 97.1% (66 of 68 functions)
+  branches....: 44.1% (1339 of 3036 branches)

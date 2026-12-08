@@ -1,0 +1,11 @@
+== timestamp: 2026-12-02T00:23:02+08:00
+== cmd: cmake --build build-linux --target replicationd raftctl bustub-replica replication_protocol_test -j8
+[1/8] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.o
+[2/8] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[3/8] Building CXX object test/CMakeFiles/replication_protocol_test.dir/recovery/replication_protocol_test.cpp.o
+[4/8] Linking CXX static library lib/libbustub.a
+[5/8] Linking CXX executable bin/raftctl
+[6/8] Linking CXX executable bin/bustub-replica
+[7/8] Linking CXX executable bin/replicationd
+[8/8] Linking CXX executable test/replication_protocol_test
+BUILD_RC=0

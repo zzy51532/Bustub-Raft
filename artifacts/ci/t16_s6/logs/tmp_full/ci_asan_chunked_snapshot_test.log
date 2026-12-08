@@ -1,0 +1,8 @@
+Running main() from gmock_main.cc
+2026-11-27T11:47:17.798Z error node=0 event=install_fail stage=restore index=5
+2026-11-27T11:47:17.887Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T11:47:17.887Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T11:47:17.887Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T11:47:18.347Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+[==========] 9 tests from 2 test suites ran. (789 ms total)
+[  PASSED  ] 9 tests.

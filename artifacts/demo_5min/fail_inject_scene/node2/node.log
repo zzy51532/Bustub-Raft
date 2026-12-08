@@ -1,0 +1,5 @@
+2026-12-01T08:55:03.002Z info node=2 event=recovered snapshot=0 base=0 tail=0 truncated_bytes=0 last_term=0
+2026-12-01T08:55:03.003Z info node=2 event=wal_timeline_config path=/tmp/bustub-demo-kii9wk2h/node2/raft/wal_timeline.jsonl fsync=false
+2026-12-01T08:55:03.003Z info node=2 event=archive_coordinator_started interval_ms=5000 data_dir=/tmp/bustub-demo-kii9wk2h/node2/raft
+2026-12-01T08:55:03.305Z info node=2 event=election_start proposed_term=1 last_index=0 last_term=0
+2026-12-01T08:55:03.307Z info node=2 event=election_win term=1 elapsed_ms=1

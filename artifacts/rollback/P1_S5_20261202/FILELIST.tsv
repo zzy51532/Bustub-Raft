@@ -1,0 +1,4 @@
+path	bytes	lines	sha256	description
+files/src/replication/raft_node.cpp	79329	1742	ebf29ffceec7eaba51f2422ee4a3451c3fe0115528156ef7635d90ef0893e726	拆分源（P1-S4 after，1742 行；S5 纯删除 470 行）
+files/src/replication/CMakeLists.txt	5288	113	eed35c5b40eccf7b8b19c0eb06c7b969d02e18d11e95929733fb9d65d22fe7fc	加 raft_election.cpp 前的复制层 CMake（113 行）
+files/src/include/replication/raft_node.h	50003	889	5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e	冻结头（零 diff，备份用于对拍）

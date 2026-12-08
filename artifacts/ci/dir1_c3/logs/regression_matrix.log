@@ -1,0 +1,46 @@
+== date: 2026-11-28T18:06:13Z
+== regression matrix（43 targets，C2/C3/C4 相关面 + 既有核心）
+ok snapshot_test | [  PASSED  ] 1 test.
+ok fault_injection_test | [  PASSED  ] 5 tests.
+ok wal_log_test | [  PASSED  ] 15 tests.
+ok wal_file_test | [  PASSED  ] 9 tests.
+ok durability_test | [  PASSED  ] 6 tests.
+ok crash_matrix_test | [  PASSED  ] 4 tests.
+ok append_batch_test | [  PASSED  ] 2 tests.
+ok wal_timeline_test | [  PASSED  ] 24 tests.
+ok compaction_test | [  PASSED  ] 4 tests.
+ok raft_node_test | [  PASSED  ] 23 tests.
+ok raft_state_test | [  PASSED  ] 9 tests.
+ok wal_record_test | [  PASSED  ] 3 tests.
+ok wal_ack_durability_test | [  PASSED  ] 11 tests.
+ok multi_node_test | [  PASSED  ] 8 tests.
+ok linearizability_test | [  PASSED  ] 7 tests.
+ok symmetric_raft_test | [  PASSED  ] 1 test.
+ok partition_test | [  PASSED  ] 3 tests.
+ok election_test | [  PASSED  ] 4 tests.
+ok prevote_test | [  PASSED  ] 2 tests.
+ok fault_rpc_test | [  PASSED  ] 1 test.
+ok dst_test | [  PASSED  ] 8 tests.
+ok cluster_faults_test | [  PASSED  ] 1 test.
+ok log_replication_test | [  PASSED  ] 9 tests.
+ok replication_protocol_test | [  PASSED  ] 10 tests.
+ok replication_concurrency_test | [  PASSED  ] 1 test.
+ok tcp_robustness_test | [  PASSED  ] 3 tests.
+ok sql_replica_service_test | [  PASSED  ] 2 tests.
+ok replica_app_test | [  PASSED  ] 12 tests.
+ok replica_builder_test | [  PASSED  ] 23 tests.
+ok replica_config_test | [  PASSED  ] 18 tests.
+ok replica_embedded_test | [  PASSED  ] 3 tests.
+ok replica_no_setter_after_start_test | [  PASSED  ] 2 tests.
+ok replica_sql_e2e_test | [  PASSED  ] 1 test.
+ok s4_lifecycle_regression_test | [  PASSED  ] 7 tests.
+ok sql_command_test | [  PASSED  ] 5 tests.
+ok sql_state_machine_test | [  PASSED  ] 17 tests.
+ok log_recovery_test | [  PASSED  ] 1 test.
+ok startup_test | [  PASSED  ] 11 tests.
+ok metrics_test | [  PASSED  ] 3 tests.
+ok auth_test | [  PASSED  ] 1 test.
+ok transport_port_test | [  PASSED  ] 4 tests.
+ok idempotency_test | [  PASSED  ] 4 tests.
+ok raft_p0_regression_test | [  PASSED  ] 10 tests.
+REGRESSION_FAIL=0

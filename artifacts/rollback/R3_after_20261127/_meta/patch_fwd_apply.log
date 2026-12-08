@@ -1,0 +1,12 @@
+<stdin>:99: trailing whitespace.
+//===----------------------------------------------------------------------===//
+<stdin>:100: trailing whitespace.
+//
+<stdin>:101: trailing whitespace.
+//                         BusTub
+<stdin>:102: trailing whitespace.
+//
+<stdin>:103: trailing whitespace.
+// client_messages.h
+warning: squelched 130 whitespace errors
+warning: 135 lines add whitespace errors.

@@ -1,0 +1,19 @@
+Running main() from gmock_main.cc
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/s3_object_store_e2e_test.cpp:180: Skipped
+BUSTUB_ENABLE_S3=OFF: configure with -DBUSTUB_ENABLE_S3=ON (requires aws-sdk-cpp or libcurl) to run S3 e2e
+
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/s3_object_store_e2e_test.cpp:180: Skipped
+BUSTUB_ENABLE_S3=OFF: configure with -DBUSTUB_ENABLE_S3=ON (requires aws-sdk-cpp or libcurl) to run S3 e2e
+
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/s3_object_store_e2e_test.cpp:180: Skipped
+BUSTUB_ENABLE_S3=OFF: configure with -DBUSTUB_ENABLE_S3=ON (requires aws-sdk-cpp or libcurl) to run S3 e2e
+
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/s3_object_store_e2e_test.cpp:180: Skipped
+BUSTUB_ENABLE_S3=OFF: configure with -DBUSTUB_ENABLE_S3=ON (requires aws-sdk-cpp or libcurl) to run S3 e2e
+
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/s3_object_store_e2e_test.cpp:180: Skipped
+BUSTUB_ENABLE_S3=OFF: configure with -DBUSTUB_ENABLE_S3=ON (requires aws-sdk-cpp or libcurl) to run S3 e2e
+
+[==========] 5 tests from 1 test suite ran. (2 ms total)
+[  PASSED  ] 0 tests.
+[  SKIPPED ] 5 tests.

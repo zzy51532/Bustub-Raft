@@ -1,0 +1,21 @@
+Running main() from gmock_main.cc
+2026-12-01T19:30:32.265Z error node=0 event=install_fail stage=restore index=5
+2026-12-01T19:30:32.726Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-12-01T19:30:32.726Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[==========] 9 tests from 2 test suites ran. (959 ms total)
+[  PASSED  ] 9 tests.
+2026-12-01T19:30:33.218Z error node=0 event=install_fail stage=restore index=5
+2026-12-01T19:30:33.678Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[==========] 9 tests from 2 test suites ran. (971 ms total)
+[  PASSED  ] 9 tests.
+2026-12-01T19:30:34.190Z error node=0 event=install_fail stage=restore index=5
+[==========] 9 tests from 2 test suites ran. (1219 ms total)
+[  PASSED  ] 9 tests.
+2026-12-01T19:30:35.410Z error node=0 event=install_fail stage=restore index=5
+[==========] 9 tests from 2 test suites ran. (951 ms total)
+[  PASSED  ] 9 tests.
+2026-12-01T19:30:36.362Z error node=0 event=install_fail stage=restore index=5
+2026-12-01T19:30:36.820Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[==========] 9 tests from 2 test suites ran. (974 ms total)
+[  PASSED  ] 9 tests.
+RC=0

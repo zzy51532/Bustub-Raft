@@ -1,0 +1,45 @@
+P2-1a format ratchet 红名单对比（既有红 vs 本批改动后）
+================================================================
+
+口径：scripts/linux/format_check.sh（ratchet，clang-format 19.1.5）。
+
+【改动前·既有红 10 个文件】（P2-0 REPORT §7.2 记录；本批 08:40 执行全 scope
+`format_check.sh` 的复现输出与其逐字一致）
+  src/include/bustub_replica/archive_coordinator.h
+  src/include/bustub_replica/replica_app.h
+  src/include/bustub_replica/replica_archive_service.h
+  src/include/bustub_replica/replica_builder.h
+  src/include/bustub_replica/replica_readiness.h
+  src/include/replication/filesystem_retry.h
+  src/include/replication/snapshot_archiver.h
+  src/include/replication/wal_archive.h
+  src/include/replication/wal_log.h
+  src/replication/wal_log.cpp
+
+【改动后·全 scope 红名单】（artifacts/ci/p2_1a_20261202/after/format_full.log）
+  src/include/bustub_replica/archive_coordinator.h
+  src/include/bustub_replica/replica_app.h
+  src/include/bustub_replica/replica_archive_service.h
+  src/include/bustub_replica/replica_builder.h
+  src/include/bustub_replica/replica_readiness.h
+  src/include/replication/filesystem_retry.h
+  src/include/replication/snapshot_archiver.h
+  src/include/replication/wal_archive.h
+  src/include/replication/wal_log.h
+  src/replication/wal_log.cpp
+  => 与改动前完全相同：+0 新增红，-0 修复（本批不强行修既有红，lead 口径）。
+
+【本批 4 个 C/C++ 文件的两个方向证明】
+1) 改动前（回滚副本）格式干净（在本仓根用同一 clang-format 19.1.5 dry-run）：
+     clang-format --dry-run --Werror artifacts/rollback/P2_1a_20261202/files/\
+       src/include/replication/raft_node.h \
+       src/replication/raft_node.cpp \
+       test/replica/term_vote_lease_safety_test.cpp
+   => ORIGINALS_CLEAN=yes
+   （新头 raft_test_hooks.h 改动前不存在）
+2) 改动后 `format_check.sh --files` 4/4 PASS：
+     [format] ok（--files 指定文件）：4 个文件符合 .clang-format — clang-format version 19.1.5
+   证据：artifacts/ci/p2_1a_20261202/after/format_files_4.log
+
+结论：format 阶段红 = P1-4 时代既有欠账 10 个（非 P1/P2 引入），本批未新增任何红；
+CI `format check` 阶段 FAILED 为既有红，与 P2-0 基线一致（lead 明确"不强行修"）。

@@ -1,0 +1,7 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/symmetric_raft_test.cpp:82: Skipped
+对称 Raft 目前只在 Linux 上验证（Windows 走 ReplicatedWal 那条路径）
+
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 0 tests.
+[  SKIPPED ] 1 test.

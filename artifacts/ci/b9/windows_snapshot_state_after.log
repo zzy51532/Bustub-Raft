@@ -1,0 +1,35 @@
+Running main() from gmock_main.cc
+[==========] Running 10 tests from 3 test suites.
+[----------] Global test environment set-up.
+[----------] 2 tests from StateMachineTest
+[ RUN      ] StateMachineTest.LogPrefixRoundTrip
+[       OK ] StateMachineTest.LogPrefixRoundTrip (0 ms)
+[ RUN      ] StateMachineTest.KvStateCompactsManyLogEntriesIntoFewKeys
+[       OK ] StateMachineTest.KvStateCompactsManyLogEntriesIntoFewKeys (0 ms)
+[----------] 2 tests from StateMachineTest (0 ms total)
+
+[----------] 6 tests from SnapshotStoreTest
+[ RUN      ] SnapshotStoreTest.SaveAndLoadRoundTrip
+[       OK ] SnapshotStoreTest.SaveAndLoadRoundTrip (14 ms)
+[ RUN      ] SnapshotStoreTest.KeepsOnlyLatestGenerations
+[       OK ] SnapshotStoreTest.KeepsOnlyLatestGenerations (31 ms)
+[ RUN      ] SnapshotStoreTest.RejectsCorruptState
+[       OK ] SnapshotStoreTest.RejectsCorruptState (12 ms)
+[ RUN      ] SnapshotStoreTest.RejectsMissingManifestAndIncompleteTmp
+[       OK ] SnapshotStoreTest.RejectsMissingManifestAndIncompleteTmp (11 ms)
+[ RUN      ] SnapshotStoreTest.RejectsManifestIndexMismatch
+[       OK ] SnapshotStoreTest.RejectsManifestIndexMismatch (7 ms)
+[ RUN      ] SnapshotStoreTest.V1SnapshotCanBeMigratedToV2Generation
+[       OK ] SnapshotStoreTest.V1SnapshotCanBeMigratedToV2Generation (18 ms)
+[----------] 6 tests from SnapshotStoreTest (98 ms total)
+
+[----------] 2 tests from SnapshotServerTest
+[ RUN      ] SnapshotServerTest.AppliesCommittedEntriesAndSnapshotsThenRecovers
+[       OK ] SnapshotServerTest.AppliesCommittedEntriesAndSnapshotsThenRecovers (196 ms)
+[ RUN      ] SnapshotServerTest.ReplaysWalTailAfterSnapshotOnRecovery
+[       OK ] SnapshotServerTest.ReplaysWalTailAfterSnapshotOnRecovery (178 ms)
+[----------] 2 tests from SnapshotServerTest (375 ms total)
+
+[----------] Global test environment tear-down
+[==========] 10 tests from 3 test suites ran. (474 ms total)
+[  PASSED  ] 10 tests.

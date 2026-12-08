@@ -1,0 +1,21 @@
+Running main() from gmock_main.cc
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from DurabilityTest
+[ RUN      ] DurabilityTest.FollowerPersistsBeforeAck
+[       OK ] DurabilityTest.FollowerPersistsBeforeAck (43 ms)
+[ RUN      ] DurabilityTest.FollowerWalTruncatesOnConflict
+[       OK ] DurabilityTest.FollowerWalTruncatesOnConflict (20 ms)
+[ RUN      ] DurabilityTest.VotePersistsTermAndVoteBeforeReply
+[       OK ] DurabilityTest.VotePersistsTermAndVoteBeforeReply (41 ms)
+[ RUN      ] DurabilityTest.AppendEntriesTermIsPersisted
+[       OK ] DurabilityTest.AppendEntriesTermIsPersisted (41 ms)
+[ RUN      ] DurabilityTest.AckSurvivesKillNine
+[       OK ] DurabilityTest.AckSurvivesKillNine (51 ms)
+[ RUN      ] DurabilityTest.VoteSurvivesKillNine
+[       OK ] DurabilityTest.VoteSurvivesKillNine (51 ms)
+[----------] 6 tests from DurabilityTest (263 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (267 ms total)
+[  PASSED  ] 6 tests.

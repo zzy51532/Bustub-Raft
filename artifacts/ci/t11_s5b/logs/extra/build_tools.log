@@ -1,0 +1,10 @@
+[1/10] Building CXX object tools/raftctl/CMakeFiles/raftctl.dir/raftctl.cpp.o
+[2/10] Building CXX object tools/raft-cluster-demo/CMakeFiles/raft-cluster-demo.dir/raft-cluster-demo.cpp.o
+[3/10] Linking CXX executable bin/raftctl
+[4/10] Linking CXX executable bin/raft-cluster-demo
+[5/10] Building CXX object tools/replication-demo/CMakeFiles/replication-demo.dir/replication-demo.cpp.o
+[6/10] Building CXX object tools/replicationd/CMakeFiles/replicationd.dir/replicationd.cpp.o
+[7/10] Building CXX object tools/bustub-replica/CMakeFiles/bustub-replica.dir/main.cpp.o
+[8/10] Linking CXX executable bin/replicationd
+[9/10] Linking CXX executable bin/replication-demo
+[10/10] Linking CXX executable bin/bustub-replica

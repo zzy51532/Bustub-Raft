@@ -1,0 +1,8 @@
+function	target	before_line_start	before_line_end	lines	tokens	bytes	after_line_start	after_line_end
+MajorityIndexLocked	raft_replication.cpp	387	394	8	39	627	42	49
+AdvanceCommitLocked	raft_replication.cpp	396	405	10	54	729	51	60
+AppendEntries	raft_replication.cpp	413	612	200	1116	9481	68	267
+ReplicateOnce	raft_replication.cpp	620	737	118	761	5394	275	392
+Propose	raft_replication.cpp	739	893	155	1048	7892	394	548
+Query	raft_read.cpp	895	1047	153	822	7436	36	188
+TOTAL	-	-	-	644	3840	31559	-	-

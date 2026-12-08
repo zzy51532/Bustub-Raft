@@ -1,0 +1,40 @@
+--- verify_backup.sh	2026-11-29 04:58:01.271860000 +0800
++++ verify_backup.sh.after_c4_audit	2026-11-29 23:05:20.611532800 +0800
+@@ -1,3 +131,40 @@
+     out.write(head + struct.pack("<I", crc))
+ PY
+ echo "[restore] 已按备份点 last_term 初始化 hard state：$WORK/restore/hard_state.bin"
++
++# 方向一 C4 后复验（docs/整合/37 P0-6）：脚本生成的"启动前 HST1"必须合法——
++# 20 字节 / magic 'HST1' / version 1 / term == MANIFEST.last_term / voted_for=-1 / CRC32，
++# 否则严格 FENCE 会拒绝启动。这里留档 + 断言，避免"恢复成功"只靠进程行为反推。
++cp "$WORK/restore/hard_state.bin" "$WORK/restore/hard_state.pre_start.bin"
++python3 - "$WORK/restore/hard_state.pre_start.bin" "$WORK/backup/snap-$RESTORE_INDEX/MANIFEST" <<'PY'
++import struct
++import sys
++import zlib
++
++hst_path, manifest_path = sys.argv[1], sys.argv[2]
++with open(hst_path, "rb") as handle:
++    data = handle.read()
++fields = {}
++with open(manifest_path, encoding="utf-8") as manifest:
++    for line in manifest:
++        if "=" in line:
++            key, value = line.strip().split("=", 1)
++            fields[key] = value
++want_term = int(fields["last_term"])
++if len(data) != 20:
++    raise SystemExit(f"C4 HST1 长度 {len(data)} != 20")
++magic, version = struct.unpack_from("<IB", data, 0)
++hst_term, voted_for, crc = struct.unpack_from("<III", data, 8)
++if magic != 0x31545348 or version != 1:
++    raise SystemExit("C4 HST1 magic/version 非法")
++if zlib.crc32(data[:16]) & 0xFFFFFFFF != crc:
++    raise SystemExit("C4 HST1 CRC32 非法")
++if hst_term != want_term:
++    raise SystemExit(f"C4 HST1 term={hst_term} != MANIFEST.last_term={want_term}")
++if voted_for != 0xFFFFFFFF:
++    raise SystemExit(f"C4 HST1 voted_for={voted_for} != -1")
++print(f"[restore] C4 HST1 ok: magic=HST1 version=1 bytes=20 term={hst_term} (==MANIFEST.last_term) voted_for=-1 crc32={crc:08x}")
++PY

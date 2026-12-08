@@ -1,0 +1,16 @@
+# full ci.sh run2（2026-11-27 19:12–19:25；ci_full_run2.status.txt）
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok
+online backup          ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   FAILED   <- raft_p0_regression_test.cpp:197 EXPECT_GT(append_calls,0) 时序窗口（见 TSAN_FLAKE_ANALYSIS.md）
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage                 lines.......: 79.7% (4254 of 5335 lines)   functions...: 92.0% (389 of 423 functions)
+RESULT: FAILED (only asan; same flaky test as run1's tsan failure)

@@ -1,0 +1,2 @@
+# throughput-c16-r1 start node0 at 2026-12-01T17:07:41+08:00
+replicationd: warning: auth_token is empty with a multi-node peers list: RPCs are unauthenticated

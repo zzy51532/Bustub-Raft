@@ -1,0 +1,49 @@
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/broken
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/broken/snap-4
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/broken/snap-4/state.bin
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/corrupt-state
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/corrupt-state/snap-3
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/corrupt-state/snap-3/MANIFEST
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/corrupt-state/snap-3/state.bin
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/generations
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/generations/snap-5
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/generations/snap-5/MANIFEST
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/generations/snap-5/state.bin
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/generations/snap-6
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/generations/snap-6/MANIFEST
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/generations/snap-6/state.bin
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/generations/snap-7.tmp
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/generations/snap-7.tmp/MANIFEST
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/generations/snap-7.tmp/state.bin
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/index-mismatch
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/index-mismatch/snap-9
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/index-mismatch/snap-9/MANIFEST
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/index-mismatch/snap-9/state.bin
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/migrate-v1
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/migrate-v1/legacy.snapshot
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/migrate-v1/snap-v2
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/migrate-v1/snap-v2/snap-4
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/roundtrip
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/roundtrip/snap-7.tmp
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/roundtrip/snap-7.tmp/MANIFEST
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/roundtrip/snap-7.tmp/state.bin
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/server
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/server/snap
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/server/snap/snap-4
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/server/snap/snap-5
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/server/wal
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/server/wal/CURRENT
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/server/wal/wal-000000005.log
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/tail-replay
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/tail-replay/snap
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/tail-replay/snap/snap-3
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/tail-replay/wal
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/tail-replay/wal/CURRENT
+C:/Users/ADMINI~1/AppData/Local/Temp/bustub_snapshot_state_test/tail-replay/wal/wal-000000003.log
+total 1690
+drwxrwxrwx 1 Administrators None         0 Nov 27 09:59 .
+drwxrwxrwx 1 Administrator  SYSTEM 1310720 Nov 27 10:00 ..
+-rwxrwxrwx 1 Administrators None    139264 Nov 27 09:59 bustub.db
+-rwxrwxrwx 1 Administrators None    139461 Nov 27 09:59 snapshot.bin
+-rwxrwxrwx 1 Administrators None    139334 Nov 27 09:59 snapshot.bin.database.tmp

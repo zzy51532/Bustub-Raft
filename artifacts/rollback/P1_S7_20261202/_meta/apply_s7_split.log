@@ -1,0 +1,45 @@
+== P1-S7 apply split（raft 快照拆分） ==
+PASS  before 副本 sha256 == P1-S6 after 基线
+PASS  before CMakeLists.txt == P1-S6 after 基线
+PASS  工作区 raft_node.cpp == before 基线（尚未改动）
+PASS  工作区 CMakeLists.txt == before 基线（尚未改动）
+PASS  raft_node.h == 冻结基线（S7 不写头）
+PASS  raft_snapshot.cpp 尚不存在（S6 after 状态）
+PASS  before raft_node.cpp 含 70 个 RaftNode 定义（实际 70）
+PASS  11 个 S7 定义全部在 before 文件中（缺失 []）
+PASS  11 个定义行号与登记值一致（308-385 / 399-403 / 405-408 / 410-413 / 420-429 / 431-438 / 440-456 / 458-486 / 488-501 / 503 / 505-508）
+PASS  搬移清单 = 11 个定义（无重复、无遗漏）
+PASS  chunk1 起点 308 正确（306 MonotonicNow 右花括号 + 307 空行保留）
+PASS  chunk1 终点 385 为 InstallSnapshot 右花括号；386 空行随删；387 起为 S5e 段横幅（保留）
+PASS  chunk2 起点 399 正确（397 ApplyMutex + 398 空行保留）
+PASS  chunk2 终点 413 为 CompactRaftLog 右花括号；414 空行随删；415 是 ClusterSize（保留段）
+PASS  chunk3 起点 420 正确（418 ClusterSize 右花括号 + 419 空行保留）
+PASS  chunk3 终点 508 为 InstallFenceReason 右花括号；509 空行随删；510 是 PersistErrors（保留段）
+      chunk before 308-385（ 78 行）
+      chunk before 399-413（ 15 行）
+      chunk before 420-508（ 89 行）
+PASS  3 个 chunk 合计含 11 个 RaftNode 定义
+PASS  11 个定义按清单顺序分布到 3 个 chunk（1 + 3 + 7）
+PASS  CMake 基线含恰好 1 处 '  raft_read.cpp'
+PASS  生成内容为 LF（无 CRLF）
+PASS  raft_node.cpp after + 3 个被删段按原位插回 == before（逐字节还原，无改写/重排）
+PASS  raft_node.cpp after == before − 3 段（308-386 / 399-414 / 420-509）
+PASS  行数账：610 − 185 = 425
+PASS  3 个删除段行数合计 = 185
+PASS  raft_node.cpp after 含 59 个定义（实际 59）
+PASS  raft_snapshot.cpp 含 11 个定义（实际 11）
+PASS  定义守恒：before 70 == raft_node 59 + raft_snapshot 11
+PASS  11 个快照定义全部搬入 raft_snapshot.cpp
+PASS  11 个定义全部从 raft_node.cpp 删除
+PASS  S5e 访问器 / 观测 / 配置 14 个定义仍留在 raft_node.cpp
+PASS  InvokeTestHook 调用点账：raft_node.cpp 3 → raft_snapshot.cpp 3（InstallSnapshot 的 I-7 三阶段）
+PASS  raft_node.cpp after 无连续 3 个空行（删除后无空洞）
+PASS  raft_snapshot.cpp 无连续 3 个空行
+PASS  CMake 只插入 S7 一个源 + 注释 2 行
+PASS  CMake 行数 +3
+
+      src/replication/raft_snapshot.cpp（新）	227 行	10648 B	7e1e22b84d7c4f26ed76519c1e971553aa2582b3e55a0ed9ceb35b07d212cbcb
+      src/replication/raft_node.cpp	425 行	16775 B	32483bd0c199ba078f2b95882547650e5036b4cb5b0327f39492885fcc3a589b
+      src/replication/CMakeLists.txt	123 行	5983 B	20cfa1e80486bc6858e6366e3a1e921412821bc3ebd65396e7418419c4e661f7
+
+== apply_s7_split: OK ==

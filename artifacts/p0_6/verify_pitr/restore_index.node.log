@@ -1,0 +1,5 @@
+2026-11-29T15:04:35.593Z info node=0 event=recovered snapshot=12 base=12 tail=3 truncated_bytes=0 last_term=2
+2026-11-29T15:04:35.594Z info node=0 event=wal_timeline_config path=/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_index/raft/wal_timeline.jsonl fsync=false
+2026-11-29T15:04:35.898Z info node=0 event=election_start proposed_term=3 last_index=15 last_term=2
+2026-11-29T15:04:35.911Z info node=0 event=election_win term=3 elapsed_ms=13
+LEADER id=0 port=41287

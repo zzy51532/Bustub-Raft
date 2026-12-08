@@ -1,0 +1,12 @@
+function	target	before_lines	before_tokens	after_lines	after_tokens	bytes_equal	tokens_equal	lock_tokens_equal	lock_tokens
+InstallSnapshot	raft_snapshot.cpp	308-385	472	42-119	472	True	True	True	scoped_lock=6, latch_=5, apply_latch_=1
+SnapshotTermAt	raft_snapshot.cpp	399-403	38	121-125	38	True	True	True	scoped_lock=1, latch_=1
+SnapshotBaseIndex	raft_snapshot.cpp	405-408	25	127-130	25	True	True	True	scoped_lock=1, latch_=1
+CompactRaftLog	raft_snapshot.cpp	410-413	25	132-135	25	True	True	True	scoped_lock=1, latch_=1
+OnHigherTerm	raft_snapshot.cpp	420-429	44	137-146	44	True	True	True	scoped_lock=1, latch_=1
+OnSnapshotSent	raft_snapshot.cpp	431-438	88	148-155	88	True	True	True	scoped_lock=1, latch_=1
+AdoptLeader	raft_snapshot.cpp	440-456	68	157-173	68	True	True	True	scoped_lock=1, latch_=1
+InstallBase	raft_snapshot.cpp	458-486	156	175-203	156	True	True	True	scoped_lock=1, latch_=1
+FenceInstall	raft_snapshot.cpp	488-501	72	205-218	72	True	True	True	scoped_lock=1, latch_=1
+InstallFenced	raft_snapshot.cpp	503-503	21	220-220	21	True	True	True	0
+InstallFenceReason	raft_snapshot.cpp	505-508	23	222-225	23	True	True	True	scoped_lock=1, latch_=1

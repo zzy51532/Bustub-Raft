@@ -1,0 +1,5 @@
+Running main() from gmock_main.cc
+2026-12-02T03:52:35.766Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-12-02T03:52:37.298Z error node=0 event=persist_fail op=propose index=2
+[==========] 10 tests from 1 test suite ran. (1859 ms total)
+[  PASSED  ] 10 tests.

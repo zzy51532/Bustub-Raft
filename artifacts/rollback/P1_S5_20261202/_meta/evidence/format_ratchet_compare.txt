@@ -1,0 +1,2 @@
+S4 债务清单 (14) vs S5 债务清单 (14):
+IDENTICAL（无新增 debt，raft_election.cpp 不在名单；本步 raft_node.cpp / raft_election.cpp 均 clang-format 19.1.5 clean）

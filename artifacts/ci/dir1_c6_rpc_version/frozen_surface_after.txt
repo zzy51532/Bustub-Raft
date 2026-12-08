@@ -1,0 +1,20 @@
+== CMake core (after) ==
+1e2e98878909077b08657945cac89c29b3e76ac64de8a662a1038fce923f3b99  CMakeLists.txt
+b2ee32daca32ba7f6e070549a074308411010baea3cec15ebff0fd8a1feb92d7  src/CMakeLists.txt
+f6f0ec08d767911d9700358a2773c0c4e8a40bc384daa69907aa5f3a1246ae4b  test/CMakeLists.txt
+9d1cc70711521dd8daf8cfff3664f5ddd15c2f770b453cf3fff2cf84d4822dfb  tools/CMakeLists.txt
+a41c0559ea3abaaa309a25c64b5a492bc228522a2fb9a64d9ba5bd44c416f37e  tools/bustub-sql-client/CMakeLists.txt
+c93d898d813c2f8785a8394b65d204a73c8de936fadc0ec5943cff318ffa51fc  tools/bustub-replica/CMakeLists.txt
+
+== 61 API baseline artifact (after) ==
+93b21126f5ca2674a0c816f97bc786264efffc378a8120a62d7fa398196a6de0  artifacts/ci/t16_s6/public_api_61.txt
+
+== disk 25 manifest (after) ==
+d1fb8b52a0ba3476d98e9b24fd9f9af6aa3e1f2b2d773c13c108ceab99ccb38b  artifacts/ci/p5_s1_baseline/disk_format.sha256
+
+== wire-adjacent source after change ==
+dc3d2a301641c8b503558dc3bb7982c8b6d74af92404aaab622d0dfc4bbc1ab1  src/include/replication/raft_messages.h
+0c47ac6818d19f5bc84141d927f1e8f486ddb09ae9a25b2dd1dffe7a1171a580  src/include/replication/client_messages.h
+34d0ea9a814e69d5886bee1875d8d034cefa50b51203ac3b1a2c60de148862c9  src/include/replication/tcp_transport.h
+5129b716a849ff7d27c6641ebb8c39c2f903658dcfd8cc8a4ee7e241918d1f60  src/replication/tcp_transport.cpp
+4ac2c7502230c39b7bb6303ae2bad0b4fe2864d32a6a9b3592c7369a2042997d  src/include/replication/version.h

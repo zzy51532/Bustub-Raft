@@ -1,0 +1,174 @@
+{
+  "task": "t18-windows-post-s6",
+  "role": "T18 final auditor — Windows build/test re-verification on post-S6 tree",
+  "platform": {
+    "os": "Windows 10.0.26200 (MSYS_NT-10.0-26200)",
+    "compiler": "MinGW g++ 13.2.0",
+    "cmake": "3.31.6-msvc6",
+    "ninja": "1.12.1"
+  },
+  "build_dir": "build/ (reused; not deleted; not reconfigured; RelWithDebInfo + Ninja)",
+  "snapshot": {
+    "files": 540,
+    "note": "src/test/tools *.cpp *.h *.hpp *.c CMakeLists.txt; 540 = post-T06 539 + test/replica/s4_lifecycle_regression_test.cpp (not registered in the reused build.ninja)",
+    "manifest_sha256_postbuild": "74d66274e6398ecb3486f6b31b960e30f39d699e2a7e6eb262393daec63abc8b",
+    "manifest_sha256_posttests": "74d66274e6398ecb3486f6b31b960e30f39d699e2a7e6eb262393daec63abc8b",
+    "source_drift_during_build_or_tests": false,
+    "contents": "S4/S5/S6 (raft_node.h/.cpp, tcp_transport.h/.cpp @ 19:27) + t17-flake-fix (test double + test only @ 20:19) on top of post-T06 tree",
+    "s4_s5_s6_files": [
+      "src/include/replication/raft_node.h",
+      "src/include/replication/tcp_transport.h",
+      "src/replication/raft_node.cpp",
+      "src/replication/tcp_transport.cpp"
+    ],
+    "t17_flake_fix_files": [
+      "src/include/replication/in_memory_raft_transport.h (test double: counters -> std::atomic)",
+      "test/replica/raft_p0_regression_test.cpp (wait-style assertions)"
+    ],
+    "unregistered_new_test": "test/replica/s4_lifecycle_regression_test.cpp (S4-B0-1; header says disabled/expected-red, not a gate; reused build.ninja was configured before it appeared, so it is not a target of build/)"
+  },
+  "build": {
+    "all": {
+      "steps": "22/22",
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0,
+      "elapsed_sec": 20,
+      "note": "8 compile units + link libbustub.a + 13 bin tools"
+    },
+    "tests39": {
+      "steps": "63/63",
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0,
+      "elapsed_sec": 46,
+      "compile_units": 24,
+      "exes_relinked": 39
+    },
+    "build_tests_all82": {
+      "steps": "44/44",
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0,
+      "elapsed_sec": 53,
+      "exes_relinked": 43,
+      "ctest_registered": 398,
+      "note": "brings the remaining 43 test targets up to date => all 82 test exes + 13 bin tools rebuilt from current tree"
+    },
+    "final_uptodate_check": {
+      "all": "no work to do",
+      "tests39": "no work to do",
+      "build-tests": "no work to do",
+      "exit": 0,
+      "note": "re-run at 20:31:48 against frozen source: proves every binary corresponds to the frozen snapshot"
+    },
+    "test_exes_fresh": 82,
+    "bin_tools_fresh": 13,
+    "errors_total": 0,
+    "warnings_total": 0
+  },
+  "runs": [
+    {
+      "run": "run1",
+      "targets": 39,
+      "executed": 181,
+      "passed": 177,
+      "failed": 0,
+      "skipped": 4,
+      "nonzero_rc": 0,
+      "xml": {
+        "files": 39,
+        "tests": 181,
+        "failures": 0,
+        "testcase_skipped": 4
+      }
+    },
+    {
+      "run": "run2",
+      "targets": 39,
+      "executed": 181,
+      "passed": 176,
+      "failed": 1,
+      "skipped": 4,
+      "nonzero_rc": 1,
+      "xml": {
+        "files": 39,
+        "tests": 181,
+        "failures": 1,
+        "testcase_skipped": 4
+      }
+    },
+    {
+      "run": "run3",
+      "targets": 39,
+      "executed": 181,
+      "passed": 177,
+      "failed": 0,
+      "skipped": 4,
+      "nonzero_rc": 0,
+      "xml": {
+        "files": 39,
+        "tests": 181,
+        "failures": 0,
+        "testcase_skipped": 4
+      }
+    }
+  ],
+  "post_t06_baseline": {
+    "executed": 181,
+    "passed": 177,
+    "failed": 0,
+    "skipped": 4
+  },
+  "comparison_vs_post_t06": {
+    "run1": "identical 181/177/0/4",
+    "run2": "181/176/1/4 — only LogReplicationTest.TcpAsyncBatchingBeatsSync wall-clock FAIL",
+    "run3": "identical 181/177/0/4",
+    "per_target_identical_counts": {
+      "run1": 39,
+      "run2": 38,
+      "run3": 39
+    },
+    "exe_sha_changed_vs_post_t06": 39,
+    "exe_sha_stable_across_rounds": true
+  },
+  "flake_analysis": {
+    "test": "LogReplicationTest.TcpAsyncBatchingBeatsSync",
+    "where": "test/recovery/log_replication_test.cpp:471",
+    "assertion": "EXPECT_LT(async_ms, sync_ms*2.0) (soft wall-clock bound; source itself documents scheduling noise)",
+    "deterministic_assertion_passes": "EXPECT_LT(async_sends, sync_sends/2) passed in every run (2 vs 800 round-trips)",
+    "test_source_changed_since_post_t06": false,
+    "isolated_repeat": {
+      "repeat": 10,
+      "pass": 9,
+      "fail": 1,
+      "async_ms_pass_median": 15.858,
+      "async_ms_pass_range": [
+        14.896,
+        16.088
+      ],
+      "async_ms_fail": [
+        124.96
+      ],
+      "assertion": "EXPECT_LT(async_ms, sync_ms*2.0)"
+    },
+    "full_round_failures": {
+      "run1": 0,
+      "run2": 1,
+      "run3": 0
+    }
+  },
+  "posix_only": {
+    "compiled_out_cases": 34,
+    "runtime_skips": 4,
+    "windows_only_stub": 1,
+    "linux_ref_cases": 214,
+    "inventory_identical_to_post_t06": true
+  },
+  "untouched": {
+    "source": "no src/ test/ tools/ file written by this task; hash prebuild->postbuild->posttests only changed by concurrent t17-flake-fix (2 test/test-double files, before test build)",
+    "cmake": "CMakeLists.txt / test/CMakeLists.txt / src/replication/CMakeLists.txt hashes unchanged",
+    "build_ninja": "build/build.ninja (11-27 09:50:34) and build/CMakeCache.txt (11-26 16:29:56) mtime/hash unchanged -> not reconfigured",
+    "build_dir": "build/ reused, not deleted"
+  }
+}

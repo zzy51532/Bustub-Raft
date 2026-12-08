@@ -1,0 +1,33 @@
+OK    before 副本 == P1-S3 after 基线（raft_node.cpp sha256）
+OK    工作区 raft_node.cpp == before（尚未改动）
+OK    工作区 CMakeLists.txt == before
+OK    raft_node.h 与备份逐字节一致（本步不动）
+OK    新文件尚不存在：raft_recovery.cpp
+OK    新文件尚不存在：raft_apply.cpp
+OK    新文件尚不存在：raft_node_internal.h
+OK    before 为 LF（无 CRLF）
+OK    before CMakeLists.txt 为 LF
+OK    recovery 块起点 = PersistTermVoteLocked
+OK    recovery 块终点 = FinishRecovery 右花括号 + 空行
+OK    apply 块起点 = ApplyCommitted
+OK    apply 块终点 = ApplyCommitted 右花括号
+OK    模板块含 InvokeTestHook 模板声明
+OK    模板块含 InvokeTestHook 定义
+OK    raft_node_internal.h 生成为 LF（无 CRLF）
+OK    raft_recovery.cpp 生成为 LF（无 CRLF）
+OK    raft_apply.cpp 生成为 LF（无 CRLF）
+OK    raft_node.cpp 生成为 LF（无 CRLF）
+OK    CMakeLists.txt 生成为 LF（无 CRLF）
+OK    raft_recovery.cpp 逐字节包含 319-629 原文
+OK    raft_apply.cpp 逐字节包含 630-712 原文
+OK    raft_node_internal.h 逐字节包含 44-55 原文
+OK    raft_recovery.cpp 含全部 9 个 recovery 定义
+OK    raft_apply.cpp 含 ApplyCommitted
+
+      src/replication/raft_node.cpp	1742 行	79329 B	ebf29ffceec7eaba51f2422ee4a3451c3fe0115528156ef7635d90ef0893e726
+      src/replication/raft_recovery.cpp	355 行	17320 B	cc2a9d2ec5ec66905af389078d2d5ccfb95cefc8b61515450dfdf300c986f9f4
+      src/replication/raft_apply.cpp	120 行	6013 B	3310a9144f38e3a6e4de0c81a50d874252ead3dae0cec3c9c7efc59e276bf814
+      src/replication/raft_node_internal.h	44 行	1769 B	44d21521f8c73c4ee2acc616d392f0e5c0120648fd2508f89d70d8be18369233
+      src/replication/CMakeLists.txt	113 行	5288 B	eed35c5b40eccf7b8b19c0eb06c7b969d02e18d11e95929733fb9d65d22fe7fc
+
+== apply_s4_split: OK ==

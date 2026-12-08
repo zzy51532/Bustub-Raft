@@ -1,0 +1,9 @@
+== built artifacts
+-rwxrwxrwx 1 administrator administrator 105902416 Dec  2 00:24 build-linux/bin/bustub-replica
+-rwxrwxrwx 1 administrator administrator  10194800 Dec  2 00:24 build-linux/bin/raftctl
+-rwxrwxrwx 1 administrator administrator 106445944 Dec  2 00:24 build-linux/bin/replicationd
+-rwxrwxrwx 1 administrator administrator 113974528 Dec  2 00:24 build-linux/test/replication_protocol_test
+
+== ninja up-to-date check (same target set)
+ninja: no work to do.
+NOOP_BUILD_RC=0

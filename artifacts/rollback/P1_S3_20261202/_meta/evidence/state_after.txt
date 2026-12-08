@@ -1,0 +1,15 @@
+== P1-S3 after 状态 ==
+src/replication/tcp_transport.cpp	793	25782	adee630410975d9e1aab9652f8aa55eb831b7d1adab1b036a3474464925e27eb
+src/replication/replica_server.cpp	642	32240	bf4ad6662e36cd8ed4014682b7bb2decce3282ac8ebb75491fa320855c3683e5
+src/replication/replica_server_serve.cpp	410	17516	4360c4250d4cc775b8fb42a62e248b7bc9381c9bf3e05ce4483de2f65abb1957
+src/replication/replica_server_internal.h	46	1931	f22887834007751f045d1a8018c6e9983389a658a06f95bbcef71cb3228e73be
+src/replication/CMakeLists.txt	109	5033	f555952fc3ece4b14c2c1d52dc615e9fd82337cdd29220ee2ca3d3459927727f
+src/include/replication/tcp_transport.h	627	29936	83e9266ea2d93efbc3d05f9a5f212bfe187b9d95f0e0c53745cb0ee21d44f3fb
+
+tokens(before tcp) = 10798
+tokens(after tcp)  = 4998
+tokens(removed ns) = 11
+tokens(removed RS) = 5789 / 53 defs = 5721
+tokens(server cpp) = 4190
+tokens(serve cpp)  = 2005
+tokens(internal h) = 25

@@ -1,0 +1,13 @@
+ninja: Entering directory `/home/administrator/bustub/build-linux'
+[1/12] Building CXX object test/CMakeFiles/tcp_robustness_test.dir/recovery/tcp_robustness_test.cpp.o
+[2/12] Linking CXX executable test/tcp_robustness_test
+[3/12] Building CXX object test/CMakeFiles/raft_p0_regression_test.dir/replica/raft_p0_regression_test.cpp.o
+[4/12] Building CXX object test/CMakeFiles/replication_protocol_test.dir/recovery/replication_protocol_test.cpp.o
+[5/12] Linking CXX executable test/raft_p0_regression_test
+[6/12] Linking CXX executable test/replication_protocol_test
+[7/12] Building CXX object test/CMakeFiles/metrics_test.dir/recovery/metrics_test.cpp.o
+[8/12] Building CXX object test/CMakeFiles/cluster_faults_test.dir/recovery/cluster_faults_test.cpp.o
+[9/12] Linking CXX executable test/metrics_test
+[10/12] Linking CXX executable test/cluster_faults_test
+[11/12] Building CXX object test/CMakeFiles/chunked_snapshot_test.dir/recovery/chunked_snapshot_test.cpp.o
+[12/12] Linking CXX executable test/chunked_snapshot_test

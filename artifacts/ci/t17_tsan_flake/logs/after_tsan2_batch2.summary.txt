@@ -1,0 +1,8 @@
+started_at=2026-11-27T20:23:40,549144756+08:00
+build_dir=build-tsan
+repeat=20 shuffle=1
+loadavg_before=0.61 0.48 0.21 1/366 446
+raft_p0_regression_test: rc=0 iterations=20 tsan_warnings=0 gtest_failed_lines=0 passed_lines=20
+replication_concurrency_test: rc=0 iterations=20 tsan_warnings=0 gtest_failed_lines=0 passed_lines=20
+loadavg_after=0.17 0.37 0.19 1/304 827
+OVERALL rc=0

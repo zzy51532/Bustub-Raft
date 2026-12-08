@@ -1,0 +1,17 @@
+Running main() from gmock_main.cc
+replica app: Run() requires RUNNING state (current=READY)
+run modes require sql state machine
+LEADER id=0 port=28800
+OK
+Table created with id = 0	
+2026-11-29T14:22:14.759Z error node=0 event=sql_fenced node=0 reason=p0-5 readyz test
+[==========] 14 tests from 1 test suite ran. (1798 ms total)
+[  PASSED  ] 14 tests.
+replica app: Run() requires RUNNING state (current=READY)
+run modes require sql state machine
+LEADER id=0 port=28800
+OK
+Table created with id = 0	
+2026-11-29T14:22:16.521Z error node=0 event=sql_fenced node=0 reason=p0-5 readyz test
+[==========] 14 tests from 1 test suite ran. (1761 ms total)
+[  PASSED  ] 14 tests.

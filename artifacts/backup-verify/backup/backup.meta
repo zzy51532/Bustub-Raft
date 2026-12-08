@@ -1,0 +1,6 @@
+format=1
+snapshot_index=12
+snapshot_bytes=124
+source_snapshot_dir=/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/node1/snap
+created_at_utc=2026-12-02T04:54:21Z
+note=online snapshot backup; RPO=snapshot trigger time; not PITR

@@ -1,0 +1,20 @@
+S4-B0-1 T05T extra regression summary (2026-11-27T15:32:19+08:00)
+
+-- metrics_test
+[  PASSED  ] 3 tests.
+
+-- tcp_robustness_test
+[  PASSED  ] 3 tests.
+
+-- replication_protocol_test
+[  PASSED  ] 10 tests.
+
+-- chunked_snapshot_test
+[  PASSED  ] 9 tests.
+
+-- cluster_faults_test
+[  PASSED  ] 1 test.
+
+-- raft_p0_regression_test
+[  PASSED  ] 6 tests.
+

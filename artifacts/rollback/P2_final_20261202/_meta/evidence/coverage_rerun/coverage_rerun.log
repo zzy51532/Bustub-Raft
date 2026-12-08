@@ -1,0 +1,33 @@
+== 1) 找出并删除 P2-4 前遗留的 legacy 孤儿 .gcda ==
+orphan_gcda_count=17
+build-cov/src/CMakeFiles/bustub_legacy_replication.dir/replication/replicated_wal.cpp.gcda
+build-cov/test/CMakeFiles/compaction_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/compaction_test.dir/recovery/compaction_test.cpp.gcda
+build-cov/test/CMakeFiles/election_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/election_test.dir/recovery/election_test.cpp.gcda
+build-cov/test/CMakeFiles/idempotency_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/idempotency_test.dir/recovery/idempotency_test.cpp.gcda
+build-cov/test/CMakeFiles/log_replication_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/log_replication_test.dir/recovery/log_replication_test.cpp.gcda
+build-cov/test/CMakeFiles/partition_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/partition_test.dir/recovery/partition_test.cpp.gcda
+build-cov/test/CMakeFiles/replication_concurrency_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/replication_concurrency_test.dir/recovery/replication_concurrency_test.cpp.gcda
+build-cov/test/CMakeFiles/snapshot_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/snapshot_test.dir/recovery/snapshot_test.cpp.gcda
+build-cov/test/CMakeFiles/wal_file_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/wal_file_test.dir/recovery/wal_file_test.cpp.gcda
+remain_gcda=292
+== 2) lcov capture ==
+lcov: WARNING: (inconsistent) mismatched end line for _ZN6bustub11replication12_GLOBAL__N_168WalArchiveTest_ReadOnlyApisRejectBadArgumentsAndCorruptArchives_TestD0Ev at /mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/wal_archive_test.cpp:925: 966 -> 925 while capturing from build-cov/test/CMakeFiles/wal_archive_test.dir/replica/wal_archive_test.cpp.gcda
+lcov: WARNING: (count) max_message_count=100 reached for 'inconsistent' messages: no more will be reported.
+lcov: WARNING: (source) unable to open /mnt/c/Users/Administrator/Desktop/bustub-master/build-cov/third_party/libpg_query/grammar/grammar.cpp: No such file or directory
+lcov: WARNING: (source) unable to open /mnt/c/Users/Administrator/Desktop/bustub-master/build-cov/third_party/libpg_query/src_backend_parser_scan.cpp: No such file or directory
+lcov: WARNING: (source) unable to open /mnt/c/Users/Administrator/Desktop/bustub-master/build-cov/third_party/libpg_query/grammar/grammar_out.cpp: No such file or directory
+capture_rc=0
+cov_rc=0
+src/replication lines 84.7% (7890/9317) gate>=83.7 -> PASS
+new-files lines 89.7% (3512/3917) gate>=80.0 -> PASS
+src/bustub_replica lines 78.2% (2311/2955)
+combined lines 83.1% (10201/12272)
+RESULT: PASS

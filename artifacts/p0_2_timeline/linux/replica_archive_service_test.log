@@ -1,0 +1,62 @@
+Running main() from gmock_main.cc
+[==========] Running 25 tests from 2 test suites.
+[----------] Global test environment set-up.
+[----------] 5 tests from ReplicaArchiveConfigTest
+[ RUN      ] ReplicaArchiveConfigTest.DefaultsAreDisabledAndPrefixIsEmpty
+[       OK ] ReplicaArchiveConfigTest.DefaultsAreDisabledAndPrefixIsEmpty (0 ms)
+[ RUN      ] ReplicaArchiveConfigTest.LoadFromFileParsesObjectStoreKeysAndLegacyKeys
+[       OK ] ReplicaArchiveConfigTest.LoadFromFileParsesObjectStoreKeysAndLegacyKeys (0 ms)
+[ RUN      ] ReplicaArchiveConfigTest.ValidateConfigAcceptsWellFormedObjectStoreUris
+[       OK ] ReplicaArchiveConfigTest.ValidateConfigAcceptsWellFormedObjectStoreUris (0 ms)
+[ RUN      ] ReplicaArchiveConfigTest.ValidateConfigRejectsMalformedObjectStoreUris
+[       OK ] ReplicaArchiveConfigTest.ValidateConfigRejectsMalformedObjectStoreUris (0 ms)
+[ RUN      ] ReplicaArchiveConfigTest.ValidateConfigOnlyChecksArchivePrefixFormat
+[       OK ] ReplicaArchiveConfigTest.ValidateConfigOnlyChecksArchivePrefixFormat (0 ms)
+[----------] 5 tests from ReplicaArchiveConfigTest (5 ms total)
+
+[----------] 20 tests from ReplicaArchiveServiceTest
+[ RUN      ] ReplicaArchiveServiceTest.ReportsKindAndPrefixHelpers
+[       OK ] ReplicaArchiveServiceTest.ReportsKindAndPrefixHelpers (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.FailsExplicitlyWithoutObjectStore
+[       OK ] ReplicaArchiveServiceTest.FailsExplicitlyWithoutObjectStore (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ArchiveSnapshotsUploadsCompleteGenerationsIdempotently
+[       OK ] ReplicaArchiveServiceTest.ArchiveSnapshotsUploadsCompleteGenerationsIdempotently (2 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ArchiveSnapshotsRequiresSnapshotDirectory
+[       OK ] ReplicaArchiveServiceTest.ArchiveSnapshotsRequiresSnapshotDirectory (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ArchiveWalUploadsCompleteArchive
+[       OK ] ReplicaArchiveServiceTest.ArchiveWalUploadsCompleteArchive (1 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ArchiveWalRequiresArchiveDirectory
+[       OK ] ReplicaArchiveServiceTest.ArchiveWalRequiresArchiveDirectory (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ArchiveNowRunsConfiguredSubsystems
+[       OK ] ReplicaArchiveServiceTest.ArchiveNowRunsConfiguredSubsystems (1 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ListSnapshotsAndWalBeforeAnyArchiveIsEmpty
+[       OK ] ReplicaArchiveServiceTest.ListSnapshotsAndWalBeforeAnyArchiveIsEmpty (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ListSnapshotsSeesArchivedGenerationsOnly
+[       OK ] ReplicaArchiveServiceTest.ListSnapshotsSeesArchivedGenerationsOnly (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.FetchSnapshotRestoresUsableSnapshotStoreGeneration
+[       OK ] ReplicaArchiveServiceTest.FetchSnapshotRestoresUsableSnapshotStoreGeneration (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.FetchWalRestoresVerifiableArchiveDirectory
+[       OK ] ReplicaArchiveServiceTest.FetchWalRestoresVerifiableArchiveDirectory (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.RejectsNullOutputsAndInvalidPrefix
+[       OK ] ReplicaArchiveServiceTest.RejectsNullOutputsAndInvalidPrefix (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.IgnoresNonCanonicalGenerationDirectories
+[       OK ] ReplicaArchiveServiceTest.IgnoresNonCanonicalGenerationDirectories (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ListWalRejectsMalformedRemoteManifest
+[       OK ] ReplicaArchiveServiceTest.ListWalRejectsMalformedRemoteManifest (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ArchiveWalUploadsTimelineAndManifestRecordsIt
+[       OK ] ReplicaArchiveServiceTest.ArchiveWalUploadsTimelineAndManifestRecordsIt (1 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ArchiveWalWithoutTimelineKeepsManifestCompatible
+[       OK ] ReplicaArchiveServiceTest.ArchiveWalWithoutTimelineKeepsManifestCompatible (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ArchiveWalRejectsCorruptTimelineWithoutPublishing
+[       OK ] ReplicaArchiveServiceTest.ArchiveWalRejectsCorruptTimelineWithoutPublishing (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.ArchiveWalHalfUploadKeepsManifestUnpublished
+[       OK ] ReplicaArchiveServiceTest.ArchiveWalHalfUploadKeepsManifestUnpublished (1 ms)
+[ RUN      ] ReplicaArchiveServiceTest.FetchWalRejectsMissingTimelineObject
+[       OK ] ReplicaArchiveServiceTest.FetchWalRejectsMissingTimelineObject (0 ms)
+[ RUN      ] ReplicaArchiveServiceTest.PosixSnapshotDirectoryFailures
+[       OK ] ReplicaArchiveServiceTest.PosixSnapshotDirectoryFailures (0 ms)
+[----------] 20 tests from ReplicaArchiveServiceTest (25 ms total)
+
+[----------] Global test environment tear-down
+[==========] 25 tests from 2 test suites ran. (33 ms total)
+[  PASSED  ] 25 tests.

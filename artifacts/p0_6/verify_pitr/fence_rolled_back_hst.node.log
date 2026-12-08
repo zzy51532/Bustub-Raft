@@ -1,0 +1,2 @@
+2026-11-29T15:04:38.450Z error node=0 event=recovery_fence reason=term_fence: hard state term 1 < log term 4 (hard state rolled back)
+bustub-replica: recover: term_fence: hard state term 1 < log term 4 (hard state rolled back)

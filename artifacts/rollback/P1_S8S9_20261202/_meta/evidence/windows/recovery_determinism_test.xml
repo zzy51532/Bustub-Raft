@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="7" failures="0" disabled="0" errors="0" time="0.571" timestamp="2026-12-02T03:55:43.932" name="AllTests">
+  <testsuite name="RecoveryDeterminismTest" tests="7" failures="0" disabled="0" skipped="0" errors="0" time="0.571" timestamp="2026-12-02T03:55:43.932">
+    <testcase name="NormalRecoveryReplaysSnapshotAndWalTail" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_determinism_test.cpp" line="288" status="run" result="completed" time="0.085" timestamp="2026-12-02T03:55:43.932" classname="RecoveryDeterminismTest" />
+    <testcase name="CorruptLatestSnapshotFallsBackThenFencesWhenAllCorrupt" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_determinism_test.cpp" line="376" status="run" result="completed" time="0.07" timestamp="2026-12-02T03:55:44.017" classname="RecoveryDeterminismTest" />
+    <testcase name="TornTailIsTruncatedAndRecoveryContinues" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_determinism_test.cpp" line="421" status="run" result="completed" time="0.128" timestamp="2026-12-02T03:55:44.088" classname="RecoveryDeterminismTest" />
+    <testcase name="MissingSegmentsFenceStartup" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_determinism_test.cpp" line="502" status="run" result="completed" time="0.094" timestamp="2026-12-02T03:55:44.217" classname="RecoveryDeterminismTest" />
+    <testcase name="TermRegressionFencesStartup" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_determinism_test.cpp" line="549" status="run" result="completed" time="0.065" timestamp="2026-12-02T03:55:44.312" classname="RecoveryDeterminismTest" />
+    <testcase name="RepeatedRecoveryIsIdempotent" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_determinism_test.cpp" line="593" status="run" result="completed" time="0.06" timestamp="2026-12-02T03:55:44.377" classname="RecoveryDeterminismTest" />
+    <testcase name="RestartStateChecksumIsStable" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/recovery_determinism_test.cpp" line="633" status="run" result="completed" time="0.066" timestamp="2026-12-02T03:55:44.437" classname="RecoveryDeterminismTest" />
+  </testsuite>
+</testsuites>

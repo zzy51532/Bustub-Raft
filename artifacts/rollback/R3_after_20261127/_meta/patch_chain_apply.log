@@ -1,0 +1,4 @@
+patching file src/replication/snapshot_store.cpp
+patching file src/replication/snapshot_store.cpp
+patching file test/recovery/snapshot_state_test.cpp
+patching file src/bustub_replica/sql_state_machine.cpp

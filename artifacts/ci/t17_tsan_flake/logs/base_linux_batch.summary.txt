@@ -1,0 +1,8 @@
+started_at=2026-11-27T20:25:02,430730869+08:00
+build_dir=build-linux
+repeat=20 shuffle=1
+loadavg_before=0.16 0.37 0.19 2/310 843
+raft_p0_regression_test: rc=0 iterations=20 tsan_warnings=0 gtest_failed_lines=0 passed_lines=20
+replication_concurrency_test: rc=0 iterations=20 tsan_warnings=0 gtest_failed_lines=0 passed_lines=20
+loadavg_after=0.10 0.30 0.18 1/278 1190
+OVERALL rc=0

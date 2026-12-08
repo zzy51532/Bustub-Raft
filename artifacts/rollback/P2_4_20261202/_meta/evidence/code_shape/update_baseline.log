@@ -1,0 +1,2 @@
+[shape] 基线只减不增检查通过：债务文件 90 -> 90，债务函数 51 -> 48（长函数 25 -> 24，深嵌套 35 -> 32），长文件 12 -> 11
+[shape] 基线已更新：scripts/readability/code_shape_baseline.json（90 个债务文件；债务函数 48（长函数 24 / 深嵌套 32）/ 长文件 11 / error API 447 / TODO 0）

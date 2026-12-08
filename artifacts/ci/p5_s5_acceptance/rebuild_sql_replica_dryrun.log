@@ -1,0 +1,5 @@
+=== rebuild_sql_replica.sh dry-run ===
+[rebuild] no FENCE (or --force); proceeding
+[rebuild] started pid=615; log=/tmp/p5_rebuild2/node1/rebuild.log
+[rebuild] ready
+script_exit=0

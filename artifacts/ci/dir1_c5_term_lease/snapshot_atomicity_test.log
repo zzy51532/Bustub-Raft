@@ -1,0 +1,8 @@
+Running main() from gmock_main.cc
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:347: Skipped
+child-only：本用例只由 CrashHarness 以 --gtest_filter=SnapshotAtomicityTest.ChildCrashWorkload 调度
+
+2026-11-28T19:23:32.816Z error node=0 event=snapshot_fail stage=save index=2 error=injected snapshot save failure
+[==========] 11 tests from 1 test suite ran. (44 ms total)
+[  PASSED  ] 10 tests.
+[  SKIPPED ] 1 test.

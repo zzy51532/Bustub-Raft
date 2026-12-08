@@ -1,0 +1,5 @@
+wal_log_test rc=0 1s ran=20 passed=20 failed=0 skipped=0
+install_atomicity_test rc=0 0s ran=10 passed=3 failed=0 skipped=7
+wal_timeline_test rc=0 0s ran=23 passed=23 failed=0 skipped=0
+object_store_test rc=0 1s ran=31 passed=30 failed=0 skipped=1
+crash_matrix_smoke_test rc=0 0s ran=8 passed=3 failed=0 skipped=5

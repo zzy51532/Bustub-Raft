@@ -1,0 +1,8 @@
+date=2026-11-28T21:38:05Z
+Linux MM-202312111726 6.18.40.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Fri Jul 31 22:12:15 UTC 2026 x86_64 GNU/Linux
+nproc=16
+cmake version 4.2.3
+g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+Python 3.14.4
+lcov: LCOV version 2.0-1
+valgrind-3.26.0

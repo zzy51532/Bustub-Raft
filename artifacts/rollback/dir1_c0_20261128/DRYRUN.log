@@ -1,0 +1,90 @@
+# dir1_c0_20261128 恢复 dry-run 记录（方向一 C0 只读基线）
+
+> 本文件是**证据**，记录"用本基线把关键源码恢复回工作区"这条路径是否真的可行。
+> 恢复 dry-run 全程只写临时目录，**没有覆盖工作区任何文件**。
+> 生成方式：`python3 artifacts/rollback/dir1_c0_20261128/_meta/baseline.py capture`（2026-11-28 23:49:51 +0800）
+> 与 `... baseline.py verify`（见 `_meta/verify.log`）。
+
+## 1. 基线自校验（副本内部逐文件）
+
+```bash
+cd artifacts/rollback/dir1_c0_20261128
+sha256sum -c SHA256SUMS          # Linux / GNU coreutils（本仓 CI 口径）
+python3 _meta/baseline.py verify # 本机 Windows 口径（见 §4 工具说明）
+```
+
+实测（`_meta/stepA.log` + `_meta/verify.log`）：
+
+```text
+sha256_self_check = OK:66 FAILED:0
+```
+
+- 66 行全部 OK，0 FAILED；`SHA256SUMS` 路径前缀为 `files/`，行尾 LF（非 CRLF）。
+- 校验清单与 `FILELIST.tsv`（66 行，path/bytes/mtime/sha256）逐行一致。
+
+## 2. 工作区对账（基线副本 vs 当前工作区）
+
+```text
+workspace_compare = SAME:66 DIFF:0
+```
+
+- 判据：对 66 个文件逐个比较 sha256（不是只比大小/mtime）。
+- 结果：66/66 与当前工作区逐字节相同 → 基线就是"capture 时刻的工作区"，不是历史版本。
+- 逐文件明细：`_meta/workspace_compare.log`（`SAME<TAB>相对路径`）。
+
+## 3. 恢复 dry-run（files/ → 临时目录 → 与工作区逐字节比较）
+
+恢复语义：恢复 = 把 `files/` 下的相对路径**覆盖回仓库根**（`files/src/...` → `src/...`）。
+dry-run 用临时目录模拟仓库根，验证"复制回去之后与基线逐字节一致"。
+
+```text
+恢复来源     : artifacts/rollback/dir1_c0_20261128/files/（66 文件）
+临时恢复根   : %TEMP%/dir1_c0_restore_<随机>/（TemporaryDirectory，结束后自动删除）
+恢复动作     : 逐文件 copy2 到 <临时根>/<相对路径>
+对账判据     : 恢复后 sha256 == 工作区 sha256（逐文件）
+结果         : restore_dryrun = SAME:66 DIFF:0
+目录级复核   : diff -r files/<top> <临时根>/<top>（docs/scripts/src/test/tools 五个顶层）
+结果         : dryrun_tree_diff = clean (0 differences)   rc=0 ×5
+```
+
+明细：`_meta/dryrun_diff.log`（逐文件 SAME/DIFF）、`_meta/dryrun_tree_diff.log`（目录级 rc）。
+
+> 目录级 `diff -r` 的 `rc=0` 是权威判据；本机 `diff` 为 WinuxCmd 移植版，
+> 与 GNU diff 的差异仅在"identical 时也打印 header 行"，不影响 rc 语义（参见
+> `artifacts/rollback/R0b_20261127/_meta/diff_tool_note.txt` 的同类说明）。
+
+## 4. 工具说明（为什么要用 python 复核）
+
+本机 Git Bash 的 `sha256sum.exe`（winuxcmd 移植版）有两个非 GNU 行为：
+
+1. **给定文件参数时仍会消费 stdin**——放在 `while read` 循环里会让循环只迭代一次；
+2. `sha256sum -c <文件>` 的行为与 GNU 不一致（实测把校验文件当成待哈希输入，只输出 `-: OK`）。
+
+因此基线生成与校验统一用 `python3 hashlib`（`_meta/baseline.py`），但产出的
+`SHA256SUMS` 仍是**标准 GNU 格式**，Linux/CI 侧可直接 `sha256sum -c SHA256SUMS`。
+本条与 `artifacts/ci/20261127_baseline/audit/r0b_sha256_verify.log` 的环境差异同源，属已知工具限制，不是基线内容问题。
+
+## 5. 真正恢复的命令模板（人工执行；本次 C0 不执行）
+
+```bash
+# 1) 先校验基线自身完整
+cd artifacts/rollback/dir1_c0_20261128
+sha256sum -c SHA256SUMS
+
+# 2) 恢复（只覆盖，不删除；C0 基线不包含"应删除文件"的语义）
+#    在仓库根执行；先备份当前树到临时目录再覆盖。
+cd /path/to/bustub-master
+rsync -a --checksum artifacts/rollback/dir1_c0_20261128/files/ ./   # 或：cp -a files/. ./
+#    等价 bash：cp -a artifacts/rollback/dir1_c0_20261128/files/. ./
+
+# 3) 恢复后对账
+python3 artifacts/rollback/dir1_c0_20261128/_meta/baseline.py verify
+#    期望：RESULT: PASS（66/66 SAME，dry-run 0 DIFF；MAC 链 5/5 通过）
+```
+
+## 6. 结论
+
+- 基线**可作为方向一 C1–C8 的 before 回滚点**：66 个关键源码文件逐字节可恢复且已验证。
+- 局限（诚实登记）：① 只覆盖方向一约定的 66 个关键文件，不是全仓快照；
+  ② 不含"新增文件删除"清单（C1–C8 若新增测试文件，回滚时需按 `33_方向一正确性硬化方案.md`
+  §文件级改动清单逐个删除）；③ 不含 `build*/`、`third_party/`（只在 `_meta/guard.tsv` 留树指纹）。

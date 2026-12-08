@@ -1,0 +1,445 @@
+src/replication/raft_node.cpp: In constructor ‘bustub::replication::RaftNode::RaftNode()’:
+src/replication/raft_node.cpp:47:30: error: ‘core_’ was not declared in this scope
+   47 | RaftNode::RaftNode() : log_(&core_.log_) {}
+      |                              ^~~~~
+src/replication/raft_node.cpp: In constructor ‘bustub::replication::RaftNode::RaftNode(bustub::replication::LogStore&, bustub::replication::RaftDeps)’:
+src/replication/raft_node.cpp:50:52: error: no matching function for call to ‘bustub::replication::LogStore::LogStore(bustub::replication::LogStore*)’
+   50 | RaftNode::RaftNode(LogStore &log, RaftDeps deps) : log_(&log), deps_(deps) {}
+      |                                                    ^~~~~~~~~~
+src/replication/raft_node.cpp:50:52: note: there are 3 candidates
+In file included from /mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/raft_node.h:24,
+                 from src/replication/raft_node.cpp:13:
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log_store.h:38:3: note: candidate 1: ‘bustub::replication::LogStore::LogStore()’
+   38 |   LogStore() = default;
+      |   ^~~~~~~~
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log_store.h:38:3: note: candidate expects 0 arguments, 1 provided
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log_store.h:36:7: note: candidate 2: ‘bustub::replication::LogStore::LogStore(const bustub::replication::LogStore&)’
+   36 | class LogStore {
+      |       ^~~~~~~~
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log_store.h:36:7: note: no known conversion for argument 1 from ‘bustub::replication::LogStore*’ to ‘const bustub::replication::LogStore&’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log_store.h:36:7: note: candidate 3: ‘bustub::replication::LogStore::LogStore(bustub::replication::LogStore&&)’
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log_store.h:36:7: note: no known conversion for argument 1 from ‘bustub::replication::LogStore*’ to ‘bustub::replication::LogStore&&’
+src/replication/raft_node.cpp: In member function ‘bustub::replication::RaftState& bustub::replication::RaftNode::State()’:
+src/replication/raft_node.cpp:52:48: error: ‘core_’ was not declared in this scope
+   52 | auto RaftNode::State() -> RaftState & { return core_.raft_state_; }
+      |                                                ^~~~~
+src/replication/raft_node.cpp: In member function ‘const bustub::replication::RaftState& bustub::replication::RaftNode::State() const’:
+src/replication/raft_node.cpp:54:60: error: ‘core_’ was not declared in this scope
+   54 | auto RaftNode::State() const -> const RaftState & { return core_.raft_state_; }
+      |                                                            ^~~~~
+src/replication/raft_node.cpp: In member function ‘bustub::replication::LogStore& bustub::replication::RaftNode::Log()’:
+src/replication/raft_node.cpp:56:45: error: no match for ‘operator*’ (operand type is ‘bustub::replication::LogStore’)
+   56 | auto RaftNode::Log() -> LogStore & { return *log_; }
+      |                                             ^~~~~
+src/replication/raft_node.cpp: In member function ‘const bustub::replication::LogStore& bustub::replication::RaftNode::Log() const’:
+src/replication/raft_node.cpp:58:57: error: no match for ‘operator*’ (operand type is ‘const bustub::replication::LogStore’)
+   58 | auto RaftNode::Log() const -> const LogStore & { return *log_; }
+      |                                                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::CommitIndex()’:
+src/replication/raft_node.cpp:65:25: error: ‘core_’ was not declared in this scope
+   65 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::LastApplied()’:
+src/replication/raft_node.cpp:70:25: error: ‘core_’ was not declared in this scope
+   70 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘const std::vector<int>& bustub::replication::RaftNode::NextIndex() const’:
+src/replication/raft_node.cpp:74:71: error: ‘core_’ was not declared in this scope
+   74 | auto RaftNode::NextIndex() const -> const std::vector<int> & { return core_.next_index_; }
+      |                                                                       ^~~~~
+src/replication/raft_node.cpp: In member function ‘const std::vector<int>& bustub::replication::RaftNode::MatchIndex() const’:
+src/replication/raft_node.cpp:76:72: error: ‘core_’ was not declared in this scope
+   76 | auto RaftNode::MatchIndex() const -> const std::vector<int> & { return core_.match_index_; }
+      |                                                                        ^~~~~
+src/replication/raft_node.cpp: In member function ‘const std::vector<std::chrono::time_point<std::chrono::_V2::steady_clock, std::chrono::duration<long int, std::ratio<1, 1000000000> > > >& bustub::replication::RaftNode::LastAck() const’:
+src/replication/raft_node.cpp:79:10: error: ‘core_’ was not declared in this scope
+   79 |   return core_.last_ack_;
+      |          ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetCommitIndex(int)’:
+src/replication/raft_node.cpp:82:44: error: ‘core_’ was not declared in this scope
+   82 | void RaftNode::SetCommitIndex(int index) { core_.commit_index_ = index; }
+      |                                            ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetLastApplied(int)’:
+src/replication/raft_node.cpp:84:44: error: ‘core_’ was not declared in this scope
+   84 | void RaftNode::SetLastApplied(int index) { core_.last_applied_ = index; }
+      |                                            ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetClusterSize(int)’:
+src/replication/raft_node.cpp:89:3: error: ‘core_’ was not declared in this scope
+   89 |   core_.next_index_.assign(n, Log().LastIndex() + 1);
+      |   ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::InvalidateLeaseLocked()’:
+src/replication/raft_node.cpp:98:42: error: ‘core_’ was not declared in this scope
+   98 | void RaftNode::InvalidateLeaseLocked() { core_.lease_term_ = -1; }
+      |                                          ^~~~~
+src/replication/raft_node.cpp: In member function ‘bustub::replication::Role bustub::replication::RaftNode::GetRole()’:
+src/replication/raft_node.cpp:101:25: error: ‘core_’ was not declared in this scope
+  101 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::LeaderId()’:
+src/replication/raft_node.cpp:106:25: error: ‘core_’ was not declared in this scope
+  106 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::Term()’:
+src/replication/raft_node.cpp:111:25: error: ‘core_’ was not declared in this scope
+  111 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::LogSize()’:
+src/replication/raft_node.cpp:116:25: error: ‘core_’ was not declared in this scope
+  116 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘std::size_t bustub::replication::RaftNode::InMemoryLogSize()’:
+src/replication/raft_node.cpp:121:25: error: ‘core_’ was not declared in this scope
+  121 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::CurrentTermCommitted()’:
+src/replication/raft_node.cpp:126:25: error: ‘core_’ was not declared in this scope
+  126 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetClusterPorts(std::vector<int>)’:
+src/replication/raft_node.cpp:133:25: error: ‘core_’ was not declared in this scope
+  133 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetHeartbeatMs(int)’:
+src/replication/raft_node.cpp:144:25: error: ‘core_’ was not declared in this scope
+  144 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetElectionTimeoutMs(int)’:
+src/replication/raft_node.cpp:149:25: error: ‘core_’ was not declared in this scope
+  149 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetLeaseReadEnabled(bool)’:
+src/replication/raft_node.cpp:154:25: error: ‘core_’ was not declared in this scope
+  154 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetLeaseDurationMs(int)’:
+src/replication/raft_node.cpp:162:25: error: ‘core_’ was not declared in this scope
+  162 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetMaxClockDriftMs(int)’:
+src/replication/raft_node.cpp:167:25: error: ‘core_’ was not declared in this scope
+  167 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::LeaseValid()’:
+src/replication/raft_node.cpp:172:25: error: ‘core_’ was not declared in this scope
+  172 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::PeerMatchIndex(int)’:
+src/replication/raft_node.cpp:178:25: error: ‘core_’ was not declared in this scope
+  178 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::PeerNextIndex(int)’:
+src/replication/raft_node.cpp:186:25: error: ‘core_’ was not declared in this scope
+  186 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘double bustub::replication::RaftNode::PeerLastAckSeconds(int)’:
+src/replication/raft_node.cpp:194:25: error: ‘core_’ was not declared in this scope
+  194 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetNodeId(int)’:
+src/replication/raft_node.cpp:209:25: error: ‘core_’ was not declared in this scope
+  209 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::NodeId()’:
+src/replication/raft_node.cpp:214:25: error: ‘core_’ was not declared in this scope
+  214 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::PersistHardStateLocked()’:
+src/replication/raft_node.cpp:224:25: error: ‘core_’ was not declared in this scope
+  224 |   const auto snapshot = core_.raft_state_.SnapshotHardState();
+      |                         ^~~~~
+src/replication/raft_node.cpp:227:18: error: cannot convert ‘<brace-enclosed initializer list>’ to ‘const std::vector<std::pair<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> > >&’
+  227 |     Logger::Event(LogLevel::kError, "persist_fail",
+      |     ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  228 |                   {{"op", "hard_state"}, {"term", std::to_string(snapshot.current_term)}});
+      |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/replication/raft_node.cpp:31:
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log.h:44:77: note: initializing argument 3 of ‘static void bustub::replication::Logger::Event(bustub::replication::LogLevel, const std::string&, const std::vector<std::pair<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> > >&)’
+   44 |                     const std::vector<std::pair<std::string, std::string>> &fields = {});
+      |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::LoadHardState(std::string*)’:
+src/replication/raft_node.cpp:241:25: error: ‘core_’ was not declared in this scope
+  241 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::CompactWal(int)’:
+src/replication/raft_node.cpp:253:5: error: ‘core_’ was not declared in this scope
+  253 |     core_.persist_errors_++;
+      |     ^~~~~
+src/replication/raft_node.cpp:257:20: error: ‘core_’ was not declared in this scope
+  257 |   if (upto_index > core_.wal_base_index_.load()) {
+      |                    ^~~~~
+src/replication/raft_node.cpp:260:3: error: ‘core_’ was not declared in this scope
+  260 |   core_.wal_compactions_total_.Inc();
+      |   ^~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::RecoverFromWal(std::string*)’:
+src/replication/raft_node.cpp:368:27: error: ‘core_’ was not declared in this scope
+  368 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp:379:3: error: ‘core_’ was not declared in this scope
+  379 |   core_.wal_base_index_ = base_index;
+      |   ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::ApplyCommitted()’:
+src/replication/raft_node.cpp:400:33: error: ‘core_’ was not declared in this scope
+  400 |   std::scoped_lock apply_serial(core_.apply_mutex_);
+      |                                 ^~~~~
+src/replication/raft_node.cpp: In member function ‘bustub::replication::SnapshotReply bustub::replication::RaftNode::InstallSnapshot(const bustub::replication::SnapshotRequest&)’:
+src/replication/raft_node.cpp:428:31: error: ‘core_’ was not declared in this scope
+  428 |   std::scoped_lock apply_lock(core_.apply_latch_);
+      |                               ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::ResetElectionDeadlineLocked()’:
+src/replication/raft_node.cpp:492:3: error: ‘core_’ was not declared in this scope
+  492 |   core_.election_deadline_ =
+      |   ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::MajorityIndexLocked()’:
+src/replication/raft_node.cpp:500:44: error: ‘core_’ was not declared in this scope
+  500 |   return RaftNode::MajorityIndex(node_id_, core_.log_.LastIndex(), core_.match_index_);
+      |                                            ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::AdvanceCommitLocked()’:
+src/replication/raft_node.cpp:510:36: error: ‘core_’ was not declared in this scope
+  510 |       RaftNode::AdvanceCommitIndex(core_.log_, core_.raft_state_.CurrentTerm(), candidate,
+      |                                    ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::BecomeFollowerLocked(int)’:
+src/replication/raft_node.cpp:536:3: error: ‘core_’ was not declared in this scope
+  536 |   core_.raft_state_.SetRole(Role::FOLLOWER);
+      |   ^~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::StepDownLocked(int, int)’:
+src/replication/raft_node.cpp:555:3: error: ‘core_’ was not declared in this scope
+  555 |   core_.raft_state_.StepDown(term, leader_id);
+      |   ^~~~~
+src/replication/raft_node.cpp: In member function ‘bustub::replication::RequestVoteReply bustub::replication::RaftNode::Vote(const bustub::replication::RequestVoteRequest&)’:
+src/replication/raft_node.cpp:562:25: error: ‘core_’ was not declared in this scope
+  562 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘bustub::replication::AppendEntriesReply bustub::replication::RaftNode::AppendEntries(const bustub::replication::AppendEntriesRequest&)’:
+src/replication/raft_node.cpp:623:27: error: ‘core_’ was not declared in this scope
+  623 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp:629:31: error: ‘core_’ was not declared in this scope
+  629 |   std::scoped_lock apply_lock(core_.apply_latch_);
+      |                               ^~~~~
+src/replication/raft_node.cpp:695:39: error: no matching function for call to ‘max(<brace-enclosed initializer list>)’
+  695 |       const int start_index = std::max(
+      |                               ~~~~~~~~^
+  696 |           {(truncated_at > 0) ? truncated_at : core_.persisted_index_ + 1, core_.log_.BaseIndex() + 1});
+      |           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/replication/raft_node.cpp:695:39: note: there are 4 candidates
+In file included from /usr/include/c++/15/bits/hashtable_policy.h:36,
+                 from /usr/include/c++/15/bits/hashtable.h:37,
+                 from /usr/include/c++/15/bits/unordered_map.h:33,
+                 from /usr/include/c++/15/unordered_map:43,
+                 from /usr/include/c++/15/functional:65,
+                 from /mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/raft_node.h:18:
+/usr/include/c++/15/bits/stl_algobase.h:258:5: note: candidate 1: ‘template<class _Tp> constexpr const _Tp& std::max(const _Tp&, const _Tp&)’
+  258 |     max(const _Tp& __a, const _Tp& __b)
+      |     ^~~
+/usr/include/c++/15/bits/stl_algobase.h:258:5: note: candidate expects 2 arguments, 1 provided
+/usr/include/c++/15/bits/stl_algobase.h:304:5: note: candidate 2: ‘template<class _Tp, class _Compare> constexpr const _Tp& std::max(const _Tp&, const _Tp&, _Compare)’
+  304 |     max(const _Tp& __a, const _Tp& __b, _Compare __comp)
+      |     ^~~
+/usr/include/c++/15/bits/stl_algobase.h:304:5: note: candidate expects 3 arguments, 1 provided
+In file included from /usr/include/c++/15/algorithm:63,
+                 from /mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log_store.h:15:
+/usr/include/c++/15/bits/stl_algo.h:5784:5: note: candidate 3: ‘template<class _Tp> constexpr _Tp std::max(initializer_list<_Tp>)’
+ 5784 |     max(initializer_list<_Tp> __l)
+      |     ^~~
+/usr/include/c++/15/bits/stl_algo.h:5784:5: note: template argument deduction/substitution failed:
+/usr/include/c++/15/bits/stl_algo.h:5794:5: note: candidate 4: ‘template<class _Tp, class _Compare> constexpr _Tp std::max(initializer_list<_Tp>, _Compare)’
+ 5794 |     max(initializer_list<_Tp> __l, _Compare __comp)
+      |     ^~~
+/usr/include/c++/15/bits/stl_algo.h:5794:5: note: candidate expects 2 arguments, 1 provided
+src/replication/raft_node.cpp:717:20: error: cannot convert ‘<brace-enclosed initializer list>’ to ‘const std::vector<std::pair<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> > >&’
+  717 |       Logger::Event(LogLevel::kError, "persist_fail",
+      |       ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  718 |                     {{"op", "append_entries"}, {"match_index", std::to_string(core_.log_.LastIndex())}});
+      |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log.h:44:77: note: initializing argument 3 of ‘static void bustub::replication::Logger::Event(bustub::replication::LogLevel, const std::string&, const std::vector<std::pair<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> > >&)’
+   44 |                     const std::vector<std::pair<std::string, std::string>> &fields = {});
+      |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::StartRaft()’:
+src/replication/raft_node.cpp:764:7: error: ‘core_’ was not declared in this scope
+  764 |   if (core_.raft_thread_.joinable()) {
+      |       ^~~~~
+src/replication/raft_node.cpp:767:3: error: ‘core_’ was not declared in this scope
+  767 |   core_.raft_stop_ = false;
+      |   ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::StopRaft()’:
+src/replication/raft_node.cpp:775:5: error: ‘core_’ was not declared in this scope
+  775 |     core_.raft_stop_ = true;
+      |     ^~~~~
+src/replication/raft_node.cpp:783:3: error: ‘core_’ was not declared in this scope
+  783 |   core_.raft_stop_ = true;
+      |   ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::RaftLoop()’:
+src/replication/raft_node.cpp:793:11: error: ‘core_’ was not declared in this scope
+  793 |   while (!core_.raft_stop_.load()) {
+      |           ^~~~~
+src/replication/raft_node.cpp:818:24: error: cannot convert ‘<brace-enclosed initializer list>’ to ‘const std::vector<std::pair<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> > >&’
+  818 |           Logger::Event(
+      |           ~~~~~~~~~~~~~^
+  819 |               LogLevel::kWarn, "step_down",
+      |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  820 |               {{"reason", "check_quorum"},
+      |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  821 |                {"term", std::to_string(core_.raft_state_.CurrentTerm())},
+      |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  822 |                {"acks", std::to_string(acks)}});
+      |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log.h:44:77: note: initializing argument 3 of ‘static void bustub::replication::Logger::Event(bustub::replication::LogLevel, const std::string&, const std::vector<std::pair<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> > >&)’
+   44 |                     const std::vector<std::pair<std::string, std::string>> &fields = {});
+      |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::StartElection()’:
+src/replication/raft_node.cpp:840:7: error: ‘core_’ was not declared in this scope
+  840 |   if (core_.cluster_ports_.empty() || core_.transport_ == nullptr) {
+      |       ^~~~~
+src/replication/raft_node.cpp:853:27: error: ‘core_’ was not declared in this scope
+  853 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp:868:46: error: ‘core_’ was not declared in this scope
+  868 |   for (int peer = 0; peer < static_cast<int>(core_.cluster_ports_.size()); ++peer) {
+      |                                              ^~~~~
+src/replication/raft_node.cpp:901:47: error: ‘core_’ was not declared in this scope
+  901 |   const int prevote_quorum = static_cast<int>(core_.cluster_ports_.size()) / 2 + 1;
+      |                                               ^~~~~
+src/replication/raft_node.cpp:1020:18: error: cannot convert ‘<brace-enclosed initializer list>’ to ‘const std::vector<std::pair<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> > >&’
+ 1020 |     Logger::Event(LogLevel::kError, "persist_fail",
+      |     ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 1021 |                   {{"op", "leader_noop"}, {"index", std::to_string(core_.log_.LastIndex())}});
+      |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/log.h:44:77: note: initializing argument 3 of ‘static void bustub::replication::Logger::Event(bustub::replication::LogLevel, const std::string&, const std::vector<std::pair<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> > >&)’
+   44 |                     const std::vector<std::pair<std::string, std::string>> &fields = {});
+      |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::ReplicateOnce()’:
+src/replication/raft_node.cpp:1048:27: error: ‘core_’ was not declared in this scope
+ 1048 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp:1083:10: error: ‘core_’ was not declared in this scope
+ 1083 |     if (!core_.transport_->SendAppendEntries(item.peer, item.request, &reply)) {
+      |          ^~~~~
+src/replication/raft_node.cpp:1086:27: error: ‘core_’ was not declared in this scope
+ 1086 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp:1127:27: error: ‘core_’ was not declared in this scope
+ 1127 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp: In member function ‘bustub::replication::ProposeReply bustub::replication::RaftNode::Propose(const std::string&, bustub::lsn_t)’:
+src/replication/raft_node.cpp:1147:27: error: ‘core_’ was not declared in this scope
+ 1147 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp:1160:38: error: ‘core_’ was not declared in this scope
+ 1160 |     std::scoped_lock log_append_lock(core_.log_append_latch_);
+      |                                      ^~~~~
+src/replication/raft_node.cpp:1194:27: error: ‘core_’ was not declared in this scope
+ 1194 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp:1203:29: error: ‘core_’ was not declared in this scope
+ 1203 |       std::scoped_lock lock(core_.latch_);
+      |                             ^~~~~
+src/replication/raft_node.cpp:1231:3: error: ‘core_’ was not declared in this scope
+ 1231 |   core_.propose_failures_total_.Inc();
+      |   ^~~~~
+src/replication/raft_node.cpp: In member function ‘bustub::replication::QueryReply bustub::replication::RaftNode::Query(const bustub::replication::QueryRequest&)’:
+src/replication/raft_node.cpp:1243:27: error: ‘core_’ was not declared in this scope
+ 1243 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp:1255:27: error: ‘core_’ was not declared in this scope
+ 1255 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp:1285:9: error: ‘core_’ was not declared in this scope
+ 1285 |     if (core_.lease_read_enabled_) {
+      |         ^~~~~
+src/replication/raft_node.cpp:1288:9: error: ‘core_’ was not declared in this scope
+ 1288 |     if (core_.transport_ == nullptr) {
+      |         ^~~~~
+src/replication/raft_node.cpp:1305:12: error: ‘core_’ was not declared in this scope
+ 1305 |       if (!core_.transport_->SendAppendEntries(peer, heartbeat, &heartbeat_reply)) {
+      |            ^~~~~
+src/replication/raft_node.cpp:1310:31: error: ‘core_’ was not declared in this scope
+ 1310 |         std::scoped_lock lock(core_.latch_);
+      |                               ^~~~~
+src/replication/raft_node.cpp:1320:29: error: ‘core_’ was not declared in this scope
+ 1320 |       std::scoped_lock lock(core_.latch_);
+      |                             ^~~~~
+src/replication/raft_node.cpp:1330:27: error: ‘core_’ was not declared in this scope
+ 1330 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp:1339:27: error: ‘core_’ was not declared in this scope
+ 1339 |     std::scoped_lock lock(core_.latch_);
+      |                           ^~~~~
+src/replication/raft_node.cpp: In member function ‘std::mutex& bustub::replication::RaftNode::Latch()’:
+src/replication/raft_node.cpp:1373:49: error: ‘core_’ was not declared in this scope
+ 1373 | auto RaftNode::Latch() -> std::mutex & { return core_.latch_; }
+      |                                                 ^~~~~
+src/replication/raft_node.cpp: In member function ‘std::mutex& bustub::replication::RaftNode::ApplyLatch()’:
+src/replication/raft_node.cpp:1375:54: error: ‘core_’ was not declared in this scope
+ 1375 | auto RaftNode::ApplyLatch() -> std::mutex & { return core_.apply_latch_; }
+      |                                                      ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::SnapshotTermAt(int)’:
+src/replication/raft_node.cpp:1378:25: error: ‘core_’ was not declared in this scope
+ 1378 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::SnapshotBaseIndex()’:
+src/replication/raft_node.cpp:1384:25: error: ‘core_’ was not declared in this scope
+ 1384 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::CompactRaftLog(int)’:
+src/replication/raft_node.cpp:1389:25: error: ‘core_’ was not declared in this scope
+ 1389 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::ClusterSize()’:
+src/replication/raft_node.cpp:1394:25: error: ‘core_’ was not declared in this scope
+ 1394 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::OnHigherTerm(int)’:
+src/replication/raft_node.cpp:1399:25: error: ‘core_’ was not declared in this scope
+ 1399 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::OnSnapshotSent(int, int)’:
+src/replication/raft_node.cpp:1410:25: error: ‘core_’ was not declared in this scope
+ 1410 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::AdoptLeader(int, int)’:
+src/replication/raft_node.cpp:1419:25: error: ‘core_’ was not declared in this scope
+ 1419 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘bool bustub::replication::RaftNode::InstallBase(int, int)’:
+src/replication/raft_node.cpp:1442:5: error: ‘core_’ was not declared in this scope
+ 1442 |     core_.persist_errors_++;
+      |     ^~~~~
+src/replication/raft_node.cpp:1446:25: error: ‘core_’ was not declared in this scope
+ 1446 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::PersistErrors() const’:
+src/replication/raft_node.cpp:1459:54: error: ‘core_’ was not declared in this scope
+ 1459 | auto RaftNode::PersistErrors() const -> int { return core_.persist_errors_.load(); }
+      |                                                      ^~~~~
+src/replication/raft_node.cpp: In member function ‘int bustub::replication::RaftNode::WalBaseIndex() const’:
+src/replication/raft_node.cpp:1461:53: error: ‘core_’ was not declared in this scope
+ 1461 | auto RaftNode::WalBaseIndex() const -> int { return core_.wal_base_index_.load(); }
+      |                                                     ^~~~~
+src/replication/raft_node.cpp: In member function ‘uint64_t bustub::replication::RaftNode::LeaseReads() const’:
+src/replication/raft_node.cpp:1463:61: error: ‘core_’ was not declared in this scope
+ 1463 | auto RaftNode::LeaseReads() const -> std::uint64_t { return core_.lease_reads_total_.Value(); }
+      |                                                             ^~~~~
+src/replication/raft_node.cpp: In member function ‘uint64_t bustub::replication::RaftNode::LeaseFallbacks() const’:
+src/replication/raft_node.cpp:1465:65: error: ‘core_’ was not declared in this scope
+ 1465 | auto RaftNode::LeaseFallbacks() const -> std::uint64_t { return core_.readindex_fallbacks_total_.Value(); }
+      |                                                                 ^~~~~
+src/replication/raft_node.cpp: In member function ‘bustub::replication::RaftMetricRefs bustub::replication::RaftNode::MetricRefs()’:
+src/replication/raft_node.cpp:1470:25: error: ‘core_’ was not declared in this scope
+ 1470 |   refs.appends_total = &core_.appends_total_;
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘std::vector<int> bustub::replication::RaftNode::ClusterPorts()’:
+src/replication/raft_node.cpp:1486:25: error: ‘core_’ was not declared in this scope
+ 1486 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘double bustub::replication::RaftNode::FollowerLagEntries(int)’:
+src/replication/raft_node.cpp:1492:25: error: ‘core_’ was not declared in this scope
+ 1492 |   std::scoped_lock lock(core_.latch_);
+      |                         ^~~~~
+src/replication/raft_node.cpp: In member function ‘bustub::replication::RaftTransport* bustub::replication::RaftNode::Transport()’:
+src/replication/raft_node.cpp:1499:56: error: ‘core_’ was not declared in this scope
+ 1499 | auto RaftNode::Transport() -> RaftTransport * { return core_.transport_; }
+      |                                                        ^~~~~
+src/replication/raft_node.cpp: In member function ‘void bustub::replication::RaftNode::SetTransportLocked(bustub::replication::RaftTransport*)’:
+src/replication/raft_node.cpp:1501:63: error: ‘core_’ was not declared in this scope
+ 1501 | void RaftNode::SetTransportLocked(RaftTransport *transport) { core_.transport_ = transport; }
+      |                                                               ^~~~~

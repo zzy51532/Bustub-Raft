@@ -1,0 +1,66 @@
+[shape] ===== 代码形状报告（只读；存量债务不失败）=====
+[shape] scope 185 个文件（复制/副本层 8 组 pattern，legacy 排除）
+[shape] 阈值：函数 <= 120 行 / 嵌套 <= 3 / 文件 <= 1000 行；error API 与 TODO 只提示不阻断
+[shape] 基线：scripts/readability/code_shape_baseline.json（schema=1，债务文件 90 个：债务函数 51（长函数 25 / 深嵌套 35）/ 长文件 12 / error API 447 / TODO 0）
+[shape] 存量总览（扫描 185 文件 / 2660 个函数）：长函数 24 / 深嵌套 32 / 长文件 11 / error API 447 处 / TODO 0 处
+[shape] 当前排行（函数长度 top 20）：
+   1. src/bustub_replica/sql_replica_service.cpp:67  Handle  279 行  嵌套 4
+   2. src/replication/replica_server_serve.cpp:143  ServeConnection  266 行  嵌套 4
+   3. src/bustub_replica/sql_state_machine.cpp:440  Restore  264 行  嵌套 3
+   4. test/recovery/crash_points_test.cpp:685  TEST  244 行  嵌套 2
+   5. src/replication/raft_recovery.cpp:113  RecoverFromWal  215 行  嵌套 3
+   6. test/replica/replica_sql_e2e_test.cpp:307  TEST  213 行  嵌套 3
+   7. src/replication/snapshot_service.cpp:298  InstallChunk  212 行  嵌套 3
+   8. src/replication/raft_replication.cpp:68  AppendEntries  200 行  嵌套 5
+   9. src/replication/raft_election.cpp:313  StartElection  197 行  嵌套 3
+  10. src/bustub_replica/replica_builder.cpp:509  BuildOwnedRuntime  177 行  嵌套 3
+  11. src/replication/wal_archive.cpp:1289  FetchFrom  174 行  嵌套 3
+  12. src/replication/wal_archive.cpp:649  ParseManifestText  173 行  嵌套 3
+  13. test/support/crash_harness.cpp:207  Run  166 行  嵌套 3
+  14. src/replication/raft_replication.cpp:394  Propose  155 行  嵌套 3
+  15. src/replication/startup.cpp:140  ValidateConfig  154 行  嵌套 3
+  16. src/replication/raft_read.cpp:36  Query  153 行  嵌套 4
+  17. test/recovery/symmetric_raft_test.cpp:80  TEST  151 行  嵌套 4
+  18. src/replication/snapshot_store.cpp:456  SaveFromFile  137 行  嵌套 3
+  19. src/replication/wal_writer.cpp:339  Loop  137 行  嵌套 7
+  20. src/bustub_replica/replica_builder.cpp:364  Build  136 行  嵌套 2
+[shape] 当前排行（嵌套深度 top 10）：
+   1. src/replication/wal_writer.cpp:339  Loop  嵌套 7  137 行
+   2. src/bustub_replica/archive_coordinator.cpp:330  ParseJsonString  嵌套 5  72 行
+   3. src/bustub_replica/replica_app.cpp:385  RunTxnMonitor  嵌套 5  28 行
+   4. src/replication/raft_election.cpp:262  RaftLoop  嵌套 5  50 行
+   5. src/replication/raft_replication.cpp:68  AppendEntries  嵌套 5  200 行
+   6. src/replication/s3_object_store_aws.cpp:508  List  嵌套 5  85 行
+   7. src/replication/s3_object_store_curl.cpp:1150  List  嵌套 5  100 行
+   8. src/replication/wal_log.cpp:743  TruncateBefore  嵌套 5  54 行
+   9. test/replica/raft_p0_regression_test.cpp:608  TEST  嵌套 5  77 行
+  10. src/bustub_replica/archive_coordinator.cpp:719  WorkerLoop  嵌套 4  45 行
+[shape] 当前排行（文件长度 top 10）：
+   1. test/recovery/crash_points_test.cpp  1849 行
+   2. src/replication/wal_archive.cpp  1464 行
+   3. src/replication/s3_object_store_curl.cpp  1295 行
+   4. test/replica/wal_archive_test.cpp  1277 行
+   5. src/bustub_replica/archive_coordinator.cpp  1210 行
+   6. test/replica/object_store_test.cpp  1199 行
+   7. src/replication/snapshot_archiver.cpp  1153 行
+   8. test/replica/replica_archive_service_test.cpp  1150 行
+   9. test/replica/sql_rpc_version_test.cpp  1106 行
+  10. test/replica/replica_app_test.cpp  1051 行
+[shape] 错误 API 排行（std::string *error，只提示不阻断；共 73 个文件）：
+   1. src/replication/s3_object_store_curl.cpp  25 处
+   2. src/replication/snapshot_archiver.cpp  23 处
+   3. src/replication/wal_archive.cpp  22 处
+   4. src/include/replication/snapshot_archiver.h  21 处
+   5. src/replication/local_object_store.cpp  20 处
+   6. src/include/replication/wal_log.h  19 处
+   7. src/replication/object_store.cpp  19 处
+   8. src/replication/wal_log.cpp  19 处
+   9. src/include/replication/local_object_store.h  14 处
+  10. src/bustub_replica/replica_archive_service.cpp  13 处
+[shape] 与基线对比：豁免（sha 未变）79 / ratchet 复核（已改）9 / 全量阈值（新文件）97
+[shape] 预演 --check：0 处新增/变差（--check 会通过）
+[shape] WARN：2 条提示（不阻断）
+  WARN src/include/replication/status.h:1: error_api: 新增 std::string *error 1 处（只提示不阻断；P2-3 后新代码应走 Status）
+  WARN src/replication/status.cpp:1: error_api: 新增 std::string *error 1 处（只提示不阻断；P2-3 后新代码应走 Status）
+[shape] WARN：基线中有 2 个文件已删除（下次 --update-baseline 清理）
+[shape] 报告结束（--report 只读、不失败）

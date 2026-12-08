@@ -1,0 +1,4 @@
+src/include/bustub_replica/archive_coordinator.h
+src/include/bustub_replica/replica_app.h
+src/include/bustub_replica/replica_archive_service.h
+src/include/bustub_replica/replica_builder.h

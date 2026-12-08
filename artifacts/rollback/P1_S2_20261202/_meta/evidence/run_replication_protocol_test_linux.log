@@ -1,0 +1,4 @@
+Running main() from gmock_main.cc
+[==========] 10 tests from 1 test suite ran. (188 ms total)
+[  PASSED  ] 10 tests.
+RC=0

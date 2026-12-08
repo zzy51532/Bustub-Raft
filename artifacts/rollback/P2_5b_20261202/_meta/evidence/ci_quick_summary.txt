@@ -1,0 +1,16 @@
+===== CI summary =====
+build (pitr cli)       ok
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok (real, clang-format 19.1.5)
+code shape gate        ok
+p6 static gate         ok
+dir1 static gate       ok
+crash matrix gate      ok (28 pts: 25 real + 3 eq)
+online backup          ok
+p6 pitr e2e            ok
+stress x10             ok
+
+RESULT: PASS

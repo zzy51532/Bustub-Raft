@@ -1,0 +1,11 @@
+2026-11-29T15:04:27.393Z info node=0 event=recovered snapshot=0 base=0 tail=0 truncated_bytes=0 last_term=0
+2026-11-29T15:04:27.395Z info node=0 event=wal_timeline_config path=/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/node0/raft/wal_timeline.jsonl fsync=false
+2026-11-29T15:04:27.396Z info node=0 event=archive_coordinator_started interval_ms=5000 data_dir=/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/node0/raft
+2026-11-29T15:04:27.698Z info node=0 event=election_start proposed_term=1 last_index=0 last_term=0
+2026-11-29T15:04:27.716Z info node=0 event=election_abort reason=vote_no_quorum votes=1 quorum=2
+2026-11-29T15:04:28.312Z info node=0 event=election_start proposed_term=2 last_index=0 last_term=0
+2026-11-29T15:04:28.335Z info node=0 event=election_win term=2 elapsed_ms=23
+LEADER id=0 port=36775
+2026-11-29T15:04:29.010Z info node=0 event=snapshot_start index=12 term=2
+2026-11-29T15:04:29.117Z info node=0 event=snapshot_complete index=12 bytes=139539 elapsed_ms=108
+2026-11-29T15:04:29.127Z info node=0 event=wal_gc base=12 segments=1

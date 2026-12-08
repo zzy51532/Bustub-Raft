@@ -1,0 +1,24 @@
+P2-4 目标数量口径（66 -> 58）与用例数证据
+==========================================
+
+来源：
+  - 改动前 TARGETS：artifacts/rollback/P2_4_20261202/files/scripts/linux/ci.sh（P2-4 基线副本）
+  - 改动后 TARGETS：scripts/linux/ci.sh（当前工作区，P2-3 S0 已加入 status_test 后的 66 → 移除 8 个 legacy）
+
+计算结果（用 Python 解析 TARGETS=(...) 行）：
+  - 改动前：66 个 TARGETS = 58 个非 legacy + 8 个 legacy
+  - 改动后：58 个 TARGETS（8 个 legacy 移出默认档）
+  - legacy job：8 个 target / 35 个 gtest 用例（scripts/linux/ci_legacy.sh，BUSTUB_ENABLE_LEGACY_REPLICATION=ON）
+  - 默认构建用例数：58 target / 552 例（_meta/evidence/p2_4_default_target_cases.tsv）
+  - 默认 CI 覆盖变化：66 target / 587 例 -> 58 target / 552 例（-8 target / -35 例，全部为 legacy harness；
+    非 legacy 57? 见下表）
+
+明细：
+  before_non_legacy = 66 - 8 = 58 个 target（与改动后一致，即非 legacy 目标面零变化）
+  after_default     = 58 个 target / 552 例
+  legacy_job        = 8 个 target / 35 例（log_replication 9 / wal_file 9 / idempotency 4 / election 4 /
+                      compaction 4 / partition 3 / replication_concurrency 1 / snapshot 1）
+  before_total      = 552 + 35 = 587 例
+
+结论：默认档 target 66→58（-8，全为 legacy）；非 legacy 58 个 target 一个不少；35 个 legacy 用例
+      在 full 档的 legacy job（ON）继续跑，不丢覆盖。

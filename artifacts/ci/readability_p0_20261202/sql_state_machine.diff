@@ -1,0 +1,81 @@
+--- C:\Users\ADMINI~1\AppData\Local\Temp\p0_readability_backup\src\bustub_replica\sql_state_machine.cpp	2026-12-01 23:54:51.497815500 +0800
++++ src\bustub_replica\sql_state_machine.cpp	2026-12-01 23:59:57.246510500 +0800
+@@ -1,3 +1,12 @@
+ //===----------------------------------------------------------------------===//
+ //                         BusTub replication: SQL command state machine
+ //===----------------------------------------------------------------------===//
++// SQL 命令状态机：Raft apply 侧的确定性回放（decode → request_id 去重 → 事务/执行 → 失败 FENCE）。
++//
++// CONTRACT: 同一 request_id 只执行一次；apply 顺序 = Raft 日志顺序，事务时间戳取 entry.index。
++// CONTRACT: apply 失败不回滚 Raft（日志已提交），只置 FENCE 拒绝服务；FENCE 落盘、跨重启生效。
++// 阅读：只读构造/FENCE/去重与事务/Apply 两段；Serialize 起约 500 行是快照序列化（含历史格式兼容）。
++// 文档：docs/代码阅读地图.md（主链）、docs/整合/36_系统总体结构.md（分层）、docs/整合/34_崩溃矩阵与恢复语义.md（FENCE）。
+@@ -72,6 +78,9 @@
+ SqlCommandStateMachine::SqlCommandStateMachine(std::string db_path, int self_node)
+     : db_path_(std::move(db_path)), self_node_(self_node) {
+   storage_ = std::make_unique<BusTubStorageEngine>(db_path_);
++  // WHY: FENCE 必须跨重启生效——已提交日志无法本地回滚，带病重启只会继续放大分叉。
++  //       构造时先读 db 父目录的 FENCE 文件（与 WAL/快照同级），存在即保持 fenced。
++  //       唯一清除路径是 Reset()（测试/旧 v1 快照重放）；FenceSurvivesRestartUntilReset 钉住该行为。
+   const auto fence_path = FencePath(db_path_);
+   if (std::filesystem::exists(fence_path)) {
+     std::ifstream input(fence_path);
+@@ -89,6 +98,9 @@
+   return storage_->ExecuteLocal(sql);
+ }
+ 
++// CONTRACT: 两个去重集合分工不同——seen_requests_ 只保证 commands_ 不重复追加（历史记录，
++//           不进快照、不参与执行判定）；executed_requests_ 才是"已执行"权威集合（进 SQP5 快照）。
++//           命令日志上限 kMaxCommandLogEntries 只防内存膨胀，超限只告警、不阻塞 apply。
+ void SqlCommandStateMachine::RecordCommandLocked(const SqlCommand &command) {
+   if (commands_.size() >= kMaxCommandLogEntries) {
+     replication::Logger::Event(replication::LogLevel::kWarn, "sql_command_log_too_large",
+@@ -100,6 +112,9 @@
+   }
+ }
+ 
++// CONTRACT: FENCE 是单向终态——置位后写 db 父目录的 FENCE 文件（含原因）并打日志，此后执行类
++//           接口一律拒绝；进程内只有 Reset() 能清除（测试/旧 v1 快照重放），因此重启后仍 fenced。
++// WHY: 执行失败意味着本副本状态可能与已提交日志分叉，不落盘就无法阻止带病重启继续对外服务。
+ void SqlCommandStateMachine::FenceLocked(const std::string &reason) {
+   if (fenced_) {
+     return;
+@@ -248,6 +263,9 @@
+   return storage_->ExecuteInTxn(txn_id, sql);
+ }
+ 
++// CONTRACT: completed_txns_ 缓存事务终态：COMMIT/ABORT 被重放、或客户端换新 request_id 重试时，
++//           直接返回首次结果，不能二次提交/回滚（事务已从 storage_ 移除，再提交会失败并触发 FENCE）。
++//           终态随 SQP5 快照保存，重启/换主恢复后仍幂等——见 CommitRetryAfterCompletedIsIdempotent。
+ auto SqlCommandStateMachine::CommitTxnLocked(const std::string &txn_id, timestamp_t commit_ts) -> SqlExecutionResult {
+   const auto completed = completed_txns_.find(txn_id);
+   if (completed != completed_txns_.end()) {
+@@ -303,6 +321,9 @@
+     return SqlExecutionResult{false, "node fenced: " + fence_reason_};
+   }
+   RecordCommandLocked(command);
++  // CONTRACT: 生产调用点都在 Propose 成功之后；Propose 返回 success 前已由 ApplyCommitted 应用过本条
++  //           （W4），因此这里通常命中 executed_requests_、返回缓存输出——真正执行发生在 Apply。
++  //           只有单元测试直接调用本函数时，这里才是首次执行（LeaderDuplicateRequestUsesExecutedCache）。
+   if (executed_requests_.find(command.request_id) != executed_requests_.end()) {
+     // 重试/切主后：请求已执行过，返回成功（原始输出可能不在内存里，返回空输出）。
+     const auto cached = results_.find(command.request_id);
+@@ -330,6 +351,9 @@
+   return result;
+ }
+ 
++// CONTRACT: apply 顺序 = Raft 日志顺序；事务时间戳取 entry.index（read_ts/commit_ts），让各副本
++//           从同一条日志得到同一 MVCC 时间戳，而不是各自的本地时钟——这是确定性重放的前提。
++//           幂等：executed_requests_ 命中即跳过；失败（decode/执行）不回滚已提交日志，只 FENCE。
+ void SqlCommandStateMachine::Apply(const replication::WalEntry &entry) {
+   if (entry.payload.empty()) {
+     return;  // leader no-op
+@@ -374,6 +398,8 @@
+   } else {
+     result = ExecuteLocked(command->sql);
+   }
++  // WHY: 这条日志已提交、无法本地撤回；其它副本会按同一日志继续执行，本节点若"跳过继续"就会在
++  //       后续读里返回不一致状态。FENCE 让分叉显式暴露（/readyz 503 + 重启仍拒绝），而不是静默扩散。
+   if (!result.ok) {
+     FenceLocked("apply failed: " + result.output);
+     return;

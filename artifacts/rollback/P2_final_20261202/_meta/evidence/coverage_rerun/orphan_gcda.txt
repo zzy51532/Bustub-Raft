@@ -1,0 +1,17 @@
+build-cov/src/CMakeFiles/bustub_legacy_replication.dir/replication/replicated_wal.cpp.gcda
+build-cov/test/CMakeFiles/compaction_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/compaction_test.dir/recovery/compaction_test.cpp.gcda
+build-cov/test/CMakeFiles/election_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/election_test.dir/recovery/election_test.cpp.gcda
+build-cov/test/CMakeFiles/idempotency_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/idempotency_test.dir/recovery/idempotency_test.cpp.gcda
+build-cov/test/CMakeFiles/log_replication_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/log_replication_test.dir/recovery/log_replication_test.cpp.gcda
+build-cov/test/CMakeFiles/partition_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/partition_test.dir/recovery/partition_test.cpp.gcda
+build-cov/test/CMakeFiles/replication_concurrency_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/replication_concurrency_test.dir/recovery/replication_concurrency_test.cpp.gcda
+build-cov/test/CMakeFiles/snapshot_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/snapshot_test.dir/recovery/snapshot_test.cpp.gcda
+build-cov/test/CMakeFiles/wal_file_test.dir/__/tools/backtrace.cpp.gcda
+build-cov/test/CMakeFiles/wal_file_test.dir/recovery/wal_file_test.cpp.gcda

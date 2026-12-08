@@ -1,0 +1,44 @@
+--- a/src/include/replication/in_memory_raft_transport.h
++++ b/src/include/replication/in_memory_raft_transport.h
+@@ -1,3 +4,7 @@
+ 
+ #pragma once
+ 
++#include <atomic>
+@@ -83,10 +84,12 @@
+   SnapshotHandler snapshot_handler;
+   LegacySnapshotHandler legacy_snapshot_handler;
+ 
+-  int append_calls{0};
+-  int vote_calls{0};
+-  int snapshot_calls{0};
+-  int legacy_snapshot_calls{0};
++  // 调用计数由 raft 后台线程自增、测试主线程读取，必须原子（否则 TSan 报 data race，
++  // 且主线程读到的是未同步的普通 int）。
++  std::atomic<int> append_calls{0};
++  std::atomic<int> vote_calls{0};
++  std::atomic<int> snapshot_calls{0};
++  std::atomic<int> legacy_snapshot_calls{0};
+ };
+ 
+ }  // namespace bustub::replication
+--- a/test/replica/raft_p0_regression_test.cpp
++++ b/test/replica/raft_p0_regression_test.cpp
+@@ -193,8 +193,15 @@
+   ASSERT_EQ(server.LeaderId(), 0);
+   // 证明 leader 确实是两阶段 RPC 选出来的，而不是测试直接摆出来的状态：
+   // PreVote 问 2 个 peer + 正式投票问 2 个 peer = 至少 4 次；当选后要发 AppendEntries。
+-  EXPECT_GE(peers.Transport()->vote_calls, 4);
+-  EXPECT_GT(peers.Transport()->append_calls, 0);
++  //
++  // 计数不能用 "WaitUntil(role==LEADER) 返回后立刻读"：StartElection() 先 SetRole(LEADER)，
++  // 其后的 ReplicateOnce() 才做 append_calls++，存在"角色已可见、首轮 AppendEntries 尚未发出"
++  // 的合法窗口（sanitizer 会把该窗口放大）。所以两个计数都用 WaitUntil 等；
++  // 计数器本身已是 std::atomic（见 InMemoryRaftTransport），等待/读取不再是 data race。
++  ASSERT_TRUE(WaitUntil([&peers] { return peers.Transport()->vote_calls.load() >= 4; }, 1000))
++      << "两阶段选举至少应发出 4 次 RequestVote，实际 vote_calls=" << peers.Transport()->vote_calls.load();
++  ASSERT_TRUE(WaitUntil([&peers] { return peers.Transport()->append_calls.load() > 0; }, 1000))
++      << "当选 leader 后应发出首轮 AppendEntries，实际 append_calls=" << peers.Transport()->append_calls.load();
+ 
+   // 等 leader 把上任 no-op 提交到多数派，lease 才可能有效——这是下面
+   // "注入前 lease=true、注入后 lease=false" 对照断言的前置条件。

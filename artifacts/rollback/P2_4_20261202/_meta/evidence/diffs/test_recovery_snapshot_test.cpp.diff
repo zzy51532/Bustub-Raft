@@ -1,0 +1,11 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/test/recovery/snapshot_test.cpp	2026-11-28 19:10:49.124525800 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_test.cpp	2026-12-02 10:11:44.856950400 +0800
+@@ -16,7 +16,7 @@
+ #include <vector>
+ 
+ #include "gtest/gtest.h"
+-#include "replication/replicated_wal.h"
++#include "legacy/replication/replicated_wal.h"
+ #include "replication/snapshot_file.h"
+ #include "replication/tcp_transport.h"
+ #include "replication/wal_file.h"

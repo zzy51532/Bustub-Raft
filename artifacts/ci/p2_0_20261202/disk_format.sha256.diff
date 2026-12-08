@@ -1,0 +1,21 @@
+--- artifacts/ci/p2_0_20261202/disk_format.sha256.before	2026-12-02 01:22:24.000000000 +0800
++++ artifacts/ci/p5_s1_baseline/disk_format.sha256	2026-12-02 08:25:19.099692400 +0800
+@@ -1,3 +1,7 @@
++# P2-0 format rebaseline（2026-12-02，P2-0 / 49c §1.6）：`snapshot_store.h` / `snapshot_store.cpp` 仅做
++# clang-format 19.1.5 纯格式化（代码 token 流逐 token 相等、落盘格式常量/布局未动；
++# 见 artifacts/rollback/P2_B0_20261202/REPORT.md 与 _meta/evidence/pure_format_proof.txt），
++# 文件字节变化故只重基线这 2 条哈希；其余 23 个文件哈希未变。
+ # 2026-11-30 comment-only rebaseline: 4 files (wal_log.h/wal_writer.h/wal_log.cpp/snapshot_store.h) changed comments only; see artifacts/ci/comment_refactor_20261130/REPORT.md
+ # Phase 7 P2a rebaseline（P4c 2026-11-28 记录）：wal_log.h / wal_storage.h / wal_writer.h /
+ # wal_writer.cpp 在 Phase 7 P2a 追加了 WAL timeline sidecar 的纯旁路实现，不改变任何
+@@ -37,8 +41,8 @@
+ 5070ec24124a3282d43ff30de54c90cd82147b55975bcf2cd236979a149c98f4  src/include/replication/log.h
+ 1f173c267ccc1431130b6cd37d536a4e8c72b6cf7ede8ead41158dc4499df150  src/include/replication/log_store.h
+ 969b841ef97a536c77445683c5c720679a044cfb3234cfc8f4a23b82ff14d72f  src/replication/log.cpp
+-cda4cf096bbf1f5d6fda06ca672325ef2ca4cf8848e732a2b763baf8ecc86275  src/include/replication/snapshot_store.h
+-b21c5b6f482b0226ae06534ef582dd20030e66099241bbc4c9b658062d033125  src/replication/snapshot_store.cpp
++fad448a8afc37a9aa2fa318e4bc9545eff29cb88f2d46e5ef9faaa67186affde  src/include/replication/snapshot_store.h
++76b058afbe7b1480266889d676b5fb094b7facc91ed73bd9646467d0b037d5bd  src/replication/snapshot_store.cpp
+ aec219f17c5f68a9cbaa2b2c582397ef68e70a633ebf68b3662e8dff707233a0  src/include/replication/snapshot_file.h
+ 90f646d88ba18debaff35bad74154ef6d8f044cf204374563aa2f47ceece1d33  src/replication/snapshot_file.cpp
+ d62cd088b47ab2612ff596ef21c4db1290e571da9a00ea15f65cbf17645be7d9  src/include/replication/hard_state.h

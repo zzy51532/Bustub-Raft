@@ -1,0 +1,26 @@
+== timestamp: 2026-12-02T00:20:38+08:00
+== clang-format: clang-format version 19.1.5
+
+== wc -l/-c
+  2777 src/replication/tcp_transport.cpp
+  2167 src/replication/raft_node.cpp
+  4944 total
+107679 src/replication/tcp_transport.cpp
+100432 src/replication/raft_node.cpp
+208111 total
+
+== sha256 (workspace, pre-format)
+5129b716a849ff7d27c6641ebb8c39c2f903658dcfd8cc8a4ee7e241918d1f60  src/replication/tcp_transport.cpp
+d3fe5ccd534d9cdde09cc4cd53549aee7e36670e238be515353cb7eb40a56507  src/replication/raft_node.cpp
+f06f23bc739adb8a597ac1e7fa5a8d2892b78f07220f43cc5a1d009fd7a50d69  scripts/linux/format_baseline.txt
+f2258b247d515609c3a4aa3f10159682d07c1bcf43969c7d1627fcbae5458d38  src/replication/CMakeLists.txt
+5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e  src/include/replication/raft_node.h
+83e9266ea2d93efbc3d05f9a5f212bfe187b9d95f0e0c53745cb0ee21d44f3fb  src/include/replication/tcp_transport.h
+
+== format_baseline entries (debt/clean)
+debt=91 clean=79 lines=176
+83:debt 30c59783a164ec20e45772f392066edd49413b56415f2b30eba71bbf4b158021 src/replication/raft_node.cpp
+97:debt 5129b716a849ff7d27c6641ebb8c39c2f903658dcfd8cc8a4ee7e241918d1f60 src/replication/tcp_transport.cpp
+
+== git: fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).

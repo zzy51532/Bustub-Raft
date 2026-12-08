@@ -1,0 +1,6 @@
+phase=full
+exit=0
+duration=308s
+finished_at=2026-11-27T19:51:02,931752219+08:00
+loadavg_after=0.86 1.84 3.32 1/275 9148
+archived_tmp_logs=164

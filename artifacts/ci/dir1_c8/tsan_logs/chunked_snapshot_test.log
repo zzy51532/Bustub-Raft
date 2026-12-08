@@ -1,0 +1,8 @@
+Running main() from gmock_main.cc
+2026-11-28T21:41:09.117Z error node=0 event=install_fail stage=restore index=5
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp:575: Failure
+Expected: (nodes[follower]->server->SnapshotIndex()) >= (40), actual: 0 vs 40
+
+[  FAILED  ] ChunkedSnapshotClusterTest.LeaderSendsSnapshotToLaggingFollower (1078 ms)
+[==========] 9 tests from 2 test suites ran. (1430 ms total)
+[  PASSED  ] 8 tests.

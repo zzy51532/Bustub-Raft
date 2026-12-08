@@ -1,0 +1,22 @@
+Running main() from gmock_main.cc
+2026-11-29T15:57:10.280Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:10.280Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:10.280Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-29T15:57:10.280Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-29T15:57:10.736Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:10.736Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:10.736Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:11.091Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:11.091Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:11.091Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:11.091Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:11.445Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:11.445Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-29T15:57:11.800Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:11.800Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:12.155Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:12.155Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:12.155Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-29T15:57:12.417Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (2590 ms total)
+[  PASSED  ] 8 tests.

@@ -1,0 +1,6 @@
+== source/build drift check (C0 是只读阶段) ==
+start_ts = 2026-11-28 23:34:00 +0800
+src+test+tools+scripts newer than start: 0
+root CMakeLists newer than start: 0
+build*/ newer than start: 0
+git repo: fatal: not a git repository (or any of the parent directories): .git

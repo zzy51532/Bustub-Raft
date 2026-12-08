@@ -1,0 +1,23 @@
+== clang-format ratchet 红名单对比（S3 after vs S2 baseline）==
+S2 violations: 14 个文件（既有 debt）
+S3 violations: 14 个文件（既有 debt，与 S2 相同）
+逐项 diff: IDENTICAL
+
+S2 摘要：[format] 其中 changed=12 个是基线 debt 文件被改动后需要还账、new=3 个是新增文件。
+S3 摘要：[format] 其中 changed=12 个是基线 debt 文件被改动后需要还账、new=5 个是新增文件。
+（S3 比 S2 多 new=2：新增 replica_server.cpp / replica_server_serve.cpp，两者均 clean；replica_server_internal.h 不在 ratchet 扫描范围 src/replication/**/*.cpp 内，由 --files 单独核验）
+
+src/include/bustub_replica/archive_coordinator.h
+src/include/bustub_replica/replica_app.h
+src/include/bustub_replica/replica_archive_service.h
+src/include/bustub_replica/replica_builder.h
+src/include/bustub_replica/replica_readiness.h
+src/include/replication/filesystem_retry.h
+src/include/replication/raft_node.h
+src/include/replication/readiness.h
+src/include/replication/snapshot_archiver.h
+src/include/replication/snapshot_store.h
+src/include/replication/tcp_transport.h
+src/include/replication/wal_archive.h
+src/include/replication/wal_log.h
+src/replication/wal_log.cpp

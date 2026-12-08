@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="10" failures="0" disabled="0" errors="0" time="0.063" timestamp="2026-11-29T21:29:26.889" name="AllTests">
+  <testsuite name="InstallAtomicityTest" tests="10" failures="0" disabled="0" skipped="1" errors="0" time="0.061" timestamp="2026-11-29T21:29:26.891">
+    <testcase name="ChildCrashWorkload" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="387" status="run" result="skipped" time="0." timestamp="2026-11-29T21:29:26.891" classname="InstallAtomicityTest">
+      <skipped message="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:390&#x0A;child-only：本用例只由 CrashHarness 以 --gtest_filter=InstallAtomicityTest.ChildCrashWorkload 调度&#x0A;"><![CDATA[/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:390
+child-only：本用例只由 CrashHarness 以 --gtest_filter=InstallAtomicityTest.ChildCrashWorkload 调度
+]]></skipped>
+    </testcase>
+    <testcase name="InstallSuccessPublishesThenAdvancesBase" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="437" status="run" result="completed" time="0.004" timestamp="2026-11-29T21:29:26.893" classname="InstallAtomicityTest" />
+    <testcase name="InstallBaseFailureFencesNodeUntilRestart" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="472" status="run" result="completed" time="0.004" timestamp="2026-11-29T21:29:26.898" classname="InstallAtomicityTest" />
+    <testcase name="InstallPublishFailureRollsBackWithoutFence" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="544" status="run" result="completed" time="0.001" timestamp="2026-11-29T21:29:26.903" classname="InstallAtomicityTest" />
+    <testcase name="CrashDuringStagingLeavesLocalLogIntact" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="574" status="run" result="completed" time="0.011" timestamp="2026-11-29T21:29:26.906" classname="InstallAtomicityTest" />
+    <testcase name="CrashAfterRestoreBeforePublishDiscardsInMemoryState" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="607" status="run" result="completed" time="0.005" timestamp="2026-11-29T21:29:26.918" classname="InstallAtomicityTest" />
+    <testcase name="CrashAfterPublishBeforeInstallBaseRecoversConsistently" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="639" status="run" result="completed" time="0.007" timestamp="2026-11-29T21:29:26.924" classname="InstallAtomicityTest" />
+    <testcase name="CrashMidWalResetDuringInstallBaseRecoversConsistently" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="680" status="run" result="completed" time="0.006" timestamp="2026-11-29T21:29:26.932" classname="InstallAtomicityTest" />
+    <testcase name="CrashAfterInstallBaseBeforeReplyIsIdempotent" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="720" status="run" result="completed" time="0.005" timestamp="2026-11-29T21:29:26.940" classname="InstallAtomicityTest" />
+    <testcase name="CrashV1InstallAfterResetBeforeWalReset" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="755" status="run" result="completed" time="0.005" timestamp="2026-11-29T21:29:26.946" classname="InstallAtomicityTest" />
+  </testsuite>
+</testsuites>

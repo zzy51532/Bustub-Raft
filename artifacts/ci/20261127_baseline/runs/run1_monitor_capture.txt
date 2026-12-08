@@ -1,0 +1,47 @@
+run1 monitor capture (the only surviving run1 output; /tmp logs were lost when WSL distro stopped)
+====================================================================================================
+
+Command wrapper: bash /tmp/t02_run_full_ci.sh  (timeout 14400 bash scripts/linux/ci.sh, 08:54:15 -> 08:59:04)
+Stage list seen:
+== build (RelWithDebInfo) ==
+== unit tests ==
+== layer check ==
+== docs check ==
+== format check ==
+== online backup ==
+== p4 deployment drills ==
+== p5 fault injection + soak ==
+== stress (repeat + shuffle) ==
+== ASan (Debug) ==
+== TSan (data races) ==
+== UBSan (undefined behavior) ==
+== valgrind (memcheck) ==
+== coverage (src/replication) ==
+
+===== CI summary =====
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok
+online backup          ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   FAILED
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage                 lines.......: 79.8% (4020 of 5040 lines)   functions...: 92.6% (349 of 377 functions)
+
+RESULT: FAILED
+===== T02 FULL CI END =====
+END: 2026-11-27 08:59:04 +0800
+RC: 1
+
+Notes:
+- No "FAILED: build-asan/test/<target>" lines were present in run1 stdout.
+- /tmp/ci_build_build-asan.log had been inspected while still alive: 7076 bytes, tail showed [88/88]
+  linking all test binaries with no "error:"/"FAILED:" lines.
+- All /tmp/ci_asan_*.log were lost (WSL /tmp is tmpfs; distro stopped right after the run).
+- Reproduced ASan test stage x10 afterwards (38 targets each, ASAN_OPTIONS=detect_leaks=1): 0 failures.

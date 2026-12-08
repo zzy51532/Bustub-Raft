@@ -1,0 +1,29 @@
+== P1-S5 逐函数搬移清单（before 行号 → raft_election.cpp 行号）==
+function	before_line_start	before_line_end	lines	tokens	bytes	after_file	after_line_start	after_line_end
+ResetElectionDeadlineLocked	387	391	5	23	307	raft_election.cpp	41	45
+BecomeFollowerLocked	432	438	7	38	293	raft_election.cpp	61	67
+StepDownLocked	444	469	26	151	1338	raft_election.cpp	73	98
+BecomeCandidateLocked	481	503	23	149	949	raft_election.cpp	110	132
+Vote	505	583	79	392	3640	raft_election.cpp	134	212
+StartRaft	793	817	25	192	1266	raft_election.cpp	214	238
+RaftStarted	819	819	1	21	100	raft_election.cpp	240	240
+StopRaft	821	839	19	121	892	raft_election.cpp	242	260
+RaftLoop	841	890	50	313	2042	raft_election.cpp	262	311
+StartElection	892	1088	197	1259	8671	raft_election.cpp	313	509
+TOTAL	-	-	432	2659	19498	-	-	-
+
+== token / 行数账 ==
+before raft_node.cpp tokens                              : 9995
+after  raft_node.cpp tokens                              : 7336
+被删 3 段 tokens                                          : 2659
+守恒：7336 + 2659 = 9995 == 9995 (before)
+
+raft_election.cpp tokens                                 : 2718
+  = 被搬函数体 tokens 2659 + 脚手架（文件头/include/namespace） 59
+
+before raft_node.cpp 行数                                : 1742
+after  raft_node.cpp 行数                                : 1272
+删除行数                                                  : 470（= 3 段 470 行，删除率 27.0%）
+raft_election.cpp 行数                                    : 511 = 被搬 470 行 + 脚手架 41 行
+
+定义守恒：before 86 == raft_node 76 + raft_election 10

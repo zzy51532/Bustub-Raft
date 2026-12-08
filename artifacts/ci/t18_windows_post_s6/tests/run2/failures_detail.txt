@@ -1,0 +1,5 @@
+===== log_replication_test (rc=1) =====
+[  FAILED  ] LogReplicationTest.TcpAsyncBatchingBeatsSync (362 ms)
+[==========] 9 tests from 1 test suite ran. (487 ms total)
+[  PASSED  ] 8 tests.
+

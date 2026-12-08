@@ -1,0 +1,6 @@
+Running main() from gmock_main.cc
+2026-12-02T04:35:53.481Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=io error: object store local putfile snapshots/snap-9/state.bin: cannot create staging directory: Not a directory
+2026-12-02T04:35:53.483Z warn node=0 event=archive_coordinator_retry kind=scan attempt=2 error=io error: object store local putfile snapshots/snap-9/state.bin: cannot create staging directory: Not a directory
+2026-12-02T04:35:53.485Z warn node=0 event=archive_coordinator_failure kind=scan error=io error: object store local putfile snapshots/snap-9/state.bin: cannot create staging directory: Not a directory
+[==========] 5 tests from 1 test suite ran. (531 ms total)
+[  PASSED  ] 5 tests.

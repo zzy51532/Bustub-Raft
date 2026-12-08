@@ -1,0 +1,64 @@
+Running main() from gmock_main.cc
+[==========] Running 10 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 10 tests from InstallAtomicityTest
+[ RUN      ] InstallAtomicityTest.ChildCrashWorkload
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:390: Skipped
+child-only：本用例只由 CrashHarness 以 --gtest_filter=InstallAtomicityTest.ChildCrashWorkload 调度
+
+[  SKIPPED ] InstallAtomicityTest.ChildCrashWorkload (0 ms)
+[ RUN      ] InstallAtomicityTest.InstallSuccessPublishesThenAdvancesBase
+[       OK ] InstallAtomicityTest.InstallSuccessPublishesThenAdvancesBase (92 ms)
+[ RUN      ] InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart
+2026-11-29T13:24:49.122Z error node=0 event=install_fail stage=wal_reset index=3
+2026-11-29T13:24:49.122Z error node=0 event=install_fenced reason=install_base wal reset failed at index 3
+2026-11-29T13:24:49.122Z error node=0 event=install_fail stage=install_base index=3
+2026-11-29T13:24:49.123Z error node=0 event=snapshot_fail stage=fenced
+2026-11-29T13:24:49.180Z warn node=0 event=wal_rebase_on_recovery base=3 next=4
+[       OK ] InstallAtomicityTest.InstallBaseFailureFencesNodeUntilRestart (155 ms)
+[ RUN      ] InstallAtomicityTest.InstallPublishFailureRollsBackWithoutFence
+2026-11-29T13:24:49.246Z error node=0 event=install_fail stage=publish index=3 error=injected snapshot save failure
+[       OK ] InstallAtomicityTest.InstallPublishFailureRollsBackWithoutFence (109 ms)
+[ RUN      ] InstallAtomicityTest.CrashDuringStagingLeavesLocalLogIntact
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:577: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+[  SKIPPED ] InstallAtomicityTest.CrashDuringStagingLeavesLocalLogIntact (0 ms)
+[ RUN      ] InstallAtomicityTest.CrashAfterRestoreBeforePublishDiscardsInMemoryState
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:610: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+[  SKIPPED ] InstallAtomicityTest.CrashAfterRestoreBeforePublishDiscardsInMemoryState (0 ms)
+[ RUN      ] InstallAtomicityTest.CrashAfterPublishBeforeInstallBaseRecoversConsistently
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:642: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+[  SKIPPED ] InstallAtomicityTest.CrashAfterPublishBeforeInstallBaseRecoversConsistently (0 ms)
+[ RUN      ] InstallAtomicityTest.CrashMidWalResetDuringInstallBaseRecoversConsistently
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:683: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+[  SKIPPED ] InstallAtomicityTest.CrashMidWalResetDuringInstallBaseRecoversConsistently (0 ms)
+[ RUN      ] InstallAtomicityTest.CrashAfterInstallBaseBeforeReplyIsIdempotent
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:723: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+[  SKIPPED ] InstallAtomicityTest.CrashAfterInstallBaseBeforeReplyIsIdempotent (0 ms)
+[ RUN      ] InstallAtomicityTest.CrashV1InstallAfterResetBeforeWalReset
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:758: Skipped
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+
+[  SKIPPED ] InstallAtomicityTest.CrashV1InstallAfterResetBeforeWalReset (0 ms)
+[----------] 10 tests from InstallAtomicityTest (358 ms total)
+
+[----------] Global test environment tear-down
+[==========] 10 tests from 1 test suite ran. (358 ms total)
+[  PASSED  ] 3 tests.
+[  SKIPPED ] 7 tests, listed below:
+[  SKIPPED ] InstallAtomicityTest.ChildCrashWorkload
+[  SKIPPED ] InstallAtomicityTest.CrashDuringStagingLeavesLocalLogIntact
+[  SKIPPED ] InstallAtomicityTest.CrashAfterRestoreBeforePublishDiscardsInMemoryState
+[  SKIPPED ] InstallAtomicityTest.CrashAfterPublishBeforeInstallBaseRecoversConsistently
+[  SKIPPED ] InstallAtomicityTest.CrashMidWalResetDuringInstallBaseRecoversConsistently
+[  SKIPPED ] InstallAtomicityTest.CrashAfterInstallBaseBeforeReplyIsIdempotent
+[  SKIPPED ] InstallAtomicityTest.CrashV1InstallAfterResetBeforeWalReset

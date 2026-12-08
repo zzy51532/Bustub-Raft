@@ -1,0 +1,24 @@
+== timestamp: 2026-12-02T00:21:57+08:00
+== clang-format: clang-format version 19.1.5
+
+== wc -l/-c (post-format)
+  2774 src/replication/tcp_transport.cpp
+  2148 src/replication/raft_node.cpp
+  4922 total
+107621 src/replication/tcp_transport.cpp
+100077 src/replication/raft_node.cpp
+207698 total
+
+== sha256 (post-format)
+653dcf271140c1554602f472a338e5d6a87a9826dbf7d5c0eec02dfc1893ca0d  src/replication/tcp_transport.cpp
+48f83422ca3593e20f7ea7ae816a689eb1fdf0c5bf88ef736b03af2bbb020303  src/replication/raft_node.cpp
+
+== only-this-task changed files (src/scripts/test/tools modified after 2026-12-02 00:20:00)
+src/replication/raft_node.cpp
+src/replication/tcp_transport.cpp
+
+== frozen file hashes (must equal baseline) 
+f2258b247d515609c3a4aa3f10159682d07c1bcf43969c7d1627fcbae5458d38  src/replication/CMakeLists.txt
+5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e  src/include/replication/raft_node.h
+83e9266ea2d93efbc3d05f9a5f212bfe187b9d95f0e0c53745cb0ee21d44f3fb  src/include/replication/tcp_transport.h
+f06f23bc739adb8a597ac1e7fa5a8d2892b78f07220f43cc5a1d009fd7a50d69  scripts/linux/format_baseline.txt

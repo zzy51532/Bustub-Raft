@@ -1,0 +1,63 @@
+== P1-S3 等价性校验（ReplicaServer 服务端拆分） ==
+PASS  E1a before 副本 == P1-S2 after 基线（sha256）
+PASS  E1b 冻结头 src/include/replication/tcp_transport.h 零 diff（sha256 相等）
+PASS  E1c 新增文件存在（replica_server.cpp / replica_server_serve.cpp / replica_server_internal.h）
+PASS  E1d replica_server_internal.h 恰有 1 个 #pragma once
+PASS  E1e before CMakeLists.txt == 登记基线
+PASS  E1f tcp_transport.cpp 已改动（sha256 变化）
+PASS  E2a after == before 删第 108-122、151-1054 行（逐字节重建）
+PASS  E2b 行数 1712 - 919 = 793 行（实测 793 行）
+PASS  E2c diff 只有 2 处 delete（无 insert / replace）
+PASS  E2d after 无任何 ReplicaServer:: 定义残留、无 tls_server_thread
+PASS  E2e 匿名空间（namespace {）已删除（before 1 处 → after 0 处）
+PASS  E2f 保留段仍在：// SocketHandle
+PASS  E2f 保留段仍在：// TcpTransport
+PASS  E3a before ReplicaServer 定义恰好 53 个（ctor/dtor + 51 方法）
+PASS  E3b replica_server.cpp 恰好 50 个定义
+PASS  E3c replica_server_serve.cpp 恰好 3 个定义（Apply/ServeLoop/ServeConnection）
+PASS  E3d 53 个定义名字集合与 before 完全一致（无丢失/无新增）
+PASS  E3e 53/53 定义函数体逐字节相等
+PASS  E3f 53/53 定义函数体逐 token 相等
+PASS  E3g 两个新文件逐字节包含被搬块原文（before 151-734 / 735-1054，含预处理器行与注释）
+PASS  E3h 被搬块中预处理器行（SetWalStorage/SetWalFile 的 deprecation 抑制）token = 68（预期 68）
+PASS  E4a replica_server_internal.h 恰有 1 行 inline thread_local 定义
+PASS  E4b 内部头只有前向声明（class ReplicaServer;）
+PASS  E4c 内部头不 include tcp_transport.h（前向声明足够）
+PASS  E4d replica_server.cpp 恰有 1 行 using tcp_internal::tls_server_thread;
+PASS  E4e replica_server.cpp 恰有 1 行 include replica_server_internal.h
+PASS  E4d replica_server_serve.cpp 恰有 1 行 using tcp_internal::tls_server_thread;
+PASS  E4e replica_server_serve.cpp 恰有 1 行 include replica_server_internal.h
+PASS  E4f 全仓 tls_server_thread 定义恰好 1 处（inline 变量全树一份）
+PASS  E4g 两个新 TU 各有 1 行 using tcp_internal::tls_server_thread;
+PASS  E4h 代码行 9 处（1 定义 + 2 using + 6 调用点），其余 3 处只出现在注释里
+PASS  E4i 全仓 tls_server_thread 出现 12 次 = 9 代码行 + 3 注释提及
+PASS  E4j 两个新 TU 内 tls_server_thread 出现 8 次（2 using + 6 调用点）
+PASS  E5a 全仓 ReplicaServer 定义恰好 53 个（无重复定义）
+PASS  E5b SocketHandle 的 5 个定义仍全部在 tcp_transport.cpp（未搬）
+PASS  E5c TcpTransport 定义数不变（before 28 == after 28，客户端留在 tcp_transport.cpp）
+PASS  E5d tcp_transport.cpp 中 ReplicaServer:: 定义数 = 0
+PASS  E6a CMakeLists.txt == before + 恰 4 行（逐字节重建）
+PASS  E6b 两个新源各出现 1 次
+PASS  E6c tcp_transport.cpp 仍在 bustub_replication 源列表
+PASS  E6d CMake diff 只有 1 处 insert（4 行）
+PASS  E7 replica_server.cpp using 集合 == 实际使用集合（7 个）
+PASS  E7 replica_server_serve.cpp using 集合 == 实际使用集合（35 个）
+PASS  E8a scripts/linux/verify_dir1.sh 未改（保持 P1-S2 重指后的 sha256）
+PASS  E8b verify_dir1.sh S5 仍指向 wire_codec.cpp（wire 门禁不变）
+PASS  E8c tcp_transport.h 零 diff → 61 条兼容 API 门禁（verify_dir1 S3/S4）自动保持
+PASS  E9a token 守恒：before 10798 == after_tcp 4998 + 删除块 5800
+PASS  E9b 被搬块 token 拆分：151-734 块 4052 + 735-1054 块 1737 = 5789
+PASS  E9c replica_server.cpp 块 = 50 定义 3984 + 预处理器行 68 tokens（4052）
+PASS  E9d serve 块 = 3 定义 1737 tokens（1737）
+PASS  E10a 未做 S4：raft_node_internal.h / raft_recovery.cpp 等 S4 新文件都不存在
+PASS  E10b raft_node.cpp 未改（sha256 == S3 before）
+PASS  E10c raft_node.h 未改
+PASS  E10d wire_codec.cpp / wire_codec_internal.h 未改（S2 产物原样）
+PASS  E10e socket_internal.h / socket_posix.cpp 未改（S1 产物原样）
+PASS  E10f 新增文件恰 3 个（replica_server.cpp / _serve.cpp / _internal.h）
+
+      53 个定义合计 806 行 / 41297 B / 5721 tokens；块内另有预处理器行 68 tokens
+      删除块 token 明细：匿名空间 11 + ReplicaServer 块 5789 = 5800
+      新文件 token：replica_server.cpp 4190 + replica_server_serve.cpp 2005 + replica_server_internal.h 25 = 6220
+
+== RESULT: PASS（PASS=56, FAIL=0） ==

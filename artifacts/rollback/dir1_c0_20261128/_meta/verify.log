@@ -1,0 +1,6 @@
+verify_ts = 2026-11-29 00:00:39 +0800
+[1] SHA256SUMS 逐文件：OK=66 FAILED=0
+[2] files/ 与工作区逐字节：SAME=66 DIFF=0
+[3] 恢复 dry-run 对账：DIFF=0
+[4] MAC 链校验：BAD=0
+RESULT: PASS

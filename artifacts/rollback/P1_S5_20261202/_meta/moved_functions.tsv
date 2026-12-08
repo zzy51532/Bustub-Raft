@@ -1,0 +1,12 @@
+function	before_line_start	before_line_end	lines	tokens	bytes	after_file	after_line_start	after_line_end
+ResetElectionDeadlineLocked	387	391	5	23	307	raft_election.cpp	41	45
+BecomeFollowerLocked	432	438	7	38	293	raft_election.cpp	61	67
+StepDownLocked	444	469	26	151	1338	raft_election.cpp	73	98
+BecomeCandidateLocked	481	503	23	149	949	raft_election.cpp	110	132
+Vote	505	583	79	392	3640	raft_election.cpp	134	212
+StartRaft	793	817	25	192	1266	raft_election.cpp	214	238
+RaftStarted	819	819	1	21	100	raft_election.cpp	240	240
+StopRaft	821	839	19	121	892	raft_election.cpp	242	260
+RaftLoop	841	890	50	313	2042	raft_election.cpp	262	311
+StartElection	892	1088	197	1259	8671	raft_election.cpp	313	509
+TOTAL	-	-	432	2659	19498	-	-	-

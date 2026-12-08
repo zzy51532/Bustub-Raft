@@ -1,0 +1,121 @@
+Test project /mnt/c/Users/Administrator/Desktop/bustub-master/build-linux
+      Start 180: ArchiveCoordinatorTest.DisabledWithoutObjectStoreNeverStarts
+ 1/58 Test #180: ArchiveCoordinatorTest.DisabledWithoutObjectStoreNeverStarts .......................   Passed    0.01 sec
+      Start 181: ArchiveCoordinatorTest.PeriodicallyArchivesSnapshotsAndWal
+ 2/58 Test #181: ArchiveCoordinatorTest.PeriodicallyArchivesSnapshotsAndWal .........................   Passed    0.02 sec
+      Start 182: ArchiveCoordinatorTest.FailureRetriesWithBackoffThenRecovers
+ 3/58 Test #182: ArchiveCoordinatorTest.FailureRetriesWithBackoffThenRecovers .......................   Passed    0.05 sec
+      Start 183: ArchiveCoordinatorTest.StatePersistsAcrossRestartAndResumes
+ 4/58 Test #183: ArchiveCoordinatorTest.StatePersistsAcrossRestartAndResumes ........................   Passed    0.07 sec
+      Start 184: ArchiveCoordinatorTest.StopFlushDrainsQueuedWorkAndPersistsState
+ 5/58 Test #184: ArchiveCoordinatorTest.StopFlushDrainsQueuedWorkAndPersistsState ...................   Passed    0.01 sec
+      Start 185: ArchiveCoordinatorTest.RunOnceArchivesAndPersistsWithoutWorker
+ 6/58 Test #185: ArchiveCoordinatorTest.RunOnceArchivesAndPersistsWithoutWorker .....................   Passed    0.01 sec
+      Start 186: ArchiveCoordinatorTest.EnabledWithoutLocalArchiveDirsIsInertNoOp
+ 7/58 Test #186: ArchiveCoordinatorTest.EnabledWithoutLocalArchiveDirsIsInertNoOp ...................   Passed    0.01 sec
+      Start 255: ReplicaAppTest.BuildLeavesAppReadyWithoutStarting
+ 8/58 Test #255: ReplicaAppTest.BuildLeavesAppReadyWithoutStarting ..................................   Passed    0.01 sec
+      Start 256: ReplicaAppTest.StartRunsAndRegistersOwnedMetricsExactlyOnce
+ 9/58 Test #256: ReplicaAppTest.StartRunsAndRegistersOwnedMetricsExactlyOnce ........................   Passed    0.05 sec
+      Start 257: ReplicaAppTest.StopIsIdempotentReleasesServerAndBlocksRestart
+10/58 Test #257: ReplicaAppTest.StopIsIdempotentReleasesServerAndBlocksRestart ......................   Passed    0.04 sec
+      Start 258: ReplicaAppTest.StartFailureOnBoundPortRollsBackToFailed
+11/58 Test #258: ReplicaAppTest.StartFailureOnBoundPortRollsBackToFailed ............................   Passed    0.04 sec
+      Start 259: ReplicaAppTest.HttpStartFailureRollsBackStartedServer
+12/58 Test #259: ReplicaAppTest.HttpStartFailureRollsBackStartedServer ..............................   Passed    0.12 sec
+      Start 260: ReplicaAppTest.DestructorStopsRunningAppWithoutHanging
+13/58 Test #260: ReplicaAppTest.DestructorStopsRunningAppWithoutHanging .............................   Passed    0.07 sec
+      Start 261: ReplicaAppTest.DestructorBeforeStartDoesNotBindPort
+14/58 Test #261: ReplicaAppTest.DestructorBeforeStartDoesNotBindPort ................................   Passed    0.03 sec
+      Start 262: ReplicaAppTest.StartWithRaftDisabledKeepsPassiveReplica
+15/58 Test #262: ReplicaAppTest.StartWithRaftDisabledKeepsPassiveReplica ............................   Passed    0.74 sec
+      Start 263: ReplicaAppTest.RunRejectsWhenNotRunning
+16/58 Test #263: ReplicaAppTest.RunRejectsWhenNotRunning ............................................   Passed    0.01 sec
+      Start 264: ReplicaAppTest.RunRejectsNonSqlStateMachine
+17/58 Test #264: ReplicaAppTest.RunRejectsNonSqlStateMachine ........................................   Passed    0.04 sec
+      Start 265: ReplicaAppTest.SqlAppStartsTxnMonitorAndRunsOneShot
+18/58 Test #265: ReplicaAppTest.SqlAppStartsTxnMonitorAndRunsOneShot ................................   Passed    0.62 sec
+      Start 266: ReplicaAppTest.ArchiveCoordinatorStartsAndStopsWithApp
+19/58 Test #266: ReplicaAppTest.ArchiveCoordinatorStartsAndStopsWithApp .............................   Passed    0.04 sec
+      Start 267: ReplicaArchiveConfigTest.DefaultsAreDisabledAndPrefixIsEmpty
+20/58 Test #267: ReplicaArchiveConfigTest.DefaultsAreDisabledAndPrefixIsEmpty .......................   Passed    0.01 sec
+      Start 268: ReplicaArchiveConfigTest.LoadFromFileParsesObjectStoreKeysAndLegacyKeys
+21/58 Test #268: ReplicaArchiveConfigTest.LoadFromFileParsesObjectStoreKeysAndLegacyKeys ............   Passed    0.05 sec
+      Start 269: ReplicaArchiveConfigTest.ValidateConfigAcceptsWellFormedObjectStoreUris
+22/58 Test #269: ReplicaArchiveConfigTest.ValidateConfigAcceptsWellFormedObjectStoreUris ............   Passed    0.02 sec
+      Start 270: ReplicaArchiveConfigTest.ValidateConfigRejectsMalformedObjectStoreUris
+23/58 Test #270: ReplicaArchiveConfigTest.ValidateConfigRejectsMalformedObjectStoreUris .............   Passed    0.01 sec
+      Start 271: ReplicaArchiveConfigTest.ValidateConfigOnlyChecksArchivePrefixFormat
+24/58 Test #271: ReplicaArchiveConfigTest.ValidateConfigOnlyChecksArchivePrefixFormat ...............   Passed    0.01 sec
+      Start 272: ReplicaArchiveServiceTest.ReportsKindAndPrefixHelpers
+25/58 Test #272: ReplicaArchiveServiceTest.ReportsKindAndPrefixHelpers ..............................   Passed    0.01 sec
+      Start 273: ReplicaArchiveServiceTest.FailsExplicitlyWithoutObjectStore
+26/58 Test #273: ReplicaArchiveServiceTest.FailsExplicitlyWithoutObjectStore ........................   Passed    0.01 sec
+      Start 274: ReplicaArchiveServiceTest.ArchiveSnapshotsUploadsCompleteGenerationsIdempotently
+27/58 Test #274: ReplicaArchiveServiceTest.ArchiveSnapshotsUploadsCompleteGenerationsIdempotently ...   Passed    0.01 sec
+      Start 275: ReplicaArchiveServiceTest.ArchiveSnapshotsRequiresSnapshotDirectory
+28/58 Test #275: ReplicaArchiveServiceTest.ArchiveSnapshotsRequiresSnapshotDirectory ................   Passed    0.01 sec
+      Start 276: ReplicaArchiveServiceTest.ArchiveWalUploadsCompleteArchive
+29/58 Test #276: ReplicaArchiveServiceTest.ArchiveWalUploadsCompleteArchive .........................   Passed    0.03 sec
+      Start 277: ReplicaArchiveServiceTest.ArchiveWalRequiresArchiveDirectory
+30/58 Test #277: ReplicaArchiveServiceTest.ArchiveWalRequiresArchiveDirectory .......................   Passed    0.01 sec
+      Start 278: ReplicaArchiveServiceTest.ArchiveNowRunsConfiguredSubsystems
+31/58 Test #278: ReplicaArchiveServiceTest.ArchiveNowRunsConfiguredSubsystems .......................   Passed    0.01 sec
+      Start 279: ReplicaArchiveServiceTest.ListSnapshotsAndWalBeforeAnyArchiveIsEmpty
+32/58 Test #279: ReplicaArchiveServiceTest.ListSnapshotsAndWalBeforeAnyArchiveIsEmpty ...............   Passed    0.01 sec
+      Start 280: ReplicaArchiveServiceTest.ListSnapshotsSeesArchivedGenerationsOnly
+33/58 Test #280: ReplicaArchiveServiceTest.ListSnapshotsSeesArchivedGenerationsOnly .................   Passed    0.01 sec
+      Start 281: ReplicaArchiveServiceTest.FetchSnapshotRestoresUsableSnapshotStoreGeneration
+34/58 Test #281: ReplicaArchiveServiceTest.FetchSnapshotRestoresUsableSnapshotStoreGeneration .......   Passed    0.01 sec
+      Start 282: ReplicaArchiveServiceTest.FetchWalRestoresVerifiableArchiveDirectory
+35/58 Test #282: ReplicaArchiveServiceTest.FetchWalRestoresVerifiableArchiveDirectory ...............   Passed    0.01 sec
+      Start 283: ReplicaBuilderTest.BuildsSingleNodeWithAllRequiredDependencies
+36/58 Test #283: ReplicaBuilderTest.BuildsSingleNodeWithAllRequiredDependencies .....................   Passed    0.01 sec
+      Start 284: ReplicaBuilderTest.BuildNormalizesSelfPeerEntry
+37/58 Test #284: ReplicaBuilderTest.BuildNormalizesSelfPeerEntry ....................................   Passed    0.01 sec
+      Start 285: ReplicaBuilderTest.BuildFailsWhenConfigMissing
+38/58 Test #285: ReplicaBuilderTest.BuildFailsWhenConfigMissing .....................................   Passed    0.01 sec
+      Start 286: ReplicaBuilderTest.BuildFailsWhenStateMachineMissing
+39/58 Test #286: ReplicaBuilderTest.BuildFailsWhenStateMachineMissing ...............................   Passed    0.01 sec
+      Start 287: ReplicaBuilderTest.BuildFailsWhenStorageEngineMissing
+40/58 Test #287: ReplicaBuilderTest.BuildFailsWhenStorageEngineMissing ..............................   Passed    0.01 sec
+      Start 288: ReplicaBuilderTest.BuildFailsWhenTransportMissing
+41/58 Test #288: ReplicaBuilderTest.BuildFailsWhenTransportMissing ..................................   Passed    0.01 sec
+      Start 289: ReplicaBuilderTest.BuildFailsWhenSqlModeHasNoHandler
+42/58 Test #289: ReplicaBuilderTest.BuildFailsWhenSqlModeHasNoHandler ...............................   Passed    0.01 sec
+      Start 290: ReplicaBuilderTest.BuildFailsWhenMetricsPortHasNoHttpServer
+43/58 Test #290: ReplicaBuilderTest.BuildFailsWhenMetricsPortHasNoHttpServer ........................   Passed    0.01 sec
+      Start 291: ReplicaBuilderTest.BuildFailsWhenConfigInvalid
+44/58 Test #291: ReplicaBuilderTest.BuildFailsWhenConfigInvalid .....................................   Passed    0.01 sec
+      Start 292: ReplicaBuilderTest.BuildFailsWhenObjectStoreUriIsUnsupported
+45/58 Test #292: ReplicaBuilderTest.BuildFailsWhenObjectStoreUriIsUnsupported .......................   Passed    0.01 sec
+      Start 293: ReplicaBuilderTest.BuildCreatesObjectStoreAndArchiveServiceForFileUri
+46/58 Test #293: ReplicaBuilderTest.BuildCreatesObjectStoreAndArchiveServiceForFileUri ..............   Passed    0.01 sec
+      Start 294: ReplicaBuilderTest.BuildWithoutObjectStoreUriHasNoArchiveService
+47/58 Test #294: ReplicaBuilderTest.BuildWithoutObjectStoreUriHasNoArchiveService ...................   Passed    0.01 sec
+      Start 295: ReplicaBuilderTest.ValidateSharesBuildRulesAndDoesNotConstructServer
+48/58 Test #295: ReplicaBuilderTest.ValidateSharesBuildRulesAndDoesNotConstructServer ...............   Passed    0.01 sec
+      Start 296: ReplicaBuilderTest.MutableConfigViewCountsAsConfigured
+49/58 Test #296: ReplicaBuilderTest.MutableConfigViewCountsAsConfigured .............................   Passed    0.01 sec
+      Start 297: ReplicaBuilderTest.DuplicateBuildIsRejected
+50/58 Test #297: ReplicaBuilderTest.DuplicateBuildIsRejected ........................................   Passed    0.01 sec
+      Start 298: ReplicaBuilderTest.FailedBuildCanBeRetriedAfterFixingDependencies
+51/58 Test #298: ReplicaBuilderTest.FailedBuildCanBeRetriedAfterFixingDependencies ..................   Passed    0.01 sec
+      Start 299: ReplicaBuilderTest.FixedSetterSequenceRegistersMetrics
+52/58 Test #299: ReplicaBuilderTest.FixedSetterSequenceRegistersMetrics .............................   Passed    0.01 sec
+      Start 300: ReplicaBuilderTest.FixedSetterSequenceInstallsSqlHandler
+53/58 Test #300: ReplicaBuilderTest.FixedSetterSequenceInstallsSqlHandler ...........................   Passed    0.01 sec
+      Start 301: ReplicaBuilderTest.HttpDependencyIsStoredButNotStarted
+54/58 Test #301: ReplicaBuilderTest.HttpDependencyIsStoredButNotStarted .............................   Passed    0.01 sec
+      Start 302: ReplicaBuilderTest.BuildDoesNotBindDataPort
+55/58 Test #302: ReplicaBuilderTest.BuildDoesNotBindDataPort ........................................   Passed    0.01 sec
+      Start 303: ReplicaBuilderTest.BuildRunsRecoveryOnlyWhenEnabled
+56/58 Test #303: ReplicaBuilderTest.BuildRunsRecoveryOnlyWhenEnabled ................................   Passed    0.01 sec
+      Start 304: ReplicaBuilderTest.BuildReportsRecoveryFailureAsKRecovery
+57/58 Test #304: ReplicaBuilderTest.BuildReportsRecoveryFailureAsKRecovery ..........................   Passed    0.01 sec
+      Start 305: ReplicaBuilderTest.PeerNormalizationCanBeDisabledForPassiveNode
+58/58 Test #305: ReplicaBuilderTest.PeerNormalizationCanBeDisabledForPassiveNode ....................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 58
+
+Total Test time (real) =   3.79 sec

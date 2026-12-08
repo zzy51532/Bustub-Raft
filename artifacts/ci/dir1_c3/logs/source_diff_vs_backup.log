@@ -1,0 +1,992 @@
+== diff: 改动前备份（%TEMP%/dir1_c3_backup/files） vs 当前工作区
+
+########## src/replication/raft_node.cpp
+--- /mnt/c/Users/ADMINI~1/AppData/Local/Temp/dir1_c3_backup/files/src/replication/raft_node.cpp	2026-11-29 00:40:21.487203000 +0800
++++ src/replication/raft_node.cpp	2026-11-29 02:03:47.016498000 +0800
+@@ -438,6 +438,32 @@
+     return false;
+   }
+   deps_.wal_storage->SetBaseIndex(base_index);
++  // 方向一 C3/C4（doc34 I-4/I-5 恢复语义）：安装快照的 publish 与 install_base（WAL reset）
++  // 之间崩溃、或 WAL reset 中途崩溃时，磁盘上会出现"快照 base=N、WAL 物理位置还停在 ≤N"的窗口。
++  // 判据用 WalStorage 的 NextAppendIndex()：`<= base` 表示下一条记录会被写到 base 之前，
++  // 这些物理记录全部已被快照覆盖（下一条的前一条 <= base），丢弃是安全的；继续用则后续
++  // Recover 会把新记录当成"已被快照覆盖"而静默跳过（丢已提交数据）。这里重置 WAL 到 base，
++  // 让"物理位置 == 逻辑 base + 1"重新成立；重置失败则拒绝启动（fail-fast 优于错恢复）。
++  //
++  // `storage_tracks_base` 只对"物理位置与逻辑 base 强一致"的分段实现（WalLog）成立：
++  // 单文件 WalFile 的 SetBaseIndex 是 no-op（BaseIndex 恒 0），它本来就没有物理 rebase 语义，
++  // 这里保持旧行为（跳过修复），不因为基类默认 NextAppendIndex 触发拒绝启动。
++  const bool storage_tracks_base = deps_.wal_storage->BaseIndex() == base_index;
++  if (storage_tracks_base && deps_.wal_storage->NextAppendIndex() <= base_index) {
++    if (!deps_.wal_storage->Reset(error)) {
++      return false;
++    }
++    if (deps_.wal_storage->NextAppendIndex() != base_index + 1) {
++      if (error != nullptr) {
++        *error = "wal reset did not converge to snapshot base (snapshot=" + std::to_string(base_index) +
++                 ", next=" + std::to_string(deps_.wal_storage->NextAppendIndex()) + ")";
++      }
++      return false;
++    }
++    Logger::Event(LogLevel::kWarn, "wal_rebase_on_recovery",
++                  {{"base", std::to_string(base_index)},
++                   {"next", std::to_string(deps_.wal_storage->NextAppendIndex())}});
++  }
+   if (!deps_.wal_storage->Recover(&tail, error)) {
+     return false;
+   }
+@@ -475,6 +501,12 @@
+   // 锁序：apply_latch_ → apply_mutex_ → latch_ → StateMachineHost::latch_（没有反方向路径）。
+   // 持锁期间不调用任何 RPC / 快照：只有一次内存 ApplyBatch 和两次极短的 latch_ 区间。
+   std::scoped_lock apply_serial(apply_mutex_);
++  // 方向一 C3/C4：安装失败已 fence（restore 之后 WAL reset 失败 = 内存状态机已换新、
++  // 日志 base 未推进的半安装）。此时必须停止一切 apply，否则会把新一批日志应用到
++  // 一个"不属于当前 base"的状态机上，重启后重复生效/错位。返回 false 让调用方不得 ACK。
++  if (install_fenced_.load(std::memory_order_acquire)) {
++    return false;
++  }
+   if ((deps_.state_machine_host == nullptr || !deps_.state_machine_host->HasStateMachine())) {
+     // 没有状态机 = 没有 apply 义务：对 ACK 契约（W4）退化为真空成立。
+     return true;
+@@ -529,8 +561,14 @@
+ }
+ 
+ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply {
+-  std::scoped_lock apply_lock(apply_latch_);
+   SnapshotReply reply;
++  // 方向一 C3/C4：安装失败已 fence：拒绝任何后续安装（半安装状态只能靠重启恢复）。
++  if (install_fenced_.load(std::memory_order_acquire)) {
++    std::scoped_lock lock(latch_);
++    reply.term = raft_state_.CurrentTerm();
++    return reply;
++  }
++  std::scoped_lock apply_lock(apply_latch_);
+ 
+   {
+     std::scoped_lock lock(latch_);
+@@ -547,6 +585,8 @@
+     log_.ResetToBase(request.last_index, request.last_term);
+     commit_index_ = request.last_index;
+   }
++  // doc34 I-7（v1）：内存 base 已重置、SnapshotFile::Write 尚未开始（崩溃后磁盘仍是旧状态）。
++  InvokeTestHook(deps_.test_hooks.on_install_stage, 1);
+ 
+   // 快照落盘：前缀写进 SnapshotFile；WAL 只保留快照之后的尾部（这里是空的）。
+   if (deps_.snapshot_file != nullptr) {
+@@ -557,15 +597,24 @@
+       return reply;
+     }
+   }
++  // doc34 I-7（v1）：SnapshotFile 已落盘、WAL reset 尚未开始。
++  InvokeTestHook(deps_.test_hooks.on_install_stage, 2);
+   if (deps_.wal_writer != nullptr) {
+     // base_index 必须先挪：Reset 会新建一个从 base+1 开始的段。
+     if (!deps_.wal_writer->ResetAtBase(request.last_index, {}, nullptr)) {
+       persist_errors_++;
++      Logger::Event(LogLevel::kError, "install_fail",
++                    {{"stage", "wal_reset"}, {"index", std::to_string(request.last_index)}});
++      // 方向一 C3/C4（doc34 I-7）：内存 log 已 ResetToBase、WAL 没重置 → 半安装。
++      // 不得返回"失败但继续服务"：fence 到重启（重启从磁盘旧 WAL + 旧快照恢复）。
++      FenceInstall("install snapshot wal reset failed at index " + std::to_string(request.last_index));
+       std::scoped_lock lock(latch_);
+       reply.success = false;
+       return reply;
+     }
+   }
++  // doc34 I-7（v1）：WAL reset 已完成、reply.success 尚未发出（崩溃后重启自洽，重装幂等）。
++  InvokeTestHook(deps_.test_hooks.on_install_stage, 3);
+ 
+   {
+     std::scoped_lock lock(latch_);
+@@ -725,6 +774,15 @@
+ 
+ /** Apply one AppendEntries request to the local log (paper Figure 2, follower side). */
+ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntriesReply {
++  // 方向一 C3/C4：安装失败已 fence：拒绝入站写（继续收日志会推进一个 base 未对齐的日志）。
++  // 返回 success=false 是安全的：leader 会当丢包/落后重发；本节点只能靠重启恢复。
++  if (install_fenced_.load(std::memory_order_acquire)) {
++    AppendEntriesReply reply;
++    std::scoped_lock lock(latch_);
++    reply.term = raft_state_.CurrentTerm();
++    reply.success = false;
++    return reply;
++  }
+   // T05/C15-6：停机中快速失败——不再截断/追加日志、不再写 WAL，让 Stop() 的 worker join
+   // 尽快返回。reply.success=false 是安全的：leader 会把这条当丢包，恢复后重发。
+   if (deps_.stopping != nullptr && deps_.stopping->load()) {
+@@ -1340,6 +1398,15 @@
+   const auto propose_start = std::chrono::steady_clock::now();
+   ProposeReply reply;
+   WalEntry entry;
++  // 方向一 C3/C4：安装失败已 fence：写路径一律拒绝（继续写会把半安装状态固化到磁盘）。
++  if (install_fenced_.load(std::memory_order_acquire)) {
++    std::scoped_lock lock(latch_);
++    reply.term = raft_state_.CurrentTerm();
++    reply.leader_id = raft_state_.LeaderId();
++    propose_failures_total_.Inc();
++    propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
++    return reply;
++  }
+   // T05/C15-6：停机中入口快速失败——不发 RPC、不写 WAL、不等满 10s 的提交 deadline。
+   // 没有这一条时 Stop() 的 worker join 最坏要等 Propose 的 10s 轮询（LK15-15/R-TH-03）。
+   if (deps_.stopping != nullptr && deps_.stopping->load()) {
+@@ -1482,6 +1549,14 @@
+ 
+ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
+   QueryReply reply;
++  // 方向一 C3/C4：安装失败已 fence（内存状态机可能已是新快照、base 未推进）。
++  // 不读、不返回任何状态；失败保持 read_index=-1（不得泄漏读点）。
++  if (install_fenced_.load(std::memory_order_acquire)) {
++    std::scoped_lock lock(latch_);
++    reply.term = raft_state_.CurrentTerm();
++    reply.leader_id = raft_state_.LeaderId();
++    return reply;
++  }
+   // T05/C15-6：停机中快速失败——不发 ReadIndex 心跳、不等 2s 的状态机追平。
+   if (deps_.stopping != nullptr && deps_.stopping->load()) {
+     std::scoped_lock lock(latch_);
+@@ -1619,6 +1694,12 @@
+ 
+   reply.found = deps_.state_machine_host->Query(request.key, &reply.value);
+   reply.success = true;
++  // 方向一 C3（G11）：把本次线性一致读的 ReadIndex 读点回填给调用方。`QueryReply.read_index`
++  // 是 wire 里**已有**的字段（tcp_transport 的编解码早已逐字节包含它），因此本修复不改 wire；
++  // 客户端"两步 follower 读"（先向 leader 取 read_index，再让 follower 等 min_apply_index）
++  // 依赖它——旧实现只把读点放在局部变量里，客户端拿到 0 就退化成不等待的陈旧读。
++  // 失败路径一律保持默认 -1：不得把局部读点/旧读点泄漏给"没读成功"的请求。
++  reply.read_index = read_index;
+   return reply;
+ }
+ 
+@@ -1701,6 +1782,13 @@
+   if (deps_.wal_writer != nullptr && !deps_.wal_writer->ResetAtBase(index, {}, nullptr)) {
+     persist_errors_++;
+     Logger::Event(LogLevel::kError, "install_fail", {{"stage", "wal_reset"}, {"index", std::to_string(index)}});
++    // 方向一 C3/C4（doc34 I-5）：走到这里说明 restore 已经成功（状态机内存里已是新快照状态），
++    // 但 WAL reset 失败 = 内存新、磁盘 base 旧。这不是"可重试的普通失败"：继续服务会继续
++    // apply/响应读，重启后又按旧 base 恢复，必然错乱。必须 fence 到重启：
++    //   - Propose / Query / AppendEntries / InstallSnapshot / ApplyCommitted 全部拒绝；
++    //   - 上层 SQL 入口（ReplicaServer::HandleSql）同样拒绝；
++    //   - 重启后 RecoverFromWal 以磁盘为真相恢复（publish 已落盘时按快照 base 自洽）。
++    FenceInstall("install_base wal reset failed at index " + std::to_string(index));
+     return false;
+   }
+   std::scoped_lock lock(latch_);
+@@ -1716,6 +1804,30 @@
+   return true;
+ }
+ 
++void RaftNode::FenceInstall(const std::string &reason) {
++  // 幂等：只有第一次置位时记录原因并打事件；调用方不得持 latch_（本方法自己取）。
++  // install_fenced_ 用 release 存储，保证锁内写好的 reason 对读到 true 的线程可见
++  // （InstallFenceReason 会再加锁拷贝，双保险）。
++  bool expected = false;
++  if (!install_fenced_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
++    return;
++  }
++  {
++    std::scoped_lock lock(latch_);
++    install_fence_reason_ = reason;
++  }
++  Logger::Event(LogLevel::kError, "install_fenced", {{"reason", reason}});
++}
++
++auto RaftNode::InstallFenced() const -> bool {
++  return install_fenced_.load(std::memory_order_acquire);
++}
++
++auto RaftNode::InstallFenceReason() -> std::string {
++  std::scoped_lock lock(latch_);
++  return install_fence_reason_;
++}
++
+ auto RaftNode::PersistErrors() const -> int { return persist_errors_.load(); }
+ 
+ auto RaftNode::ApplyErrors() const -> int { return apply_errors_.load(); }
+
+########## src/include/replication/raft_node.h
+--- /mnt/c/Users/ADMINI~1/AppData/Local/Temp/dir1_c3_backup/files/src/include/replication/raft_node.h	2026-11-29 00:37:30.011793900 +0800
++++ src/include/replication/raft_node.h	2026-11-29 01:25:01.594922200 +0800
+@@ -63,6 +63,12 @@
+  *   - follower_after_rewind  : F-2，冲突截断的 RewindTo 已完成、re-append 尚未开始；
+  *   - follower_after_wal_fsync : F-3，WAL AppendBatch 已成功（fsync 完成）、
+  *                              reply.success=true 尚未发出。
++ *   - on_install_stage       : I-7（v1 全量安装），参数是 doc34 §5 的指令边界：
++ *                              1 = log_.ResetToBase 已执行、SnapshotFile::Write 未开始；
++ *                              2 = SnapshotFile::Write 已完成、WAL reset 未开始；
++ *                              3 = WAL reset 已完成、reply.success 尚未发出。
++ *                              （v2 分块安装的 I-1…I-6 探针在 SnapshotService::SnapshotContext::test_stage，
++ *                               I-5 的 WAL reset 中途探针在 WalLog::SetTestResetHook。）
+  *
+  * WAL P-2 点（Append 已入队、IO 线程尚未 write+fsync）需要 IO 线程内的探针，
+  * 由 `WalWriter::SetIoTestHook` 提供（同样默认 nullptr）。
+@@ -75,6 +81,7 @@
+   void (*follower_before_wal_write)(int last_index){nullptr};
+   void (*follower_after_rewind)(int last_index){nullptr};
+   void (*follower_after_wal_fsync)(int last_index){nullptr};
++  void (*on_install_stage)(int stage){nullptr};
+ };
+ 
+ /**
+@@ -456,6 +463,10 @@
+   /**
+    * 客户端读（ReadIndex + lease 快路径；原 ReplicaServer::Query）：
+    * leader 记录当前 commit_index 作为读点，等 last_applied >= 读点 再读状态机。
++   *
++   * 方向一 C3（G11）：**成功路径必须回填 `QueryReply.read_index`**（= 本次确认的 ReadIndex
++   * 读点；wire 里该字段早已存在，本修复不改 wire 字节格式）。失败路径保持默认 -1，
++   * 不得泄漏局部/旧读点。客户端两步 follower 读依赖该值（docs/整合/32 §5.4）。
+    */
+   auto Query(const QueryRequest &request) -> QueryReply;
+ 
+@@ -499,6 +510,21 @@
+   /** 原 SnapshotContext::install_base 回调：WAL reset（锁外）成功后锁内推进 base/commit/applied。 */
+   auto InstallBase(int index, int term) -> bool;
+ 
++  /**
++   * 方向一 C3/C4：安装快照的 **fence（不可继续服务）状态**。
++   *
++   * 触发条件（唯一）：restore 已经成功（状态机内存里已是新快照状态）之后，`install_base`
++   * 里的 WAL reset 失败——这是"内存新、磁盘 base 未推进"的半安装窗口（doc34 I-5/I-7）。
++   * 此时本节点禁止继续服务（Propose / Query / AppendEntries / InstallSnapshot 全部拒绝，
++   * 上层 SQL 入口同样拒绝），只能重启：重启由 `RecoverFromWal` 以磁盘为真相恢复
++   * （快照 base + WAL 前缀跳过 / 落后 WAL 重置到 base），状态自洽后才重新对外服务。
++   *
++   * 语义与检查点写进 docs/整合/34 §5；不新增 ReplicaServer 公开 API（61 API 冻结）。
++   */
++  auto InstallFenced() const -> bool;
++  /** fence 原因（仅 fence 后非空；加锁拷贝）。 */
++  auto InstallFenceReason() -> std::string;
++
+   /** 落盘失败次数（原 `persist_errors_.load()`；原子 load，不加锁）。 */
+   auto PersistErrors() const -> int;
+   /**
+@@ -533,6 +559,16 @@
+   /** lease 失效（调用方必须持有 latch_）：lease_term_ = -1，与 ReplicaServer 原实现同义。 */
+   void InvalidateLeaseLocked();
+ 
++  /**
++   * 方向一 C3/C4：进入"安装失败 fence"（**调用方不得持 latch_**；幂等，只记录第一次原因）。
++   *
++   * 为什么需要：v2 `InstallChunk` 的收尾顺序是 restore → publish → install_base。restore 之后
++   * 内存状态机已经是新快照状态，如果最后一步 WAL reset 失败，内存与磁盘 base 不再自洽；
++   * 此时继续服务（继续 apply / 继续响应读）会产生错误状态或丢已 ACK 日志，因此必须显式
++   * fence 到重启为止（重启由 RecoverFromWal 以磁盘为真相重建）。
++   */
++  void FenceInstall(const std::string &reason);
++
+   // ===== S5d：leader 循环 / 客户端路径的私有主体 =====
+ 
+   /** Raft 定时器线程主体（原 ReplicaServer::RaftLoop）：10ms 轮询 / CheckQuorum / 心跳节奏逐字保留。 */
+@@ -663,6 +699,14 @@
+    * 测试断言；与 persist_errors_ 分开，避免把"状态机异常"误报成"磁盘故障"。
+    */
+   std::atomic<int> apply_errors_{0};
++  /**
++   * 方向一 C3/C4：安装快照失败的 fence（一旦置位，本进程内不再清除；重启即新对象）。
++   *
++   * 置位点只有 InstallBase / v1 InstallSnapshot 的 WAL reset 失败；读侧用 acquire load。
++   */
++  std::atomic<bool> install_fenced_{false};
++  /** fence 原因（install_fenced_ 为 true 后只写一次；读侧在 latch_ 内拷贝）。 */
++  std::string install_fence_reason_;
+   /** 已被快照覆盖、可以从 WAL 里回收的最后一条下标（指标用）。 */
+   std::atomic<int> wal_base_index_{0};
+   Counter wal_compactions_total_;  // WAL 回收次数
+
+########## src/replication/snapshot_store.cpp
+--- /mnt/c/Users/ADMINI~1/AppData/Local/Temp/dir1_c3_backup/files/src/replication/snapshot_store.cpp	2026-11-27 10:20:31.965933000 +0800
++++ src/replication/snapshot_store.cpp	2026-11-29 01:41:26.703486300 +0800
+@@ -103,6 +103,60 @@
+ 
+ SnapshotStore::SnapshotStore(std::string dir) : dir_(std::move(dir)) {}
+ 
++void SnapshotStore::NotifyTestStage(SnapshotStoreTestStage stage) {
++  // 方向一 C4：S-2/S-3 崩溃点探针（默认 nullptr = 生产零行为变化）。
++  if (test_stage_hook_ != nullptr) {
++    test_stage_hook_(stage);
++  }
++}
++
++void SnapshotStore::DiscardPath(const std::string &path) {
++  // 失败清理尽最大努力：删不掉也只是留下一个"不是正式代"的形态（Scan 忽略 + CleanupBroken 可清），
++  // 绝不能因为清理失败把一次**已经失败**的 Save 变成"看起来成功"。
++  std::error_code ignored;
++  RemoveAllPublishedPath(path, &ignored);
++}
++
++auto SnapshotStore::PublishLocked(const std::string &tmp_path, const std::string &final_path,
++                                  std::string *error) -> bool {
++  // 方向一 C4：发布顺序的最后两步必须是 rename + fsync(父目录)；旧实现先 `remove_all(final)`
++  // 再 rename，删除与 rename 之间崩溃会让"最新一代"直接消失（磁盘上替身只有更老的代）。
++  // 这里改为：目标已存在时先 rename 成 retired 名（`snap-N.retired-X`，Scan 不认），再发布；
++  // 发布成功后才删 retired，发布失败则把 retired 放回原位——任何时刻都有一代完整快照可读。
++  std::error_code fs_error;
++  const bool final_exists = std::filesystem::exists(final_path, fs_error);
++  std::string retired_path;
++  if (final_exists) {
++    retired_path = final_path + ".retired-" + std::to_string(++retire_seq_);
++    RenamePublishedPath(final_path, retired_path, &fs_error);
++    if (fs_error) {
++      if (error != nullptr) {
++        *error = "cannot retire existing snapshot generation: " + fs_error.message();
++      }
++      return false;
++    }
++  }
++  RenamePublishedPath(tmp_path, final_path, &fs_error);
++  if (fs_error) {
++    // 发布失败：尽力把旧代放回（回滚），失败与否由 CleanupBroken 兜底。
++    if (!retired_path.empty()) {
++      std::error_code ignored;
++      RenamePublishedPath(retired_path, final_path, &ignored);
++    }
++    if (error != nullptr) {
++      *error = "cannot publish snapshot generation: " + fs_error.message();
++    }
++    return false;
++  }
++  // rename 目录项落盘后才能让"这一代出现了"对掉电可见。
++  SyncDirectory(dir_);
++  if (!retired_path.empty()) {
++    std::error_code ignored;
++    RemoveAllPublishedPath(retired_path, &ignored);
++  }
++  return true;
++}
++
+ auto SnapshotStore::Scan() const -> std::vector<Generation> {
+   std::vector<Generation> generations;
+   std::error_code error;
+@@ -126,6 +180,13 @@
+     if (end == nullptr || *end != '\0' || index <= 0) {
+       continue;
+     }
++    // 方向一 C4（doc34 §4 共同背景）：`Scan()` 只认 `snap-<数字>/MANIFEST` 完整目录。
++    // 缺 MANIFEST 的目录是"发布不完整"的形态（不是正式代），必须在这里就被剔除：
++    // 否则 LatestIndex() 会把半截代当成最新代，TakeSnapshot 的幂等早退会错误跳过发布，
++    // RecoverFromWal 也会在 LatestStatePath/Load 上失败——半截形态只允许被拒绝/清理。
++    if (!std::filesystem::exists(entry.path() / "MANIFEST", error)) {
++      continue;
++    }
+     generations.push_back(Generation{static_cast<int>(index), entry.path().string()});
+   }
+   std::sort(generations.begin(), generations.end(),
+@@ -174,11 +235,14 @@
+   const uint32_t crc = Crc32(state.data(), state.size());
+ 
+   if (!WriteFileSynced(state_path, state.data(), state.size())) {
++    DiscardPath(tmp_path);
+     if (error != nullptr) {
+       *error = "cannot write state.bin";
+     }
+     return false;
+   }
++  // 方向一 C4 / doc34 S-2a：tmp 里有 state.bin、MANIFEST 未写 → 崩溃只能是"半截 tmp"。
++  NotifyTestStage(SnapshotStoreTestStage::kStateWritten);
+   std::ostringstream manifest;
+   manifest << "version=" << kManifestVersion << "\n";
+   manifest << "last_index=" << last_index << "\n";
+@@ -187,24 +251,24 @@
+   manifest << "state_crc=" << HexCrc(crc) << "\n";
+   const std::string text = manifest.str();
+   if (!WriteFileSynced(manifest_path, text.data(), text.size())) {
++    DiscardPath(tmp_path);
+     if (error != nullptr) {
+       *error = "cannot write MANIFEST";
+     }
+     return false;
+   }
+   SyncDirectory(tmp_path);  // state.bin/MANIFEST 的目录项先落盘
++  // 方向一 C4 / doc34 S-2b：MANIFEST 已落盘、rename 未执行 → 崩溃后 Scan 只能看到 .tmp。
++  NotifyTestStage(SnapshotStoreTestStage::kManifestWritten);
+ 
+-  // 原子发布：先把旧同名目录挪走（正常不会存在），再 rename。
+-  RemoveAllPublishedPath(final_path, &fs_error);
+-  RenamePublishedPath(tmp_path, final_path, &fs_error);
+-  if (fs_error) {
+-    if (error != nullptr) {
+-      *error = "cannot publish snapshot generation";
+-    }
++  if (!PublishLocked(tmp_path, final_path, error)) {
++    DiscardPath(tmp_path);  // 发布失败不得留下正式代；旧代由 PublishLocked 回滚/保留
+     return false;
+   }
+-  SyncDirectory(dir_);  // 让"这一代出现了"这件事对掉电可见
++  // 方向一 C4 / doc34 S-3：新代已 rename + fsync 父目录、旧代尚未清理。
++  NotifyTestStage(SnapshotStoreTestStage::kPublished);
+ 
++  // 只有"新代已完整可见"之后才清理旧代：清理失败不影响本次 Save 的正确性（下次 Save 再清）。
+   CleanupOlderThan(Scan());
+   return true;
+ }
+@@ -347,6 +411,7 @@
+   const auto state_out = (std::filesystem::path(tmp_path) / "state.bin").string();
+   std::ofstream output(state_out, std::ios::binary | std::ios::trunc);
+   if (!output) {
++    DiscardPath(tmp_path);
+     if (error != nullptr) {
+       *error = "cannot write state.bin";
+     }
+@@ -368,6 +433,7 @@
+     const auto want = static_cast<std::size_t>(std::min<std::uint64_t>(buffer.size(), state_size - copied));
+     input.read(buffer.data(), static_cast<std::streamsize>(want));
+     if (input.gcount() != static_cast<std::streamsize>(want)) {
++      DiscardPath(tmp_path);
+       if (error != nullptr) {
+         *error = "cannot read state file";
+       }
+@@ -379,6 +445,7 @@
+   }
+   output.flush();
+   if (!output) {
++    DiscardPath(tmp_path);
+     if (error != nullptr) {
+       *error = "cannot write state.bin";
+     }
+@@ -398,12 +465,15 @@
+       std::fclose(state_file);
+     }
+     if (!synced) {
++      DiscardPath(tmp_path);
+       if (error != nullptr) {
+         *error = "cannot fsync state.bin";
+       }
+       return false;
+     }
+   }
++  // 方向一 C4 / doc34 S-2a：tmp 里 state.bin 已 write+fsync、MANIFEST 未写。
++  NotifyTestStage(SnapshotStoreTestStage::kStateWritten);
+   std::ostringstream manifest;
+   manifest << "version=" << kManifestVersion << "\n";
+   manifest << "last_index=" << last_index << "\n";
+@@ -413,21 +483,21 @@
+   const std::string text = manifest.str();
+   const auto manifest_path = (std::filesystem::path(tmp_path) / "MANIFEST").string();
+   if (!WriteFileSynced(manifest_path, text.data(), text.size())) {
++    DiscardPath(tmp_path);
+     if (error != nullptr) {
+       *error = "cannot write MANIFEST";
+     }
+     return false;
+   }
+   SyncDirectory(tmp_path);
+-  RemoveAllPublishedPath(final_path, &fs_error);
+-  RenamePublishedPath(tmp_path, final_path, &fs_error);
+-  if (fs_error) {
+-    if (error != nullptr) {
+-      *error = "cannot publish snapshot generation";
+-    }
++  // 方向一 C4 / doc34 S-2b：MANIFEST 已 write+fsync、tmp 目录已 fsync，rename 未执行。
++  NotifyTestStage(SnapshotStoreTestStage::kManifestWritten);
++  if (!PublishLocked(tmp_path, final_path, error)) {
++    DiscardPath(tmp_path);
+     return false;
+   }
+-  SyncDirectory(dir_);
++  // 方向一 C4 / doc34 S-3：rename 已成功、旧代尚未清理。
++  NotifyTestStage(SnapshotStoreTestStage::kPublished);
+   CleanupOlderThan(Scan());
+   return true;
+ }
+@@ -531,19 +601,34 @@
+     return 0;
+   }
+   for (const auto &entry : std::filesystem::directory_iterator(dir_, error)) {
+-    if (!entry.is_directory()) {
+-      continue;
+-    }
+     const auto name = entry.path().filename().string();
+-    if (name.rfind("snap-", 0) != 0) {
++    if (entry.is_directory()) {
++      if (name.rfind("snap-", 0) != 0) {
++        continue;
++      }
++      // 方向一 C4 半截形态矩阵：`snap-N.tmp`（发布中崩溃）、`snap-N.retired-*`（换代号崩溃）、
++      // 缺 MANIFEST 的目录（发布不完整）。三者都不是正式代，统一清掉。
++      const bool is_tmp = name.find(".tmp") != std::string::npos;
++      const bool is_retired = name.find(".retired") != std::string::npos;
++      const bool has_manifest = std::filesystem::exists(entry.path() / "MANIFEST", error);
++      if (is_tmp || is_retired || !has_manifest) {
++        std::error_code ignored;
++        std::filesystem::remove_all(entry.path(), ignored);
++        removed++;
++      }
+       continue;
+     }
+-    const bool is_tmp = name.find(".tmp") != std::string::npos;
+-    const bool has_manifest = std::filesystem::exists(entry.path() / "MANIFEST", error);
+-    if (is_tmp || !has_manifest) {
++    // 生成快照时的临时文件：`take-<index>.bin`（SerializeToFile 中途崩）与
++    // `incoming-<index>.part`（分块安装 staging 中途崩）。它们永远不会被 Scan 当成快照，
++    // 但会占空间；CleanupBroken 一并回收（只删文件，不碰正式代目录）。
++    const bool is_take = name.rfind("take-", 0) == 0 && entry.path().extension() == ".bin";
++    const bool is_incoming = name.rfind("incoming-", 0) == 0 && entry.path().extension() == ".part";
++    if (is_take || is_incoming) {
+       std::error_code ignored;
+-      std::filesystem::remove_all(entry.path(), ignored);
+-      removed++;
++      std::filesystem::remove(entry.path(), ignored);
++      if (!ignored) {
++        removed++;
++      }
+     }
+   }
+   return removed;
+
+########## src/include/replication/snapshot_store.h
+--- /mnt/c/Users/ADMINI~1/AppData/Local/Temp/dir1_c3_backup/files/src/include/replication/snapshot_store.h	2026-11-26 10:49:30.983889800 +0800
++++ src/include/replication/snapshot_store.h	2026-11-29 01:22:18.566005100 +0800
+@@ -36,6 +36,22 @@
+  * 与 v1（单文件 `SnapshotFile`，内容是日志前缀）的区别：v1 只能存日志前缀，
+  * v2 存的是**状态机序列化后的状态**，体积由状态决定、不由日志长度决定。
+  */
++/**
++ * 方向一 C4：快照**发布阶段**的测试探针标签（生产装配方不设置，默认 nullptr）。
++ *
++ * 语义与 docs/整合/34 §4 的 S 类崩溃点对应：
++ *   - `kStateWritten`     ：`snap-N.tmp/state.bin` 已 write+fsync、MANIFEST 尚未写完（S-2a）；
++ *   - `kManifestWritten`  ：MANIFEST 已 write+fsync、tmp 目录已 fsync、rename 尚未执行（S-2b）；
++ *   - `kPublished`        ：rename 已成功、父目录已 fsync、旧代尚未清理（S-3）。
++ *
++ * 探针只在 POSIX 真崩测试里被接到 `crash_point::Hit(...)`；生产代码只判断指针非空。
++ */
++enum class SnapshotStoreTestStage : int {
++  kStateWritten = 1,
++  kManifestWritten = 2,
++  kPublished = 3,
++};
++
+ class SnapshotStore {
+  public:
+   explicit SnapshotStore(std::string dir);
+@@ -43,16 +59,24 @@
+   SnapshotStore(const SnapshotStore &) = delete;
+   auto operator=(const SnapshotStore &) -> SnapshotStore & = delete;
+ 
+-  /** 原子地写一代快照；成功后回收更旧的代（保留最近 `kKeepGenerations` 代）。 */
++  /**
++   * 原子地写一代快照；成功后回收更旧的代（保留最近 `kKeepGenerations` 代）。
++   *
++   * 发布顺序（方向一 C4 冻结，崩溃窗口只能落在"旧代完好"或"新代完好"两侧）：
++   *   `tmp 目录 → state.bin(write+fsync) → MANIFEST(write+fsync) → fsync(tmp)`
++   *   `→ rename(tmp→final) → fsync(父目录) → 清理旧代`
++   * 失败时**不**留下正式代、不清理旧代；同一 index 的旧代先 rename 成 retired（被 Scan 忽略），
++   * 新代发布成功后才删除，避免"先删旧代再 rename"之间崩溃导致最新一代消失。
++   */
+   auto Save(int last_index, int last_term, const std::vector<char> &state, std::string *error) -> bool;
+ 
+   /** 读最新一代快照；没有/损坏都返回 false 并填 error。 */
+-  auto Load(int *last_index, int *last_term, std::vector<char> *state, std::string *error) -> bool;
+-
+-  /** 文件快照：把已写好的 state 文件发布成一代，不把整份状态读进内存。 */
+-  auto SaveFromFile(int last_index, int last_term, const std::string &state_path, std::string *error) -> bool;
+-
+-  /** 最新一代的 state 文件路径/大小；用于发送端按块读。 */
++  auto Load(int *last_index, int *last_term, std::vector<char> *state, std::string *error) -> bool;
++
++  /** 文件快照：把已写好的 state 文件发布成一代，不把整份状态读进内存。 */
++  auto SaveFromFile(int last_index, int last_term, const std::string &state_path, std::string *error) -> bool;
++
++  /** 最新一代的 state 文件路径/大小；用于发送端按块读。 */
+   auto LatestStatePath(int *last_index, int *last_term, std::string *state_path, std::string *error) const -> bool;
+ 
+   /** 最新一代的 index（0 = 没有快照）。 */
+@@ -69,7 +93,8 @@
+   /** 测试/调优：保留几代（默认 2；<1 会被夹到 1）。 */
+   void SetKeepGenerations(std::size_t keep) { keep_generations_ = keep == 0 ? 1 : keep; }
+ 
+-  /** 扫描目录并删除"损坏或半截"的代（`snap-N.tmp`、缺 MANIFEST 的目录）。返回删掉的个数。 */
++  /** 扫描目录并删除"损坏或半截"的形态（`snap-N.tmp`、`snap-N.retired-*`、缺 MANIFEST 的目录、
++   *  `take-*.bin`、`incoming-*.part`）。返回删掉的个数。 */
+   auto CleanupBroken() -> std::size_t;
+ 
+   /**
+@@ -78,6 +103,9 @@
+    */
+   void SetFaultInjection(int fail_next_saves) { fail_saves_ = fail_next_saves; }
+ 
++  /** 方向一 C4：发布阶段探针（默认 nullptr；生产装配方永不设置）。 */
++  void SetTestStageHook(void (*hook)(SnapshotStoreTestStage)) { test_stage_hook_ = hook; }
++
+  private:
+   struct Generation {
+     int index{0};
+@@ -89,10 +117,26 @@
+                       std::string *error) const -> bool;
+   void CleanupOlderThan(const std::vector<Generation> &generations);
+ 
++  /** S 类探针调用（默认 nullptr = 零行为变化）。 */
++  void NotifyTestStage(SnapshotStoreTestStage stage);
++
++  /** 失败清理：半截 tmp/retired 不是正式代，删不掉也不影响正确性。 */
++  void DiscardPath(const std::string &path);
++
++  /**
++   * 原子发布：把已 fsync 的 tmp 目录 rename 成正式代目录。
++   *
++   * 目标名已存在时（同一 index 重装/重打）先 rename 成 `<final>.retired-<n>`（Scan 忽略），
++   * 再发布新代；发布失败则把 retired 放回，成功后才删除 retired。调用方持 `latch_`。
++   */
++  auto PublishLocked(const std::string &tmp_path, const std::string &final_path, std::string *error) -> bool;
++
+   std::string dir_;
+   mutable std::mutex latch_;  // 指标线程会读 SizeBytes/GenerationCount
+   std::size_t keep_generations_{2};
+   int fail_saves_{0};  // 测试钩子：>0 时下一次 Save 直接失败
++  int retire_seq_{0};  // retired 目录名的进程内序号（避免同名冲突）
++  void (*test_stage_hook_)(SnapshotStoreTestStage){nullptr};  // 方向一 C4：S-2/S-3 探针
+ };
+ 
+ }  // namespace bustub::replication
+
+########## src/replication/snapshot_service.cpp
+--- /mnt/c/Users/ADMINI~1/AppData/Local/Temp/dir1_c3_backup/files/src/replication/snapshot_service.cpp	2026-11-27 22:55:27.792944100 +0800
++++ src/replication/snapshot_service.cpp	2026-11-29 01:53:13.680486100 +0800
+@@ -20,10 +20,23 @@
+ 
+ void SnapshotService::SetChunkBudget(int chunks) { chunk_budget_.store(chunks < 1 ? 1 : chunks); }
+ 
++void SnapshotService::NotifyTestStage(SnapshotTestStage stage) {
++  // 方向一 C4：S-1/S-4、I-1…I-6 崩溃点探针（默认 nullptr = 生产零行为变化）。
++  if (context_.test_stage != nullptr) {
++    context_.test_stage(stage);
++  }
++}
++
+ auto SnapshotService::TakeSnapshot() -> int {
+   if (host_ == nullptr || store_ == nullptr || !host_->HasStateMachine()) {
+     return -1;
+   }
++  // 方向一 C3/C4：安装失败已 fence → 禁止再生成快照（内存状态机可能是半安装状态，
++  // 一旦序列化成正式代，重启会按它恢复并造成永久错误）。只能重启恢复。
++  if (context_.is_fenced && context_.is_fenced()) {
++    Logger::Event(LogLevel::kError, "snapshot_fail", {{"stage", "fenced"}});
++    return -1;
++  }
+   std::scoped_lock take_lock(take_latch_);
+   // R-SNAP-10：标号（last_applied/term）与序列化出来的状态必须来自同一个时刻。
+   // 装配了 apply_guard 时，整个"读标号 → 序列化 → 落盘"都在 apply_mutex_ 内完成，
+@@ -40,7 +53,13 @@
+   // 日志/WAL 回收放在 apply_guard 之外：它们会持 latch_ 改日志、或阻塞在 WAL IO 队列上，
+   // 不属于"标号与内容一致"必须串行的部分（RaftNode::apply_mutex_ 的契约：锁内不做阻塞 IO）。
+   // 只有真正写入了新一代快照才回收，与旧行为一致（幂等早退/失败不触发回收）。
++  //
++  // 方向一 C4：**保存失败不 CompactTo/CompactWal** 是硬约束——序列化/发布任何一步失败都
++  // 返回 -1 且 `saved_new=false`，这里不会进入回收分支；否则"快照没写成却把 WAL 前缀删了"
++  // 会让重启失去唯一真相（I12/SLO-C5 破坏）。
+   if (saved_new && result > 0) {
++    // doc34 S-4：快照代已发布、日志/WAL 尚未回收（崩溃后靠"快照 base 跳过 WAL 前缀"恢复）。
++    NotifyTestStage(SnapshotTestStage::kTakePublished);
+     if (context_.compact_raft_log) {
+       context_.compact_raft_log(result);
+     }
+@@ -69,9 +88,13 @@
+   const auto temp_path =
+       (std::filesystem::path(store_->Directory()) / ("take-" + std::to_string(up_to) + ".bin")).string();
+   bool saved = false;
++  // doc34 S-1：开始序列化 `take-<index>.bin`（文件形态；崩溃只留下"不是正式代"的残留）。
++  NotifyTestStage(SnapshotTestStage::kTakeBeforeSerialize);
+   if (host_->SerializeToFile(temp_path)) {
+     std::error_code fs_error;
+     bytes = static_cast<std::uint64_t>(std::filesystem::file_size(temp_path, fs_error));
++    // doc34 S-1：`take-<index>.bin` 已完整写出、尚未发布成正式代。
++    NotifyTestStage(SnapshotTestStage::kTakeAfterSerialize);
+     saved = !fs_error && bytes > 0 && store_->SaveFromFile(up_to, term, temp_path, &error);
+     std::filesystem::remove(temp_path, fs_error);
+   } else {
+@@ -84,6 +107,8 @@
+       return -1;
+     }
+     bytes = state.size();
++    // doc34 S-1（内存路径）：状态已序列化到内存、尚未发布成正式代。
++    NotifyTestStage(SnapshotTestStage::kTakeAfterSerialize);
+     saved = store_->Save(up_to, term, state, &error);
+   }
+   if (!saved) {
+@@ -113,6 +138,10 @@
+   if (store_ == nullptr || host_ == nullptr || !host_->HasStateMachine()) {
+     return false;
+   }
++  // 方向一 C3/C4：fence 期间本节点不得再向 peer 发送快照（节点不可继续服务；等重启）。
++  if (context_.is_fenced && context_.is_fenced()) {
++    return false;
++  }
+   if (store_->LatestIndex() <= 0) {
+     TakeSnapshot();
+   }
+@@ -276,6 +305,12 @@
+   if (store_ == nullptr || host_ == nullptr || !context_.adopt_leader || !context_.last_log_index) {
+     return reply;
+   }
++  // 方向一 C3/C4：fence 期间拒绝继续安装（半安装状态只能重启恢复；继续装会把内存状态
++  // 推得更远、并可能与 leader 的重发交错）。返回 success=false 让 leader 重试/等重启。
++  if (context_.is_fenced && context_.is_fenced()) {
++    reply.term = context_.current_term ? context_.current_term() : request.term;
++    return reply;
++  }
+   const auto current_term = [this, &request]() {
+     return context_.current_term ? context_.current_term() : request.term;
+   };
+@@ -331,6 +366,8 @@
+     snapshot_stage_path_ = path;
+     snapshot_stage_index_ = request.last_index;
+     snapshot_stage_bytes_ = 0;
++    // doc34 I-1/I-2：staging 文件已建立（stage 起点），正式 store / 本地日志都未变。
++    NotifyTestStage(SnapshotTestStage::kInstallStageStart);
+   }
+   if (request.offset != snapshot_stage_bytes_) {
+     reply.success = false;
+@@ -356,9 +393,13 @@
+   snapshot_stage_bytes_ += request.data.size();
+   reply.success = true;
+   reply.next_offset = snapshot_stage_bytes_;
++  // doc34 I-1：某一块已写入 `incoming-<index>.part`（未到收尾段）。
++  NotifyTestStage(SnapshotTestStage::kInstallChunkWritten);
+   if (snapshot_stage_bytes_ < request.total_bytes) {
+     return reply;
+   }
++  // doc34 I-2：staging 已完整、restore 尚未调用。
++  NotifyTestStage(SnapshotTestStage::kInstallBeforeRestore);
+   // ---- 收尾段（R-SNAP-03 + R-SNAP-04）：整段都在调用方的 apply_latch_ 下 ----
+   // 顺序固定为 restore → publish → install_base：
+   //   1) restore 放最前：旧实现先 SaveFromFile(publish) 再 RestoreFromFile；状态机一旦拒绝
+@@ -415,6 +456,8 @@
+     reply.next_offset = 0;
+     return reply;
+   }
++  // doc34 I-3：restore 已成功（内存状态机==快照状态）、publish 尚未执行；崩溃即丢内存状态。
++  NotifyTestStage(SnapshotTestStage::kInstallAfterRestore);
+   if (!store_->SaveFromFile(request.last_index, request.last_term, snapshot_stage_path_, &error)) {
+     rollback_state_machine();
+     count_install_failure();
+@@ -425,16 +468,26 @@
+     reply.next_offset = 0;
+     return reply;
+   }
++  // doc34 I-4（最危险窗口）：新代 `snap-<N>` 已发布、install_base 尚未执行（WAL 未 reset）。
++  // 崩溃后由 `RecoverFromWal` 按 store 的 base 自洽恢复（WAL 前缀被跳过 / 空 WAL 被重置到 base）。
++  NotifyTestStage(SnapshotTestStage::kInstallAfterPublish);
+   if (!context_.install_base || !context_.install_base(request.last_index, request.last_term)) {
+-    // R-SNAP-03：install_base 已在 lambda 内 persist_errors_++ 并记录 install_fail；
+-    // 这里不推进 SetPosition（snapshot_index/bytes 保持旧值），leader 会从 offset 0 重试。
+-    // store 里这一代快照保留：若进程在重试前重启，RecoverFromWal 以 snapshot base 为准
+-    // 跳过 WAL 旧前缀，仍能启动（比清掉它更安全）。
++    // R-SNAP-03：install_base 已在实现内 persist_errors_++ 并记录 `install_fail{stage=wal_reset}`；
++    // 服务层再记一条 `install_fail{stage=install_base}`，让"装到哪一步失败"可观测。
++    // **失败语义（C3/C4 冻结）**：restore 之后 WAL reset 失败 = 内存状态机已是新快照状态、
++    // 但日志/WAL base 没推进（半安装），进程不得继续服务；实现方（RaftNode::InstallBase）
++    // 必须据此进入 fence（Propose/Query/AppendEntries/HandleSql 全部拒绝），只能靠重启恢复。
++    // 这里不推进 SetPosition（snapshot_index/bytes 保持旧值），leader 会从 offset 0 重试；
++    // store 里这一代快照保留：重启时 RecoverFromWal 以 snapshot base 为准，仍能自洽启动。
++    Logger::Event(LogLevel::kError, "install_fail",
++                  {{"stage", "install_base"}, {"index", std::to_string(request.last_index)}});
+     clear_stage();
+     reply.success = false;
+     reply.next_offset = 0;
+     return reply;
+   }
++  // doc34 I-6：install_base 已成功（base/WAL 已推进）、reply 尚未发出；重装幂等。
++  NotifyTestStage(SnapshotTestStage::kInstallAfterInstallBase);
+   SetPosition(request.last_index, request.total_bytes);
+   if (metrics_.install_snapshots_total != nullptr) {
+     metrics_.install_snapshots_total->Inc();
+
+########## src/include/replication/snapshot_service.h
+--- /mnt/c/Users/ADMINI~1/AppData/Local/Temp/dir1_c3_backup/files/src/include/replication/snapshot_service.h	2026-11-27 22:55:27.767743200 +0800
++++ src/include/replication/snapshot_service.h	2026-11-29 01:53:03.410378100 +0800
+@@ -20,6 +20,34 @@
+ 
+ namespace bustub::replication {
+ 
++/**
++ * 方向一 C4：快照/安装**指令边界**的测试探针标签（生产装配方不设置，默认 nullptr）。
++ *
++ * 标签与 docs/整合/34 §4/§5 的崩溃点一一对应：
++ *   - `kTakeBeforeSerialize`   ：S-1，开始序列化 `take-<index>.bin` 之前；
++ *   - `kTakeAfterSerialize`    ：S-1，`take-<index>.bin` 已完整写出、尚未 SaveFromFile；
++ *   - `kTakePublished`         ：S-4，快照代已发布、`compact_raft_log`/`compact_wal` 尚未执行；
++ *   - `kInstallStageStart`     ：I-1/I-2，分块 staging 建文件（stage 起点）；
++ *   - `kInstallChunkWritten`   ：I-1，某一块已写入 `incoming-<index>.part`；
++ *   - `kInstallBeforeRestore`  ：I-2，staging 已完整、restore 尚未调用；
++ *   - `kInstallAfterRestore`   ：I-3，restore 已被接受、publish 尚未执行；
++ *   - `kInstallAfterPublish`   ：I-4，快照代已 publish、install_base 尚未执行；
++ *   - `kInstallAfterInstallBase`：I-6，install_base 已成功、reply 尚未发出。
++ *
++ * 探针只在 POSIX 真崩测试里被接到 `crash_point::Hit(...)`；生产代码只判断函数指针非空。
++ */
++enum class SnapshotTestStage : int {
++  kTakeBeforeSerialize = 1,
++  kTakeAfterSerialize = 2,
++  kTakePublished = 3,
++  kInstallStageStart = 10,
++  kInstallChunkWritten = 11,
++  kInstallBeforeRestore = 12,
++  kInstallAfterRestore = 13,
++  kInstallAfterPublish = 14,
++  kInstallAfterInstallBase = 15,
++};
++
+ struct SnapshotContext {
+   std::function<int()> last_applied;
+   std::function<int(int)> term_at;
+@@ -62,6 +90,21 @@
+    * nullptr = 未装配（独立单测/老装配），退化为原行为。
+    */
+   std::function<void(const std::function<void()> &)> apply_guard;
++  /**
++   * 方向一 C3/C4：查询本节点是否已进入"安装失败 fence"（由 RaftNode::InstallFenced 提供）。
++   *
++   * 语义：restore 之后 install_base 的 WAL reset 失败 = 内存状态机与磁盘 base 不自洽，
++   * 节点只能重启恢复。fence 期间本服务必须拒绝继续产生/发布/发送快照（否则会把半安装
++   * 状态序列化成一代"正式快照"，重启后按它恢复直接错）。nullptr = 未装配（视为未 fence）。
++   */
++  std::function<bool()> is_fenced;
++  /**
++   * 方向一 C4：S-1/S-4、I-1…I-6 崩溃点探针（默认 nullptr = 生产零行为变化）。
++   *
++   * 只允许测试装配方设置；回调在**调用方已持 apply_latch_ / take_latch_ 的短临界区**里执行，
++   * 实现只允许记录或崩溃（不得重入 SnapshotService / RaftNode / 发起 RPC）。
++   */
++  void (*test_stage)(SnapshotTestStage stage){nullptr};
+ };
+ 
+ struct SnapshotMetrics {
+@@ -138,6 +181,8 @@
+    * apply_guard 之外按它判断（C15-2：持 apply_mutex_ 期间不做阻塞 IO）。
+    */
+   auto TakeSnapshotImpl(bool *saved_new) -> int;
++  /** 方向一 C4：调用 `context_.test_stage`（默认 nullptr = 零行为变化）。 */
++  void NotifyTestStage(SnapshotTestStage stage);
+   std::mutex snapshot_stage_latch_;
+   std::string snapshot_stage_path_;
+   int snapshot_stage_index_{0};
+
+########## src/replication/wal_log.cpp
+--- /mnt/c/Users/ADMINI~1/AppData/Local/Temp/dir1_c3_backup/files/src/replication/wal_log.cpp	2026-11-26 10:34:19.920282800 +0800
++++ src/replication/wal_log.cpp	2026-11-29 01:24:31.788875400 +0800
+@@ -51,6 +51,13 @@
+   segment_entries_ = entries == 0 ? static_cast<std::size_t>(-1) : entries;
+ }
+ 
++void WalLog::NotifyTestReset(WalLogTestStage stage) {
++  // 方向一 C4：I-5/S-5 崩溃点探针（默认 nullptr = 生产零行为变化）。
++  if (test_reset_hook_ != nullptr) {
++    test_reset_hook_(stage);
++  }
++}
++
+ auto WalLog::Open(std::string *error) -> bool {
+   std::error_code fs_error;
+   std::filesystem::create_directories(dir_, fs_error);
+@@ -538,9 +545,13 @@
+   total_records_ = 0;
+   tracked_bytes_ = 0;
+   tracked_segments_ = 0;
++  // 方向一 C4 / doc34 I-5：旧段已全部删除、新段尚未建立（"半重置"最危险的窗口）。
++  NotifyTestReset(WalLogTestStage::kResetSegmentsRemoved);
+   if (!CreateSegment(base_index_ + 1, error)) {
+     return false;
+   }
++  // 方向一 C4 / doc34 I-5：新段已建立（已 fsync）、CURRENT manifest 尚未更新。
++  NotifyTestReset(WalLogTestStage::kResetNewSegmentCreated);
+   return SaveManifest(error);
+ }
+ 
+@@ -597,6 +608,9 @@
+     }
+     kept.push_back(segment);
+   }
++  // 方向一 C4 / doc34 S-5：部分旧段已从磁盘删除、base/manifest 尚未更新
++  // （崩溃后以"快照 base + 目录真实段"恢复；manifest 只提供 base_index，不提供段列表）。
++  NotifyTestReset(WalLogTestStage::kTruncateSegmentsRemoved);
+   segments_ = std::move(kept);
+   tracked_segments_ = segments_.size();
+   base_index_ = new_base;
+
+########## src/include/replication/wal_log.h
+--- /mnt/c/Users/ADMINI~1/AppData/Local/Temp/dir1_c3_backup/files/src/include/replication/wal_log.h	2026-11-28 17:06:10.645480000 +0800
++++ src/include/replication/wal_log.h	2026-11-29 01:24:20.318369200 +0800
+@@ -24,6 +24,22 @@
+ namespace bustub::replication {
+ 
+ /**
++ * 方向一 C4：WAL 重置 / 回收**中途**的测试探针标签（生产装配方不设置，默认 nullptr）。
++ *
++ * 语义与 docs/整合/34 §4/§5 对应：
++ *   - `kResetSegmentsRemoved`   ：I-5，`Reset()` 已删光旧段、新段/manifest 未建；
++ *   - `kResetNewSegmentCreated` ：I-5，`Reset()` 新段已建、manifest 未更新；
++ *   - `kTruncateSegmentsRemoved`：S-5，`TruncateBefore()` 已删部分旧段、base/manifest 未更新。
++ *
++ * 探针只在 POSIX 真崩测试里被接到 `crash_point::Hit(...)`；生产代码只判断函数指针非空。
++ */
++enum class WalLogTestStage : int {
++  kResetSegmentsRemoved = 1,
++  kResetNewSegmentCreated = 2,
++  kTruncateSegmentsRemoved = 3,
++};
++
++/**
+  * 分段 WAL：`<dir>/wal-<start_index>.log` + `<dir>/CURRENT` manifest。
+  *
+  * 为什么分段：
+@@ -61,6 +77,9 @@
+   /** PITR: before GC, copy reclaimed segments to this immutable archive directory. */
+   void SetArchiveDir(std::string dir) { archive_dir_ = std::move(dir); }
+ 
++  /** 方向一 C4：WAL 重置/回收中途探针（默认 nullptr；生产装配方永不设置）。 */
++  void SetTestResetHook(void (*hook)(WalLogTestStage)) { test_reset_hook_ = hook; }
++
+   auto SegmentCount() const -> std::size_t override { return tracked_segments_.load(std::memory_order_relaxed); }
+   auto SnapshotIndex() const -> int { return base_index_; }
+   auto LastSegmentStart() const -> int { return segments_.empty() ? 0 : segments_.back().start_index; }
+@@ -109,6 +128,8 @@
+       -> bool;
+   /** 把一段截断到恰好 keep 条记录（只重写这一段的文件尾，不动前面的段）。 */
+   auto TruncateSegmentTo(Segment &segment, std::size_t keep, std::string *error) -> bool;
++  /** 方向一 C4：调用 `test_reset_hook_`（默认 nullptr = 零行为变化）。 */
++  void NotifyTestReset(WalLogTestStage stage);
+ 
+   std::string dir_;
+   std::string manifest_path_;
+@@ -125,6 +146,7 @@
+   // 指标/诊断读取用：不加锁，由写路径维护（避免 HTTP 线程读 segments_ 数据竞争）。
+   std::atomic<std::uint64_t> tracked_bytes_{0};
+   std::atomic<std::size_t> tracked_segments_{0};
++  void (*test_reset_hook_)(WalLogTestStage){nullptr};  // 方向一 C4：I-5/S-5 探针
+ };
+ 
+ }  // namespace bustub::replication
+
+########## src/replication/tcp_transport.cpp
+--- /mnt/c/Users/ADMINI~1/AppData/Local/Temp/dir1_c3_backup/files/src/replication/tcp_transport.cpp	2026-11-28 18:31:40.530033300 +0800
++++ src/replication/tcp_transport.cpp	2026-11-29 01:53:20.589186300 +0800
+@@ -1156,6 +1156,9 @@
+     std::scoped_lock apply_lock(raft_node_.ApplyMutex());
+     fn();
+   };
++  // 方向一 C3/C4：安装失败（restore 后 WAL reset 失败）后 fence 到重启；fence 期间
++  // SnapshotService 拒绝继续生成/发送/安装快照（否则会把半安装状态固化进正式代）。
++  context.is_fenced = [this] { return raft_node_.InstallFenced(); };
+   snapshot_service_ = std::make_unique<SnapshotService>();
+   snapshot_service_->SetContext(std::move(context));
+   SnapshotMetrics snapshot_metrics;
+@@ -1405,6 +1408,15 @@
+       return reply;
+     }
+   }
++  // 方向一 C3/C4：安装快照失败（restore 之后 WAL reset 失败）已 fence：本节点内存状态机
++  // 可能是"新快照状态"，但日志/WAL base 未推进（半安装），继续执行 SQL 会把错误状态暴露给
++  // 客户端甚至写进本地状态机。这里统一拒绝（不区分读写），只能重启恢复。
++  // 说明：不改 ReplicaServer 的 61 兼容 API（这是既有公有方法的方法体收口）。
++  if (raft_node_.InstallFenced()) {
++    reply.success = false;
++    reply.error = "node fenced: install_base failed: " + raft_node_.InstallFenceReason();
++    return reply;
++  }
+   if (!sql_handler_) {
+     reply.not_leader = true;
+     reply.error = "sql handler not configured";
+
+== note: replica_builder.cpp / docs/32 / docs/34 未包含在本 diff（文档与装配说明单独见 README）

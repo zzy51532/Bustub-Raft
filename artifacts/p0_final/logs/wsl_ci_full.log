@@ -1,0 +1,67 @@
+
+== build (RelWithDebInfo) ==
+
+== unit tests ==
+
+== layer check ==
+[layers] ok：core 不依赖 test harness；下层不依赖 bustub_replica/*
+
+== docs check ==
+[docs-lint] ok：77 个文件，链接/围栏/符号引用通过
+
+== format check ==
+[format] skipped：clang-format 未安装（建议 clang-format >= 15）
+
+== p6 static gate ==
+
+== dir1 static gate ==
+
+== crash matrix gate ==
+
+== crash matrix (POSIX real-crash) ==
+
+== online backup ==
+
+== p6 pitr e2e ==
+
+== p4 deployment drills ==
+
+== p5 fault injection + soak ==
+
+== stress (repeat + shuffle) ==
+
+== ASan (Debug) ==
+
+== TSan (data races) ==
+
+== UBSan (undefined behavior) ==
+
+== valgrind (memcheck) ==
+
+== coverage (src/replication + src/bustub_replica) ==
+
+===== CI summary =====
+build (pitr cli)       ok
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok
+p6 static gate         ok
+dir1 static gate       ok
+crash matrix gate      ok (28 pts: 25 real + 3 eq)
+crash matrix           ok (7 targets)
+online backup          ok
+p6 pitr e2e            ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   ok
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage               src/replication lines 84.9% (8534/10050); new-files 89.3% (3407/3815)
+coverage detail        src/bustub_replica lines 77.7% (2248/2895); combined 83.3% (10782/12945)
+coverage gate          PASS (line >=83.7%, new-files >=80.0%)
+
+RESULT: PASS

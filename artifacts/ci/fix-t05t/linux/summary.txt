@@ -1,0 +1,18 @@
+S4-B0-1 T05T Linux test summary (2026-11-27T15:31:00+08:00)
+host: Linux 6.18.40.1-microsoft-standard-WSL2 x86_64 / g++ 15.2.0
+
+-- election_test
+[  PASSED  ] 4 tests.
+
+-- multi_node_test
+[  PASSED  ] 6 tests.
+
+-- fault_injection_test
+[  PASSED  ] 5 tests.
+
+-- startup_test
+[  PASSED  ] 6 tests.
+
+-- s4_lifecycle_regression_test
+[  PASSED  ] 7 tests.
+

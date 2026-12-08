@@ -1,0 +1,57 @@
+[format] FAILED：以下文件需要 clang-format -i（按 .clang-format / 19.1.5）：
+  src/include/bustub_replica/archive_coordinator.h
+  src/include/bustub_replica/replica_app.h
+  src/include/bustub_replica/replica_archive_service.h
+  src/include/bustub_replica/replica_builder.h
+  src/include/bustub_replica/replica_readiness.h
+  src/include/replication/filesystem_retry.h
+  src/include/replication/raft_node.h
+  src/include/replication/readiness.h
+  src/include/replication/snapshot_archiver.h
+  src/include/replication/snapshot_store.h
+  src/include/replication/tcp_transport.h
+  src/include/replication/wal_archive.h
+  src/include/replication/wal_log.h
+  src/replication/wal_log.cpp
+[format] 其中 changed=12 个是基线 debt 文件被改动后需要还账、new=5 个是新增文件。
+[format] 修复：clang-format -i <上列文件>（二进制：/home/administrator/.local/opt/clang-format-19.1.5/bin/clang-format）
+src/include/bustub_replica/archive_coordinator.h:8:138: error: code should be clang-formatted [-Wclang-format-violations]
+//      随段严格校验上传，**manifest 最后发布**（原子发布点：远端 manifest 存在 = 段 + timeline 完整），PITR 只从归档集合恢复；RPO lag 冻结。
+src/include/bustub_replica/replica_app.h:187:60: error: code should be clang-formatted [-Wclang-format-violations]
+  std::unique_ptr<replication::StateMachine> state_machine;  ///< SQL 模式下是 SqlCommandStateMachine
+src/include/bustub_replica/replica_app.h:188:59: error: code should be clang-formatted [-Wclang-format-violations]
+  std::unique_ptr<replication::WalStorage> storage_engine;   ///< WalLog（分段 WAL 目录）
+src/include/bustub_replica/replica_app.h:189:62: error: code should be clang-formatted [-Wclang-format-violations]
+  std::unique_ptr<replication::SnapshotStore> snapshot_store;  ///< v2 快照目录
+src/include/bustub_replica/replica_app.h:190:54: error: code should be clang-formatted [-Wclang-format-violations]
+  std::unique_ptr<replication::HardState> hard_state;          ///< term/votedFor 持久化
+src/include/bustub_replica/replica_app.h:191:60: error: code should be clang-formatted [-Wclang-format-violations]
+  std::unique_ptr<replication::TcpTransport> tcp_transport;    ///< 真实出站 RPC
+src/include/bustub_replica/replica_app.h:193:49: error: code should be clang-formatted [-Wclang-format-violations]
+  std::unique_ptr<replication::HttpServer> http;               ///< /metrics /healthz /readyz（metrics_port>0）
+src/include/bustub_replica/replica_app.h:194:53: error: code should be clang-formatted [-Wclang-format-violations]
+  std::unique_ptr<ServerSqlConsensus> sql_consensus;           ///< SQL 共识端口（只转发 server）
+src/include/bustub_replica/replica_app.h:195:50: error: code should be clang-formatted [-Wclang-format-violations]
+  std::unique_ptr<SqlReplicaService> sql_service;              ///< SQL RPC 语义（handler 捕获）
+src/include/bustub_replica/replica_app.h:351:74: error: code should be clang-formatted [-Wclang-format-violations]
+             std::unique_ptr<replication::MetricsRegistry> owned_metrics,
+                                                                         ^
+src/include/bustub_replica/replica_app.h:383:32: error: code should be clang-formatted [-Wclang-format-violations]
+  ReplicaAppDependencies deps_;  ///< 借用视图 + App 自有 registry 的裸指针视图
+src/include/bustub_replica/replica_app.h:395:55: error: code should be clang-formatted [-Wclang-format-violations]
+  std::unique_ptr<replication::ReplicaServer> server_;           ///< 最先启动、最先停止
+src/include/bustub_replica/replica_app.h:396:28: error: code should be clang-formatted [-Wclang-format-violations]
+  std::thread txn_monitor_;                                      ///< 最后声明 → 最先析构（Stop 已 join）
+src/include/bustub_replica/replica_archive_service.h:8:135: error: code should be clang-formatted [-Wclang-format-violations]
+// INVARIANT: 上传顺序 = 段 → timeline → manifest，**manifest 最后发布**（原子发布点）：远端 manifest 存在 = 整份集合完整。
+src/include/bustub_replica/replica_archive_service.h:8:157: error: code should be clang-formatted [-Wclang-format-violations]
+// INVARIANT: 上传顺序 = 段 → timeline → manifest，**manifest 最后发布**（原子发布点）：远端 manifest 存在 = 整份集合完整。
+src/include/bustub_replica/replica_archive_service.h:9:1: error: code should be clang-formatted [-Wclang-format-violations]
+// 文档：docs/整合/25_Phase6实施计划.md §5.5/§5.6。
+src/include/bustub_replica/replica_builder.h:50:28: error: code should be clang-formatted [-Wclang-format-violations]
+  kOwnedRuntimeUnsupported,  ///< owned 模式只支持 state_machine == "sql"
+src/include/bustub_replica/replica_builder.h:51:29: error: code should be clang-formatted [-Wclang-format-violations]
+  kStateMachineCreateFailed, ///< SQL 状态机构造抛异常
+src/include/bustub_replica/replica_builder.h:52:8: error: code should be clang-formatted [-Wclang-format-violations]
+  kWal,                      ///< 分段 WAL 打开失败
+src/include/bustub_replica/replica_builder.h:53:13: error: code should be clang-formatted [-Wclang-format-violations]

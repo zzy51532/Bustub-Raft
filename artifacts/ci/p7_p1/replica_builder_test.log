@@ -1,0 +1,55 @@
+Running main() from gmock_main.cc
+[==========] Running 23 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 23 tests from ReplicaBuilderTest
+[ RUN      ] ReplicaBuilderTest.BuildsSingleNodeWithAllRequiredDependencies
+[       OK ] ReplicaBuilderTest.BuildsSingleNodeWithAllRequiredDependencies (2 ms)
+[ RUN      ] ReplicaBuilderTest.BuildNormalizesSelfPeerEntry
+[       OK ] ReplicaBuilderTest.BuildNormalizesSelfPeerEntry (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildFailsWhenConfigMissing
+[       OK ] ReplicaBuilderTest.BuildFailsWhenConfigMissing (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildFailsWhenStateMachineMissing
+[       OK ] ReplicaBuilderTest.BuildFailsWhenStateMachineMissing (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildFailsWhenStorageEngineMissing
+[       OK ] ReplicaBuilderTest.BuildFailsWhenStorageEngineMissing (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildFailsWhenTransportMissing
+[       OK ] ReplicaBuilderTest.BuildFailsWhenTransportMissing (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildFailsWhenSqlModeHasNoHandler
+[       OK ] ReplicaBuilderTest.BuildFailsWhenSqlModeHasNoHandler (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildFailsWhenMetricsPortHasNoHttpServer
+[       OK ] ReplicaBuilderTest.BuildFailsWhenMetricsPortHasNoHttpServer (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildFailsWhenConfigInvalid
+[       OK ] ReplicaBuilderTest.BuildFailsWhenConfigInvalid (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildFailsWhenObjectStoreUriIsUnsupported
+[       OK ] ReplicaBuilderTest.BuildFailsWhenObjectStoreUriIsUnsupported (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildCreatesObjectStoreAndArchiveServiceForFileUri
+[       OK ] ReplicaBuilderTest.BuildCreatesObjectStoreAndArchiveServiceForFileUri (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildWithoutObjectStoreUriHasNoArchiveService
+[       OK ] ReplicaBuilderTest.BuildWithoutObjectStoreUriHasNoArchiveService (0 ms)
+[ RUN      ] ReplicaBuilderTest.ValidateSharesBuildRulesAndDoesNotConstructServer
+[       OK ] ReplicaBuilderTest.ValidateSharesBuildRulesAndDoesNotConstructServer (0 ms)
+[ RUN      ] ReplicaBuilderTest.MutableConfigViewCountsAsConfigured
+[       OK ] ReplicaBuilderTest.MutableConfigViewCountsAsConfigured (0 ms)
+[ RUN      ] ReplicaBuilderTest.DuplicateBuildIsRejected
+[       OK ] ReplicaBuilderTest.DuplicateBuildIsRejected (0 ms)
+[ RUN      ] ReplicaBuilderTest.FailedBuildCanBeRetriedAfterFixingDependencies
+[       OK ] ReplicaBuilderTest.FailedBuildCanBeRetriedAfterFixingDependencies (0 ms)
+[ RUN      ] ReplicaBuilderTest.FixedSetterSequenceRegistersMetrics
+[       OK ] ReplicaBuilderTest.FixedSetterSequenceRegistersMetrics (0 ms)
+[ RUN      ] ReplicaBuilderTest.FixedSetterSequenceInstallsSqlHandler
+[       OK ] ReplicaBuilderTest.FixedSetterSequenceInstallsSqlHandler (0 ms)
+[ RUN      ] ReplicaBuilderTest.HttpDependencyIsStoredButNotStarted
+[       OK ] ReplicaBuilderTest.HttpDependencyIsStoredButNotStarted (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildDoesNotBindDataPort
+[       OK ] ReplicaBuilderTest.BuildDoesNotBindDataPort (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildRunsRecoveryOnlyWhenEnabled
+[       OK ] ReplicaBuilderTest.BuildRunsRecoveryOnlyWhenEnabled (0 ms)
+[ RUN      ] ReplicaBuilderTest.BuildReportsRecoveryFailureAsKRecovery
+[       OK ] ReplicaBuilderTest.BuildReportsRecoveryFailureAsKRecovery (0 ms)
+[ RUN      ] ReplicaBuilderTest.PeerNormalizationCanBeDisabledForPassiveNode
+[       OK ] ReplicaBuilderTest.PeerNormalizationCanBeDisabledForPassiveNode (0 ms)
+[----------] 23 tests from ReplicaBuilderTest (16 ms total)
+
+[----------] Global test environment tear-down
+[==========] 23 tests from 1 test suite ran. (18 ms total)
+[  PASSED  ] 23 tests.

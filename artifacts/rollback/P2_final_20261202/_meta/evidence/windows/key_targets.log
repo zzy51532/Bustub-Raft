@@ -1,0 +1,5 @@
+startup_test: [==========] 11 tests from 1 test suite ran. (42 ms total)
+startup_test: [  PASSED  ] 11 tests.
+replication_protocol_test: [==========] 1 test from 1 test suite ran. (0 ms total)
+replication_protocol_test: [  PASSED  ] 0 tests.
+replication_protocol_test: [  SKIPPED ] 1 test.

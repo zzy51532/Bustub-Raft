@@ -1,0 +1,28 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/test/recovery/wal_file_test.cpp	2026-11-28 19:18:23.511956400 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp	2026-12-02 10:18:10.930923800 +0800
+@@ -16,22 +16,22 @@
+ #include <atomic>
+ #include <chrono>  // NOLINT
+ #include <cstdint>
+-#include <iostream>
+ #include <filesystem>
+ #include <fstream>
++#include <iostream>
+ #include <string>
+ #include <thread>  // NOLINT
+ #include <vector>
+ 
+ #include "gtest/gtest.h"
+-#include "replication/replicated_wal.h"
++#include "legacy/replication/replicated_wal.h"
+ #include "replication/wal_file.h"
+ #include "replication/wal_writer.h"
+ 
+ #if !defined(_WIN32)
+-#include <csignal>
+ #include <sys/wait.h>
+ #include <unistd.h>
++#include <csignal>
+ #endif
+ 
+ // P4b：本文件的崩溃恢复用例用 legacy 的进程内 Raft harness `ReplicatedWal`

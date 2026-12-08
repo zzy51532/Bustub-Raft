@@ -1,0 +1,55 @@
+Running main() from gmock_main.cc
+[==========] Running 23 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 23 tests from RaftNodeTest
+[ RUN      ] RaftNodeTest.MajorityIndexWithEmptyPeersReturnsSelfLastIndex
+[       OK ] RaftNodeTest.MajorityIndexWithEmptyPeersReturnsSelfLastIndex (0 ms)
+[ RUN      ] RaftNodeTest.MajorityIndexSingleNodeReturnsSelfLastIndex
+[       OK ] RaftNodeTest.MajorityIndexSingleNodeReturnsSelfLastIndex (0 ms)
+[ RUN      ] RaftNodeTest.MajorityIndexThreeNodesPicksMedian
+[       OK ] RaftNodeTest.MajorityIndexThreeNodesPicksMedian (0 ms)
+[ RUN      ] RaftNodeTest.MajorityIndexHandlesUnsortedMatches
+[       OK ] RaftNodeTest.MajorityIndexHandlesUnsortedMatches (0 ms)
+[ RUN      ] RaftNodeTest.MajorityIndexUsesSelfLastIndexInsteadOfMatchSlot
+[       OK ] RaftNodeTest.MajorityIndexUsesSelfLastIndexInsteadOfMatchSlot (0 ms)
+[ RUN      ] RaftNodeTest.MajorityIndexFiveNodesUsesMiddleElement
+[       OK ] RaftNodeTest.MajorityIndexFiveNodesUsesMiddleElement (0 ms)
+[ RUN      ] RaftNodeTest.MajorityIndexFourNodesNeedsThirdLargest
+[       OK ] RaftNodeTest.MajorityIndexFourNodesNeedsThirdLargest (0 ms)
+[ RUN      ] RaftNodeTest.MajorityIndexLeaderNotAtIndexZero
+[       OK ] RaftNodeTest.MajorityIndexLeaderNotAtIndexZero (0 ms)
+[ RUN      ] RaftNodeTest.AdvanceCommitIndexAdvancesOnCurrentTermEntry
+[       OK ] RaftNodeTest.AdvanceCommitIndexAdvancesOnCurrentTermEntry (0 ms)
+[ RUN      ] RaftNodeTest.AdvanceCommitIndexScansDownToCurrentTermEntry
+[       OK ] RaftNodeTest.AdvanceCommitIndexScansDownToCurrentTermEntry (0 ms)
+[ RUN      ] RaftNodeTest.AdvanceCommitIndexDoesNotCommitOldTermEntries
+[       OK ] RaftNodeTest.AdvanceCommitIndexDoesNotCommitOldTermEntries (0 ms)
+[ RUN      ] RaftNodeTest.AdvanceCommitIndexNeverRegressesCommitIndex
+[       OK ] RaftNodeTest.AdvanceCommitIndexNeverRegressesCommitIndex (0 ms)
+[ RUN      ] RaftNodeTest.AdvanceCommitIndexCandidateEqualsCommitStillChecksCurrentTerm
+[       OK ] RaftNodeTest.AdvanceCommitIndexCandidateEqualsCommitStillChecksCurrentTerm (0 ms)
+[ RUN      ] RaftNodeTest.AdvanceCommitIndexCommitAtBaseDoesNotMarkTermCommitted
+[       OK ] RaftNodeTest.AdvanceCommitIndexCommitAtBaseDoesNotMarkTermCommitted (0 ms)
+[ RUN      ] RaftNodeTest.AdvanceCommitIndexKeepsExistingTermCommittedFlag
+[       OK ] RaftNodeTest.AdvanceCommitIndexKeepsExistingTermCommittedFlag (0 ms)
+[ RUN      ] RaftNodeTest.AdvanceCommitIndexClampsCandidateToLocalLastIndex
+[       OK ] RaftNodeTest.AdvanceCommitIndexClampsCandidateToLocalLastIndex (0 ms)
+[ RUN      ] RaftNodeTest.ResetElectionDeadlineStaysInPerNodeWindow
+[       OK ] RaftNodeTest.ResetElectionDeadlineStaysInPerNodeWindow (0 ms)
+[ RUN      ] RaftNodeTest.ResetElectionDeadlineOffsetSeparatesNodes
+[       OK ] RaftNodeTest.ResetElectionDeadlineOffsetSeparatesNodes (0 ms)
+[ RUN      ] RaftNodeTest.ResetElectionDeadlineIsRandomized
+[       OK ] RaftNodeTest.ResetElectionDeadlineIsRandomized (0 ms)
+[ RUN      ] RaftNodeTest.ResetElectionDeadlineClampsIllegalConfig
+[       OK ] RaftNodeTest.ResetElectionDeadlineClampsIllegalConfig (0 ms)
+[ RUN      ] RaftNodeTest.DefaultsAreEmptyFollowerWithNoDeps
+[       OK ] RaftNodeTest.DefaultsAreEmptyFollowerWithNoDeps (0 ms)
+[ RUN      ] RaftNodeTest.HoldsLogByReference
+[       OK ] RaftNodeTest.HoldsLogByReference (0 ms)
+[ RUN      ] RaftNodeTest.SetClusterSizeInitializesPeerProgress
+[       OK ] RaftNodeTest.SetClusterSizeInitializesPeerProgress (0 ms)
+[----------] 23 tests from RaftNodeTest (14 ms total)
+
+[----------] Global test environment tear-down
+[==========] 23 tests from 1 test suite ran. (16 ms total)
+[  PASSED  ] 23 tests.

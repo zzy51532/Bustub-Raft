@@ -1,0 +1,33 @@
+=== (1) src/test/tools/scripts files newer than R6_before(18:17:52) ===
+src/include/replication/raft_node.h
+src/include/replication/tcp_transport.h
+src/replication/raft_node.cpp
+src/replication/tcp_transport.cpp
+
+=== (2) protected build/ files newer than 18:17:52 (expect empty) ===
+
+=== (3) protected source mtimes (wire/disk/CMake/snapshot_service) ===
+-rwxrwxrwx 1 Administrators None    17225 2026-04-02_06:46:00 CMakeLists.txt
+-rwxrwxrwx 1 Administrators None     9257 2026-11-26_23:56:03 scripts/linux/ci.sh
+-rwxrwxrwx 1 Administrators None     2423 2026-11-26_22:10:17 src/include/replication/raft_messages.h
+-rwxrwxrwx 1 Administrators None     6214 2026-11-27_09:57:41 src/include/replication/snapshot_service.h
+-rwxrwxrwx 1 Administrators None     2221 2026-11-22_10:47:35 src/include/replication/wal_record.h
+-rwxrwxrwx 1 Administrators None    18128 2026-11-27_11:00:06 src/replication/snapshot_service.cpp
+-rwxrwxrwx 1 Administrators None     5011 2026-11-02_17:21:46 test/CMakeLists.txt
+
+=== (4) residue: RaftCore / core_ / raft_core_ / friend ===
+(above empty = clean)
+
+=== (5) generated build dirs from ci.sh full ===
+build
+build-asan
+build-cov
+build-linux
+build-tsan
+build-ubsan
+
+=== (6) 4 changed files sha256 (must equal after.sha256) ===
+d84264e8db8fd63380e91f3e0bc7d0f158e97dfb2ae768762d71a10b16b19a86  src/include/replication/raft_node.h
+d757cc5dac94b0dc6f2493eb12fa047950834d2a2f775776c08f428189a28eca  src/replication/raft_node.cpp
+193826625e5ce3f2d6740d478fc4e1d4ba52a884e582dd5eb97caa9c3e0ff126  src/include/replication/tcp_transport.h
+01f49201ff732e5541a3bb61a6ada8da61970b2437f39e7dbd6c1de6f34603d7  src/replication/tcp_transport.cpp

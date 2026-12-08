@@ -1,0 +1,262 @@
+--- artifacts/rollback/P1_S1_20261202/files/src/replication/tcp_transport.cpp	2026-12-02 00:21:27.958910100 +0800
++++ src/replication/tcp_transport.cpp	2026-12-02 00:43:40.679777600 +0800
+@@ -32,242 +32,27 @@
+ #include "replication/wal_file.h"
+ #include "replication/wal_storage.h"
+ #include "replication/wal_writer.h"
+-
+-#ifdef _WIN32
+-#include <winsock2.h>
+-#include <ws2tcpip.h>
+-// NOLINTNEXTLINE
+-#pragma comment(lib, "ws2_32.lib")
+-#else
+-#include <arpa/inet.h>
+-#include <fcntl.h>
+-#include <netdb.h>
+-#include <netinet/in.h>
+-#include <netinet/tcp.h>
+-#include <poll.h>
+-#include <sys/socket.h>
+-#include <sys/time.h>
+-#include <unistd.h>
+-
+-#include <cerrno>
+-#endif
++#include "socket_internal.h"
+ 
+ namespace bustub::replication {
++// P1-S1（49b §3.3）：平台 socket 原语搬到 tcp_internal；显式 using 保持原调用点逐字不变。
++using tcp_internal::CloseSocket;
++using tcp_internal::ConnectSocket;
++using tcp_internal::EnsureWinsock;
++using tcp_internal::kAcceptPollMs;
++using tcp_internal::kAppendTimeoutMs;
++using tcp_internal::kConnectTimeoutMs;
++using tcp_internal::kInvalidSocket;
++using tcp_internal::kSocketTimeoutMs;
++using tcp_internal::kVoteTimeoutMs;
++using tcp_internal::RecvAll;
++using tcp_internal::SendAll;
++using tcp_internal::SetNoDelay;
++using tcp_internal::SetSocketTimeouts;
++using tcp_internal::ShutdownSocket;
++using tcp_internal::Socket;
++using tcp_internal::SocketTimeoutScope;
++using tcp_internal::WaitReadable;
+ 
+ namespace {
+-
+-#ifdef _WIN32
+-using Socket = SOCKET;
+-constexpr Socket kInvalidSocket = INVALID_SOCKET;
+-void CloseSocket(Socket s) { closesocket(s); }
+-auto RecvAll(Socket s, char *buffer, size_t length) -> bool {
+-  size_t received = 0;
+-  while (received < length) {
+-    const int n = recv(s, buffer + received, static_cast<int>(length - received), 0);
+-    if (n <= 0) {
+-      return false;
+-    }
+-    received += static_cast<size_t>(n);
+-  }
+-  return true;
+-}
+-auto SendAll(Socket s, const char *buffer, size_t length) -> bool {
+-  size_t sent = 0;
+-  while (sent < length) {
+-    const int n = send(s, buffer + sent, static_cast<int>(length - sent), 0);
+-    if (n <= 0) {
+-      return false;
+-    }
+-    sent += static_cast<size_t>(n);
+-  }
+-  return true;
+-}
+-void EnsureWinsock() {
+-  static bool initialized = []() {
+-    WSADATA data;
+-    return WSAStartup(MAKEWORD(2, 2), &data) == 0;
+-  }();
+-  (void)initialized;
+-}
+-#else
+-using Socket = int;
+-constexpr Socket kInvalidSocket = -1;
+-void CloseSocket(Socket s) { close(s); }
+-auto RecvAll(Socket s, char *buffer, size_t length) -> bool {
+-  size_t received = 0;
+-  while (received < length) {
+-    const ssize_t n = recv(s, buffer + received, length - received, 0);
+-    if (n < 0 && errno == EINTR) {
+-      continue;  // 被信号打断，重试
+-    }
+-    if (n <= 0) {
+-      return false;  // 对端关闭，或超时（EAGAIN）
+-    }
+-    received += static_cast<size_t>(n);
+-  }
+-  return true;
+-}
+-auto SendAll(Socket s, const char *buffer, size_t length) -> bool {
+-  size_t sent = 0;
+-  while (sent < length) {
+-    // MSG_NOSIGNAL：对端已关闭时返回 EPIPE，而不是给进程发 SIGPIPE（默认动作是终止进程）
+-    const ssize_t n = send(s, buffer + sent, length - sent, MSG_NOSIGNAL);
+-    if (n < 0 && errno == EINTR) {
+-      continue;
+-    }
+-    if (n <= 0) {
+-      return false;
+-    }
+-    sent += static_cast<size_t>(n);
+-  }
+-  return true;
+-}
+-void EnsureWinsock() {}
+-#endif
+-
+-//===----------------------------------------------------------------------===//
+-// Socket helpers
+-//===----------------------------------------------------------------------===//
+-
+-/** 收发超时：对端连上了却不回时，避免线程永久阻塞。 */
+-constexpr int kSocketTimeoutMs = 3000;
+-
+-/** 连接超时：对端掉电时不要让 connect 卡在 SYN 重试上（约 2 分钟）。 */
+-constexpr int kConnectTimeoutMs = 500;
+-
+-void SetSocketTimeouts(Socket s, int recv_ms, int send_ms) {
+-#if defined(_WIN32)
+-  DWORD recv_timeout = static_cast<DWORD>(recv_ms);
+-  DWORD send_timeout = static_cast<DWORD>(send_ms);
+-  setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char *>(&recv_timeout), sizeof(recv_timeout));
+-  setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char *>(&send_timeout), sizeof(send_timeout));
+-#else
+-  timeval recv_timeout{};
+-  recv_timeout.tv_sec = recv_ms / 1000;
+-  recv_timeout.tv_usec = (recv_ms % 1000) * 1000;
+-  timeval send_timeout{};
+-  send_timeout.tv_sec = send_ms / 1000;
+-  send_timeout.tv_usec = (send_ms % 1000) * 1000;
+-  setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &recv_timeout, sizeof(recv_timeout));
+-  setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &send_timeout, sizeof(send_timeout));
+-#endif
+-}
+-
+-/** 投票 RPC 的超时：拉票要快，慢 follower 不能把选举拖过 election timeout。 */
+-constexpr int kVoteTimeoutMs = 200;
+-
+-/** 复制 RPC 的超时：对端挂掉时不能把 leader 的一轮复制拖到 3s。 */
+-constexpr int kAppendTimeoutMs = 500;
+-
+-/** 作用域结束时把 socket 的收发超时恢复成默认值（投票临时用短超时）。 */
+-struct SocketTimeoutScope {
+-  Socket socket;
+-  ~SocketTimeoutScope() { SetSocketTimeouts(socket, kSocketTimeoutMs, kSocketTimeoutMs); }
+-};
+-
+-/** 小包延迟：复制请求通常很小，关掉 Nagle。 */
+-void SetNoDelay(Socket s) {
+-  int one = 1;
+-  setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char *>(&one), sizeof(one));
+-}
+-
+-/** 建立连接并配置超时 / NODELAY；失败返回 kInvalidSocket。 */
+-auto ConnectSocket(const sockaddr_in &address, int timeout_ms) -> Socket {
+-  Socket s = socket(AF_INET, SOCK_STREAM, 0);
+-  if (s == kInvalidSocket) {
+-    return kInvalidSocket;
+-  }
+-#if defined(_WIN32)
+-  // Windows 也用非阻塞 connect：对端不可达时不要让调用方卡在 SYN 重试上。
+-  u_long nonblocking = 1;
+-  ioctlsocket(s, FIONBIO, &nonblocking);
+-  int rc = connect(s, reinterpret_cast<const sockaddr *>(&address), sizeof(address));
+-  if (rc != 0) {
+-    if (WSAGetLastError() != WSAEWOULDBLOCK) {
+-      CloseSocket(s);
+-      return kInvalidSocket;
+-    }
+-    fd_set write_fds;
+-    FD_ZERO(&write_fds);
+-    FD_SET(s, &write_fds);
+-    timeval tv{};
+-    tv.tv_sec = timeout_ms / 1000;
+-    tv.tv_usec = (timeout_ms % 1000) * 1000;
+-    if (select(0, nullptr, &write_fds, nullptr, &tv) <= 0) {
+-      CloseSocket(s);
+-      return kInvalidSocket;
+-    }
+-    int err = 0;
+-    int len = sizeof(err);
+-    if (getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&err), &len) != 0 || err != 0) {
+-      CloseSocket(s);
+-      return kInvalidSocket;
+-    }
+-  }
+-  nonblocking = 0;
+-  ioctlsocket(s, FIONBIO, &nonblocking);
+-#else
+-  const int flags = fcntl(s, F_GETFL, 0);
+-  fcntl(s, F_SETFL, flags | O_NONBLOCK);
+-  const int rc = connect(s, reinterpret_cast<const sockaddr *>(&address), sizeof(address));
+-  if (rc != 0) {
+-    if (errno != EINPROGRESS) {
+-      CloseSocket(s);
+-      return kInvalidSocket;
+-    }
+-    pollfd pfd{s, POLLOUT, 0};
+-    if (poll(&pfd, 1, timeout_ms) <= 0) {
+-      CloseSocket(s);
+-      return kInvalidSocket;
+-    }
+-    int err = 0;
+-    socklen_t len = sizeof(err);
+-    if (getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &len) != 0 || err != 0) {
+-      CloseSocket(s);
+-      return kInvalidSocket;
+-    }
+-  }
+-  fcntl(s, F_SETFL, flags);
+-#endif
+-  SetSocketTimeouts(s, kSocketTimeoutMs, kSocketTimeoutMs);
+-  SetNoDelay(s);
+-  return s;
+-}
+-
+-/**
+- * accept 轮询超时。
+- *
+- * ServeLoop 不能无限期阻塞在 accept() 里：那样 Stop() 只能靠"关掉监听 fd"把它炸醒，
+- * 而另一个线程可能正拿着同一个 fd 号做 accept —— 这是典型的 use-after-close
+- * （TSan 报的 SocketHandle::Reset 与 ServeLoop 的数据竞争就是这条）。
+- * 改成带超时轮询后，Stop() 只需置 stop_ 再 join，fd 的关闭发生在 join 之后。
+- */
+-constexpr int kAcceptPollMs = 20;
+-
+-/** 关闭一个方向的读写：POSIX 叫 SHUT_RDWR，winsock 叫 SD_BOTH。 */
+-void ShutdownSocket(Socket s) {
+-#if defined(_WIN32)
+-  shutdown(s, SD_BOTH);
+-#else
+-  shutdown(s, SHUT_RDWR);
+-#endif
+-}
+-
+-/** 在 timeout_ms 内等待 socket 可读；false = 超时或出错，调用方回去检查 stop_。 */
+-auto WaitReadable(Socket s, int timeout_ms) -> bool {
+-#if defined(_WIN32)
+-  fd_set read_fds;
+-  FD_ZERO(&read_fds);
+-  FD_SET(s, &read_fds);
+-  timeval tv{};
+-  tv.tv_sec = timeout_ms / 1000;
+-  tv.tv_usec = (timeout_ms % 1000) * 1000;
+-  return select(0, &read_fds, nullptr, nullptr, &tv) > 0;
+-#else
+-  pollfd pfd{s, POLLIN, 0};
+-  return poll(&pfd, 1, timeout_ms) > 0;
+-#endif
+-}
+ 

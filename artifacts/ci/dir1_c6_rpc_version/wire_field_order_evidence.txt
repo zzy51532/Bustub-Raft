@@ -1,0 +1,55 @@
+==== SqlRequest 编码（C6 后）====
+auto EncodeSqlRequest(const SqlRequest &request, ByteWriter *body) -> void {
+  body->PutU64(request.request_id);
+  body->PutU8(request.allow_follower_read ? 1 : 0);
+  body->PutU8(request.request_read_index ? 1 : 0);
+  body->PutU8(request.request_txn_status ? 1 : 0);
+  body->PutU8(static_cast<std::uint8_t>(request.read_policy));
+  body->PutU64(request.min_apply_index);
+  body->PutU32(static_cast<uint32_t>(request.client_id.size()));
+  if (!request.client_id.empty()) {
+    body->PutBytes(request.client_id.data(), request.client_id.size());
+  }
+  body->PutU32(static_cast<uint32_t>(request.txn_id.size()));
+  if (!request.txn_id.empty()) {
+    body->PutBytes(request.txn_id.data(), request.txn_id.size());
+  }
+  body->PutU32(static_cast<uint32_t>(request.sql.size()));
+  if (!request.sql.empty()) {
+    body->PutBytes(request.sql.data(), request.sql.size());
+  }
+  // C6：v2 才在体尾追加版本；v1 编码与旧格式逐字节一致（旧 server 的严格解码可通过）。
+  if (request.protocol_version >= kSqlRpcProtocolVersionV2) {
+    body->PutU32(request.protocol_version);
+  }
+}
+
+==== SqlReply 编码（C6 后）====
+auto EncodeSqlReply(const SqlReply &reply, ByteWriter *body) -> void {
+  body->PutI32(reply.term);
+  body->PutI32(reply.leader_id);
+  body->PutU8(reply.success ? 1 : 0);
+  body->PutU8(reply.not_leader ? 1 : 0);
+  body->PutU8(reply.not_ready ? 1 : 0);
+  body->PutU8(reply.stale ? 1 : 0);
+  body->PutI32(reply.txn_status);
+  body->PutU64(reply.read_index);
+  body->PutU64(reply.applied_index);
+  body->PutU32(static_cast<uint32_t>(reply.txn_id.size()));
+  if (!reply.txn_id.empty()) {
+    body->PutBytes(reply.txn_id.data(), reply.txn_id.size());
+  }
+  body->PutU32(static_cast<uint32_t>(reply.output.size()));
+  if (!reply.output.empty()) {
+    body->PutBytes(reply.output.data(), reply.output.size());
+  }
+  body->PutU32(static_cast<uint32_t>(reply.error.size()));
+  if (!reply.error.empty()) {
+    body->PutBytes(reply.error.data(), reply.error.size());
+  }
+  // C6：只有协商 v2 的应答才追加版本；legacy 应答保持旧字节，旧 client 的
+  // "读完必须到 body 尾" 解码仍通过（老 client ↔ 新 server 兼容的关键）。
+  if (reply.protocol_version >= kSqlRpcProtocolVersionV2) {
+    body->PutU32(reply.protocol_version);
+  }
+}

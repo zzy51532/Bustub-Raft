@@ -1,0 +1,11 @@
+[baseline] before: entries=170 clean=81 debt=89 lines=176
+[baseline] debt 6f06225d6118… -> clean 50c491601d63… src/include/replication/raft_node.h
+[baseline] debt 818fa2c68824… -> clean f6dd44df72c6… src/include/replication/tcp_transport.h
+[baseline] debt 7633c2ff97a8… -> clean 365c5accc030… src/include/replication/readiness.h
+[baseline] debt 03731e599c68… -> clean fad448a8afc3… src/include/replication/snapshot_store.h
+[baseline] debt b21c5b6f482b… -> clean 76b058afbe7b… src/replication/snapshot_store.cpp
+[baseline] debt 5efde66549db… -> clean 128133e9a4f4… src/include/replication/replicated_wal.h
+[baseline] debt ea5b6ff0a3a2… -> clean 28603ea731da… test/replica/term_vote_lease_safety_test.cpp
+[baseline] debt 3d13ee8a75a8… -> clean 347fa3a55fa2… test/replica/replica_app_test.cpp
+[baseline] after : entries=170 clean=89 debt=81（debt −8）
+[baseline] --check 通过（未写盘）

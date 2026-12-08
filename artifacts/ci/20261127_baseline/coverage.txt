@@ -1,0 +1,18 @@
+T02 coverage evidence (ci.sh stage 14: lcov on src/replication/*)
+==================================================================
+Per-run lcov summary lines (from ci_full_stdout.log):
+
+run1 (08:54:15-08:59:04): lines.......: 79.8% (4020 of 5040 lines)   functions...: 92.6% (349 of 377 functions)
+run2 (09:00:30-09:03:53): lines.......: 79.8% (4021 of 5040 lines)   functions...: 92.6% (349 of 377 functions)
+run3 (09:04:52-09:08:11): lines.......: 79.8% (4021 of 5040 lines)   functions...: 92.6% (349 of 377 functions)
+run4 (09:08:11-09:11:29): lines.......: 79.8% (4021 of 5040 lines)   functions...: 92.6% (349 of 377 functions)
+run5 (09:18:20-09:21:39): lines.......: 79.8% (4023 of 5040 lines)   functions...: 92.6% (349 of 377 functions)
+run6 (09:21:40-09:24:58): lines.......: 79.8% (4023 of 5040 lines)   functions...: 92.6% (349 of 377 functions)
+
+Threshold: lines >= 79.0%  -> MET (79.8%)
+Reference baseline (doc11 §8): 3982/5039 lines (79.0%), 332/358 functions
+Delta vs baseline: +39..+41 covered lines, +17 functions
+
+Raw extracted coverage data: runs/run{2..6}/ci_cov_repl.info
+(Full ci_cov.info 4.3MB/run intentionally not archived in the repo; it is kept in
+ %TEMP%\phase4_t02\run{2..6}\ci_cov.info)

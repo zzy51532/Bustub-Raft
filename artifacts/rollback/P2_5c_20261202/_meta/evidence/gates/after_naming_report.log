@@ -1,0 +1,27 @@
+[naming] ===== 命名门禁报告（只读；存量债不失败）=====
+[naming] scope 185 个文件（与 code_shape 相同 8 组 pattern，legacy 排除）
+[naming] 规则：类型 PascalCase / 常量 kCamel / 枚举值 kCamel / 函数 PascalCase / 变量 snake_case / 命名空间 lower_snake / 文件名 snake_case（只卡新增文件/新增符号）
+[naming] 基线：scripts/readability/naming_baseline.json（schema=1，存量债文件 13 个 / allow 符号 19 个；分类 {'constant': 10, 'enum_value': 6, 'function_name': 3}）
+[naming] 当前存量命名债：19 处（全 scope，静态统计）
+  DEBT src/include/replication/metrics.h:82: enum_value: 枚举值 'COUNTER' 应为 kCamel（如 kReady；旧枚举值加基线豁免，49c §6.5）
+  DEBT src/include/replication/metrics.h:82: enum_value: 枚举值 'GAUGE' 应为 kCamel（如 kReady；旧枚举值加基线豁免，49c §6.5）
+  DEBT src/include/replication/metrics.h:82: enum_value: 枚举值 'HISTOGRAM' 应为 kCamel（如 kReady；旧枚举值加基线豁免，49c §6.5）
+  DEBT src/include/replication/raft_types.h:22: enum_value: 枚举值 'FOLLOWER' 应为 kCamel（如 kReady；旧枚举值加基线豁免，49c §6.5）
+  DEBT src/include/replication/raft_types.h:22: enum_value: 枚举值 'CANDIDATE' 应为 kCamel（如 kReady；旧枚举值加基线豁免，49c §6.5）
+  DEBT src/include/replication/raft_types.h:22: enum_value: 枚举值 'LEADER' 应为 kCamel（如 kReady；旧枚举值加基线豁免，49c §6.5）
+  DEBT src/include/replication/status.h:58: function_name: 函数/方法 'ok' 应为 PascalCase（如 ProbeReadiness；本仓统一风格）
+  DEBT src/include/replication/status.h:59: function_name: 函数/方法 'code' 应为 PascalCase（如 ProbeReadiness；本仓统一风格）
+  DEBT src/include/replication/status.h:60: function_name: 函数/方法 'message' 应为 PascalCase（如 ProbeReadiness；本仓统一风格）
+  DEBT src/replication/local_object_store.cpp:154: constant: 常量 'system_minus_file_epoch' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  DEBT test/recovery/recovery_determinism_test.cpp:83: constant: 常量 'root' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  DEBT test/recovery/snapshot_state_test.cpp:59: constant: 常量 'root' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  DEBT test/replica/archive_coordinator_test.cpp:75: constant: 常量 'root' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  DEBT test/replica/archive_metrics_test.cpp:96: constant: 常量 'root' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  DEBT test/replica/object_store_test.cpp:66: constant: 常量 'root' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  DEBT test/replica/replica_archive_service_test.cpp:73: constant: 常量 'root' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  DEBT test/replica/snapshot_archiver_test.cpp:66: constant: 常量 'root' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  DEBT test/replica/wal_archive_test.cpp:68: constant: 常量 'root' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  DEBT test/support/crash_point.cpp:148: constant: 常量 'points' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+[naming] 与基线对比：豁免（sha 未变）13 / ratchet 复核（已改）0 / 全新文件 172；旧符号豁免 0 处
+[naming] 预演 --check：0 处新增违规（--check 会通过）
+[naming] 报告结束（--report 只读、不失败）

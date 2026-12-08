@@ -1,0 +1,4 @@
+dir1 static                  rc=0   PASS_lines=18   FAIL_lines=1
+phase6 static                rc=0   PASS_lines=9    FAIL_lines=0
+format files(4)              rc=0   [format] ok（--files 指定文件）：4 个文件符合 .clang-format — clang-format version 19.1.5
+format full (ratchet)        rc=1   red_files_lines=26

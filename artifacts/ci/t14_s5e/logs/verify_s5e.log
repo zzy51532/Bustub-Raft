@@ -1,0 +1,45 @@
+== A. 基线与哈希 ==
+  before/ 副本 vs S5d 基线（before.sha256 = t13_s5d/after.sha256）:
+    tcp_transport.h      baseline_sha256=daa6376a72d65ac5...  == before.sha256: True
+    tcp_transport.cpp    baseline_sha256=54b77ce72fb1ca11...  == before.sha256: True
+    raft_node.h          baseline_sha256=bd6067fd0f3617b1...  == before.sha256: True
+    raft_node.cpp        baseline_sha256=d85dbdbf1aeac851...  == before.sha256: True
+  当前树 vs 测试后快照（after.sha256，证明本报告/测试对应同一棵树）:
+    tcp_transport.h      after_sha256=b138ff9c9fb9befb...  == after.sha256: True
+    tcp_transport.cpp    after_sha256=f458948a29a33c7d...  == after.sha256: True
+    raft_node.h          after_sha256=5b964f107cd305fe...  == after.sha256: True
+    raft_node.cpp        after_sha256=4d4ee56ae041d173...  == after.sha256: True
+
+== B. 引用别名 / 代码访问清零 ==
+  tcp_transport.h      raft_core_ occurrences = 0 (期望 0)
+  tcp_transport.cpp    raft_core_ occurrences = 0 (期望 0)
+  ReplicaServer 成员 `RaftCore &` 声明 = 0 (期望 0；注释里的历史说明不算)
+  MutableCore 残留 = False (期望 False)
+  Facade 侧新增调用面：Latch=7 ApplyLatch=1 MetricRefs=2 Transport=2 ClusterPorts=1 FollowerLagEntries=1
+
+== C. 迁移进 RaftNode 的回调 body token 级等价 ==
+  last_applied                 identical tokens: True  len 18 -> 18
+  term_at                      identical tokens: True  len 36 -> 36
+  base_index                   identical tokens: True  len 22 -> 22
+  peer_count                   identical tokens: True  len 28 -> 28
+  on_higher_term               identical tokens: True  len 40 -> 40
+  on_snapshot_sent             identical tokens: True  len 105 -> 105
+  adopt_leader                 identical tokens: True  len 62 -> 62
+  install_base                 identical tokens: True  len 165 -> 165
+  current_term                 identical tokens: True  len 22 -> 22
+  compact_raft_log             identical tokens: True  len 22 -> 22
+  last_log_index               identical tokens: True  len 22 -> 22
+
+== D. 临界区迁移计数 ==
+  Facade latch 获取点: before=20 after=7 moved_into_RaftNode=13 (期望 13)
+  其中 3 个回调复用已有 getter（LastApplied/Term/LogSize，raft_node.cpp 不新增锁点）
+  Facade apply_latch_ 获取点: before=1 after=1 (期望 1 -> 1)
+  raft_node.cpp core_.latch_ 获取点: before=56 after=66 delta=10 (期望 +10)
+
+== E. 行数 ==
+  tcp_transport.h          708 -> 708 (+0)
+  tcp_transport.cpp        2580 -> 2506 (-74)
+  raft_node.h              537 -> 611 (+74)
+  raft_node.cpp            1423 -> 1557 (+134)
+
+VERIFY_OK

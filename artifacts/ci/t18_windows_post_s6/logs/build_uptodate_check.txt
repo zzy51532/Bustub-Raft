@@ -1,0 +1,4 @@
+== re-run at 2026-11-27 20:31:48 to confirm build is up to date with frozen source ==
+all: exit=0 elapsed=0s -> ninja: no work to do.
+tests39: exit=0 elapsed=0s -> ninja: no work to do.
+build-tests: exit=0 elapsed=1s -> Total Tests: 398

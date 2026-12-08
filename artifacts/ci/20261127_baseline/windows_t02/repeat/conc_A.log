@@ -1,0 +1,33 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:133: Failure
+Value of: store.Save(7, 3, state, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.SaveAndLoadRoundTrip (11 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:157: Failure
+Value of: std::filesystem::exists((std::filesystem::path(dir) / "snap-8").string())
+  Actual: false
+Expected: true
+
+[  FAILED  ] SnapshotStoreTest.KeepsOnlyLatestGenerations (32 ms)
+unknown file: Failure
+C++ exception with description "filesystem error: cannot remove all: 另一个程序正在使用此文件，进程无法访问。
+ [C:\Users\ADMINI~1\AppData\Local\Temp\bustub_snapshot_state_test\migrate-v1] [C:\Users\ADMINI~1\AppData\Local\Temp\bustub_snapshot_state_test\migrate-v1\snap-v2\snap-4.tmp\MANIFEST]" thrown in the test body.
+
+[  FAILED  ] SnapshotStoreTest.V1SnapshotCanBeMigratedToV2Generation (2 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:334: Failure
+Value of: restored.RecoverFromWal(&error)
+  Actual: false
+Expected: true
+snapshot is older than the compacted wal (snapshot=0, wal=5)
+
+[  FAILED  ] SnapshotServerTest.AppliesCommittedEntriesAndSnapshotsThenRecovers (148 ms)
+unknown file: Failure
+C++ exception with description "filesystem error: cannot remove all: 另一个程序正在使用此文件，进程无法访问。
+ [C:\Users\ADMINI~1\AppData\Local\Temp\bustub_snapshot_state_test\tail-replay] [C:\Users\ADMINI~1\AppData\Local\Temp\bustub_snapshot_state_test\tail-replay\wal\wal-000000001.log]" thrown in the test body.
+
+[  FAILED  ] SnapshotServerTest.ReplaysWalTailAfterSnapshotOnRecovery (0 ms)
+[==========] 10 tests from 3 test suites ran. (233 ms total)
+[  PASSED  ] 5 tests.

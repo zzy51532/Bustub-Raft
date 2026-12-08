@@ -1,0 +1,5 @@
+failing_targets=replica_sql_e2e_test snapshot_archiver_test
+round=2 replica_sql_e2e_test rc=0 18s passed=1 failures=[]
+round=2 snapshot_archiver_test rc=0 1s passed=6 failures=[]
+round=3 replica_sql_e2e_test rc=1 39s passed=0 failures=[ReplicaSqlE2ETest.ThreeNodesReplicateSqlAndCatchUpBySnapshot (38661 ms);]
+round=3 snapshot_archiver_test rc=0 0s passed=6 failures=[]

@@ -1,0 +1,71 @@
+== P0-4 回滚演练：C0 -> patch -p1 -> 对账 -> verify_dir1.sh --static-only ==
+date        = 2026-11-29 23:19:12 +0800
+repo        = /mnt/c/Users/Administrator/Desktop/bustub-master
+c0          = /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/dir1_c0_20261128
+after       = /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/p0_after_20261129
+patch       = /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/patches/dir1_c0_to_p0.patch
+patch_sha256= a105bf9ec2ec1e1ffa7626ef492fa6c622ec7d101d24ecebb086f4d8e98a77c3
+kernel      = Linux 6.18.40.1-microsoft-standard-WSL2
+patch       = GNU patch 2.8
+diff        = diff (GNU diffutils) 3.12
+sha256sum   = sha256sum (uutils coreutils) 0.10.0
+python3     = Python 3.14.4
+workdir     = /tmp/p0_rollback_drill.b3X0u5
+
+---- 1) 临时目录复制 C0 基线 ----
+[drill] PASS  tree1 文件数 = 66（/tmp/p0_rollback_drill.b3X0u5/tree1）
+[drill] PASS  前态对账：tree1 逐文件 sha256 == C0 基线（66/66）
+
+---- 2) patch -p1 正向应用（先 --dry-run） ----
+$ cd tree1 && patch -p1 --dry-run < dir1_c0_to_p0.patch
+[drill] PASS  正向 --dry-run 干净（0 reject）
+$ cd tree1 && patch -p1 < dir1_c0_to_p0.patch
+[drill] PASS  正向应用成功：21 个文件 patching，耗时 0s
+   （patch 输出末尾：）
+   patching file test/replica/replica_app_test.cpp
+   patching file tools/bustub-pitr/pitr_restore.cpp
+   patching file tools/replicationd/replicationd.cpp
+
+---- 3) 逐文件 sha256 与当前工作区对账（patch 作用域 66 文件） ----
+[drill] PASS  后态对账：tree1 逐文件 sha256 == 当前工作区（66/66 OK）
+
+---- 4) 反向可应用性（patch -R -p1）与往返一致性 ----
+$ cd tree1 && patch -R -p1 --dry-run < dir1_c0_to_p0.patch
+[drill] PASS  反向 --dry-run 干净
+[drill] PASS  反向应用后逐文件 sha256 == C0 基线（66/66）
+[drill] PASS  再次正向应用后仍 == 当前工作区（往返 2 次一致）
+
+---- 5) verify_dir1.sh --static-only（临时树） ----
+[drill] PASS  tree2 前态：66 个 patch 作用域文件 == C0 基线
+$ cd tree2 && patch -p1 < dir1_c0_to_p0.patch
+[drill] PASS  tree2 正向应用成功
+[drill] PASS  tree2 后态：66 个 patch 作用域文件 == 当前工作区
+$ cd tree2 && bash scripts/linux/verify_dir1.sh --static-only
+[drill] PASS  verify_dir1.sh --static-only RESULT: PASS（16 组 PASS）
+   static gate 输出：
+   == dir1 static gate（P0 文件 / 28 崩溃点 / 61 API / disk 25 / wire / readyz / CI） ==
+   [dir1] PASS  S1 P0 交付/证据文件存在（9 个：P0-5 源码/测试/门禁 + P0-1/P0-2 证据 + 计划）
+   [dir1] PASS  S2a kPointStatus 登记 28 行且编号唯一  [rows=28, unique=28]
+   [dir1] PASS  S2b P/F/S/I/A 五类计数 = 6/6/5/7/4  [actual={'P': 6, 'F': 6, 'S': 5, 'I': 7, 'A': 4}]
+   [dir1] PASS  S2c 无法真崩的等价覆盖点恰好 3 个（P-4/P-5/F-5 显式写明）  [equiv_rows=3]
+   [dir1] PASS  S2d crash_points_test 崩溃点用例 >= 28  [cases=34]
+   [dir1] PASS  S2e doc34 按 P/F/S/I/A 逐点登记（行数 >= 6/6/5/7/4）  [doc34={'P': 15, 'F': 13, 'S': 11, 'I': 15, 'A': 8}]
+   [dir1] PASS  S2f 崩溃矩阵 7 个 target 都在 ci.sh TARGETS
+   [dir1] PASS  S2g ci.sh 有 crash matrix gate 且断言 28 个崩溃点
+   [dir1] PASS  S2 28 崩溃点登记完整（28 行 / 唯一 / 五类 / 3 等价 / doc34 / CI）
+   [dir1] PASS  S3b disk 25 字节格式不变（25 个文件 sha256）  [files=25]
+   [dir1] PASS  S4b ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+   [dir1] PASS  S4c 公有声明逐字等于 public_api_61.txt 基线（忽略 [[deprecated]] 属性）  [65 vs 65]
+   [dir1] PASS  S3+S4 disk 25 / 61 API 不变量（逐字节/逐字）
+   [dir1] PASS  S5 wire 常量不变（kMagic/kProtocolVersion=3/帧头单处+顺序/版本 0.4.0+4）
+   [dir1] PASS  S6 /readyz 统一（同一判定/两入口接线/旧判定已删/三种状态有测试）
+   [dir1] PASS  S7 CI 接线（recovery_e2e + readyz 测试 + dir1 门禁 + 崩溃矩阵 + P6 + PITR CLI）
+   
+   [dir1] checks: PASS=6 FAIL=0
+   [dir1] RESULT: PASS
+
+== 摘要 ==
+PASS=12 FAIL=0
+限制：C0 基线只覆盖 66 文件（无全仓库 C0 快照）；tree2 中 patch 作用域外文件复制自当前
+      工作区，因此本演练证明 patch 正确性与静态门禁 PASS，**不**声称 C0 全仓库可构建。
+RESULT: PASS

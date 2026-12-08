@@ -1,0 +1,5 @@
+Running main() from gmock_main.cc
+2026-12-02T04:35:33.326Z warn node=0 event=wal_timeline_open_failed path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker\wal_timeline.jsonl error=cannot create wal timeline directory C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker: Not a directory
+2026-12-02T04:35:33.349Z warn node=0 event=wal_timeline_open_failed path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker\wal_timeline.jsonl error=cannot create wal timeline directory C:\Users\Administrator\AppData\Local\Temp\p2_final_win\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker: Not a directory
+[==========] 23 tests from 4 test suites ran. (208 ms total)
+[  PASSED  ] 23 tests.

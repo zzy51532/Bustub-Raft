@@ -1,0 +1,11 @@
+function	before_lines	before_tokens	after_file	after_lines	after_tokens	bytes_equal	tokens_equal	lock_tokens_equal	lock_tokens
+ResetElectionDeadlineLocked	387-391	23	raft_election.cpp	41-45	23	True	True	True	0
+BecomeFollowerLocked	432-438	38	raft_election.cpp	61-67	38	True	True	True	0
+StepDownLocked	444-469	151	raft_election.cpp	73-98	151	True	True	True	0
+BecomeCandidateLocked	481-503	149	raft_election.cpp	110-132	149	True	True	True	0
+Vote	505-583	392	raft_election.cpp	134-212	392	True	True	True	scoped_lock=1, latch_=1
+StartRaft	793-817	192	raft_election.cpp	214-238	192	True	True	True	unique_lock=2, lifecycle_latch=2
+RaftStarted	819-819	21	raft_election.cpp	240-240	21	True	True	True	0
+StopRaft	821-839	121	raft_election.cpp	242-260	121	True	True	True	unique_lock=2, lifecycle_latch=2
+RaftLoop	841-890	313	raft_election.cpp	262-311	313	True	True	True	scoped_lock=1, latch_=1
+StartElection	892-1088	1259	raft_election.cpp	313-509	1259	True	True	True	scoped_lock=10, latch_=9, log_append_latch_=1

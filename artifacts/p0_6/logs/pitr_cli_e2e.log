@@ -1,0 +1,12 @@
+[fixture] store=/tmp/pitr-cli-e2e-qn8hm_55/object-store prefix=node-0 snapshot_index=11 snapshot_term=2 wal=[1, 12] target=12
+[fixture] bustub-pitr=/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux/bin/bustub-pitr
+[work] /tmp/pitr-cli-e2e-qn8hm_55
+[PASS] target-index-file-archive (0.48s)
+[PASS] target-time-file-archive (0.43s)
+[PASS] snapshot-only-file-archive (0.47s)
+[PASS] negative-exit-codes (0.02s)
+[PASS] missing-timeline (0.02s)
+[PASS] force-policy (0.02s)
+[PASS] corrupt-wal-archive (0.01s)
+
+PITR CLI E2E PASSED: 7/7 用例通过

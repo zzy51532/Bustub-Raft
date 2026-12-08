@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="4" failures="0" disabled="0" errors="0" time="9.58" timestamp="2026-11-28T10:38:09.371" name="AllTests">
+  <testsuite name="CompactionTest" tests="4" failures="0" disabled="0" skipped="0" errors="0" time="9.58" timestamp="2026-11-28T10:38:09.371">
+    <testcase name="LeaderCompactsCommittedPrefix" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/compaction_test.cpp" line="83" status="run" result="completed" time="1.913" timestamp="2026-11-28T10:38:09.371" classname="CompactionTest" />
+    <testcase name="SnapshotAfterCompactionRestoresFreshFollower" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/compaction_test.cpp" line="113" status="run" result="completed" time="1.539" timestamp="2026-11-28T10:38:11.284" classname="CompactionTest" />
+    <testcase name="LaggingFollowerGetsCompactedSnapshotAutomatically" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/compaction_test.cpp" line="158" status="run" result="completed" time="1.723" timestamp="2026-11-28T10:38:12.823" classname="CompactionTest" />
+    <testcase name="RestartKeepsCompactedLogAndTruncatedWal" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/compaction_test.cpp" line="195" status="run" result="completed" time="4.404" timestamp="2026-11-28T10:38:14.546" classname="CompactionTest" />
+  </testsuite>
+</testsuites>

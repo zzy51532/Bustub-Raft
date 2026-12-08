@@ -1,0 +1,11 @@
+path	before_kind	before_sha16	after_kind	after_sha16	lines_before	lines_after	bytes_before	bytes_after	debt_delta
+src/include/bustub_replica/archive_coordinator.h	clean	38e1a3955344e5f1	clean	7b14621163f5dc20	319	320	14706	14714	0
+src/include/bustub_replica/replica_app.h	debt	66cc6cc7cb675893	clean	b10190f31ce8aed9	406	405	21357	21426	-1
+src/include/bustub_replica/replica_archive_service.h	clean	13a5e8f5fe0199e0	clean	511517aea0c84df3	150	150	7650	7650	0
+src/include/bustub_replica/replica_builder.h	debt	d1a78801284e694a	clean	d99e599a6a43b88b	218	217	11471	11474	-1
+src/include/bustub_replica/replica_readiness.h	clean	17f71c261f3de234	clean	5a40f4dd383f37f0	43	43	2291	2291	0
+src/include/replication/filesystem_retry.h	debt	73dfe007898bc199	clean	63236a182e5cfd69	43	43	2198	2181	-1
+src/include/replication/snapshot_archiver.h	debt	5fc95d2730a97423	clean	a16a9d3b8ee59d10	192	191	9810	9743	-1
+src/include/replication/wal_archive.h	debt	39feb1ef253a5c7e	clean	a8c4a454cc84f7b3	189	189	10603	10610	-1
+src/include/replication/wal_log.h	debt	c3f89d403b97bde5	clean	fd576e96ced700ee	205	205	10189	10168	-1
+src/replication/wal_log.cpp	debt	d812d1fca03937ab	clean	946be2b3a2d911f8	800	800	30280	30283	-1

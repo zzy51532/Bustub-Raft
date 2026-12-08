@@ -1,0 +1,32 @@
+[OK] src/include/bustub_replica/archive_coordinator.h
+       bytes 14706->14714, lines 319->320, +2/-1 (1 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=False token_multiset_equal=False
+[OK] src/include/bustub_replica/replica_app.h
+       bytes 21357->21426, lines 406->405, +12/-13 (5 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+[OK] src/include/bustub_replica/replica_archive_service.h
+       bytes 7650->7650, lines 150->150, +2/-2 (1 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=False token_multiset_equal=True
+[OK] src/include/bustub_replica/replica_builder.h
+       bytes 11471->11474, lines 218->217, +10/-11 (2 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+[OK] src/include/bustub_replica/replica_readiness.h
+       bytes 2291->2291, lines 43->43, +4/-4 (1 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=False token_multiset_equal=True
+[OK] src/include/replication/filesystem_retry.h
+       bytes 2198->2181, lines 43->43, +2/-2 (1 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+[OK] src/include/replication/snapshot_archiver.h
+       bytes 9810->9743, lines 192->191, +12/-13 (4 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+[OK] src/include/replication/wal_archive.h
+       bytes 10603->10610, lines 189->189, +23/-23 (4 hunks), CRLF 0->0
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+[OK] src/include/replication/wal_log.h
+       bytes 10189->10168, lines 205->205, +7/-7 (1 hunks), CRLF 205->205
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+[OK] src/replication/wal_log.cpp
+       bytes 30280->30283, lines 800->800, +5/-5 (3 hunks), CRLF 800->800
+       code_tokens_equal=True include_set_equal=True (order_changed=False) comment_words_equal=True no_ws_equal=True token_multiset_equal=True
+
+[summary] files=10 failed=0 -> PASS

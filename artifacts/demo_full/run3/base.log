@@ -1,0 +1,165 @@
+  现场目录: /tmp/bustub-demo-jiEJVnz5
+============================================================================
+ BusTub + Raft 复制系统 · 5 分钟演示（能写 / 能切换 / 能恢复 / 能 PITR / 有指标）
+============================================================================
+  scenario=all  keep=0  ci=1  deadline=300s  pace=0s
+  端口: raft=55383 45345 34873 metrics=47627 54201 43527 peers=55383,45345,34873
+
+[1/5] 启动 3 节点
+  动作: 启动 3 个独立 bustub-replica 进程（raft=55383 45345 34873 metrics=47627 54201 43527，peers 固定）
+  观察: node0=3383 node1=3385 node2=3387
+  观察: ready (HTTP 200)
+  观察: ready (HTTP 200)
+  观察: ready (HTTP 200)
+  断言: [PASS] readyz_3_of_3
+  断言: [PASS] leader_elected
+  断言: [PASS] leader_port_in_cluster
+  断言: [PASS] leader_commit_index_ge_1
+  断言: [PASS] single_leader
+  断言: [PASS] followers_2
+  观察: raftctl --status
+    55383 role=2 leader=0 term=2 log=1 commit=1
+    45345 role=0 leader=0 term=2 log=1 commit=1
+    34873 role=0 leader=0 term=2 log=1 commit=1
+  断言: [PASS] processes_3_alive
+  观察: node0 term=2 commit=1
+  结论: PASS 7/7 断言, 耗时 1104ms
+
+[2/5] SQL 写入
+  动作: CREATE TABLE demo(v int) + INSERT 0..9，查询 COUNT/SUM，等 3 节点日志 >= 12
+  断言: [PASS] create_table_rc
+  断言: [PASS] create_table_ok
+  断言: [PASS] inserts_10_ok
+  断言: [PASS] count_10
+  断言: [PASS] sum_45
+  断言: [PASS] all_nodes_log_ge_12
+  观察: COUNT(*)=10 SUM(v)=45
+  观察: ok log>=12
+  断言: [PASS] commit_eq_applied
+  断言: [PASS] apply_lag_0
+  观察: commit=12 applied=12 apply_lag=0
+  结论: PASS 8/8 断言, 耗时 147ms
+
+[3/5] 故障切换：kill follower / leader / 重启追平
+  动作: kill -9 follower → 2/3 继续写 → 重启追平 → kill -9 leader → 自动选主 → 重启旧 leader 追平
+  观察: node0 follower=node1 term=2
+  断言: [PASS] alive_after_follower_kill
+  断言: [PASS] quorum_writes_5_ok
+  断言: [PASS] count_15_with_2_of_3
+  观察: ready (HTTP 200)
+  断言: [PASS] follower_restart_readyz
+  断言: [PASS] follower_catchup_log_ge_17
+  观察: ok log>=17
+  断言: [PASS] new_leader_within_5s
+  断言: [PASS] new_leader_differs_from_old
+  断言: [PASS] term_increased
+  断言: [PASS] count_15_after_failover
+  观察: new_leader=node1 term=3 failover=458ms
+  观察: ready (HTTP 200)
+  断言: [PASS] old_leader_restart_readyz
+  断言: [PASS] old_leader_catchup_log_ge_18
+  观察: ok log>=18
+  断言: [PASS] processes_3_alive_after_recovery
+  观察: raftctl --status（追平后）
+    55383 role=0 leader=1 term=3 log=18 commit=18
+    45345 role=2 leader=1 term=3 log=18 commit=18
+    34873 role=0 leader=1 term=3 log=18 commit=18
+  观察: 55383 role=0 leader=1 term=3 log=18 commit=18;45345 role=2 leader=1 term=3 log=18 commit=18;34873 role=0 leader=1 term=3 log=18 commit=18
+  断言: [PASS] act_duration_le_5s
+  观察: 1547ms
+  结论: PASS 13/13 断言, 耗时 1559ms
+
+[4/5] 快照 / file:// 归档 / PITR
+  动作: leader 快照 → 等 ArchiveCoordinator 上传 file:// → 快照后写 5 行 → 停机播种 WAL → --archive-now → PITR --target-index → 启动恢复节点
+  观察: COUNT=15 SUM=105 leader=node1
+  断言: [PASS] snapshot_rc
+  断言: [PASS] snapshot_output
+  断言: [PASS] snapshot_index_positive
+  断言: [PASS] snapshot_manifest_exists
+  断言: [PASS] snapshot_state_exists
+  断言: [PASS] snapshot_manifest_last_index
+  观察: index=18 term=3 bytes=139614
+  断言: [PASS] snapshot_archived_within_8s
+  断言: [PASS] archive_meta_consistent
+  观察: index=18 term=3 bytes=139614 crc=797e2197
+  断言: [PASS] post_snapshot_inserts_5_ok
+  断言: [PASS] count_after_post_writes
+  断言: [PASS] sum_after_post_writes
+  观察: COUNT=20 SUM=190
+  断言: [PASS] cluster_stopped_no_process
+  断言: [PASS] wal_segments_seeded
+  观察: segments=1
+  断言: [PASS] archive_now_rc0
+  断言: [PASS] object_wal_manifest
+  断言: [PASS] object_wal_timeline
+  断言: [PASS] object_wal_segments_ge_1
+  断言: [PASS] wal_manifest_last_index_gt_snapshot
+  观察: segments=1 last_index=23
+  断言: [PASS] pitr_restore_rc0
+  观察: target=21 rc=0
+  断言: [PASS] pitr_info_snapshot_index
+  断言: [PASS] pitr_info_target_index
+  断言: [PASS] pitr_info_last_wal_index
+  断言: [PASS] pitr_info_records_replayed
+  断言: [PASS] pitr_info_restore_mode
+  断言: [PASS] pitr_hard_state_term_floor
+  断言: [PASS] pitr_voted_for_minus_one
+  断言: [PASS] hst_term_hard_state.bin
+  断言: [PASS] hst_voted_for_hard_state.bin
+  断言: [PASS] hst_term_raft_hard_state.bin
+  断言: [PASS] hst_voted_for_raft_hard_state.bin
+  观察: snapshot=18 target=21 records_replayed=3 hard_state_term=3
+  观察: ready (HTTP 200)
+  断言: [PASS] restored_readyz
+  断言: [PASS] restored_no_fence_log
+  断言: [PASS] restored_raft_term_floor
+  断言: [PASS] restored_count_18
+  断言: [PASS] restored_sum_153
+  断言: [PASS] restored_rows_exact
+  观察: COUNT=18 SUM=153 rows=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
+  断言: [PASS] act_duration_le_30s
+  观察: 7901ms
+  结论: PASS 37/37 断言, 耗时 7918ms
+
+[5/5] readyz / metrics / 边界
+  动作: 恢复节点 /readyz+/healthz → 四组指标断言 → FENCE 负例（删 HST1 必须拒绝启动）→ 收尾无残留
+  断言: [PASS] restored_readyz_200
+  断言: [PASS] restored_readyz_body
+  断言: [PASS] restored_healthz_200
+  断言: [PASS] restored_healthz_body
+  断言: [PASS] restored_snapshot_index
+  断言: [PASS] restored_apply_lag_0
+  观察: readyz=ready /healthz=ok (HTTP 200) raft_snapshot_index=18
+  观察: node0 apply_lag=0 persist_errors=0 propose_failures=0 archive_failures=0
+  观察: node1 apply_lag=0 persist_errors=0 propose_failures=0 archive_failures=0
+  观察: node2 apply_lag=0 persist_errors=0 propose_failures=0 archive_failures=0
+  断言: [PASS] all_nodes_apply_lag_0
+  断言: [PASS] all_nodes_persist_errors_0
+  断言: [PASS] all_nodes_propose_failures_0
+  断言: [PASS] all_nodes_archive_failures_0
+  断言: [PASS] leader_archive_last_snapshot_index
+  断言: [PASS] leader_archive_lag_seconds_lt_10
+  断言: [PASS] leader_raft_snapshot_index
+  观察: last_snapshot_index=18 lag_seconds=0 failures=0
+  断言: [PASS] fence_rejected_rc_nonzero
+  断言: [PASS] fence_never_readyz_200
+  断言: [PASS] fence_log_term_fence
+  观察: rc=2 readyz_ever=0 log=fence_missing_hst.node.log
+  观察: term_fence:
+  断言: [PASS] no_residual_processes
+  断言: [PASS] no_residual_listening_ports
+  观察: processes=0 listening_ports=0
+  结论: PASS 18/18 断言, 耗时 1364ms
+
+STEP NAME             RESULT TIME      EVIDENCE
+1    start_cluster    PASS   1.10s     node_pids=node0=3383 node1=3385 node2=3387; node0_readyz=ready (HTTP 200); node1_readyz=ready (HTTP 200); node
+2    sql_write        PASS   0.15s     rows=COUNT(*)=10 SUM(v)=45; wait_log=ok log>=12; leader_metrics=commit=12 applied=12 apply_lag=0; 
+3    failover         PASS   1.56s     leader_before=node0 follower=node1 term=2; follower_restart_readyz=ready (HTTP 200); follower_catchup=ok log>=
+4    snapshot_pitr    PASS   7.92s     before_snapshot=COUNT=15 SUM=105 leader=node1; snapshot=index=18 term=3 bytes=139614; archive_meta=index=18 te
+5    metrics_boundary PASS   1.36s     restored_readyz=readyz=ready /healthz=ok (HTTP 200) raft_snapshot_index=18; archive=last_snapshot_index=18 lag
+
+============================================================================
+ RESULT: PASS  duration=13.00s  断言 83/83  DEMO_DIR=/tmp/bustub-demo-jiEJVnz5
+ 现场: /tmp/bustub-demo-jiEJVnz5 (cleanup: 成功默认清理，--keep 可保留)
+============================================================================
+ 产物: /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/demo_full/run3/base/{demo.json,summary.md}

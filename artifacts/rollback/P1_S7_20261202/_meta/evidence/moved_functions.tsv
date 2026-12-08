@@ -1,0 +1,12 @@
+function	before_lines	before_tokens	after_lines	after_tokens	bytes
+InstallSnapshot	308-385	472	42-119	472	3470
+SnapshotTermAt	399-403	38	121-125	38	255
+SnapshotBaseIndex	405-408	25	127-130	25	106
+CompactRaftLog	410-413	25	132-135	25	103
+OnHigherTerm	420-429	44	137-146	44	528
+OnSnapshotSent	431-438	88	148-155	88	323
+AdoptLeader	440-456	68	157-173	68	941
+InstallBase	458-486	156	175-203	156	2221
+FenceInstall	488-501	72	205-218	72	631
+InstallFenced	503-503	21	220-220	21	105
+InstallFenceReason	505-508	23	222-225	23	120

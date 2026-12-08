@@ -1,0 +1,28 @@
+== P1-S4 token / 行数 账 ==
+
+before:
+  raft_node.cpp                           2148 行  100077 B   12418 tokens
+after:
+  raft_node.cpp（纯删除 + include/using）  1742 行   79329 B    9995 tokens
+  raft_recovery.cpp（新）                  355 行   17320 B    2091 tokens
+  raft_apply.cpp（新）                     120 行    6013 B     430 tokens
+  raft_node_internal.h（新）                44 行    1769 B      49 tokens
+
+被搬内容（= before 第 319-629、630-712 行 + 44-55 行模板）:
+  recovery 块（319-629）                   311 行    2015 tokens
+  apply 块（630-712）                       83 行     377 tokens
+  InvokeTestHook 模板（44-55）              12 行      36 tokens
+    其中 10 个函数定义                     385 行   20442 B    2392 tokens
+
+守恒（E7b）:
+  12418 (before) + 8 (插入行) = 9995 (after raft) + 36 (模板) + 2015 (recovery 块) + 377 (apply 块) + 3 (匿名空间包裹)
+
+新增脚手架 token（文件头/include/namespace/using）：
+  recovery 文件 = 2091（块 2015 + 脚手架 76）
+  apply 文件    = 430（块 377 + 脚手架 53）
+  内部头        = 49（模板 36 + 脚手架 13）
+
+行数:
+  2148 (before) - 410 (删除 15 + 395) + 4 (insert) = 1742 (after raft) ✅
+  新文件 355 + 120 + 44 = 519 行
+  raft 侧净变化：1742 + 519 - 2148 = +113 行

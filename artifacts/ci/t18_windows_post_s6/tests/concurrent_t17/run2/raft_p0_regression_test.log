@@ -1,0 +1,18 @@
+Running main() from gmock_main.cc
+2026-11-27T12:27:30.200Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:27:30.550Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:27:30.550Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:27:30.550Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:27:30.550Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:27:30.902Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:27:30.902Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:27:30.902Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:27:30.902Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp:381: Failure
+Value of: client.SendAppendEntries(0, request, &reply)
+  Actual: false
+Expected: true
+
+[  FAILED  ] RaftP0RegressionTest.HigherTermAppendEntriesStepsDownAndClearsCommit (372 ms)
+[==========] 6 tests from 1 test suite ran. (2196 ms total)
+[  PASSED  ] 5 tests.

@@ -1,0 +1,8 @@
+[1/8] Building CXX object test/CMakeFiles/transport_port_test.dir/__/tools/backtrace.cpp.o
+[2/8] Building CXX object test/CMakeFiles/raft_state_test.dir/__/tools/backtrace.cpp.o
+[3/8] Building CXX object test/CMakeFiles/raft_state_test.dir/replica/raft_state_test.cpp.o
+[4/8] Building CXX object test/CMakeFiles/transport_port_test.dir/replica/transport_port_test.cpp.o
+[5/8] Building CXX object test/CMakeFiles/raft_node_test.dir/replica/raft_node_test.cpp.o
+[6/8] Linking CXX executable test/raft_state_test
+[7/8] Linking CXX executable test/transport_port_test
+[8/8] Linking CXX executable test/raft_node_test

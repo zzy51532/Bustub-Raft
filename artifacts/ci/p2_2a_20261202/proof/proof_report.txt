@@ -1,0 +1,136 @@
+P2-2a 自证报告（49c §3 方案 A2：friend 探针 → replica_probe.h/.cpp）
+生成时间：2026-12-02 09:15:43 +0800
+仓库根：/c/Users/Administrator/Desktop/bustub-master
+
+== A. 文件白名单：16 个基线副本 vs 当前（6 改动 + 10 冻结）==
+SAME  CMakeLists.txt
+SAME  scripts/linux/format_baseline.txt
+SAME  src/CMakeLists.txt
+SAME  src/bustub_replica/CMakeLists.txt
+DIFF  src/bustub_replica/replica_readiness.cpp  (baseline=08ac4f6abf7a024e56952957c03679386fb8494f928b7014071903623b40559e current=8b2e09370fabd56f3f465b8867db4ee5386311ea5f1f22173f7f30fc6dce2630)
+SAME  src/include/bustub_replica/replica_readiness.h
+DIFF  src/include/replication/readiness.h  (baseline=365c5accc03039394e00ce02f3a130b4c8f42a88688834bd6fa7bc8cfcc60195 current=8ee65841e9cb38c1525f40e0bb52e95582707607bf16fd3a0bf9a0d52f294a47)
+DIFF  src/include/replication/tcp_transport.h  (baseline=f6dd44df72c67cfaa66b6ff39ad53fd69f55b38c22e2fa49817e343497b62d87 current=0f8a9133243627167723d9a434d313ed906cbcd4df15c6a92ee44df05758c8b4)
+DIFF  src/replication/CMakeLists.txt  (baseline=c01b34c4a61ef8a4f63c46f2b771bc473960133476d059e2396bb89d0cf45dd4 current=c704cb8c3c6d4d07633a551b47ebd1fe57b3a3b0b16063b93fbf1cf961b56677)
+DIFF  src/replication/readiness.cpp  (baseline=6a7137f36c0dd91847e1c75985961cf5fa44fc7c27e3622c4206bd19606850e1 current=a03209d029f0d5ea9a70d1e902e1afca381c956b1ace9512163d002c5760a524)
+SAME  src/replication/replica_server.cpp
+SAME  src/replication/replica_server_internal.h
+SAME  src/replication/replica_server_serve.cpp
+SAME  src/replication/tcp_transport.cpp
+SAME  test/CMakeLists.txt
+DIFF  test/replica/replica_app_test.cpp  (baseline=347fa3a55fa299d743a849a9bf50979968156e4836777d7c9038f4283adc2d3a current=387b50db1c572c4c33979ff4a0b9e9f1a66e43ebf128e76b3142d273dd841a0a)
+
+-- 本批新建文件（基线中不存在）--
+bbdd1ae14693b1f4139624b3b923eeb698fd9863ce1a752cc9124cfbcd0ccbb7  src/include/replication/replica_probe.h
+f95c53815a4a192227fc47547c46ceae4cf995978b4127b0032eaecaf71b67e6  src/replication/replica_probe.cpp
+
+-- 预期改动之外的新增/修改扫描（2026-12-02 08:55 之后；排除 build/artifacts）--
+  scripts/linux/ci.sh
+  scripts/readability/code_shape_baseline.json
+  scripts/readability/code_shape_check.py
+  scripts/readability/code_shape_check.sh
+  src/bustub_replica/replica_readiness.cpp
+  src/include/replication/readiness.h
+  src/include/replication/replica_probe.h
+  src/include/replication/tcp_transport.h
+  src/replication/CMakeLists.txt
+  src/replication/readiness.cpp
+  src/replication/replica_probe.cpp
+  test/replica/replica_app_test.cpp
+  [说明] 其中 scripts/linux/ci.sh、scripts/readability/* 属于并行任务 P2-5a（非本批），其余 8 个为本批白名单文件。
+
+== B. friend 面收敛：tcp_transport.h 只保留 1 个 friend class、探针类型/函数已迁出 ==
+-- grep -n 'friend class' src/include/replication/tcp_transport.h（期望仅 1 行）--
+379:  friend class ReplicaProbe;
+-- grep -n 'friend auto' src/include/replication/tcp_transport.h（期望空）--
+  (empty: OK)
+-- grep -nE 'ProbeReplicaServer|ReplicaProbeResult' src/include/replication/tcp_transport.h（期望空）--
+  (empty: OK)
+-- grep -n 'readiness.h' src/include/replication/tcp_transport.h（期望空）--
+  (empty: OK)
+-- grep -n '#include "replication/tcp_transport.h"' src/replication/readiness.cpp（期望空）--
+  (empty: OK)
+-- grep -rn 'ProbeReplicaServer' src test（只剩 probe 文件 + 1 调用点 + 1 测试）--
+  src/replication/replica_probe.cpp:32:auto ProbeReplicaServer(ReplicaServer &server) -> ReplicaProbeResult { return ReplicaProbe(server).Collect(); }
+  src/include/replication/replica_probe.h:47:auto ProbeReplicaServer(ReplicaServer &server) -> ReplicaProbeResult;
+  src/bustub_replica/replica_readiness.cpp:36:  const auto probe = replication::ProbeReplicaServer(app.Server());
+  test/replica/replica_app_test.cpp:932:  const auto probe = replication::ProbeReplicaServer(app->Server());
+
+== C. 依赖方向：readiness.cpp 纯判定、probe 文件是唯一 include tcp_transport.h 的探针 TU ==
+-- readiness.cpp includes --
+  16:#include "replication/readiness.h"
+-- replica_probe.cpp includes --
+  18:#include "replication/replica_probe.h"
+  20:#include "replication/tcp_transport.h"  // ReplicaServer 完整定义（唯一需要它的探针 TU）
+-- replica_readiness.cpp includes --
+  14:#include "bustub_replica/replica_readiness.h"
+  16:#include "bustub_replica/replica_app.h"
+  17:#include "bustub_replica/sql_state_machine.h"
+  18:#include "replication/http_server.h"
+  19:#include "replication/replica_probe.h"
+
+== D. 61 兼容 API：dir1 S4b/S4c + phase6 A2/A3（公有段零改动）==
+  [dir1] PASS  S4b ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+  [dir1] PASS  S4c 公有声明逐字等于 public_api_61.txt 基线（忽略 [[deprecated]] 属性）  [65 vs 65]
+  [p6] PASS  A2 ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+  [p6] PASS  A3 公有声明逐字等于 public_api_61.txt 基线（U3：不新增/不删/不改签名；忽略 [[deprecated]] 属性）  [65 vs 65]
+-- 公有段逐字节对比（备份副本 vs 当前；class ReplicaServer { → " private:"）--
+  public section bytes: 9185 -> 9185
+  PUBLIC_SECTION_IDENTICAL: True
+
+== E. 产物：Linux/Windows 均含 replica_probe 编译产物 ==
+  -rwxrwxrwx 1 Administrators None   514936 Dec  2 09:06 build-linux/src/replication/CMakeFiles/bustub_replication.dir/replica_probe.cpp.o
+  -rwxrwxrwx 1 Administrators None   361184 Dec  2 09:09 build/src/replication/CMakeFiles/bustub_replication.dir/replica_probe.cpp.obj
+
+== F. 测试/门禁摘要（详见 artifacts/ci/p2_2a_20261202/after/*.log）==
+  artifacts/ci/p2_2a_20261202/after/replica_app_test.log:[==========] Running 15 tests from 1 test suite.
+  artifacts/ci/p2_2a_20261202/after/replica_app_test.log:[==========] 15 tests from 1 test suite ran. (2061 ms total)
+  artifacts/ci/p2_2a_20261202/after/replica_app_test.log:[  PASSED  ] 15 tests.
+  artifacts/ci/p2_2a_20261202/after/replication_protocol_test.log:[==========] Running 10 tests from 1 test suite.
+  artifacts/ci/p2_2a_20261202/after/replication_protocol_test.log:[==========] 10 tests from 1 test suite ran. (199 ms total)
+  artifacts/ci/p2_2a_20261202/after/replication_protocol_test.log:[  PASSED  ] 10 tests.
+  artifacts/ci/p2_2a_20261202/after/recovery_e2e_test.log:[==========] Running 6 tests from 1 test suite.
+  artifacts/ci/p2_2a_20261202/after/recovery_e2e_test.log:[==========] 6 tests from 1 test suite ran. (1931 ms total)
+  artifacts/ci/p2_2a_20261202/after/recovery_e2e_test.log:[  PASSED  ] 5 tests.
+  artifacts/ci/p2_2a_20261202/after/recovery_e2e_test.log:[  SKIPPED ] 1 test, listed below:
+  artifacts/ci/p2_2a_20261202/after/metrics_test.log:[==========] Running 3 tests from 1 test suite.
+  artifacts/ci/p2_2a_20261202/after/metrics_test.log:[==========] 3 tests from 1 test suite ran. (333 ms total)
+  artifacts/ci/p2_2a_20261202/after/metrics_test.log:[  PASSED  ] 3 tests.
+-- gates --
+  dir1: [dir1] checks: PASS=6 FAIL=0
+  dir1: [dir1] RESULT: PASS
+  phase6: [p6] static gate PASS
+  phase6: [p6] PASS (static only; 4 checks)
+  format(files): [format] ok（--files 指定文件）：7 个文件符合 .clang-format — clang-format version 19.1.5
+  format(full) rc=1：既有红名单（均非本批文件；P2-5b 处理）：
+    src/include/bustub_replica/archive_coordinator.h
+    src/include/bustub_replica/replica_app.h
+    src/include/bustub_replica/replica_archive_service.h
+    src/include/bustub_replica/replica_builder.h
+  layers: [layers] ok：core 不依赖 test harness；下层不依赖 bustub_replica/*
+-- windows --
+  [win-build] start 2026-12-02 09:09:33
+  [1/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/readiness.cpp.obj
+  [2/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replica_probe.cpp.obj
+  [3/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_read.cpp.obj
+  [4/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_apply.cpp.obj
+  [5/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_snapshot.cpp.obj
+  [6/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_service.cpp.obj
+  [7/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_replication.cpp.obj
+  [8/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_election.cpp.obj
+  [9/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_recovery.cpp.obj
+  [10/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.obj
+  [11/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_store.cpp.obj
+  [12/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replica_server_serve.cpp.obj
+  [13/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.obj
+  [14/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replica_server.cpp.obj
+  [win-build] EXIT=0
+  rerun: ninja: no work to do.
+  rerun: [win-build-rerun] EXIT=0
+
+== G. 头文件自足性（新头/改后 readiness 头可单独编译；probe TU 语法检查）==
+  probe header self-contained: OK
+  readiness header self-contained: OK
+  replica_probe.cpp syntax: OK
+
+[proof] 完成

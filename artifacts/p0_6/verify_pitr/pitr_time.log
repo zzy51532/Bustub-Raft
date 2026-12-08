@@ -1,0 +1,6 @@
+[pitr] restored snapshot=12 (term=2) target=15 last_index=15 to /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_time
+[pitr] target-time=1795964669257 resolved to index=15 via timeline (archived wal timeline '/tmp/bustub-pitr-265630827190-0/wal/wal_timeline.jsonl', record ts_ms=1795964669257)
+[pitr] mode=snapshot+truncated_wal records_replayed=3 segments_emitted=1 hard_state_term=2 voted_for=-1
+[pitr] layout: /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_time/snap/snap-12/ (kept) + /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_time/raft/ (CURRENT.base_index=12) + /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_time/hard_state.bin (term=2 voted_for=-1)
+[pitr] start with: replicationd --id 0 --port <PORT> --peers 0:127.0.0.1:<PORT> \
+[pitr]   --data-dir '/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_time/raft' --snapshot-dir '/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_time/snap' --hard-state '/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/p0_6/verify_pitr/restore_time/hard_state.bin' --state-machine 'kv'

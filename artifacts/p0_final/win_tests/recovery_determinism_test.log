@@ -1,0 +1,12 @@
+Running main() from gmock_main.cc
+2026-11-29T16:06:32.329Z warn node=0 event=snapshot_recovery_fallback index=3 term=1 rejected=1
+2026-11-29T16:06:32.351Z error node=0 event=recovery_fence reason=snapshot_fence: no complete snapshot generation in C:\Users\Administrator\AppData\Local\Temp\p0_final_win\recovery_determinism_test\bustub_recovery_determinism_p60884\snapshot-fallback\snap (2 checked, last: rejected snapshot generation snap-3: state.bin crc mismatch)
+2026-11-29T16:06:32.412Z warn node=0 event=wal_torn_tail segment=C:\Users\Administrator\AppData\Local\Temp\p0_final_win\recovery_determinism_test\bustub_recovery_determinism_p60884\torn-tail\wal\wal-000000001.log records=3 dropped_bytes=13
+2026-11-29T16:06:32.494Z warn node=0 event=wal_torn_tail segment=C:\Users\Administrator\AppData\Local\Temp\p0_final_win\recovery_determinism_test\bustub_recovery_determinism_p60884\crc-tail\wal\wal-000000001.log records=2 dropped_bytes=33
+2026-11-29T16:06:32.551Z error node=0 event=wal_recover_reject reason=wal hole: segment C:\Users\Administrator\AppData\Local\Temp\p0_final_win\recovery_determinism_test\bustub_recovery_determinism_p60884\missing-middle\wal\wal-000000005.log starts at 5, expected 3 (previous segment C:\Users\Administrator\AppData\Local\Temp\p0_final_win\recovery_determinism_test\bustub_recovery_determinism_p60884\missing-middle\wal\wal-000000001.log ends at 2)
+2026-11-29T16:06:32.599Z error node=0 event=wal_recover_reject reason=wal index hole: recovered index 3 but expected 1 (base=0, segment C:\Users\Administrator\AppData\Local\Temp\p0_final_win\recovery_determinism_test\bustub_recovery_determinism_p60884\missing-first\wal\wal-000000003.log)
+2026-11-29T16:06:32.599Z error node=0 event=recovery_fence reason=wal_fence: wal index hole: recovered index 3 but expected 1 (base=0, segment C:\Users\Administrator\AppData\Local\Temp\p0_final_win\recovery_determinism_test\bustub_recovery_determinism_p60884\missing-first\wal\wal-000000003.log)
+2026-11-29T16:06:32.614Z error node=0 event=recovery_fence reason=term_fence: wal term regression at index 3 (term=2 < previous=3)
+2026-11-29T16:06:32.666Z error node=0 event=recovery_fence reason=term_fence: hard state term 1 < log term 3 (hard state rolled back)
+[==========] 7 tests from 1 test suite ran. (696 ms total)
+[  PASSED  ] 7 tests.

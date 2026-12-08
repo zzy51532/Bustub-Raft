@@ -1,0 +1,46 @@
+PASS  G0.0 基线证据文件齐备（快照 + Phase 4/P0 证据链）
+== 输入 ==
+repo          = C:\Users\Administrator\Desktop\bustub-master
+snapshot      = C:\Users\Administrator\Desktop\bustub-master\artifacts\rollback\p5_s1_20261127  (115 files)
+P0 after      = 8 files; P0 before = 6 files
+R6_after(t18) = 540 files; early = 14; R3_after = 227
+
+PASS  G0.1 快照自校验：SHA256SUMS 115/115 与 files/ 一致  [115/115 OK]
+PASS  G0.2 快照 == 工作区（冻结后零漂移）  [drift=0/115]
+PASS  G0.3 快照文件数 = 115  [115]
+PASS  G1.1 ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+PASS  G1.2 公有声明逐字等于 Phase 4 基线 public_api_61.txt（65 条）  [65 vs 65]
+PASS  G1.3 公有段（去注释）P0 before == after == 当前
+PASS  G1.4 61 API 快照已生成 artifacts/ci/p5_s1_baseline/public_api_61.txt  [65 lines]
+PASS  G2.1 wire kMagic = 0x314C5242
+PASS  G2.2 wire kProtocolVersion = 3
+PASS  G2.3 帧头写入 kMagic / kProtocolVersion（单处 encode + 单处校验）
+PASS  G2.4 编解码函数 = 39 个（38 个 Encode*/Decode* + FillAppendEntries）  [39]
+PASS  G2.5 39 个编解码函数体 P0 before == after == 当前（wire 段未改）  [39/39/39]
+PASS  G2.6 tcp_transport.cpp 仅 P0 允许 hunk：当前哈希 == P0 after
+G2.7 P0 tcp_transport.cpp diff hunks（诊断）: 1 个 -> [(1151, 1150, 1151, 1158)]
+PASS  G2.7 P0 对 tcp_transport.cpp 的改动仅构造期接线（单 hunk、位于前 1300 行构造区）  [hunks=[(1151, 1150, 1151, 1158)]]
+PASS  G2.8 U2 消息结构 raft_messages.h / client_messages.h 与 R6_after 逐字节一致
+PASS  G3.1 disk 格式 25 文件（WAL/SnapshotStore/SnapshotFile/HardState/SqlCommand/SQP5）不变  [diff=0]
+PASS  G3.2 disk magic/version 证据已采集 artifacts/ci/p5_s1_baseline/logs/disk_magic.txt  [12 markers]
+PASS  G3.3 SQP5 快照 magic 仍存在（sql_state_machine.cpp）
+PASS  G4.1 子目录 CMakeLists 不变：41 个均等于 R6_after 快照  [diff=0]
+PASS  G4.2 src/test/tools 下 CMakeLists 集合与 R6_after 一致（无新增/删除）  [41 vs 41]
+PASS  G4.3 根 CMakeLists.txt 哈希不变（早期基线 + R3_after 时代口径）  [1e2e98878909077b...]
+PASS  G4.4 src/replication/CMakeLists.txt、src/bustub_replica/CMakeLists.txt 在 S1 快照中且等于 R6_after
+PASS  G5.1 ci.sh 哈希不变（== 早期基线 == R3_after == S1 快照）  [0c45d61c04cdddae...]
+PASS  G5.2 ci.sh TARGETS = 38 且逐项等于 S1 基线  [38 targets]
+PASS  G5.3 ci.sh 未含 S1 之后才补的 target（log_recovery_test / s4_lifecycle_regression_test）
+PASS  G5.4 main.cpp 仍为 430 行（S5 收缩前）  [430 lines]
+PASS  G5.5 main.cpp CLI flag = 15 个且集合等于 S1 基线  [15 flags]
+PASS  G6.1 Phase 5 新文件（13 个）均尚不存在（Phase 5 未开工）
+PASS  G6.2 相对 R6_after(t18) 仅 P0 8 文件 + T17 1 测试层文件不同、无缺失  [changed=9, missing=0]
+PASS  G6.3 无 P0/T17 白名单之外的源码/测试漂移
+PASS  G6.4 in_memory_raft_transport.h == T17 修复后哈希（测试层，非 P0 对 61 API 的改动）  [7b9fc289501e31f0...]
+PASS  G7.1 R6_after 4 文件哈希 == P0 before（doc20 §7.2，链起点）
+PASS  G7.2 P0 after 哈希 == S1 快照哈希（8/8，T09/T14 后冻结）  [bad=0]
+PASS  G7.3 T09/T14 后哈希清单已写 artifacts/ci/p5_s1_baseline/T09_T14_post.sha256  [8 files]
+PASS  G7.5 P0 后 4 核心文件 + config/startup 哈希清单已写 p0_core_config.sha256  [8 files]
+PASS  G7.4 当前工作区 == P0 after（T09/T14 之后无源码改动）
+
+== 汇总：37/37 PASS ==

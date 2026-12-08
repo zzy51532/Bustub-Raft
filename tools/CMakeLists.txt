@@ -1,0 +1,35 @@
+add_subdirectory(shell)
+# nc-shell 使用 POSIX socket（netinet/in.h / sys/socket.h / unistd.h），Windows 上不编译。
+if(NOT WIN32)
+  add_subdirectory(nc-shell)
+endif()
+add_subdirectory(sqllogictest)
+add_subdirectory(wasm-shell)
+add_subdirectory(b_plus_tree_printer)
+add_subdirectory(wasm-bpt-printer)
+add_subdirectory(terrier_bench)
+add_subdirectory(bpm_bench)
+add_subdirectory(btree_bench)
+add_subdirectory(htable_bench)
+
+# 复制层多进程 demo：replicationd（每进程一个副本）+ replication-demo（编排 3 个进程）
+add_subdirectory(replicationd)
+add_subdirectory(replication-demo)
+add_subdirectory(raftctl)
+add_subdirectory(lincheck)
+if(NOT WIN32)
+  add_subdirectory(raft-cluster-demo)
+endif()
+
+add_backward(shell)
+if(NOT WIN32)
+  add_backward(nc-shell)
+endif()
+add_backward(sqllogictest)
+add_backward(terrier-bench)
+add_backward(b_plus_tree_printer)
+add_subdirectory(bustub-replica)
+add_subdirectory(bustub-sql-client)
+
+# Phase 7 P2b：PITR 恢复 CLI（对象存储 → 精确截断 WAL 的本地可启动布局）
+add_subdirectory(bustub-pitr)

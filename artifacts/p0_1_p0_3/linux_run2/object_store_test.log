@@ -1,0 +1,79 @@
+Running main() from gmock_main.cc
+[==========] Running 35 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 35 tests from ObjectStoreTest
+[ RUN      ] ObjectStoreTest.ParseRejectsMalformedUris
+[       OK ] ObjectStoreTest.ParseRejectsMalformedUris (0 ms)
+[ RUN      ] ObjectStoreTest.ParseFileUriAbsolutePath
+[       OK ] ObjectStoreTest.ParseFileUriAbsolutePath (0 ms)
+[ RUN      ] ObjectStoreTest.ParseWindowsDriveFileUri
+[       OK ] ObjectStoreTest.ParseWindowsDriveFileUri (0 ms)
+[ RUN      ] ObjectStoreTest.ParsePlainAbsoluteDirectoryPath
+[       OK ] ObjectStoreTest.ParsePlainAbsoluteDirectoryPath (0 ms)
+[ RUN      ] ObjectStoreTest.ParseS3Uri
+[       OK ] ObjectStoreTest.ParseS3Uri (0 ms)
+[ RUN      ] ObjectStoreTest.ValidateKeyAcceptsCanonicalNestedKeys
+[       OK ] ObjectStoreTest.ValidateKeyAcceptsCanonicalNestedKeys (0 ms)
+[ RUN      ] ObjectStoreTest.ValidateKeyRejectsUnsafeKeys
+[       OK ] ObjectStoreTest.ValidateKeyRejectsUnsafeKeys (0 ms)
+[ RUN      ] ObjectStoreTest.PutGetBinaryRoundTrip
+[       OK ] ObjectStoreTest.PutGetBinaryRoundTrip (0 ms)
+[ RUN      ] ObjectStoreTest.PutOverwriteReplacesExistingObject
+[       OK ] ObjectStoreTest.PutOverwriteReplacesExistingObject (0 ms)
+[ RUN      ] ObjectStoreTest.PutFileGetFileStreamsMultiChunkWithCrc
+[       OK ] ObjectStoreTest.PutFileGetFileStreamsMultiChunkWithCrc (83 ms)
+[ RUN      ] ObjectStoreTest.ExistsReportsQueryStatusAndPresence
+[       OK ] ObjectStoreTest.ExistsReportsQueryStatusAndPresence (0 ms)
+[ RUN      ] ObjectStoreTest.ListPrefixSortingAndNestedKeys
+[       OK ] ObjectStoreTest.ListPrefixSortingAndNestedKeys (0 ms)
+[ RUN      ] ObjectStoreTest.ListEmptyNamespaceAndMissingRoot
+[       OK ] ObjectStoreTest.ListEmptyNamespaceAndMissingRoot (0 ms)
+[ RUN      ] ObjectStoreTest.DeleteIsIdempotent
+[       OK ] ObjectStoreTest.DeleteIsIdempotent (0 ms)
+[ RUN      ] ObjectStoreTest.NotFoundIsDistinguishableFromIoError
+[       OK ] ObjectStoreTest.NotFoundIsDistinguishableFromIoError (0 ms)
+[ RUN      ] ObjectStoreTest.PathTraversalIsRejected
+[       OK ] ObjectStoreTest.PathTraversalIsRejected (0 ms)
+[ RUN      ] ObjectStoreTest.SymlinkEscapeIsRejected
+[       OK ] ObjectStoreTest.SymlinkEscapeIsRejected (0 ms)
+[ RUN      ] ObjectStoreTest.FailedPutKeepsExistingObjectIntact
+[       OK ] ObjectStoreTest.FailedPutKeepsExistingObjectIntact (0 ms)
+[ RUN      ] ObjectStoreTest.ChecksumMismatchIsDetectedAndVerified
+[       OK ] ObjectStoreTest.ChecksumMismatchIsDetectedAndVerified (10 ms)
+[ RUN      ] ObjectStoreTest.PutFileOverwritesExistingObject
+[       OK ] ObjectStoreTest.PutFileOverwritesExistingObject (1 ms)
+[ RUN      ] ObjectStoreTest.GetRejectsOversizedObject
+[       OK ] ObjectStoreTest.GetRejectsOversizedObject (0 ms)
+[ RUN      ] ObjectStoreTest.MakeObjectStoreLocalAndUnsupported
+[       OK ] ObjectStoreTest.MakeObjectStoreLocalAndUnsupported (0 ms)
+[ RUN      ] ObjectStoreTest.UnsupportedObjectStoreFailsEveryOperation
+[       OK ] ObjectStoreTest.UnsupportedObjectStoreFailsEveryOperation (0 ms)
+[ RUN      ] ObjectStoreTest.OptionalS3AdapterIsExplicitlyUnsupportedOrPlaceholder
+[       OK ] ObjectStoreTest.OptionalS3AdapterIsExplicitlyUnsupportedOrPlaceholder (0 ms)
+[ RUN      ] ObjectStoreTest.OptionalS3AdapterBackendKindMatchesBuild
+[       OK ] ObjectStoreTest.OptionalS3AdapterBackendKindMatchesBuild (0 ms)
+[ RUN      ] ObjectStoreTest.OptionalS3AdapterRejectsNonS3Uris
+[       OK ] ObjectStoreTest.OptionalS3AdapterRejectsNonS3Uris (0 ms)
+[ RUN      ] ObjectStoreTest.ErrorClassificationHelpers
+[       OK ] ObjectStoreTest.ErrorClassificationHelpers (0 ms)
+[ RUN      ] ObjectStoreTest.LocalStoreDerivesUriWhenNormalizedUriIsEmpty
+[       OK ] ObjectStoreTest.LocalStoreDerivesUriWhenNormalizedUriIsEmpty (0 ms)
+[ RUN      ] ObjectStoreTest.LocalStoreRejectsUnusableRoot
+[       OK ] ObjectStoreTest.LocalStoreRejectsUnusableRoot (0 ms)
+[ RUN      ] ObjectStoreTest.LocalStoreRejectsInvalidArgumentsAndObjectShapes
+[       OK ] ObjectStoreTest.LocalStoreRejectsInvalidArgumentsAndObjectShapes (0 ms)
+[ RUN      ] ObjectStoreTest.LocalStoreRefusesSymlinkObject
+[       OK ] ObjectStoreTest.LocalStoreRefusesSymlinkObject (0 ms)
+[ RUN      ] ObjectStoreTest.LocalStoreReportsStagingFailures
+[       OK ] ObjectStoreTest.LocalStoreReportsStagingFailures (0 ms)
+[ RUN      ] ObjectStoreTest.LocalStoreReportsPublishAndDeleteFailures
+[       OK ] ObjectStoreTest.LocalStoreReportsPublishAndDeleteFailures (0 ms)
+[ RUN      ] ObjectStoreTest.LocalStoreReportsPermissionDenied
+[       OK ] ObjectStoreTest.LocalStoreReportsPermissionDenied (0 ms)
+[ RUN      ] ObjectStoreTest.ParseRejectsUnsafeUriShapes
+[       OK ] ObjectStoreTest.ParseRejectsUnsafeUriShapes (0 ms)
+[----------] 35 tests from ObjectStoreTest (128 ms total)
+
+[----------] Global test environment tear-down
+[==========] 35 tests from 1 test suite ran. (130 ms total)
+[  PASSED  ] 35 tests.

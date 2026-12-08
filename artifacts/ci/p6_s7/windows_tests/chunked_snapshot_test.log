@@ -1,0 +1,4 @@
+Running main() from gmock_main.cc
+2026-11-28T02:38:04.253Z error node=0 event=install_fail stage=restore index=5
+[==========] 8 tests from 1 test suite ran. (3747 ms total)
+[  PASSED  ] 8 tests.

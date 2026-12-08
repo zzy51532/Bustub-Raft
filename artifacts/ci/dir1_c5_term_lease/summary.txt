@@ -1,0 +1,10 @@
+PASS term_vote_lease_safety_test  [==========] 14 tests from 1 test suite ran. (570 ms total)
+PASS election_test  [==========] 4 tests from 1 test suite ran. (1313 ms total)
+PASS prevote_test  [==========] 2 tests from 1 test suite ran. (1334 ms total)
+PASS multi_node_test  [==========] 8 tests from 1 test suite ran. (2627 ms total)
+PASS partition_test  [==========] 3 tests from 1 test suite ran. (84 ms total)
+PASS crash_matrix_smoke_test  [==========] 8 tests from 1 test suite ran. (33 ms total)
+PASS raft_p0_regression_test  [==========] 10 tests from 1 test suite ran. (1855 ms total)
+PASS raft_state_test  [==========] 9 tests from 1 test suite ran. (0 ms total)
+PASS query_read_index_test  [==========] 4 tests from 1 test suite ran. (2268 ms total)
+SUMMARY fail=0

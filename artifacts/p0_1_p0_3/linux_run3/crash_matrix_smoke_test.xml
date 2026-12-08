@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="8" failures="0" disabled="0" errors="0" time="0.038" timestamp="2026-11-29T21:29:55.264" name="AllTests">
+  <testsuite name="CrashMatrixSmokeTest" tests="8" failures="0" disabled="0" skipped="1" errors="0" time="0.035" timestamp="2026-11-29T21:29:55.266">
+    <testcase name="ChildCrashWorkload" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="149" status="run" result="skipped" time="0." timestamp="2026-11-29T21:29:55.266" classname="CrashMatrixSmokeTest">
+      <skipped message="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:152&#x0A;child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashMatrixSmokeTest.ChildCrashWorkload 调度；正常运行（含 CTest/gtest_discover_tests）时跳过&#x0A;"><![CDATA[/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:152
+child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashMatrixSmokeTest.ChildCrashWorkload 调度；正常运行（含 CTest/gtest_discover_tests）时跳过
+]]></skipped>
+    </testcase>
+    <testcase name="CrashPointRegistryMatchesCrashMatrix" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="215" status="run" result="completed" time="0." timestamp="2026-11-29T21:29:55.268" classname="CrashMatrixSmokeTest" />
+    <testcase name="FaultyClockSupportsDeterministicInjection" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="284" status="run" result="completed" time="0." timestamp="2026-11-29T21:29:55.269" classname="CrashMatrixSmokeTest" />
+    <testcase name="FaultyFsInjectsFiniteFailures" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="318" status="run" result="completed" time="0." timestamp="2026-11-29T21:29:55.270" classname="CrashMatrixSmokeTest" />
+    <testcase name="WalFsyncCrashPointsHitAndRecover" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="369" status="run" result="completed" time="0.011" timestamp="2026-11-29T21:29:55.270" classname="CrashMatrixSmokeTest" />
+    <testcase name="SnapshotPublishCrashPointHitAndRecovers" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="416" status="run" result="completed" time="0.005" timestamp="2026-11-29T21:29:55.282" classname="CrashMatrixSmokeTest" />
+    <testcase name="ApplyBeforeCrashPointHitAndRecoversUnappliedTail" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="458" status="run" result="completed" time="0.005" timestamp="2026-11-29T21:29:55.289" classname="CrashMatrixSmokeTest" />
+    <testcase name="HarnessCrashAndRecoverHelperRuns" file="/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="494" status="run" result="completed" time="0.005" timestamp="2026-11-29T21:29:55.295" classname="CrashMatrixSmokeTest" />
+  </testsuite>
+</testsuites>

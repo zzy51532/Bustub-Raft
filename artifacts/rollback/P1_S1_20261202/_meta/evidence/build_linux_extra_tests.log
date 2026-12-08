@@ -1,0 +1,5 @@
+[1/4] Building CXX object test/CMakeFiles/tcp_robustness_test.dir/recovery/tcp_robustness_test.cpp.o
+[2/4] Linking CXX executable test/tcp_robustness_test
+[3/4] Building CXX object test/CMakeFiles/log_replication_test.dir/recovery/log_replication_test.cpp.o
+[4/4] Linking CXX executable test/log_replication_test
+BUILD_RC=0

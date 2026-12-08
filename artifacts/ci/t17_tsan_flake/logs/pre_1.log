@@ -1,0 +1,68 @@
+==================
+WARNING: ThreadSanitizer: data race (pid=451)
+  Write of size 4 at 0x7fffffffd438 by thread T1:
+    #0 bustub::replication::InMemoryRaftTransport::SendAppendEntries(int, bustub::replication::AppendEntriesRequest const&, bustub::replication::AppendEntriesReply*) /mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/in_memory_raft_transport.h:30 (raft_p0_regression_test+0x2ec26) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #1 bustub::replication::RaftNode::ReplicateOnce() /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:1083 (raft_p0_regression_test+0x4717b) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #2 bustub::replication::RaftNode::StartElection() /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:1029 (raft_p0_regression_test+0x4eacb) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #3 bustub::replication::RaftNode::RaftLoop() /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:834 (raft_p0_regression_test+0x503e4) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #4 operator() /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp:768 (raft_p0_regression_test+0x513d3) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #5 __invoke_impl<void, bustub::replication::RaftNode::StartRaft()::<lambda()> > /usr/include/c++/15/bits/invoke.h:63 (raft_p0_regression_test+0x513d3)
+    #6 __invoke<bustub::replication::RaftNode::StartRaft()::<lambda()> > /usr/include/c++/15/bits/invoke.h:98 (raft_p0_regression_test+0x513d3)
+    #7 _M_invoke<0> /usr/include/c++/15/bits/std_thread.h:303 (raft_p0_regression_test+0x513d3)
+    #8 operator() /usr/include/c++/15/bits/std_thread.h:310 (raft_p0_regression_test+0x513d3)
+    #9 _M_run /usr/include/c++/15/bits/std_thread.h:255 (raft_p0_regression_test+0x513d3)
+    #10 <null> <null> (libstdc++.so.6+0xf5ef8) (BuildId: 3a7a8c6bd922e6314edb7a710fdc0293265c2c42)
+
+  Previous read of size 4 at 0x7fffffffd438 by main thread:
+    #0 testing::AssertionResult testing::internal::CmpHelperGT<int, int>(char const*, char const*, int const&, int const&) /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/include/gtest/gtest.h:1465 (raft_p0_regression_test+0x23eb1) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #1 bustub::replication::RaftP0RegressionTest_LeaderStepsDownOnHigherTermRequestVote_Test::TestBody() /mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp:197 (raft_p0_regression_test+0x23eb1)
+    #2 void testing::internal::HandleSehExceptionsInMethodIfSupported<testing::Test, void>(testing::Test*, void (testing::Test::*)(), char const*) /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2612 (raft_p0_regression_test+0xee247) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #3 void testing::internal::HandleExceptionsInMethodIfSupported<testing::Test, void>(testing::Test*, void (testing::Test::*)(), char const*) /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2648 (raft_p0_regression_test+0xee247)
+    #4 testing::Test::Run() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2687 (raft_p0_regression_test+0xc8678) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #5 testing::TestInfo::Run() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2836 (raft_p0_regression_test+0xc8954) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #6 testing::TestSuite::Run() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:3015 (raft_p0_regression_test+0xd8418) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #7 testing::internal::UnitTestImpl::RunAllTests() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:5920 (raft_p0_regression_test+0xdf08e) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #8 bool testing::internal::HandleSehExceptionsInMethodIfSupported<testing::internal::UnitTestImpl, bool>(testing::internal::UnitTestImpl*, bool (testing::internal::UnitTestImpl::*)(), char const*) /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2612 (raft_p0_regression_test+0xee927) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #9 bool testing::internal::HandleExceptionsInMethodIfSupported<testing::internal::UnitTestImpl, bool>(testing::internal::UnitTestImpl*, bool (testing::internal::UnitTestImpl::*)(), char const*) /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2648 (raft_p0_regression_test+0xee927)
+    #10 testing::UnitTest::Run() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:5484 (raft_p0_regression_test+0xc8a4e) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #11 RUN_ALL_TESTS() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/include/gtest/gtest.h:2317 (raft_p0_regression_test+0x2274b) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #12 main /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googlemock/src/gmock_main.cc:71 (raft_p0_regression_test+0x2274b)
+
+  Location is stack of main thread.
+
+  Thread T1 (tid=453, running) created by main thread at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1078 (libtsan.so.2+0x5cb02) (BuildId: 66d37dc704b813df6c813b77217284deb43a0042)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xf5ff0) (BuildId: 3a7a8c6bd922e6314edb7a710fdc0293265c2c42)
+    #2 bustub::replication::ReplicaServer::StartRaft() /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/tcp_transport.cpp:1566 (raft_p0_regression_test+0x5aa8a) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #3 bustub::replication::RaftP0RegressionTest_LeaderStepsDownOnHigherTermRequestVote_Test::TestBody() /mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp:189 (raft_p0_regression_test+0x23c17) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #4 void testing::internal::HandleSehExceptionsInMethodIfSupported<testing::Test, void>(testing::Test*, void (testing::Test::*)(), char const*) /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2612 (raft_p0_regression_test+0xee247) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #5 void testing::internal::HandleExceptionsInMethodIfSupported<testing::Test, void>(testing::Test*, void (testing::Test::*)(), char const*) /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2648 (raft_p0_regression_test+0xee247)
+    #6 testing::Test::Run() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2687 (raft_p0_regression_test+0xc8678) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #7 testing::TestInfo::Run() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2836 (raft_p0_regression_test+0xc8954) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #8 testing::TestSuite::Run() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:3015 (raft_p0_regression_test+0xd8418) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #9 testing::internal::UnitTestImpl::RunAllTests() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:5920 (raft_p0_regression_test+0xdf08e) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #10 bool testing::internal::HandleSehExceptionsInMethodIfSupported<testing::internal::UnitTestImpl, bool>(testing::internal::UnitTestImpl*, bool (testing::internal::UnitTestImpl::*)(), char const*) /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2612 (raft_p0_regression_test+0xee927) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #11 bool testing::internal::HandleExceptionsInMethodIfSupported<testing::internal::UnitTestImpl, bool>(testing::internal::UnitTestImpl*, bool (testing::internal::UnitTestImpl::*)(), char const*) /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:2648 (raft_p0_regression_test+0xee927)
+    #12 testing::UnitTest::Run() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/src/gtest.cc:5484 (raft_p0_regression_test+0xc8a4e) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #13 RUN_ALL_TESTS() /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googletest/include/gtest/gtest.h:2317 (raft_p0_regression_test+0x2274b) (BuildId: f0577d1048e9f63664ebe8bfa694459c4754e219)
+    #14 main /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/googletest/googlemock/src/gmock_main.cc:71 (raft_p0_regression_test+0x2274b)
+
+SUMMARY: ThreadSanitizer: data race /mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/in_memory_raft_transport.h:30 in bustub::replication::InMemoryRaftTransport::SendAppendEntries(int, bustub::replication::AppendEntriesRequest const&, bustub::replication::AppendEntriesReply*)
+==================
+Running main() from gmock_main.cc
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp:197: Failure
+Expected: (peers.Transport()->append_calls) > (0), actual: 2 vs 0
+
+[  FAILED  ] RaftP0RegressionTest.LeaderStepsDownOnHigherTermRequestVote (915 ms)
+2026-11-27T12:18:59.320Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-27T12:18:59.646Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:18:59.728Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:18:59.744Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:18:59.766Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+2026-11-27T12:19:00.043Z warn node=0 event=setter_after_start op=SetTransport reason=config_frozen_after_start
+2026-11-27T12:19:00.065Z warn node=0 event=setter_after_start op=SetLeaseReadEnabled reason=config_frozen_after_start
+2026-11-27T12:19:00.085Z warn node=0 event=setter_after_start op=SetLeaseDurationMs reason=config_frozen_after_start
+2026-11-27T12:19:00.111Z warn node=0 event=setter_after_start op=SetMaxClockDriftMs reason=config_frozen_after_start
+[==========] 6 tests from 1 test suite ran. (2741 ms total)
+[  PASSED  ] 5 tests.
+ThreadSanitizer: reported 1 warnings

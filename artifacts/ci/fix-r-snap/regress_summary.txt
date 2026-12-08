@@ -1,0 +1,12 @@
+compaction_test exit=0 elapsed=1s ok=4 failed=0
+crash_matrix_test exit=0 elapsed=0s ok=4 failed=0
+durability_test exit=0 elapsed=0s ok=6 failed=0
+replication_protocol_test exit=0 elapsed=0s ok=10 failed=0
+tcp_robustness_test exit=0 elapsed=1s ok=3 failed=0
+replication_concurrency_test exit=0 elapsed=2s ok=1 failed=0
+election_test exit=0 elapsed=1s ok=4 failed=0
+partition_test exit=0 elapsed=0s ok=3 failed=0
+symmetric_raft_test exit=0 elapsed=1s ok=1 failed=0
+cluster_faults_test exit=0 elapsed=1s ok=1 failed=0
+prevote_test exit=0 elapsed=1s ok=2 failed=0
+idempotency_test exit=0 elapsed=0s ok=4 failed=0

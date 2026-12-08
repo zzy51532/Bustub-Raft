@@ -1,0 +1,32 @@
+Running main() from gmock_main.cc
+[==========] Running 9 tests from 2 test suites.
+[----------] Global test environment set-up.
+[----------] 8 tests from ChunkedSnapshotTest
+[ RUN      ] ChunkedSnapshotTest.InstallsInChunksAndResetsLog
+[       OK ] ChunkedSnapshotTest.InstallsInChunksAndResetsLog (51 ms)
+[ RUN      ] ChunkedSnapshotTest.OutOfOrderChunkGetsResumeOffset
+[       OK ] ChunkedSnapshotTest.OutOfOrderChunkGetsResumeOffset (20 ms)
+[ RUN      ] ChunkedSnapshotTest.CorruptChunkIsRejectedWithoutSideEffects
+[       OK ] ChunkedSnapshotTest.CorruptChunkIsRejectedWithoutSideEffects (20 ms)
+[ RUN      ] ChunkedSnapshotTest.AdoptFailureCarriesFollowerCurrentTerm
+[       OK ] ChunkedSnapshotTest.AdoptFailureCarriesFollowerCurrentTerm (20 ms)
+[ RUN      ] ChunkedSnapshotTest.RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart
+2026-12-01T19:28:18.955Z error node=0 event=install_fail stage=restore index=5
+[       OK ] ChunkedSnapshotTest.RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart (21 ms)
+[ RUN      ] ChunkedSnapshotTest.AdoptLeaderCalledOncePerInstallStage
+[       OK ] ChunkedSnapshotTest.AdoptLeaderCalledOncePerInstallStage (0 ms)
+[ RUN      ] ChunkedSnapshotTest.ReinstallWhenAlreadyCaughtUpIsIdempotent
+[       OK ] ChunkedSnapshotTest.ReinstallWhenAlreadyCaughtUpIsIdempotent (20 ms)
+[ RUN      ] ChunkedSnapshotTest.ContinuesAppendingAfterInstallAndSurvivesRestart
+[       OK ] ChunkedSnapshotTest.ContinuesAppendingAfterInstallAndSurvivesRestart (41 ms)
+[----------] 8 tests from ChunkedSnapshotTest (210 ms total)
+
+[----------] 1 test from ChunkedSnapshotClusterTest
+[ RUN      ] ChunkedSnapshotClusterTest.LeaderSendsSnapshotToLaggingFollower
+[       OK ] ChunkedSnapshotClusterTest.LeaderSendsSnapshotToLaggingFollower (846 ms)
+[----------] 1 test from ChunkedSnapshotClusterTest (849 ms total)
+
+[----------] Global test environment tear-down
+[==========] 9 tests from 2 test suites ran. (1065 ms total)
+[  PASSED  ] 9 tests.
+RC=0

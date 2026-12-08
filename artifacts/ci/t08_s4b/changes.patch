@@ -1,0 +1,483 @@
+--- a/src/include/replication/tcp_transport.h
++++ b/src/include/replication/tcp_transport.h
+@@ -1,3 +29,7 @@
+ #include "replication/log_store.h"
+ #include "replication/metrics.h"
+ #include "replication/raft_messages.h"
++#include "replication/raft_node.h"
+@@ -82,12 +83,13 @@
+ //===----------------------------------------------------------------------===//
+ // B6 生命周期契约 + C15 锁序契约（T05 落地；原文 docs/整合/15_Raft锁序与线程契约.md）
+ //
+-// 本文件目前仍把 Raft 状态、网络服务、线程生命周期放在同一个 Facade 里；S4a/S4b
+-// 会把这些字段/线程搬进 RaftNode，但下面几条契约在搬运时必须逐条保持（doc15 §7）。
++// 本文件仍把网络服务与线程生命周期放在 ReplicaServer 这一个 Facade 里；S4a/S4b 已把
++// Raft 状态 / 唯一 Raft 锁 / Raft 指标对象搬进 RaftNode（ReplicaServer 只持引用别名
++// raft_core_），但下面几条契约在后续搬运时仍必须逐条保持（doc15 §7）。
+ //
+ // ── C15-1 唯一 Raft 锁对象 ────────────────────────────────────────────────
+-// 全仓只有一把保护 RaftState 的锁（raft_core_.latch_，69 处获取）；字段与锁必须"同一 commit
+-// 原子搬迁"，禁止"先加新锁、再删旧锁"的双锁窗口（S4a 只做聚合 + 引用别名）。
++// 全仓只有一把保护 RaftState 的锁（raft_core_.latch_ 是 RaftNode::core_.latch_ 的引用别名，69 处获取）；字段与锁必须"同一 commit
++// 原子搬迁"，禁止"先加新锁、再删旧锁"的双锁窗口（S4a 聚合 + S4b 所有权迁移与引用别名）。
+ //
+ // ── C15-2 锁偏序：4 条有序边 + 7 条禁止反向边 ────────────────────────────
+ // 合法边（只能按这个方向嵌套）：
+@@ -157,7 +159,7 @@
+ // 推荐顺序：装配 Set* → RecoverFromWal（顺带启动 WalWriter）→ LoadHardState →
+ //   SetClusterPorts/SetTransport/超时参数 → Start() → StartRaft() → SetMetrics() → HTTP::Start()。
+ // 运行期 setter 目前只做"兼容 + 告警"（不做 assert-only：chunked_snapshot_test 有
+-// Start 后 SetTransport 的既有用法），S4b 改为构造注入后 S6 再收紧。
++// Start 后 SetTransport 的既有用法），S4b 只迁移所有权、不改 setter 语义；构造注入与收紧留给 S6。
+ //
+ // ── C15-10 时序常量（迁移时不得逐字改）───────────────────────────────────
+ // accept 轮询 20ms；socket 默认 3000ms；connect 500ms；vote 200ms；AE 500ms；
+@@ -165,128 +167,8 @@
+ // Propose deadline 10s；Query ReadIndex 2s；快照 64KiB/块、8 块/轮、500ms 节流；
+ // CheckQuorum 宽限 3×election_timeout；Stop 的 accept/worker join 以这些超时为上限。
+ //
+-// 迁移动作：S4a/S4b 只允许改前缀（raft_node_->），不得合并相邻临界区、不得改常量。
++// 迁移动作：S4a/S4b 只做字段/所有权的机械搬迁（不得合并相邻临界区、不得改常量）；
++// 方法体迁移在 S5，S5d 之后才允许把访问前缀改成 raft_node_->。
+ //===----------------------------------------------------------------------===//
+-
+-/**
+- * S4a 过渡聚合：ReplicaServer 里全部 Raft 状态 / Raft 锁 / Raft 指标的唯一宿主。
+- *
+- * 为什么先做这一步（doc12 §4a / doc17 T07）：S4 的"字段 + 唯一 Raft 锁"是一个不可分割的
+- * 原子边界。先只把字段按**原名字、原类型、原初值**收进 RaftCore，ReplicaServer 以
+- * `raft_core_.x` 前缀继续读写同一份内存、方法体与控制流零变化；S4b 再把所有权交给
+- * RaftNode（ReplicaServer 改持 `RaftCore &raft_core_` 引用别名绑定 RaftNode 的 core）。
+- *
+- * 单锁不变量（doc15 C15-1，S4a 不得破坏）：
+- *   - 全仓只有一把保护 RaftState 的锁：本结构的 latch_，它就是原来的
+- *     `ReplicaServer::latch_`（同一个 mutex 对象，不存在"新锁 + 旧锁"并存窗口）；
+- *   - apply_latch_ / apply_mutex_ / log_append_latch_ 的分工与偏序见 tcp_transport.h
+- *     顶部 C15-2；字段名与搬迁前 ReplicaServer 成员完全一致，替换完整性靠编译器验证。
+- *
+- * 本阶段仍由 ReplicaServer 按值持有（`RaftCore raft_core_;`），不涉及任何方法所有权 /
+- * 线程所有权迁移；网络、装配、SQL、生命周期字段不进入本结构。
+- */
+-struct RaftCore {
+-  /** 唯一 Raft 锁（doc15 C15-1）：保护下面所有非原子字段；获取点全在 ReplicaServer 方法里。 */
+-  std::mutex latch_;
+-  /** 逻辑下标从 1 开始；安装快照后 base_index_ 之前的条目不占内存。 */
+-  LogStore log_;
+-  int commit_index_{0};
+-
+-  /**
+-   * 串行化整条 AppendEntries（follower 只有一个 leader）。
+-   *
+-   * R-SNAP-01 起也串行化 v1/v2 快照安装（InstallSnapshot / InstallSnapshotChunk，见 cpp 注释）：
+-   * 安装快照与 Apply() 改写的是同一份 log_/commit_index_/last_applied_/状态机，必须互斥。
+-   * 锁序：apply_latch_ → apply_mutex_ → latch_ → StateMachineHost::latch_；快照安装路径为
+-   * apply_latch_ → snapshot_stage_latch_ → latch_（没有任何反向路径）。
+-   */
+-  std::mutex apply_latch_;
+-  /**
+-   * P0-2：leader 侧 "log_.Append + wal_writer_->Append" 的顺序临界区。
+-   *
+-   * WAL 记录不带 Raft index（恢复时下标 = base_index + 文件中的物理顺序），
+-   * 而 WalWriter 只保证"按入队顺序落盘"。两个并发 Propose 若各自在 latch_ 里
+-   * 拿到 index 5/6，却在释放锁后按抢 WalWriter 队列的顺序入队，重启后 index 5/6
+-   * 的 payload 会互换；同 term 不同 payload 的分叉又不会被冲突检测发现。
+-   *
+-   * 独立的一把锁，不能复用 apply_latch_（Apply() 已经持有它，并且会在这里形成
+-   * follower/leader 两套顺序互相阻塞）。
+-   */
+-  std::mutex log_append_latch_;
+-  int persisted_index_{0};
+-  std::atomic<int> persist_errors_{0};
+-  /** 已被快照覆盖、可以从 WAL 里回收的最后一条下标（指标用）。 */
+-  std::atomic<int> wal_base_index_{0};
+-  Counter wal_compactions_total_;  // WAL 回收次数
+-
+-  /**
+-   * R-INV-08：串行化"读 last_applied_ + 取 entries + ApplyBatch + 写回 last_applied_"。
+-   *
+-   * 三个调用点都会进 ApplyCommitted()：raft 线程的 ReplicateOnce()、客户端 Propose() 线程、
+-   * 以及 worker 线程的 Apply()（AppendEntries）。没有串行化时，两个调用者会读到同一个
+-   * last_applied_ = k 和同一个 commit_index_ = T，然后各自 Apply 同一批 (k, T]。
+-   *
+-   * 必须是一把独立的锁，不能复用现有两把：
+-   *   - latch_：ApplyBatch 故意放在 latch_ 外（apply 慢不阻塞选举/心跳/复制）；把 latch_ 扩到
+-   *     整个 apply 临界区会把这个设计退化掉；
+-   *   - apply_latch_：它只覆盖 follower 的整条 AppendEntries，且 Apply() 内部已经持有它，
+-   *     再取会自死锁。
+-   *
+-   * 锁序（全程唯一，与 docs/整合/13 §1.2 的 L0→L1→L2 兼容）：
+-   *   apply_latch_ / apply_mutex_ → latch_ → StateMachineHost::latch_
+-   * 持 apply_mutex_ 期间只做内存 apply + 两次极短的 latch_ 区间，绝不调用会阻塞的
+-   * RPC / 快照发送：那些动作都在本临界区之外（见 tcp_transport.cpp 的 ApplyCommitted）。
+-   */
+-  std::mutex apply_mutex_;
+-  /**
+-   * 已 Apply 到状态机的最高下标。读写都在持有 latch_（且 ApplyCommitted 另持 apply_mutex_）时进行；
+-   * "Apply 与快照序列化不交错"由 StateMachineHost::latch_ 保证（ApplyBatch / Serialize 互斥）。
+-   */
+-  int last_applied_{0};
+-
+-  // ---- 对称 Raft 节点状态（自 ReplicaServer 原样搬入；定义 S4b 时原样搬进 raft_node.h）----
+-  std::vector<int> cluster_ports_;
+-  /** 出站 RPC（索引按节点 id）；由 ReplicaServer::SetTransport 注入，本阶段仍是借来的指针。 */
+-  RaftTransport *transport_{nullptr};
+-  /**
+-   * role / currentTerm / votedFor / leaderId 的唯一真相。
+-   *
+-   * S1 单一真相化后不再保留字段副本。本类无内置锁：所有读写都必须在持有
+-   * latch_ 时进行，否则"读 term"与"读 vote"之间可能被其他线程插入。
+-   */
+-  RaftState raft_state_;
+-  std::thread raft_thread_;
+-  std::atomic<bool> raft_stop_{false};
+-  std::chrono::steady_clock::time_point election_deadline_{};
+-  std::chrono::steady_clock::time_point leader_since_{};
+-  std::chrono::steady_clock::time_point last_round_{};
+-  std::vector<std::chrono::steady_clock::time_point> last_ack_;
+-  std::vector<int> next_index_;
+-  std::vector<int> match_index_;
+-  /** leader 当选后先提交一条 no-op；提交前 commit_index 不能用于线性一致读。 */
+-  bool current_term_committed_{false};
+-  /** leader lease 读（默认关闭）：lease_valid = term 匹配且未过期且当前任期已提交。 */
+-  bool lease_read_enabled_{false};
+-  int lease_duration_ms_{150};
+-  int max_clock_drift_ms_{20};
+-  std::chrono::steady_clock::time_point lease_expiry_{};
+-  int lease_term_{-1};
+-  Counter lease_renewals_total_;
+-  Counter lease_reads_total_;
+-  Counter readindex_fallbacks_total_;
+-  int heartbeat_ms_{50};
+-  int election_timeout_ms_{300};
+-
+-  // ---- Raft 指标（SetMetrics 注册时取地址；RaftCore 常驻，地址稳定）----
+-  Counter appends_total_;
+-  Counter append_rejects_total_;
+-  Counter elections_total_;
+-  Counter leader_changes_total_;
+-  Counter propose_failures_total_;
+-  Histogram propose_latency_{std::vector<double>{0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1.0, 2.0, 5.0}};
+-  /** 组提交等待 + fsync 的端到端耗时（Apply/Propose 路径）。 */
+-  Histogram wal_append_latency_;
+-};
+ 
+ /**
+@@ -522,11 +405,15 @@
+   int port_;
+   std::string bind_address_{"127.0.0.1"};
+   /**
+-   * S4a 过渡聚合：本类全部 Raft 状态 / Raft 锁 / Raft 指标都在 raft_core_ 里
+-   * （字段名与搬迁前完全一致；仍然是同一个 mutex 对象，没有第二把锁）。
+-   * 方法体仍属本类，只把访问前缀改成 raft_core_.；S4b 再把所有权交给 RaftNode。
++   * S4b 所有权迁移：RaftCore（Raft 状态 + 唯一 Raft 锁 + Raft 指标对象）的唯一实例在
++   * RaftNode（`RaftNode::core_`）。本类只持 `RaftCore &raft_core_` 引用别名——同一份内存、
++   * 同一把 mutex（doc15 C15-1），不存在第二份状态或第二把 Raft 锁。
++   * 声明顺序：raft_node_ 必须先于 raft_core_，绑定由 NSDMI 在构造期完成；RaftNode 常驻
++   * 不重建（指标注册保存的是 core_ 成员的地址）。方法体仍属本类，访问前缀保持 raft_core_. 不变。
++   * 该引用别名是 S4b–S5d 的过渡态，S5e 删除（doc12 §4-R1）。
+    */
+-  RaftCore raft_core_;
++  RaftNode raft_node_;
++  RaftCore &raft_core_{raft_node_.MutableCore()};
+ 
+   WalStorage *wal_storage_{nullptr};
+   SnapshotFile *snapshot_file_{nullptr};
+--- a/src/include/replication/raft_node.h
++++ b/src/include/replication/raft_node.h
+@@ -1,3 +12,21 @@
+ 
+ #pragma once
+ 
++#include <atomic>  // NOLINT
+ #include <chrono>
++#include <mutex>   // NOLINT
++#include <thread>  // NOLINT
+ #include <vector>
+ 
+ #include "replication/log_store.h"
++#include "replication/metrics.h"
+ #include "replication/raft_state.h"
+ 
+ namespace bustub::replication {
+ 
+ class HardState;
++class RaftTransport;
++class ReplicaServer;
+@@ -50,25 +56,155 @@
+ };
+ 
+ /**
+- * RaftNode：S2 阶段的骨架 + 纯算法内核。
++ * Raft 状态集合：Raft 状态 / 唯一 Raft 锁 / Raft 指标对象的唯一宿主。
+  *
+- * 本阶段只建立三样东西：
+- *   1) Raft 状态集合（RaftState / LogStore 引用 / commit 与各 peer 的复制进度 / 借来的依赖指针）；
+- *   2) 三个与成员状态无关的纯函数（MajorityIndex / AdvanceCommitIndex / ResetElectionDeadline）；
+- *   3) 供后续步骤复用的最小装配 / 观测接口。
++ * 演进路径（doc12 §4a / §4b）：
++ *   - S4a：把散落在 ReplicaServer 里的字段按**原名字、原类型、原初值**收进本结构，
++ *     ReplicaServer 以 `raft_core_.x` 前缀继续读写同一份内存，方法体与控制流零变化；
++ *   - S4b：定义与实例都搬进 RaftNode（`RaftNode::core_`），ReplicaServer 只持
++ *     `RaftCore &raft_core_` 引用别名绑定它——全仓仍然只有一份状态、一支互斥量对象。
+  *
+- * 明确不做：线程、锁、RPC、WAL 写入、状态机 Apply；不 include tcp_transport.h，也不依赖
+- * ReplicaServer。这样纯函数可以独立单测，后续 S4/S5 再把 ReplicaServer 的算法迁进来。
++ * 单锁不变量（doc15 C15-1）：
++ *   - 全仓只有一把保护 RaftState 的锁：本结构的 latch_，它就是原来的
++ *     `ReplicaServer::latch_`（同一个 mutex 对象，不存在"新锁 + 旧锁"并存窗口）；
++ *   - apply_latch_ / apply_mutex_ / log_append_latch_ 的分工与偏序见 tcp_transport.h
++ *     顶部 C15-2；字段名与搬迁前 ReplicaServer 成员完全一致，替换完整性靠编译器验证。
+  *
+- * 线程 / 锁约定（S2 无锁，先把约定钉在头文件里，迁移时必须保持）：
+- *   - 所有字段都应当由未来的唯一 Raft 锁保护；
++ * 不进入本结构：网络、装配、SQL、生命周期字段仍留在 ReplicaServer；S4b 只搬状态 / 锁 /
++ * 指标对象，不搬方法体、不搬线程所有权（raft_thread_ 的启停仍由 ReplicaServer 调用）。
++ */
++struct RaftCore {
++  /** 唯一 Raft 锁（doc15 C15-1）：保护下面所有非原子字段；获取点全在 ReplicaServer 方法里。 */
++  std::mutex latch_;
++  /** 逻辑下标从 1 开始；安装快照后 base_index_ 之前的条目不占内存。 */
++  LogStore log_;
++  int commit_index_{0};
++
++  /**
++   * 串行化整条 AppendEntries（follower 只有一个 leader）。
++   *
++   * R-SNAP-01 起也串行化 v1/v2 快照安装（InstallSnapshot / InstallSnapshotChunk，见 cpp 注释）：
++   * 安装快照与 Apply() 改写的是同一份 log_/commit_index_/last_applied_/状态机，必须互斥。
++   * 锁序：apply_latch_ → apply_mutex_ → latch_ → StateMachineHost::latch_；快照安装路径为
++   * apply_latch_ → snapshot_stage_latch_ → latch_（没有任何反向路径）。
++   */
++  std::mutex apply_latch_;
++  /**
++   * P0-2：leader 侧 "log_.Append + wal_writer_->Append" 的顺序临界区。
++   *
++   * WAL 记录不带 Raft index（恢复时下标 = base_index + 文件中的物理顺序），
++   * 而 WalWriter 只保证"按入队顺序落盘"。两个并发 Propose 若各自在 latch_ 里
++   * 拿到 index 5/6，却在释放锁后按抢 WalWriter 队列的顺序入队，重启后 index 5/6
++   * 的 payload 会互换；同 term 不同 payload 的分叉又不会被冲突检测发现。
++   *
++   * 独立的一把锁，不能复用 apply_latch_（Apply() 已经持有它，并且会在这里形成
++   * follower/leader 两套顺序互相阻塞）。
++   */
++  std::mutex log_append_latch_;
++  int persisted_index_{0};
++  std::atomic<int> persist_errors_{0};
++  /** 已被快照覆盖、可以从 WAL 里回收的最后一条下标（指标用）。 */
++  std::atomic<int> wal_base_index_{0};
++  Counter wal_compactions_total_;  // WAL 回收次数
++
++  /**
++   * R-INV-08：串行化"读 last_applied_ + 取 entries + ApplyBatch + 写回 last_applied_"。
++   *
++   * 三个调用点都会进 ApplyCommitted()：raft 线程的 ReplicateOnce()、客户端 Propose() 线程、
++   * 以及 worker 线程的 Apply()（AppendEntries）。没有串行化时，两个调用者会读到同一个
++   * last_applied_ = k 和同一个 commit_index_ = T，然后各自 Apply 同一批 (k, T]。
++   *
++   * 必须是一把独立的锁，不能复用现有两把：
++   *   - latch_：ApplyBatch 故意放在 latch_ 外（apply 慢不阻塞选举/心跳/复制）；把 latch_ 扩到
++   *     整个 apply 临界区会把这个设计退化掉；
++   *   - apply_latch_：它只覆盖 follower 的整条 AppendEntries，且 Apply() 内部已经持有它，
++   *     再取会自死锁。
++   *
++   * 锁序（全程唯一，与 docs/整合/13 §1.2 的 L0→L1→L2 兼容）：
++   *   apply_latch_ / apply_mutex_ → latch_ → StateMachineHost::latch_
++   * 持 apply_mutex_ 期间只做内存 apply + 两次极短的 latch_ 区间，绝不调用会阻塞的
++   * RPC / 快照发送：那些动作都在本临界区之外（见 tcp_transport.cpp 的 ApplyCommitted）。
++   */
++  std::mutex apply_mutex_;
++  /**
++   * 已 Apply 到状态机的最高下标。读写都在持有 latch_（且 ApplyCommitted 另持 apply_mutex_）时进行；
++   * "Apply 与快照序列化不交错"由 StateMachineHost::latch_ 保证（ApplyBatch / Serialize 互斥）。
++   */
++  int last_applied_{0};
++
++  // ---- 对称 Raft 节点状态（S4a 自 ReplicaServer 原样搬入；S4b 随 RaftCore 原样迁到 raft_node.h）----
++  std::vector<int> cluster_ports_;
++  /** 出站 RPC（索引按节点 id）；由 ReplicaServer::SetTransport 注入，本阶段仍是借来的指针。 */
++  RaftTransport *transport_{nullptr};
++  /**
++   * role / currentTerm / votedFor / leaderId 的唯一真相。
++   *
++   * S1 单一真相化后不再保留字段副本。本类无内置锁：所有读写都必须在持有
++   * latch_ 时进行，否则"读 term"与"读 vote"之间可能被其他线程插入。
++   */
++  RaftState raft_state_;
++  std::thread raft_thread_;
++  std::atomic<bool> raft_stop_{false};
++  std::chrono::steady_clock::time_point election_deadline_{};
++  std::chrono::steady_clock::time_point leader_since_{};
++  std::chrono::steady_clock::time_point last_round_{};
++  std::vector<std::chrono::steady_clock::time_point> last_ack_;
++  std::vector<int> next_index_;
++  std::vector<int> match_index_;
++  /** leader 当选后先提交一条 no-op；提交前 commit_index 不能用于线性一致读。 */
++  bool current_term_committed_{false};
++  /** leader lease 读（默认关闭）：lease_valid = term 匹配且未过期且当前任期已提交。 */
++  bool lease_read_enabled_{false};
++  int lease_duration_ms_{150};
++  int max_clock_drift_ms_{20};
++  std::chrono::steady_clock::time_point lease_expiry_{};
++  int lease_term_{-1};
++  Counter lease_renewals_total_;
++  Counter lease_reads_total_;
++  Counter readindex_fallbacks_total_;
++  int heartbeat_ms_{50};
++  int election_timeout_ms_{300};
++
++  // ---- Raft 指标（SetMetrics 注册时取地址；RaftCore 常驻，地址稳定）----
++  Counter appends_total_;
++  Counter append_rejects_total_;
++  Counter elections_total_;
++  Counter leader_changes_total_;
++  Counter propose_failures_total_;
++  Histogram propose_latency_{std::vector<double>{0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1.0, 2.0, 5.0}};
++  /** 组提交等待 + fsync 的端到端耗时（Apply/Propose 路径）。 */
++  Histogram wal_append_latency_;
++};
++
++/**
++ * RaftNode：Raft 状态的所有者 + 纯算法内核。
++ *
++ * S4b 起本类拥有 `RaftCore core_`：Raft 状态集合、唯一 Raft 锁（core_.latch_）与 Raft
++ * 指标对象都在这里。ReplicaServer 以 `RaftNode raft_node_;` 持有本类，并通过
++ * `RaftCore &raft_core_` 引用别名访问同一份内存与同一把 mutex——不存在第二份状态、
++ * 第二把 Raft 锁（doc15 C15-1）。
++ *
++ * 本阶段仍不做：ReplicaServer 的方法体 / 线程所有权迁移（那只在 S5 做）。纯函数
++ * （MajorityIndex / AdvanceCommitIndex / ResetElectionDeadline）不依赖成员状态，可独立单测。
++ *
++ * 装配方式（S4b）：
++ *   - 默认构造：RaftNode 拥有 `core_.log_`；ReplicaServer 用这一种；
++ *   - `RaftNode(LogStore &, RaftDeps)`：日志由调用方借用（S2 单测 / 显式装配），
++ *     其余 Raft 状态仍在 RaftNode 自己的 core_ 里。
++ *
++ * 线程 / 锁约定：
++ *   - core_ 里除 atomic 外的字段由 core_.latch_ 保护；当前获取点全部在 ReplicaServer
++ *     方法里（本类只提供装配 / 观测接口，按 S2 语义不加锁，由调用方保证）；
+  *   - 持有该锁时禁止任何 RPC、WAL fsync、StateMachineHost 调用与文件 IO。
+  */
+ class RaftNode {
+  public:
++  /** 默认构造：RaftNode 拥有 RaftCore（含日志 core_.log_ 与唯一 Raft 锁 core_.latch_）。 */
++  RaftNode();
++
+   /**
+-   * 绑定日志：LogStore 是引用，构造后归属不变，且必须比 RaftNode 活得久。
+-   * deps 里的指针同样只是借用（可以为 nullptr，表示未装配）。
++   * 借用外部日志的装配：LogStore 必须比 RaftNode 活得久（RaftNode 只持指针，不拥有）；
++   * 其余 Raft 状态仍在 RaftNode 自己的 core_ 里。
+    */
+   explicit RaftNode(LogStore &log, RaftDeps deps = {});
+ 
+@@ -121,7 +254,11 @@
+ 
+   // ===== 最小装配 / 观测（S2 骨架；后续步骤替换为完整接口）=====
+ 
++  /** 本节点绑定的 RaftState（= core_.raft_state_；role/term/votedFor 的唯一真相）。 */
+   auto State() -> RaftState &;
+   auto State() const -> const RaftState &;
+ 
+-  /** 本节点绑定的日志（引用）；日志内容由上层写入 / 恢复。 */
++  /** 本节点绑定的日志：默认构造时 = core_.log_；借用构造时 = 外部日志（不拥有）。 */
+   auto Log() -> LogStore &;
+   auto Log() const -> const LogStore &;
+ 
+@@ -144,20 +281,16 @@
+   void SetClusterSize(int size);
+ 
+  private:
+-  /** role / currentTerm / votedFor / leaderId 的唯一真相（S1 已收敛到 RaftState）。 */
+-  RaftState state_;
+-  /** 逻辑下标从 1 开始、支持前缀压缩的日志。引用：由上层（未来 RaftNode 的拥有者）持有。 */
+-  LogStore &log_;
+-  /** 已知被多数派复制的最大下标。 */
+-  int commit_index_{0};
+-  /** 已经 Apply 到状态机的最后下标。 */
+-  int last_applied_{0};
+-  /** 各 peer 下一次 AppendEntries 的起点（下标 = 节点 id）。 */
+-  std::vector<int> next_index_;
+-  /** 各 peer 已知复制到的下标（下标 = 节点 id）。 */
+-  std::vector<int> match_index_;
+-  /** 各 peer 最近一次成功通信的时间（check quorum / lease 用；下标 = 节点 id）。 */
+-  std::vector<std::chrono::steady_clock::time_point> last_ack_;
++  /** S4b 装配点：ReplicaServer 通过引用别名绑定这里返回的同一份 RaftCore（S4b–S5d 过渡态）。 */
++  friend class ReplicaServer;
++
++  /** 返回本节点唯一的 RaftCore；仅供 ReplicaServer 在构造期绑定 `RaftCore &raft_core_`。 */
++  auto MutableCore() -> RaftCore &;
++
++  /** 本节点唯一的 RaftCore：Raft 状态 + 唯一 Raft 锁 + Raft 指标对象。 */
++  RaftCore core_;
++  /** LogStore 绑定：默认 = &core_.log_（拥有）；借用构造 = 外部日志（不拥有）。 */
++  LogStore *log_{nullptr};
+   /** 借来的依赖指针（非拥有）；生命周期见 RaftDeps 注释。 */
+   RaftDeps deps_;
+ };
+--- a/src/replication/raft_node.cpp
++++ b/src/replication/raft_node.cpp
+@@ -26,40 +26,48 @@
+ // 构造 / 装配
+ //===----------------------------------------------------------------------===//
+ 
+-RaftNode::RaftNode(LogStore &log, RaftDeps deps) : log_(log), deps_(deps) {}
++/** S4b：默认构造，RaftNode 拥有 RaftCore（含 core_.log_）。 */
++RaftNode::RaftNode() : log_(&core_.log_) {}
+ 
+-auto RaftNode::State() -> RaftState & { return state_; }
++/** S4b：借用外部日志（S2 单测 / 显式装配）；其余 Raft 状态仍在 core_ 里。 */
++RaftNode::RaftNode(LogStore &log, RaftDeps deps) : log_(&log), deps_(deps) {}
+ 
+-auto RaftNode::State() const -> const RaftState & { return state_; }
++auto RaftNode::MutableCore() -> RaftCore & { return core_; }
+ 
+-auto RaftNode::Log() -> LogStore & { return log_; }
++auto RaftNode::State() -> RaftState & { return core_.raft_state_; }
+ 
+-auto RaftNode::Log() const -> const LogStore & { return log_; }
++auto RaftNode::State() const -> const RaftState & { return core_.raft_state_; }
++
++auto RaftNode::Log() -> LogStore & { return *log_; }
++
++auto RaftNode::Log() const -> const LogStore & { return *log_; }
+ 
+ auto RaftNode::Deps() -> RaftDeps & { return deps_; }
+ 
+ auto RaftNode::Deps() const -> const RaftDeps & { return deps_; }
+ 
+-auto RaftNode::CommitIndex() const -> int { return commit_index_; }
++auto RaftNode::CommitIndex() const -> int { return core_.commit_index_; }
+ 
+-auto RaftNode::LastApplied() const -> int { return last_applied_; }
++auto RaftNode::LastApplied() const -> int { return core_.last_applied_; }
+ 
+-auto RaftNode::NextIndex() const -> const std::vector<int> & { return next_index_; }
++auto RaftNode::NextIndex() const -> const std::vector<int> & { return core_.next_index_; }
+ 
+-auto RaftNode::MatchIndex() const -> const std::vector<int> & { return match_index_; }
++auto RaftNode::MatchIndex() const -> const std::vector<int> & { return core_.match_index_; }
+ 
+-auto RaftNode::LastAck() const -> const std::vector<std::chrono::steady_clock::time_point> & { return last_ack_; }
++auto RaftNode::LastAck() const -> const std::vector<std::chrono::steady_clock::time_point> & {
++  return core_.last_ack_;
++}
+ 
+-void RaftNode::SetCommitIndex(int index) { commit_index_ = index; }
++void RaftNode::SetCommitIndex(int index) { core_.commit_index_ = index; }
+ 
+-void RaftNode::SetLastApplied(int index) { last_applied_ = index; }
++void RaftNode::SetLastApplied(int index) { core_.last_applied_ = index; }
+ 
+ void RaftNode::SetClusterSize(int size) {
+   const auto n = static_cast<std::size_t>(std::max(0, size));
+   const auto now = std::chrono::steady_clock::now();
+-  next_index_.assign(n, log_.LastIndex() + 1);
+-  match_index_.assign(n, 0);
+-  last_ack_.assign(n, now);
++  core_.next_index_.assign(n, Log().LastIndex() + 1);
++  core_.match_index_.assign(n, 0);
++  core_.last_ack_.assign(n, now);
+ }
+ 
+ //===----------------------------------------------------------------------===//
+tcp_transport.cpp: byte-identical (no diff) -> no hunk in this patch

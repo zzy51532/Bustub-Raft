@@ -1,0 +1,66 @@
+Running main() from gmock_main.cc
+[==========] Running 23 tests from 4 test suites.
+[----------] Global test environment set-up.
+[----------] 17 tests from WalTimelineTest
+[ RUN      ] WalTimelineTest.PathForWalDir
+[       OK ] WalTimelineTest.PathForWalDir (0 ms)
+[ RUN      ] WalTimelineTest.AppendThenLoad
+[       OK ] WalTimelineTest.AppendThenLoad (3 ms)
+[ RUN      ] WalTimelineTest.NowMsIsPlausibleWallClock
+[       OK ] WalTimelineTest.NowMsIsPlausibleWallClock (0 ms)
+[ RUN      ] WalTimelineTest.FsyncOptionIsHonored
+[       OK ] WalTimelineTest.FsyncOptionIsHonored (2 ms)
+[ RUN      ] WalTimelineTest.LookupIndexAtOrBefore
+[       OK ] WalTimelineTest.LookupIndexAtOrBefore (0 ms)
+[ RUN      ] WalTimelineTest.TimestampIsClampedNonDecreasing
+[       OK ] WalTimelineTest.TimestampIsClampedNonDecreasing (7 ms)
+[ RUN      ] WalTimelineTest.DuplicateIndexRejectedByAppend
+[       OK ] WalTimelineTest.DuplicateIndexRejectedByAppend (2 ms)
+[ RUN      ] WalTimelineTest.NonMonotonicIndexRejectedByAppend
+[       OK ] WalTimelineTest.NonMonotonicIndexRejectedByAppend (0 ms)
+[ RUN      ] WalTimelineTest.ScanReportsDuplicateAndNonMonotonic
+[       OK ] WalTimelineTest.ScanReportsDuplicateAndNonMonotonic (2 ms)
+[ RUN      ] WalTimelineTest.CorruptLineSkipped
+[       OK ] WalTimelineTest.CorruptLineSkipped (1 ms)
+[ RUN      ] WalTimelineTest.TornTailIsTruncatedNotLoaded
+[       OK ] WalTimelineTest.TornTailIsTruncatedNotLoaded (2 ms)
+[ RUN      ] WalTimelineTest.RestartContinuesAppending
+[       OK ] WalTimelineTest.RestartContinuesAppending (2 ms)
+[ RUN      ] WalTimelineTest.TruncateAfterDropTailAndAllowReuse
+[       OK ] WalTimelineTest.TruncateAfterDropTailAndAllowReuse (4 ms)
+[ RUN      ] WalTimelineTest.OpenRejectsInvalidPaths
+[       OK ] WalTimelineTest.OpenRejectsInvalidPaths (0 ms)
+[ RUN      ] WalTimelineTest.LoadHandlesTolerantJsonAndClampsTimestamps
+[       OK ] WalTimelineTest.LoadHandlesTolerantJsonAndClampsTimestamps (2 ms)
+[ RUN      ] WalTimelineTest.ScanReportCapsErrorMessages
+[       OK ] WalTimelineTest.ScanReportCapsErrorMessages (1 ms)
+[ RUN      ] WalTimelineTest.EmptyTimelineLookupsReturnFalse
+[       OK ] WalTimelineTest.EmptyTimelineLookupsReturnFalse (0 ms)
+[----------] 17 tests from WalTimelineTest (36 ms total)
+
+[----------] 3 tests from WalTimelineWriterTest
+[ RUN      ] WalTimelineWriterTest.AppendHookWritesTimeline
+[       OK ] WalTimelineWriterTest.AppendHookWritesTimeline (34 ms)
+[ RUN      ] WalTimelineWriterTest.TimelineFailureNeverBlocksAppend
+2026-11-29T13:32:01.264Z warn node=0 event=wal_timeline_open_failed path=C:\Users\Administrator\AppData\Local\Temp\p0_1_p0_3_win\integrated_run3\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker\wal_timeline.jsonl error=cannot create wal timeline directory C:\Users\Administrator\AppData\Local\Temp\p0_1_p0_3_win\integrated_run3\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker: Not a directory
+2026-11-29T13:32:01.273Z warn node=0 event=wal_timeline_open_failed path=C:\Users\Administrator\AppData\Local\Temp\p0_1_p0_3_win\integrated_run3\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker\wal_timeline.jsonl error=cannot create wal timeline directory C:\Users\Administrator\AppData\Local\Temp\p0_1_p0_3_win\integrated_run3\wal_timeline_test\bustub_wal_timeline_test\writer-failure\blocker: Not a directory
+[       OK ] WalTimelineWriterTest.TimelineFailureNeverBlocksAppend (25 ms)
+[ RUN      ] WalTimelineWriterTest.RealWalLogTimelineMatchesImplicitIndex
+[       OK ] WalTimelineWriterTest.RealWalLogTimelineMatchesImplicitIndex (58 ms)
+[----------] 3 tests from WalTimelineWriterTest (118 ms total)
+
+[----------] 1 test from WalTimelineWalLogTest
+[ RUN      ] WalTimelineWalLogTest.NextAppendIndexMatchesImplicitWalIndex
+[       OK ] WalTimelineWalLogTest.NextAppendIndexMatchesImplicitWalIndex (22 ms)
+[----------] 1 test from WalTimelineWalLogTest (22 ms total)
+
+[----------] 2 tests from WalTimelineConfigTest
+[ RUN      ] WalTimelineConfigTest.DefaultsAreEnabledWithDerivedPath
+[       OK ] WalTimelineConfigTest.DefaultsAreEnabledWithDerivedPath (0 ms)
+[ RUN      ] WalTimelineConfigTest.LoadFromFileParsesTimelineKeys
+[       OK ] WalTimelineConfigTest.LoadFromFileParsesTimelineKeys (10 ms)
+[----------] 2 tests from WalTimelineConfigTest (10 ms total)
+
+[----------] Global test environment tear-down
+[==========] 23 tests from 4 test suites ran. (188 ms total)
+[  PASSED  ] 23 tests.

@@ -1,0 +1,9 @@
+[disk] 行尾='\r\n'，共 51 行（含注释），目标 2 个文件
+[disk] cda4cf096bbf… -> fad448a8afc3…  src/include/replication/snapshot_store.h
+[disk] b21c5b6f482b… -> 76b058afbe7b…  src/replication/snapshot_store.cpp
+[disk] --check 通过（未写盘）：将追加 4 行说明 + 改写 2 条哈希
+[disk] 行尾='\r\n'，共 51 行（含注释），目标 2 个文件
+[disk] cda4cf096bbf… -> fad448a8afc3…  src/include/replication/snapshot_store.h
+[disk] b21c5b6f482b… -> 76b058afbe7b…  src/replication/snapshot_store.cpp
+[disk] 写后校验 OK：+4 行注释、仅 2 条哈希变化（原行号 [40, 41]）
+[disk] before/after 证据：artifacts/ci/p2_0_20261202/disk_format.sha256.before / artifacts/ci/p2_0_20261202/disk_format.sha256.after

@@ -1,0 +1,8 @@
+target=replica_no_setter_after_start_test
+runs=50
+pass=48
+fail=2
+fail_rate=4.00%
+avg_seconds=5.31
+max_seconds=120.03
+failed_runs=10 49

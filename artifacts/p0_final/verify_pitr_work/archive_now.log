@@ -1,0 +1,2 @@
+2026-11-29T16:01:13.370Z info node=0 event=recovered snapshot=13 base=13 tail=5 truncated_bytes=0 last_term=3
+bustub-replica: archive-now ok

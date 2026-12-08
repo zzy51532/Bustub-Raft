@@ -1,0 +1,17 @@
+== start 3 nodes ==
+node0 pid=656 log=/tmp/p6_s7_e2e/node0/node.log
+node1 pid=660 log=/tmp/p6_s7_e2e/node1/node.log
+node2 pid=666 log=/tmp/p6_s7_e2e/node2/node.log
+leader_id=1
+== kill follower node2 ==
+== restart node2 (same data dir) ==
+node2 restarted pid=764 log=/tmp/p6_s7_e2e/node2/node.log
+== catch-up check via /metrics ==
+node2 last_applied=4 >= max_commit=4
+== /healthz + /metrics snapshot ==
+node0 healthz=200
+node1 healthz=200
+node2 healthz=200
+metric_names=64
+== graceful shutdown ==
+E2E_RESULT=PASS

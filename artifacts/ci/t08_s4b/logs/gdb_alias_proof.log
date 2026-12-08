@@ -1,0 +1,37 @@
+Breakpoint 1 at 0x31f80: file /home/administrator/bustub/src/replication/tcp_transport.cpp, line 2706.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/x86_64-linux-gnu/libthread_db.so.1".
+Running main() from gmock_main.cc
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from ElectionTest
+[ RUN      ] ElectionTest.ElectionUsesRequestVoteRpc
+[New Thread 0x7ffff77ff6c0 (LWP 1287)]
+[Thread 0x7ffff77ff6c0 (LWP 1287) exited]
+[New Thread 0x7ffff77ff6c0 (LWP 1288)]
+[New Thread 0x7ffff6ffe6c0 (LWP 1289)]
+[Thread 0x7ffff6ffe6c0 (LWP 1289) exited]
+[New Thread 0x7ffff6ffe6c0 (LWP 1290)]
+[New Thread 0x7ffff67fd6c0 (LWP 1291)]
+[Thread 0x7ffff67fd6c0 (LWP 1291) exited]
+[New Thread 0x7ffff67fd6c0 (LWP 1292)]
+[New Thread 0x7ffff5ffc6c0 (LWP 1293)]
+[New Thread 0x7ffff57fb6c0 (LWP 1294)]
+[New Thread 0x7ffff4ffa6c0 (LWP 1295)]
+
+Thread 1 "election_test" hit Breakpoint 1, bustub::replication::ReplicaServer::Term (this=0x5555556438d0) at /home/administrator/bustub/src/replication/tcp_transport.cpp:2706
+2706	auto ReplicaServer::Term() -> int {
+
+== S4b gdb alias proof: ReplicaServer::raft_core_ vs RaftNode::core_ ==
+$1 = (void *) 0x5555556438f8
+$2 = (void *) 0x5555556438f8
+$3 = (void *) 0x5555556438f8
+$4 = (void *) 0x5555556438f8
+$5 = (void *) 0x555555643920
+$6 = (void *) 0x555555643920
+$7 = (void *) 0x555555643940
+$8 = (void *) 0x555555643940
+$9 = (void *) 0x555555643a00
+$10 = (void *) 0x555555643a00
+$11 = (void *) 0x555555643a50
+$12 = (void *) 0x555555643a50

@@ -1,0 +1,56 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_5b_20261202/files/src/include/bustub_replica/replica_app.h	2026-11-30 20:18:55.000000000 +0800
++++ src/include/bustub_replica/replica_app.h	2026-12-02 09:43:31.896229600 +0800
+@@ -184,15 +184,15 @@
+   ReplicaOwnedRuntime(ReplicaOwnedRuntime &&) noexcept;
+   auto operator=(ReplicaOwnedRuntime &&) noexcept -> ReplicaOwnedRuntime &;
+ 
+-  std::unique_ptr<replication::StateMachine> state_machine;  ///< SQL 模式下是 SqlCommandStateMachine
+-  std::unique_ptr<replication::WalStorage> storage_engine;   ///< WalLog（分段 WAL 目录）
+-  std::unique_ptr<replication::SnapshotStore> snapshot_store;  ///< v2 快照目录
+-  std::unique_ptr<replication::HardState> hard_state;          ///< term/votedFor 持久化
+-  std::unique_ptr<replication::TcpTransport> tcp_transport;    ///< 真实出站 RPC
++  std::unique_ptr<replication::StateMachine> state_machine;            ///< SQL 模式下是 SqlCommandStateMachine
++  std::unique_ptr<replication::WalStorage> storage_engine;             ///< WalLog（分段 WAL 目录）
++  std::unique_ptr<replication::SnapshotStore> snapshot_store;          ///< v2 快照目录
++  std::unique_ptr<replication::HardState> hard_state;                  ///< term/votedFor 持久化
++  std::unique_ptr<replication::TcpTransport> tcp_transport;            ///< 真实出站 RPC
+   std::unique_ptr<replication::FaultyRaftTransport> faulty_transport;  ///< 装饰器（server 实际看到的 transport）
+-  std::unique_ptr<replication::HttpServer> http;               ///< /metrics /healthz /readyz（metrics_port>0）
+-  std::unique_ptr<ServerSqlConsensus> sql_consensus;           ///< SQL 共识端口（只转发 server）
+-  std::unique_ptr<SqlReplicaService> sql_service;              ///< SQL RPC 语义（handler 捕获）
++  std::unique_ptr<replication::HttpServer> http;                       ///< /metrics /healthz /readyz（metrics_port>0）
++  std::unique_ptr<ServerSqlConsensus> sql_consensus;                   ///< SQL 共识端口（只转发 server）
++  std::unique_ptr<SqlReplicaService> sql_service;                      ///< SQL RPC 语义（handler 捕获）
+ };
+ 
+ /**
+@@ -348,8 +348,7 @@
+    */
+   ReplicaApp(replication::ReplicaConfig config, ReplicaAppDependencies dependencies,
+              std::unique_ptr<replication::ReplicaServer> server,
+-             std::unique_ptr<replication::MetricsRegistry> owned_metrics,
+-             ReplicaOwnedRuntime owned_runtime = {},
++             std::unique_ptr<replication::MetricsRegistry> owned_metrics, ReplicaOwnedRuntime owned_runtime = {},
+              std::unique_ptr<replication::ObjectStore> owned_object_store = nullptr,
+              std::unique_ptr<ReplicaArchiveService> archive_service = nullptr);
+ 
+@@ -380,7 +379,7 @@
+   replication::ReplicaConfig config_;
+   /** 与 Builder 同规则推导的时间线路径（空 = 关闭；仅配置视图）。 */
+   std::string wal_timeline_path_;
+-  ReplicaAppDependencies deps_;  ///< 借用视图 + App 自有 registry 的裸指针视图
++  ReplicaAppDependencies deps_;                                  ///< 借用视图 + App 自有 registry 的裸指针视图
+   std::unique_ptr<replication::MetricsRegistry> owned_metrics_;  ///< 先于 server_/runtime_ 声明 → 晚于它们析构
+   ReplicaOwnedRuntime owned_runtime_;  ///< S5：Builder 创建的组件；晚于 server_ 析构（R-TH-07）
+   /** 对象存储（Builder 创建、App 拥有；未配置 URI 时为空）。 */
+@@ -392,8 +391,8 @@
+    * 仅在 `config.object_store_uri` 非空且对象存储创建成功时创建；Start/Stop 托管其线程。
+    */
+   std::unique_ptr<ArchiveCoordinator> archive_coordinator_;
+-  std::unique_ptr<replication::ReplicaServer> server_;           ///< 最先启动、最先停止
+-  std::thread txn_monitor_;                                      ///< 最后声明 → 最先析构（Stop 已 join）
++  std::unique_ptr<replication::ReplicaServer> server_;  ///< 最先启动、最先停止
++  std::thread txn_monitor_;                             ///< 最后声明 → 最先析构（Stop 已 join）
+ 
+   std::atomic<ReplicaAppState> state_{ReplicaAppState::kNew};
+   std::atomic<bool> txn_monitor_stop_{false};

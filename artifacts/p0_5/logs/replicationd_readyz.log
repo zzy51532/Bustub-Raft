@@ -1,0 +1,2 @@
+[p0-5] replicationd(active_peers) /readyz http=200 body=ready
+[p0-5] replicationd(passive_no_peers) /readyz http=503 body=no\ leader

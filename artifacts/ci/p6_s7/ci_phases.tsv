@@ -1,0 +1,17 @@
+phase	result	detail
+1 build (RelWithDebInfo)	ok	50/50 targets, ninja no-op (incremental)
+2 unit tests	ok	50 targets / 353 cases / 0 fail / 0 skip
+3 layer check	ok	core does not depend on test harness
+4 docs check	ok	66 files, lint_docs PASS
+5 format check	ok	clang-format not installed -> skipped
+6 p6 static gate	ok	S1/C1/A2/A3/S2/S4/S5 all PASS
+7 online backup	ok	verify_backup.sh ALL PASS
+8 p6 pitr e2e	ok	pitr_test.py 15/15 PASS
+9 p4 deployment drills	ok	verify_p4.sh PASS
+10 p5 fault injection + soak	ok	verify_p5.sh PASS (20s soak)
+11 stress x10	ok	tcp_robustness + replication_protocol x10 shuffle PASS
+12 asan	ok	50 targets 353 cases, 0 AddressSanitizer/LeakSanitizer
+13 tsan	ok (0 races)	50 targets 353 cases, 0 ThreadSanitizer warnings
+14 ubsan	ok	50 targets 353 cases, 0 runtime error
+15 valgrind	ok	replication_protocol_test: 0 errors, no leaks
+16 coverage	ok	lines 81.2% (6391/7875) / functions 95.0% (531/559) / branches 46.4% (5618/12096)

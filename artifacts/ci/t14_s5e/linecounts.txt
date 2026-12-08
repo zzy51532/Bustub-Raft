@@ -1,0 +1,18 @@
+=== before (R5e_before = S5d 完成树, %TEMP%\t14_backup) ===
+   708 tcp_transport.h
+  2580 tcp_transport.cpp
+   537 raft_node.h
+  1423 raft_node.cpp
+  5248 total
+=== after (R5e_after, 本工作区) ===
+   708 include/replication/tcp_transport.h
+  2506 replication/tcp_transport.cpp
+   611 include/replication/raft_node.h
+  1557 replication/raft_node.cpp
+  5382 total
+=== 迁移后残留的 raft_core_ / RaftCore 代码引用（期望：Facade 两个文件 0 个 raft_core_） ===
+tcp_transport.h raft_core_: 0
+tcp_transport.cpp raft_core_: 0
+raft_node.h raft_core_ (历史注释): 12
+raft_node.cpp raft_core_ (历史注释): 5
+MutableCore: src/include/replication/raft_node.h:0 src/replication/raft_node.cpp:0 

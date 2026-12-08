@@ -1,0 +1,2 @@
+[naming] 检查 185 个文件（基线：scripts/readability/naming_baseline.json；豁免 13 / ratchet 0 / 全新 172）
+[naming] ok：0 处新增命名违规（存量债按基线豁免；不追历史债）

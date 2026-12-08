@@ -1,0 +1,7 @@
+# P1-S7 state_before（P1-S6 after 基线，2026-12-02）
+
+| 文件 | 行数 | bytes | tokens | sha256 | 说明 |
+|---|---:|---:|---:|---|---|
+| `artifacts/rollback/P1_S7_20261202/files/src/replication/raft_node.cpp` | 610 | 25589 | 3496 | `350ba24694eda833d8af42b6305f4d8c7cddb86cbbcf928478d18e37f185a834` | S7 从中删 3 段 185 行 |
+| `artifacts/rollback/P1_S7_20261202/files/src/replication/CMakeLists.txt` | 120 | 5771 | 873 | `ebc67e510dd7dca80bc71b97e98c4557ce736165b7d1d3d25a0fa61e2142414d` | S7 +3 行（2 注释 + 1 源） |
+| `artifacts/rollback/P1_S7_20261202/files/src/include/replication/raft_node.h` | 889 | 50003 | 1943 | `5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e` | 冻结：S7 零 diff |

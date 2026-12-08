@@ -1,0 +1,11 @@
+kind	path	sha256	bytes	lines	note
+pre	src/replication/CMakeLists.txt	c704cb8c3c6d4d07633a551b47ebd1fe57b3a3b0b16063b93fbf1cf961b56677	6682	138	本批改动前（P2-2a 完成后 138 行版；由当前文件删除 P2-3 插入的 2 行重建，sha256 与原文件逐字节校验一致）
+pre	scripts/linux/ci.sh	7db0ad1c349cbbcb2cefbb85b0893afa41b59ebd2953a8512512e5da30089d58	25226	486	本批改动前；本批仅 TARGETS + NEW_FILES 两处新增
+pre	test/CMakeLists.txt	f6f0ec08d767911d9700358a2773c0c4e8a40bc384daa69907aa5f3a1246ae4b	6793	130	冻结面：test/*/*test.cpp glob 自动发现，本批未改
+pre	scripts/linux/format_baseline.txt	ad93d99f48f0b2b3d1798545040a544499f316b4ab160e090bf4f5fb25a7340e	18749	176	P2-3 开工时状态（本批未改）；09:45 起并行 P2-5b 将其更新为 93592568...（见 P2_5b_20261202）
+pre	scripts/readability/code_shape_baseline.json	333e3be4b56c29df75c06b543a63636c51009554a04aae5c393a829830b77ecc	35679	1287	冻结面：本批未改
+new	src/include/replication/status.h	fbacfe193531fb0a4a8cc3d67a187e3224b1be561aca96eb80913c0b0b63e5c8	2738	77	新建：ErrorCode/Status/FromLegacy/ToLegacy/ErrorCodeName/IsOk
+new	src/replication/status.cpp	5b17491822cda28d2cb15c08e94953d8b208632e09dc825c28414769d541ca5e	2744	104	新建：ErrorCodeName + 前缀分类 + 两个旧接口适配器实现
+new	test/replica/status_test.cpp	3df202d8b0e635214ddd7d9736b689707dce5ae9e7a9341d6d9d49063ebbf286	4711	133	新建：14 个 gtest 用例（glob 自动发现为 status_test）
+changed	src/replication/CMakeLists.txt	b531916ba945d4a75794917a8eee8f7c86346e64fd6fcf088ea2aa40cb7e583b	6768	140	加 status.cpp（P2-3 S0 注释 + 源文件）
+changed	scripts/linux/ci.sh	7a69d363aa985e005c39bb91a8ba885683060d03b218302dae17d3efca7870f2	25265	486	TARGETS 加 status_test；NEW_FILES 加 src/replication/status.cpp

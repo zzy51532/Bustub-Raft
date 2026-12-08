@@ -1,0 +1,19 @@
+diff --git a/artifacts/rollback/R0_20261127/src/include/replication/snapshot_service.h b/src/include/replication/snapshot_service.h
+index 465aa6b..07c9caa 100644
+--- a/artifacts/rollback/R0_20261127/src/include/replication/snapshot_service.h
++++ b/src/include/replication/snapshot_service.h
+@@ -66,6 +66,14 @@ class SnapshotService {
+   auto TakeSnapshot() -> int;
+   auto SendToPeer(int peer) -> bool;
+   auto LoadForSend(int *index, int *term, std::string *state_path, std::uint64_t *state_size) -> bool;
++  /**
++   * follower 侧分块安装（P3-B）。
++   *
++   * R-SNAP-01 契约（调用方负责）：必须由 ReplicaServer::InstallSnapshotChunk 在 apply_latch_ 下调用
++   * （与 v1 InstallSnapshot 一致）。这样本方法内的 SaveFromFile / RestoreFromFile / install_base
++   * 与 follower 的 AppendEntries/Apply 不会交错，install_base 回调也只前进、不回退 commit/applied。
++   * 调用方还须保证不会在本方法持 snapshot_stage_latch_ 时反向去取 apply_latch_（当前无此路径）。
++   */
+   auto InstallChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply;
+ 
+   auto Index() const -> int { return snapshot_index_.load(); }

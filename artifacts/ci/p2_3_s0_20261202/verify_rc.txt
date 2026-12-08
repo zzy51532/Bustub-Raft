@@ -1,0 +1,10 @@
+# P2-3 S0/S1 独立核验结果（2026-12-02 10:04，WSL2 Ubuntu）
+build (no-op, warm)          rc=0（ninja: no work to do；final tree 已构建）
+replicationd --version       rc=0
+status_test                  rc=0（14/14 PASS）
+replication_protocol_test    rc=0（10/10 PASS）
+verify_dir1 --static-only    rc=0（PASS=6 FAIL=0）
+verify_phase6 --static-only  rc=0（4 checks）
+format_check --files (3 new) rc=0（3/3 clean）
+format_check (full scope)    rc=0（PASS 114 文件）
+code_shape_check --check     rc=0（0 违规，2 WARN）

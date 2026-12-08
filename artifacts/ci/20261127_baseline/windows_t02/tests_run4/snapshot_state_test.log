@@ -1,0 +1,10 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:258: Failure
+Value of: store.Save(last_index, last_term, state, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.V1SnapshotCanBeMigratedToV2Generation (11 ms)
+[==========] 10 tests from 3 test suites ran. (382 ms total)
+[  PASSED  ] 9 tests.

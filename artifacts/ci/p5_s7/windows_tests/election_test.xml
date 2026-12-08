@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="4" failures="0" disabled="0" errors="0" time="1.5" timestamp="2026-11-28T01:58:10.164" name="AllTests">
+  <testsuite name="ElectionTest" tests="4" failures="0" disabled="0" skipped="0" errors="0" time="1.5" timestamp="2026-11-28T01:58:10.164">
+    <testcase name="ElectionUsesRequestVoteRpc" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/election_test.cpp" line="74" status="run" result="completed" time="0.082" timestamp="2026-11-28T01:58:10.164" classname="ElectionTest" />
+    <testcase name="PreVoteDoesNotChangeTerm" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/election_test.cpp" line="94" status="run" result="completed" time="0.021" timestamp="2026-11-28T01:58:10.247" classname="ElectionTest" />
+    <testcase name="LeaderStepsDownWithoutQuorum" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/election_test.cpp" line="117" status="run" result="completed" time="0.277" timestamp="2026-11-28T01:58:10.269" classname="ElectionTest" />
+    <testcase name="HeartbeatKeepsLeaderAlive" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/election_test.cpp" line="135" status="run" result="completed" time="1.118" timestamp="2026-11-28T01:58:10.547" classname="ElectionTest" />
+  </testsuite>
+</testsuites>

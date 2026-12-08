@@ -1,0 +1,6 @@
+election_test rc=0 tsan_warnings=0
+multi_node_test rc=0 tsan_warnings=0
+fault_injection_test rc=0 tsan_warnings=0
+startup_test rc=0 tsan_warnings=0
+log_replication_test rc=0 tsan_warnings=0
+tcp_robustness_test rc=0 tsan_warnings=0

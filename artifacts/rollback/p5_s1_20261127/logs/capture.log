@@ -1,0 +1,27 @@
+== capture start: 2026-11-27 23:05:37 +0800 ==
+root: /c/Users/Administrator/Desktop/bustub-master
+snap: /c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/p5_s1_20261127
+copied dir  src/include/replication
+copied dir  src/replication
+copied dir  src/bustub_replica
+copied dir  src/include/bustub_replica
+copied dir  tools/bustub-replica
+copied dir  tools/replicationd
+copied dir  test/recovery
+copied dir  test/replica
+copied file scripts/linux/ci.sh
+files=115
+bytes=1016472
+dirs:
+  src/include/replication          37
+  src/replication                  20
+  src/bustub_replica               5
+  src/include/bustub_replica       6
+  tools/bustub-replica             2
+  tools/replicationd               2
+  test/recovery                    34
+  test/replica                     8
+  scripts/linux/ci.sh              1
+sha256sums_lines=115
+filelist_lines=115
+== capture done: 2026-11-27 23:05:51 +0800 ==

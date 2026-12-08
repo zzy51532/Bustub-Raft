@@ -1,0 +1,27 @@
+R3_after_20261127 恢复 dry-run 记录
+执行时间: 2026-11-27 15:25:20–15:26:15 +0800（SHA256SUMS/FILELIST 生成后立即执行）
+临时恢复目录: artifacts/rollback/R3_after_20261127/.dryrun_restore（复制自 files/，完成后删除，日志留存）
+
+[1] 基线自校验: cd artifacts/rollback/R3_after_20261127 && sha256sum -c SHA256SUMS
+    结果: OK=227 FAILED=0  (raw: _meta/verify_self.log)
+
+[2] 恢复树校验: cd <临时目录> && sed 's#  files/#  #' SHA256SUMS | sha256sum -c
+    结果: OK=227 FAILED=0  (raw: _meta/dryrun_restored.log)
+
+[3] diff -r <临时目录>/<dir> <工作区>/<dir> （13 个目录）
+    结果: 有差异目录数=3 / 13；逐文件 cmp 差异=2 / 227
+    差异归因（0 个非预期差异）：
+      - src/include/replication/tcp_transport.h：抓取后 S4-B0-1(T05T) 15:25:04 写入（登记 MANIFEST §9.2）
+      - src/replication/tcp_transport.cpp：抓取后 S4-B0-1(T05T) 15:25:33 写入（同上）
+      - docs/整合：工作区多 18_Phase4终审.md、19_S4入口终审.md（MANIFEST §1.3 排除项）
+    其余 10 个目录 diff -r 无差异（rc=0）
+    原始日志: _meta/dryrun_diff.log / _meta/dryrun_diff.raw.log / _meta/dryrun_filecomp.log
+    平台说明: 本机 diff 是 WinuxCmd 1.2.1，对每个比较文件都会打印 'diff diff -r ...' 头行（即使内容相同）；
+              真实差异以 rc / 'Only in' / hunk 为准。
+
+[4] 补充：抓取窗口一致性（Step A）
+    227/227 副本 SHA256 = 抓取时工作区 SHA256；staging 无撕裂、工作区窗口内 0 漂移（_meta/driftA.tsv 仅表头）。
+
+结论: 恢复 dry-run 通过 —— 快照可独立恢复且 227/227 SHA256 全 OK；
+      与工作区的差异 100% 可归因（抓取后 B0-1 并发写入 + §1.3 排除项），0 个非预期差异。
+      （B0-1 完成后的最终漂移清单见 MANIFEST §9.2 / _meta/post_b0_1_drift.tsv）

@@ -1,0 +1,14 @@
+# P2-5b format 红名单对比（before 10 -> after 0）
+# before: 10 个
+BEFORE  src/include/bustub_replica/archive_coordinator.h
+BEFORE  src/include/bustub_replica/replica_app.h
+BEFORE  src/include/bustub_replica/replica_archive_service.h
+BEFORE  src/include/bustub_replica/replica_builder.h
+BEFORE  src/include/bustub_replica/replica_readiness.h
+BEFORE  src/include/replication/filesystem_retry.h
+BEFORE  src/include/replication/snapshot_archiver.h
+BEFORE  src/include/replication/wal_archive.h
+BEFORE  src/include/replication/wal_log.h
+BEFORE  src/replication/wal_log.cpp
+
+# after: 0 个（format_check.sh 全 scope rc=0）

@@ -1,0 +1,1626 @@
+--- a/src/include/replication/raft_node.h
++++ b/src/include/replication/raft_node.h
+@@ -47,6 +47,37 @@
+ struct QueryRequest;
+ 
+ /**
++ * 方向一 C2/C5：写路径崩溃点的**测试钩子**（仅测试注入；生产默认全 nullptr，零行为变化）。
++ *
++ * 背景：docs/整合/34_崩溃矩阵与恢复语义.md 的 P/F 类崩溃点分布在 RaftNode 的写路径上，
++ * 真崩测试需要一个"指令边界探针"。生产代码不能 include test/support/crash_point.h
++ * （C1 静态门禁会检查 src/** 不含该头文件），因此把**回调指针**放在依赖集合里：
++ * 测试侧把回调实现成 `crash_point::Hit(...)` 或时序记录，生产装配方不设置（保持 nullptr）。
++ *
++ * 全部回调都在**锁外 / 短临界区**调用，回调实现不得重入 RaftNode（只允许记录或崩溃）。
++ * 点 ↔ 回调映射（每个回调参数都是当时的逻辑下标 / 最后下标）：
++ *   - before_wal_append      : P-1，Propose 已 log_.Append、尚未调用 wal_writer->Append；
++ *   - after_wal_append       : P-3，wal_writer->Append 返回成功（write+fsync 完成）、
++ *                              persisted_index_ 尚未更新；
++ *   - follower_before_wal_write : F-1，AppendEntries 已改内存日志、尚未任何 WAL 写；
++ *   - follower_after_rewind  : F-2，冲突截断的 RewindTo 已完成、re-append 尚未开始；
++ *   - follower_after_wal_fsync : F-3，WAL AppendBatch 已成功（fsync 完成）、
++ *                              reply.success=true 尚未发出。
++ *
++ * WAL P-2 点（Append 已入队、IO 线程尚未 write+fsync）需要 IO 线程内的探针，
++ * 由 `WalWriter::SetIoTestHook` 提供（同样默认 nullptr）。
++ *
++ * C1 静态门禁要求：生产代码中这些字段必须保持 nullptr 默认值。
++ */
++struct RaftTestHooks {
++  void (*before_wal_append)(int index){nullptr};
++  void (*after_wal_append)(int index){nullptr};
++  void (*follower_before_wal_write)(int last_index){nullptr};
++  void (*follower_after_rewind)(int last_index){nullptr};
++  void (*follower_after_wal_fsync)(int last_index){nullptr};
++};
++
++/**
+  * RaftNode 的外部依赖集合：全部是借来的指针（不拥有）。
+  *
+  * 生命周期约束：被指向的对象必须比 RaftNode 活得久，由上层装配者保证。
+@@ -110,6 +141,14 @@
+    * nullptr = 未装配 Facade（视为允许启动，独立 RaftNode 语义）。
+    */
+   std::function<bool()> raft_start_allowed;
++
++  /**
++   * 方向一 C2/C5：写路径崩溃点测试钩子（默认全 nullptr = 生产零行为变化）。
++   *
++   * 只允许测试装配方设置；ReplicaBuilder / Replicationd 等生产入口永不设置
++   * （C1 静态门禁检查 src/** 不存在非 nullptr 默认值 / 不 include crash_point.h）。
++   */
++  RaftTestHooks test_hooks{};
+ };
+ 
+ /**
+@@ -357,8 +396,16 @@
+    *
+    * 结构逐字保留：apply_mutex_ 串行化 applier；latch_ 只包"读区间"和"写回
+    * last_applied_"，ApplyBatch 在锁外执行（C15-4 第 1 条 / R-INV-08）。
+-   */
+-  void ApplyCommitted();
++   *
++   * 方向一 C2（G1）：返回 false 表示**状态机 apply 失败**（ApplyBatch 抛异常）。
++   * 失败时**不推进 last_applied_**、`apply_errors_` 计数 + `apply_fail` 事件日志，
++   * 由调用方决定语义：
++   *   - `Propose` 的 committed 分支：失败不得返回 success（ACK 四条件之 W4）；
++   *   - `AppendEntries` / `ReplicateOnce`：日志复制 ACK 只看 WAL 落盘（Raft 语义），
++   *     apply 失败不改变复制 ACK，只计数 + 告警，供健康检查 / 测试观测。
++   * "无状态机"（未装配 Host 或 Host 里没有状态机）视为无 apply 义务，返回 true。
++   */
++  auto ApplyCommitted() -> bool;
+ 
+   // ===== follower 入站（S5c：方法体自 ReplicaServer 迁入）=====
+   //
+@@ -373,6 +420,14 @@
+    *
+    * 全程持 apply_latch_，内部只短持 latch_；WAL 组提交在 latch_ 外，
+    * 结尾 ApplyCommitted()（C15-4 第 3 条逐字保留）。调用方不得持 latch_/apply_latch_。
++   *
++   * 方向一 C2 写路径（W2/I7/I8）：
++   *   - **只有 WAL 成功才 ACK**：`deps_.wal_writer != nullptr` 时，RewindTo/AppendBatch
++   *     任一失败 → `reply.success=false` 且不推进任何进度（leader 侧不会推进 match/next，
++   *     会重发），并且必须把内存日志回滚到请求之前（见 cpp 的 F-1/F-2 回滚分支）；
++   *   - 回滚后 `persisted_index_` 不高于磁盘实际前缀（RewindTo 成功时夹到截断点之前），
++   *     避免"内存/多数派认为已持久"的条目在崩溃后丢失；
++   *   - apply 失败与复制 ACK 分离：ACK 只看落盘，apply_fail 只计数 + 告警。
+    */
+   auto AppendEntries(const AppendEntriesRequest &request) -> AppendEntriesReply;
+ 
+@@ -387,7 +442,16 @@
+   /** 停止选举/心跳定时器并 join raft 线程（原 ReplicaServer::StopRaft；幂等）。 */
+   void StopRaft();
+ 
+-  /** 客户端写：只有 leader 接受；返回 index，失败时 reply 里带 leader 提示（原 ReplicaServer::Propose）。 */
++  /**
++   * 客户端写：只有 leader 接受；返回 index，失败时 reply 里带 leader 提示（原 ReplicaServer::Propose）。
++   *
++   * 方向一 W1/W2 写路径 ACK 契约（docs/整合/32 §3.1）：返回 `success=true` **当且仅当**
++   *   W1 本节点是该 term 的 LEADER；
++   *   W2 该条已进内存日志且 leader WAL 已 write+fsync 成功（失败时回滚内存日志、
++   *      夹回 match/next，`reply.index=0`）；
++   *   W3 多数派 `match_index >= index`（自己只算 `min(LastIndex, persisted_index_)`）；
++   *   W4 返回前状态机已 apply 到该下标（ApplyCommitted 失败则返回 success=false）。
++   */
+   auto Propose(const std::string &payload, lsn_t lsn) -> ProposeReply;
+   /**
+    * 客户端读（ReadIndex + lease 快路径；原 ReplicaServer::Query）：
+@@ -437,6 +501,13 @@
+ 
+   /** 落盘失败次数（原 `persist_errors_.load()`；原子 load，不加锁）。 */
+   auto PersistErrors() const -> int;
++  /**
++   * 状态机 apply 失败次数（方向一 C2：内部计数，不注册 metrics；原子 load，不加锁）。
++   *
++   * 与 `PersistErrors()` 分开：apply 异常不是落盘失败，但同样意味着"本节点状态机
++   * 不再与已提交日志同步"，需要健康检查/测试可见。
++   */
++  auto ApplyErrors() const -> int;
+   /** WAL 已回收到下标（原 `wal_base_index_.load()`；原子 load，不加锁）。 */
+   auto WalBaseIndex() const -> int;
+   /** lease 读次数（原 `lease_reads_total_.Value()`；原子 load，不加锁）。 */
+@@ -585,6 +656,13 @@
+    */
+   int persisted_index_{0};
+   std::atomic<int> persist_errors_{0};
++  /**
++   * 方向一 C2（G1）：状态机 apply 失败次数（内部计数，不注册 metrics）。
++   *
++   * 写入点只有 ApplyCommitted 的异常路径（apply_mutex_ 串行区），读取用于健康检查 /
++   * 测试断言；与 persist_errors_ 分开，避免把"状态机异常"误报成"磁盘故障"。
++   */
++  std::atomic<int> apply_errors_{0};
+   /** 已被快照覆盖、可以从 WAL 里回收的最后一条下标（指标用）。 */
+   std::atomic<int> wal_base_index_{0};
+   Counter wal_compactions_total_;  // WAL 回收次数
+--- a/src/replication/raft_node.cpp
++++ b/src/replication/raft_node.cpp
+@@ -38,6 +38,21 @@
+ #include "replication/wal_writer.h"
+ 
+ namespace bustub::replication {
++
++namespace {
++/**
++ * 方向一 C2/C5：调用测试崩溃点钩子（默认 nullptr = 生产零行为变化）。
++ *
++ * 调用点必须在**锁外 / 短临界区**，且回调实现不得重入 RaftNode（只允许记录或崩溃）；
++ * 详见 raft_node.h 的 RaftTestHooks 注释。生产代码不 include test/support/crash_point.h。
++ */
++template <typename Hook, typename... Args>
++inline void InvokeTestHook(Hook hook, Args... args) {
++  if (hook != nullptr) {
++    hook(args...);
++  }
++}
++}  // namespace
+ 
+ //===----------------------------------------------------------------------===//
+ // 构造 / 装配
+@@ -446,7 +461,7 @@
+   return true;
+ }
+ 
+-void RaftNode::ApplyCommitted() {
++auto RaftNode::ApplyCommitted() -> bool {
+   // R-INV-08：三个调用点都会并发进入本函数——raft 线程的 ReplicateOnce()、客户端
+   // Propose() 线程、worker 线程的 Apply()/AppendEntries。只把 entries 拷贝放在
+   // latch_ 里、ApplyBatch 放在锁外，会让两个调用者都读到同一个 last_applied_ = k，各自
+@@ -461,7 +476,8 @@
+   // 持锁期间不调用任何 RPC / 快照：只有一次内存 ApplyBatch 和两次极短的 latch_ 区间。
+   std::scoped_lock apply_serial(apply_mutex_);
+   if ((deps_.state_machine_host == nullptr || !deps_.state_machine_host->HasStateMachine())) {
+-    return;
++    // 没有状态机 = 没有 apply 义务：对 ACK 契约（W4）退化为真空成立。
++    return true;
+   }
+   // 与 TakeSnapshot 互斥：快照必须拍在"某个确定下标"的完整状态上（ApplyBatch 与 Serialize 的
+   // 互斥由 StateMachineHost::latch_ 负责；apply_mutex_ 只负责 applier 之间串行）。
+@@ -471,7 +487,7 @@
+     std::scoped_lock lock(latch_);
+     target = commit_index_;
+     if (target <= last_applied_) {
+-      return;
++      return true;  // 已经 apply 过（幂等空操作）
+     }
+     entries.reserve(static_cast<std::size_t>(target - last_applied_));
+     for (int index = last_applied_ + 1; index <= target; ++index) {
+@@ -481,9 +497,35 @@
+     }
+   }
+   // 状态机 Apply 放在 raft 锁外：apply 慢不阻塞选举/心跳/复制。
+-  deps_.state_machine_host->ApplyBatch(entries);
++  //
++  // 方向一 C2（G1）：ApplyBatch 的异常必须在这里收口。旧实现（void）会让异常穿出
++  // Propose / raft 线程，轻则请求线程异常退出，重则把整个线程打成终止——而调用方
++  // 完全无法从返回值判断"这条到底 apply 了没有"。改为 bool 后：
++  //   - 异常 ⇒ apply_errors_++ + `apply_fail` 事件 + 返回 false，**不推进 last_applied_**；
++  //   - 调用方按语义处理：Propose 不返回 success；AppendEntries/ReplicateOnce 保持
++  //     复制 ACK（只看落盘）但可观测。
++  // 注意：异常发生在批次中途时状态机可能已 apply 了前缀；本函数不推进 last_applied_，
++  // 后续重试可能重复应用该前缀 —— 状态机异常属于"不可恢复故障"，调用方不得 ACK。
++  try {
++    deps_.state_machine_host->ApplyBatch(entries);
++  } catch (const std::exception &e) {
++    apply_errors_++;
++    Logger::Event(LogLevel::kError, "apply_fail",
++                  {{"target", std::to_string(target)},
++                   {"last_applied", std::to_string(last_applied_)},
++                   {"error", e.what()}});
++    return false;
++  } catch (...) {
++    apply_errors_++;
++    Logger::Event(LogLevel::kError, "apply_fail",
++                  {{"target", std::to_string(target)},
++                   {"last_applied", std::to_string(last_applied_)},
++                   {"error", "unknown"}});
++    return false;
++  }
+   std::scoped_lock lock(latch_);
+   last_applied_ = std::max(last_applied_, target);
++  return true;
+ }
+ 
+ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply {
+@@ -698,6 +740,14 @@
+   AppendEntriesReply reply;
+   std::vector<WalEntry> to_persist;
+   int rewind_records = -1;
++  // 方向一 C2（W2/I7/I8）：WAL 失败时把内存日志回滚到"本请求之前"所需的前置快照。
++  //   - before_last_index / after_last_index：请求进入时 / 改完后内存日志末尾；
++  //   - conflict_index / replaced_tail：本请求发生冲突截断时，被丢掉的旧尾部（回滚时原样找回）。
++  int before_last_index = 0;
++  int after_last_index = 0;
++  int conflict_index = -1;
++  std::vector<WalEntry> replaced_tail;
++  bool rewind_applied = false;  // RewindTo 是否已成功（成功才允许下调 persisted_index_）
+ 
+   {
+     std::scoped_lock lock(latch_);
+@@ -721,6 +771,7 @@
+     reply.term = raft_state_.CurrentTerm();
+ 
+     const int last = log_.LastIndex();
++    before_last_index = last;
+     if (request.prev_log_index > last) {
+       reply.x_len = last + 1;
+       return reply;
+@@ -746,6 +797,11 @@
+       const auto &entry = request.entries[i];
+       if (index <= log_.LastIndex()) {
+         if (log_.TermAt(index) != entry.term) {
++          // 方向一 C2：第一次冲突截断前保存被覆盖的旧尾部（F-2 回滚用）。
++          if (conflict_index < 0) {
++            conflict_index = index;
++            replaced_tail = log_.Slice(index, before_last_index);
++          }
+           log_.TruncateFrom(index);
+           truncated_at = index;
+           log_.Append(entry);
+@@ -754,6 +810,7 @@
+         log_.Append(entry);
+       }
+     }
++    after_last_index = log_.LastIndex();
+ 
+     if (deps_.wal_writer != nullptr) {
+       if (truncated_at > 0) {
+@@ -769,22 +826,69 @@
+ 
+   // ---- 锁外落盘：一次组提交把这一批记录 fsync 掉 ----
+   if (deps_.wal_writer != nullptr) {
++    // 方向一 C2：F-1 崩溃点探针——内存日志已改、WAL 尚未写（只在确实有 WAL 动作时触发）。
++    if (rewind_records >= 0 || !to_persist.empty()) {
++      InvokeTestHook(deps_.test_hooks.follower_before_wal_write, after_last_index);
++    }
+     const auto wal_started = std::chrono::steady_clock::now();
+     bool ok = true;
+     if (rewind_records >= 0) {
+       ok = deps_.wal_writer->RewindTo(static_cast<std::size_t>(rewind_records), nullptr);
++      rewind_applied = ok;
++      if (ok) {
++        // 方向一 C2：F-2 崩溃点探针——冲突截断已落盘、re-append 尚未完成。
++        InvokeTestHook(deps_.test_hooks.follower_after_rewind, after_last_index);
++      }
+     }
+     if (ok && !to_persist.empty()) {
+       ok = deps_.wal_writer->AppendBatch(to_persist, nullptr);
++      if (ok) {
++        // 方向一 C2：F-3 崩溃点探针——WAL fsync 成功、reply.success=true 尚未发出。
++        InvokeTestHook(deps_.test_hooks.follower_after_wal_fsync, after_last_index);
++      }
+     }
+     wal_append_latency_.Observe(
+         std::chrono::duration<double>(std::chrono::steady_clock::now() - wal_started).count());
+     if (!ok) {
++      // 方向一 C2（W2/R-INV-06）：只有 WAL 成功才允许 ACK。
++      // 失败时必须把内存日志回滚到"本请求之前"，否则内存比磁盘多出未持久条目：
++      //   - 重启前后 LastIndex 不一致；
++      //   - 这些未持久条目可能被 leader 当成已复制，进而被多数派误提交（崩溃后丢失）。
++      // 同时 reply.success=false / match_index=0：leader 侧不会推进 match/next，只会重发。
+       persist_errors_++;
+       Logger::Event(LogLevel::kError, "persist_fail",
+-                    {{"op", "append_entries"}, {"match_index", std::to_string(log_.LastIndex())}});
+-      std::scoped_lock lock(latch_);
+-      reply.success = false;
++                    {{"op", "append_entries"}, {"match_index", std::to_string(after_last_index)}});
++      bool rollback_done = false;
++      int rollback_last_index = 0;
++      {
++        std::scoped_lock lock(latch_);
++        rollback_last_index = log_.LastIndex();
++        // 只有"日志末尾仍是本请求改完的位置"时才敢整体回滚；若后台线程在这个窗口内
++        // 又追加了条目（例如选举胜利后的 no-op），保守起见不再动日志（日志事件会记录）。
++        if (rollback_last_index == after_last_index) {
++          if (conflict_index > 0) {
++            // 冲突截断把旧尾部丢掉了：先截掉本请求的新条目，再把旧尾部原样放回。
++            log_.TruncateFrom(conflict_index);
++            log_.Append(replaced_tail);
++          } else if (after_last_index > before_last_index) {
++            log_.TruncateFrom(before_last_index + 1);
++          }
++          rollback_done = true;
++          // RewindTo 成功时磁盘已经只剩 rewind_records 条：persisted_index_ 必须夹到它，
++          // 否则 MajorityIndexLocked（min(LastIndex, persisted_index_)）会把已被磁盘丢弃
++          // 的进度算成"本节点已持久"。
++          if (rewind_applied) {
++            persisted_index_ = std::min(persisted_index_, rewind_records);
++          }
++        }
++        reply.term = raft_state_.CurrentTerm();
++        reply.success = false;
++        reply.match_index = 0;
++      }
++      if (!rollback_done) {
++        Logger::Event(LogLevel::kWarn, "append_entries_rollback_skipped",
++                      {{"reason", "concurrent_log_append"}, {"last_index", std::to_string(rollback_last_index)}});
++      }
+       return reply;
+     }
+   }
+@@ -801,7 +905,9 @@
+     reply.match_index = log_.LastIndex();
+   }
+   // ACK 之前把提交点推进到状态机：客户端看到 success 时，状态已经可见。
+-  ApplyCommitted();
++  // 方向一 C2：日志复制 ACK **只看 WAL 落盘**（保持 Raft 语义）；apply 失败不改变复制
++  // ACK，只由 ApplyCommitted 内部 apply_errors_ 计数 + `apply_fail` 告警，供健康检查/测试观测。
++  (void)ApplyCommitted();
+   return reply;
+ }
+ 
+@@ -1225,7 +1331,9 @@
+     AdvanceCommitLocked();
+   }
+   // commit 推进后要把状态机推到新的 commit 点，否则 ReadIndex 等 last_applied 会超时。
+-  ApplyCommitted();
++  // 方向一 C2：apply 失败不影响复制/提交本身（Raft 语义），只由 ApplyCommitted 内部
++  // apply_errors_ + `apply_fail` 事件观测；下一个 tick / Propose 会再重试。
++  (void)ApplyCommitted();
+ }
+ 
+ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
+@@ -1265,6 +1373,12 @@
+       entry.payload = payload;
+       log_.Append(entry);
+       reply.index = log_.LastIndex();
++    }
++
++    // 方向一 C2：P-1 崩溃点探针——内存日志已 append、wal_writer->Append 尚未调用。
++    // 锁外调用（此时只持 log_append_latch_，不持 latch_），默认 nullptr 生产零变化。
++    if (deps_.wal_writer != nullptr) {
++      InvokeTestHook(deps_.test_hooks.before_wal_append, reply.index);
+     }
+ 
+     const auto wal_started = std::chrono::steady_clock::now();
+@@ -1302,6 +1416,10 @@
+       return reply;
+     }
+   }
++  // 方向一 C2：P-3 崩溃点探针——WAL write+fsync 已成功、persisted_index_ 尚未更新。
++  if (deps_.wal_writer != nullptr) {
++    InvokeTestHook(deps_.test_hooks.after_wal_append, reply.index);
++  }
+   {
+     std::scoped_lock lock(latch_);
+     persisted_index_ = std::max(persisted_index_, reply.index);
+@@ -1310,6 +1428,8 @@
+   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(10000);
+   bool committed = false;
+   // 停机时立即跳出等待循环：最后一个未提交的 Propose 不应把 Shutdown 拖住 10s。
++  // 方向一 W3：commit_index_ >= reply.index 才说明多数派 match 已过该下标，且
++  // AdvanceCommitLocked 只提交当前任期条目；在满足前绝不返回 success。
+   while (!(deps_.stopping != nullptr && deps_.stopping->load()) && std::chrono::steady_clock::now() < deadline) {
+     {
+       std::scoped_lock lock(latch_);
+@@ -1319,11 +1439,8 @@
+         return reply;
+       }
+       if (commit_index_ >= reply.index) {
+-        reply.success = true;
++        // 注意：这里只记"已提交"，success 要等 W4（apply 完成）之后才置位。
+         reply.term = raft_state_.CurrentTerm();
+-        appends_total_.Inc();
+-        propose_latency_.Observe(
+-            std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
+         committed = true;
+         break;
+       }
+@@ -1336,7 +1453,22 @@
+   }
+   if (committed) {
+     // 返回 success 之前把状态机推到该下标：调用方看到成功即可读到自己写的数据。
+-    ApplyCommitted();
++    // 方向一 C2（G1 / ACK W4）：apply 失败时绝不能返回 success —— 否则客户端以为
++    // "写成功"但本节点状态机没有这一条，违反"ACK ⇒ 本节点状态机已可见"。
++    if (!ApplyCommitted()) {
++      propose_failures_total_.Inc();
++      propose_latency_.Observe(
++          std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
++      reply.success = false;
++      std::scoped_lock lock(latch_);
++      reply.term = raft_state_.CurrentTerm();
++      reply.leader_id = raft_state_.LeaderId();
++      return reply;
++    }
++    // 四条件全部成立（W1 已在入口检查、W2 WAL 已 fsync、W3 多数派已提交、W4 已 apply）。
++    reply.success = true;
++    appends_total_.Inc();
++    propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
+     return reply;
+   }
+   // 10s 内没等到多数派提交：失败返回，让客户端带 leader 提示重试。
+@@ -1585,6 +1717,8 @@
+ }
+ 
+ auto RaftNode::PersistErrors() const -> int { return persist_errors_.load(); }
++
++auto RaftNode::ApplyErrors() const -> int { return apply_errors_.load(); }
+ 
+ auto RaftNode::WalBaseIndex() const -> int { return wal_base_index_.load(); }
+ 
+--- a/src/include/replication/wal_writer.h
++++ b/src/include/replication/wal_writer.h
+@@ -63,6 +63,16 @@
+   void Stop();
+ 
+   /** 提交一条记录，阻塞到它（及其之前的所有记录）落盘完成。 */
++  /**
++   * 提交一条记录，**阻塞到它（及其之前的所有记录）write+fsync 完成**。
++   *
++   * 方向一 W1/W2 契约（docs/整合/32 §3.1 W2）：
++   *   - 返回 true ⇒ 该记录已经物理写入并被 fsync 持久化；调用方可以据此推进
++   *     `persisted_index_` 或回 ACK；
++   *   - 返回 false ⇒ 没有任何"已落盘"的保证（可能是组提交批次失败 / writer 停止 /
++   *     磁盘 IO 异常），调用方**不得 ACK**，必须回滚内存副作用；
++   *   - `error`（非空时）带失败原因；语义与旧实现完全兼容（签名/阻塞语义不变）。
++   */
+   auto Append(const WalEntry &entry, std::string *error) -> bool;
+ 
+   /** 提交一批记录，阻塞到整批落盘完成；整批只付一次 fsync。 */
+@@ -73,6 +83,17 @@
+ 
+   /** 清空并重写整份日志（安装快照）：先 Reset 文件，再一次性写入 entries。 */
+   auto ResetAndAppend(const std::vector<WalEntry> &entries, std::string *error) -> bool;
++
++  // ── 方向一 C2/C5：IO 线程崩溃点探针（仅测试；默认 nullptr 生产零行为变化）────
++  /**
++   * P-2 崩溃点探针：批次已出队、**尚未开始任何 write+fsync** 时在 IO 线程调用。
++   *
++   * 生产代码不能 include test/support/crash_point.h；测试侧把回调实现成
++   * `crash_point::Hit(CrashPointId::kP2)` 之类（或时序记录）。回调只允许记录/崩溃，
++   * 不得重入 WalWriter / RaftNode。默认 nullptr ⇒ 不产生任何行为差异。
++   */
++  using IoTestHook = void (*)();
++  void SetIoTestHook(IoTestHook hook);
+ 
+   /**
+    * 安装快照版：Reset 之前先把基准下标挪到 `base_index`，
+@@ -122,6 +143,13 @@
+     std::size_t rewind_records{0};
+     bool done{false};
+     bool ok{true};
++    /**
++     * 方向一 C2：IO 循环是否已经处理过本任务（成功或失败都会置 true）。
++     *
++     * 用于 Loop 的异常兜底：批次处理中途抛异常时，只有未处理的任务才能被标成失败，
++     * 已成功的任务保持 ok=true（它们的记录确实已经落盘）。
++     */
++    bool processed{false};
+     std::string error;
+   };
+ 
+@@ -153,6 +181,8 @@
+   std::atomic<bool> stop_{false};
+   std::atomic<bool> running_{false};
+   std::atomic<std::uint64_t> appended_records_{0};
++  /** 方向一 C2：P-2 崩溃点探针（默认 nullptr；SetIoTestHook 可在 Start 前后调用）。 */
++  std::atomic<IoTestHook> io_test_hook_{nullptr};
+ 
+   // ── Phase 7 P2a：WAL 时间线 sidecar（旁路；不参与 WAL 格式/提交语义）──────────
+   /** 时间线对象（Builder 创建时与 metrics gauge 共享；空 = 关闭）。 */
+--- a/src/replication/wal_writer.cpp
++++ b/src/replication/wal_writer.cpp
+@@ -13,6 +13,7 @@
+ #include "replication/wal_writer.h"
+ 
+ #include <chrono>  // NOLINT
++#include <exception>
+ #include <memory>
+ #include <utility>
+ 
+@@ -202,6 +203,8 @@
+ 
+ auto WalWriter::FsyncCount() const -> std::uint64_t { return file_ == nullptr ? 0 : file_->FsyncCount(); }
+ 
++void WalWriter::SetIoTestHook(IoTestHook hook) { io_test_hook_.store(hook, std::memory_order_relaxed); }
++
+ // ────────────────────────────────────────────────────────────────────────────
+ // Phase 7 P2a：WAL 时间线 sidecar（纯旁路）
+ //
+@@ -348,8 +351,14 @@
+     }
+ 
+     std::string failure;
+-    {
++    try {
+       std::scoped_lock io(io_mutex_);
++      // 方向一 C2/C5：P-2 崩溃点探针——批次已出队、尚无任何物理 write+fsync。
++      // 默认 nullptr（生产零行为变化）；在 io 临界区内调用、不持有 mutex_，
++      // 回调只允许记录/崩溃，不得重入 writer。
++      if (const auto hook = io_test_hook_.load(std::memory_order_relaxed); hook != nullptr) {
++        hook();
++      }
+       bool has_rewind = false;
+       for (const auto &task : batch) {
+         if (task->rewind || task->reset || task->truncate) {
+@@ -376,6 +385,7 @@
+           if (!ok) {
+             task->error = failure;
+           }
++          task->processed = true;
+         }
+         if (ok) {
+           appended_records_ += merged.size();
+@@ -387,6 +397,7 @@
+           if (!failure.empty()) {
+             task->ok = false;
+             task->error = failure;
++            task->processed = true;
+             continue;
+           }
+           if (task->reset) {
+@@ -431,13 +442,31 @@
+           if (!task->ok) {
+             failure = task->error;
+           }
+-        }
+-      }
++          // 到这里本任务已处理完（成功或失败）；若异常发生在中途则保持 false，
++          // 由外层 catch 统一标失败，避免"Reset 成功但 append 抛异常"被当成成功。
++          task->processed = true;
++        }
++      }
++    } catch (const std::exception &e) {
++      // 方向一 C2：Loop 异常路径审计——异常绝不能穿出 IO 线程（会 std::terminate），
++      // 必须转成"本批任务失败 + 唤醒等待者"。已处理成功的任务保持自己的结果。
++      failure = std::string("wal io exception: ") + e.what();
++      Logger::Event(LogLevel::kError, "wal_io_exception", {{"error", e.what()}});
++    } catch (...) {
++      failure = "wal io exception: unknown";
++      Logger::Event(LogLevel::kError, "wal_io_exception", {{"error", "unknown"}});
+     }
+ 
+     {
+       std::scoped_lock lock(mutex_);
+       for (auto &task : batch) {
++        // 异常兜底：没被处理过的任务一律标失败（绝不能让调用方永久阻塞或误以为成功）；
++        // 已处理过的任务保留自己的 ok/error。
++        if (!task->processed) {
++          task->ok = false;
++          task->error = failure.empty() ? "wal io loop aborted" : failure;
++          task->processed = true;
++        }
+         task->done = true;
+       }
+     }
+--- /dev/null
++++ b/test/recovery/wal_ack_durability_test.cpp
+@@ -0,0 +1,1037 @@
++//===----------------------------------------------------------------------===//
++//
++//                         BusTub
++//
++// wal_ack_durability_test.cpp
++//
++// Identification: test/recovery/wal_ack_durability_test.cpp
++//
++// 方向一 C2（W1/W2 写路径持久性）验收测试：
++//
++//   1. ACK 四条件（docs/整合/32 §3.1）：
++//        W1 只看 LEADER 角色；
++//        W2 只有 leader WAL write+fsync 成功才算"该条存在"（失败回滚内存日志 + index=0）；
++//        W3 多数派 match 未过该下标不 ACK；
++//        W4 返回 success 前状态机必须 apply 到该下标（apply 失败返回 false）。
++//   2. follower AppendEntries：只有 WAL 成功才 ACK；失败回滚内存日志（F-1/F-2 路径）、
++//      reply.success=false / match_index=0，leader 侧 match/next 不推进。
++//      （WAL 失败用 test 侧 ToggleFailingWalStorage 注入；不改变生产磁盘格式。）
++//   3. 重启恢复：ACK 过的条目重启后仍在 WAL，重新当选后重新 apply（commit/applied 不持久化）。
++//   4. 崩溃点探针：P-1/P-2/P-3/F-1/F-2/F-3 通过 RaftDeps::test_hooks + WalWriter IO hook
++//      接入 test/support/crash_point 的 Hook（src/** 不 include crash_point.h）；用
++//      CrashHarness 真崩（fork+exec+_exit）后按 docs/整合/34 的"期望恢复状态"断言。
++//
++// 边界：
++//   - 本文件不改 wire/disk 格式，也不改 61 API；所有注入点都是测试侧：
++//       * 状态机异常：CountingStateMachine（apply 失败路径）；
++//       * WAL 追加失败：ToggleFailingWalStorage 装饰器；
++//       * 崩溃探针：RaftDeps::test_hooks（默认 nullptr）+ WalWriter::SetIoTestHook。
++//   - 崩溃真崩依赖 POSIX fork/exec：Windows 上对应用例 GTEST_SKIP（doc33 §5.3）。
++//
++//===----------------------------------------------------------------------===//
++
++#include <algorithm>
++#include <atomic>
++#include <chrono>  // NOLINT
++#include <cstddef>
++#include <cstdint>
++#include <cstdlib>
++#include <filesystem>
++#include <functional>
++#include <memory>
++#include <mutex>  // NOLINT
++#include <optional>
++#include <stdexcept>
++#include <string>
++#include <thread>  // NOLINT
++#include <utility>
++#include <vector>
++
++#include "gtest/gtest.h"
++#include "replication/client_messages.h"
++#include "replication/in_memory_raft_transport.h"
++#include "replication/raft_messages.h"
++#include "replication/raft_node.h"
++#include "replication/state_machine.h"
++#include "replication/state_machine_host.h"
++#include "replication/wal_file.h"
++#include "replication/wal_writer.h"
++
++#include "../support/crash_harness.h"
++#include "../support/crash_point.h"
++
++namespace bustub::replication {
++
++using bustub::replica::test::CrashAction;
++using bustub::replica::test::CrashChildResult;
++using bustub::replica::test::CrashChildSpec;
++using bustub::replica::test::CrashHarness;
++using bustub::replica::test::CrashPointId;
++using bustub::replica::test::kCrashExitCode;
++using bustub::replica::test::MaybeCrash;
++
++namespace {
++
++// ── 子进程调度约定（CrashHarness 通过 env 注入；与 parent 侧 spec 一一对应）──────
++constexpr const char *kChildPointEnv = "BUSTUB_C2_CRASH_POINT";
++constexpr const char *kChildDirEnv = "BUSTUB_C2_CRASH_DIR";
++constexpr const char *kChildTestFilter = "WalAckDurabilityTest.CrashPointChildWorkload";
++constexpr const char *kWindowsSkipNote =
++    "Windows：crash harness 需要 POSIX fork/exec（当前实现未提供 CreateProcess 分支）；"
++    "按 doc33 §5.3 登记平台差异";
++
++auto GetEnv(const char *name) -> std::string {
++  const char *value = std::getenv(name);
++  return value == nullptr ? std::string() : std::string(value);
++}
++
++/** 每个用例独立目录（避免重复运行/并行执行互相污染）。 */
++auto TempDir(const std::string &name) -> std::string {
++  const auto dir = std::filesystem::temp_directory_path() / "bustub_wal_ack_durability" / name;
++  std::error_code error;
++  std::filesystem::remove_all(dir, error);
++  std::filesystem::create_directories(dir, error);
++  return dir.string();
++}
++
++auto WalPathForDir(const std::string &dir) -> std::string {
++  return (std::filesystem::path(dir) / "wal.bin").string();
++}
++
++/** 用真实 WalFile 恢复指定目录的 WAL（父进程"重启"用）。 */
++auto RecoverWalAt(const std::string &dir, std::vector<WalEntry> *entries) -> bool {
++  WalFile wal{WalPathForDir(dir)};
++  std::string error;
++  if (!wal.Open(&error)) {
++    return false;
++  }
++  return wal.Recover(entries, &error);
++}
++
++auto WaitUntil(const std::function<bool()> &predicate, int timeout_ms) -> bool {
++  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
++  while (std::chrono::steady_clock::now() < deadline) {
++    if (predicate()) {
++      return true;
++    }
++    std::this_thread::sleep_for(std::chrono::milliseconds(5));
++  }
++  return predicate();
++}
++
++auto MakeEntry(int term, int index, const std::string &payload) -> WalEntry {
++  WalEntry entry;
++  entry.term = term;
++  entry.lsn = index;
++  entry.payload = payload;
++  return entry;
++}
++
++auto MakeEntries(int term, int first_index, int count) -> std::vector<WalEntry> {
++  std::vector<WalEntry> entries;
++  entries.reserve(static_cast<std::size_t>(count));
++  for (int offset = 0; offset < count; offset++) {
++    const int index = first_index + offset;
++    entries.push_back(MakeEntry(term, index, "payload-" + std::to_string(index)));
++  }
++  return entries;
++}
++
++/**
++ * `RaftDeps::fill_append_entries` 的测试实现（生产实现是 tcp_transport.cpp 的编解码预算版本）。
++ *
++ * ReplicateOnce 只有在装配了这个回调时才把日志条目放进 AppendEntries；不装的话 leader
++ * 永远只发心跳（独立 RaftNode 单测/工具的历史约定）。测试里没有 8MiB 帧预算，直接整段复制
++ * 已经够用（条目数都很少）。
++ */
++void FillEntriesFromLog(const LogStore &log, int from_index, AppendEntriesRequest *request) {
++  request->entries.clear();
++  const int last = log.LastIndex();
++  for (int index = from_index; index <= last; ++index) {
++    request->entries.push_back(log.EntryAt(index));
++  }
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// 测试替身：可注入 apply 异常的状态机（W4）+ 可开关失败的 WAL 装饰器（W2 follower）
++// ─────────────────────────────────────────────────────────────────────────────
++
++/**
++ * 计数/可注入异常的状态机。
++ *
++ * - `ThrowOnPayload(p)`：apply 到 payload == p 时抛 std::runtime_error，用来验证
++ *   ApplyCommitted 的失败返回与 Propose 不 ACK（ACK W4）；
++ * - 其余时候按顺序记录已 apply 的条目（可断言"ACK 后状态机已可见"）。
++ *
++ * RaftNode 的 apply 由 apply_mutex_ 串行化，这里的 mutex 只为跨线程读断言安全。
++ */
++class CountingStateMachine final : public StateMachine {
++ public:
++  void Apply(const WalEntry &entry) override {
++    std::scoped_lock lock(mutex_);
++    if (throw_on_payload_.has_value() && entry.payload == *throw_on_payload_) {
++      throw std::runtime_error("injected state machine apply failure");
++    }
++    applied_.push_back(entry);
++  }
++
++  auto Serialize(std::vector<char> *state) -> bool override {
++    state->clear();
++    return true;
++  }
++  auto Restore(const char * /*data*/, std::size_t /*size*/) -> bool override { return true; }
++  void Reset() override {
++    std::scoped_lock lock(mutex_);
++    applied_.clear();
++  }
++
++  void ThrowOnPayload(const std::string &payload) {
++    std::scoped_lock lock(mutex_);
++    throw_on_payload_ = payload;
++  }
++  void ClearThrow() {
++    std::scoped_lock lock(mutex_);
++    throw_on_payload_.reset();
++  }
++
++  auto AppliedCount() const -> std::size_t {
++    std::scoped_lock lock(mutex_);
++    return applied_.size();
++  }
++  auto HasPayload(const std::string &payload) const -> bool {
++    std::scoped_lock lock(mutex_);
++    return std::any_of(applied_.begin(), applied_.end(),
++                       [&payload](const WalEntry &entry) { return entry.payload == payload; });
++  }
++
++ private:
++  mutable std::mutex mutex_;
++  std::vector<WalEntry> applied_;
++  std::optional<std::string> throw_on_payload_;
++};
++
++/**
++ * `WalStorage` 装饰器：按 run-time 开关注入 append/rewind 失败（其余完全透传）。
++ *
++ * 与 src/replication/fault_injection.h 的 `FaultyWalStorage` 的区别：那份故障计划是
++ * **构造期冻结**的（按第 N 次失败，适合"election 用掉第 1 次 append"这种固定剧本）；
++ * 本测试需要在"leader 已经当选、no-op 已落盘之后"再打开失败开关，因此用可切换版本，
++ * 且只存在于测试代码里（不改变生产磁盘格式 / 不新增 src 钩子）。
++ */
++class ToggleFailingWalStorage final : public WalStorage {
++ public:
++  explicit ToggleFailingWalStorage(WalStorage *inner) : inner_(inner) {}
++
++  void SetAppendsFail(bool fail) { fail_appends_.store(fail, std::memory_order_relaxed); }
++  void SetRewindsFail(bool fail) { fail_rewinds_.store(fail, std::memory_order_relaxed); }
++  auto InjectedFailures() const -> int { return injected_.load(std::memory_order_relaxed); }
++
++  auto Append(const WalEntry &entry, std::string *error) -> bool override {
++    return AppendBatch(std::vector<WalEntry>{entry}, error);
++  }
++
++  auto AppendBatch(const std::vector<WalEntry> &entries, std::string *error) -> bool override {
++    if (fail_appends_.load(std::memory_order_relaxed)) {
++      injected_.fetch_add(1, std::memory_order_relaxed);
++      if (error != nullptr) {
++        *error = "injected wal append failure";
++      }
++      return false;
++    }
++    return inner_->AppendBatch(entries, error);
++  }
++
++  auto RewindTo(std::size_t records, std::string *error) -> bool override {
++    if (fail_rewinds_.load(std::memory_order_relaxed)) {
++      injected_.fetch_add(1, std::memory_order_relaxed);
++      if (error != nullptr) {
++        *error = "injected wal rewind failure";
++      }
++      return false;
++    }
++    return inner_->RewindTo(records, error);
++  }
++
++  auto Recover(std::vector<WalEntry> *entries, std::string *error) -> bool override {
++    return inner_->Recover(entries, error);
++  }
++  auto Reset(std::string *error) -> bool override { return inner_->Reset(error); }
++  auto SizeBytes() const -> std::uint64_t override { return inner_->SizeBytes(); }
++  auto RecordCount() const -> std::size_t override { return inner_->RecordCount(); }
++  auto FsyncCount() const -> std::uint64_t override { return inner_->FsyncCount(); }
++  auto SegmentCount() const -> std::size_t override { return inner_->SegmentCount(); }
++  void SetBaseIndex(int index) override { inner_->SetBaseIndex(index); }
++  auto BaseIndex() const -> int override { return inner_->BaseIndex(); }
++  auto NextAppendIndex() const -> int override { return inner_->NextAppendIndex(); }
++  auto TruncateBefore(int index, std::string *error) -> bool override {
++    return inner_->TruncateBefore(index, error);
++  }
++
++ private:
++  WalStorage *inner_;
++  std::atomic<bool> fail_appends_{false};
++  std::atomic<bool> fail_rewinds_{false};
++  std::atomic<int> injected_{0};
++};
++
++// ─────────────────────────────────────────────────────────────────────────────
++// 单进程独立 RaftNode rig（真实 WalFile/WalWriter/InMemoryRaftTransport）
++//
++// 直接构造 RaftNode（ReplicaServer 内部同一个装配方式），不依赖端口/SQL：
++//   - 单节点：StartRaft 后自己当选，Propose 走完整持久化+commit+apply；
++//   - 多节点：transport handler 由用例注入（假 peer / 转发给另一个真 RaftNode）；
++//   - follower：start_raft=false 时直接调 AppendEntries，验证入站写路径。
++// ─────────────────────────────────────────────────────────────────────────────
++
++struct RigOptions {
++  std::string dir;
++  bool reset_dir{true};
++  int cluster_size{1};
++  bool failing_storage{false};
++  StateMachine *state_machine{nullptr};  // nullptr = 内部 LogPrefixStateMachine
++  bool start_raft{true};
++  int election_timeout_ms{80};
++  int heartbeat_ms{15};
++};
++
++class NodeRig {
++ public:
++  NodeRig() = default;
++  NodeRig(const NodeRig &) = delete;
++  auto operator=(const NodeRig &) -> NodeRig & = delete;
++  ~NodeRig() { Shutdown(); }
++
++  auto Build(const RigOptions &options) -> bool {
++    options_ = options;
++    std::error_code fs_error;
++    std::filesystem::create_directories(options.dir, fs_error);
++    if (options.reset_dir) {
++      std::filesystem::remove_all(options.dir, fs_error);
++      std::filesystem::create_directories(options.dir, fs_error);
++    }
++
++    wal_path_ = WalPathForDir(options.dir);
++    wal_ = std::make_unique<WalFile>(wal_path_);
++    std::string error;
++    if (!wal_->Open(&error)) {
++      error_ = "open wal: " + error;
++      return false;
++    }
++    WalStorage *storage = wal_.get();
++    if (options.failing_storage) {
++      failing_ = std::make_unique<ToggleFailingWalStorage>(wal_.get());
++      storage = failing_.get();
++    }
++    storage_ = storage;
++    writer_ = std::make_unique<WalWriter>(storage_);
++    host_ = std::make_unique<StateMachineHost>(options.state_machine == nullptr ? &default_machine_
++                                                                                : options.state_machine);
++    node_ = std::make_unique<RaftNode>();
++
++    RaftDeps deps;
++    deps.wal_storage = storage_;
++    deps.wal_writer = writer_.get();
++    deps.state_machine_host = host_.get();
++    deps.fill_append_entries = &FillEntriesFromLog;
++    node_->Deps() = deps;
++
++    node_->SetNodeId(0);
++    // 顺序要求：先设超时再 SetClusterPorts（后者按当前 election_timeout_ms_ 重置 deadline）。
++    node_->SetElectionTimeoutMs(options.election_timeout_ms);
++    node_->SetHeartbeatMs(options.heartbeat_ms);
++    std::vector<int> ports(static_cast<std::size_t>(std::max(1, options.cluster_size)), 1);
++    node_->SetClusterPorts(std::move(ports));
++    {
++      std::scoped_lock lock(node_->Latch());
++      node_->SetTransportLocked(&transport_);
++    }
++    if (!node_->RecoverFromWal(&error)) {
++      error_ = "recover: " + error;
++      return false;
++    }
++    if (options.start_raft) {
++      node_->StartRaft();
++    }
++    return true;
++  }
++
++  /** 显式启动 raft 线程（Build 时 start_raft=false 的用例在注入 transport handler 后调用）。 */
++  void StartRaft() {
++    if (node_ != nullptr) {
++      node_->StartRaft();
++    }
++  }
++
++  void Shutdown() {
++    if (node_ != nullptr) {
++      node_->StopRaft();
++    }
++    if (writer_ != nullptr) {
++      writer_->Stop();
++    }
++  }
++
++  auto WaitLeader(int timeout_ms) -> bool {
++    return node_ != nullptr &&
++           WaitUntil([this] { return node_->GetRole() == Role::LEADER; }, timeout_ms);
++  }
++  auto WaitLeaderCommitted(int timeout_ms) -> bool {
++    return node_ != nullptr &&
++           WaitUntil(
++               [this] { return node_->GetRole() == Role::LEADER && node_->CurrentTermCommitted(); }, timeout_ms);
++  }
++
++  auto Node() -> RaftNode * { return node_.get(); }
++  auto Writer() -> WalWriter * { return writer_.get(); }
++  auto Transport() -> InMemoryRaftTransport * { return &transport_; }
++  auto FailingStorage() -> ToggleFailingWalStorage * { return failing_.get(); }
++  auto DefaultMachine() -> LogPrefixStateMachine * { return &default_machine_; }
++  auto WalPath() const -> const std::string & { return wal_path_; }
++  auto Error() const -> const std::string & { return error_; }
++  auto RecoverEntries(std::vector<WalEntry> *entries) -> bool {
++    WalFile reader{wal_path_};
++    std::string error;
++    if (!reader.Open(&error)) {
++      return false;
++    }
++    return reader.Recover(entries, &error);
++  }
++  void SetHooks(const RaftTestHooks &hooks) {
++    if (node_ != nullptr) {
++      node_->Deps().test_hooks = hooks;
++    }
++  }
++  void SetWalIoHook(WalWriter::IoTestHook hook) {
++    if (writer_ != nullptr) {
++      writer_->SetIoTestHook(hook);
++    }
++  }
++
++ private:
++  RigOptions options_;
++  std::string wal_path_;
++  std::string error_;
++  LogPrefixStateMachine default_machine_;  // 必须比 host_ 活得久
++  std::unique_ptr<WalFile> wal_;
++  std::unique_ptr<ToggleFailingWalStorage> failing_;
++  WalStorage *storage_{nullptr};
++  std::unique_ptr<WalWriter> writer_;
++  std::unique_ptr<StateMachineHost> host_;
++  InMemoryRaftTransport transport_;
++  std::unique_ptr<RaftNode> node_;
++};
++
++// ─────────────────────────────────────────────────────────────────────────────
++// 崩溃点 Hook：test 侧回调 → crash_point::Hit
++//
++// 生产代码只调用 RaftDeps::test_hooks 的函数指针；这里把每个点接到对应的崩溃点，
++// 由 BUSTUB_CRASH_POINT 决定到底哪个点真崩（其它 Hit 立即返回）。
++// ─────────────────────────────────────────────────────────────────────────────
++
++void CrashHookBeforeWalAppend(int /*index*/) { MaybeCrash(CrashPointId::kP1); }
++void CrashHookAfterWalAppend(int /*index*/) { MaybeCrash(CrashPointId::kP3); }
++void CrashHookFollowerBeforeWalWrite(int /*last_index*/) { MaybeCrash(CrashPointId::kF1); }
++void CrashHookFollowerAfterRewind(int /*last_index*/) { MaybeCrash(CrashPointId::kF2); }
++void CrashHookFollowerAfterWalFsync(int /*last_index*/) { MaybeCrash(CrashPointId::kF3); }
++void CrashHookWalIoBeforeWrite() { MaybeCrash(CrashPointId::kP2); }
++
++auto AllHooks() -> RaftTestHooks {
++  RaftTestHooks hooks;
++  hooks.before_wal_append = &CrashHookBeforeWalAppend;
++  hooks.after_wal_append = &CrashHookAfterWalAppend;
++  hooks.follower_before_wal_write = &CrashHookFollowerBeforeWalWrite;
++  hooks.follower_after_rewind = &CrashHookFollowerAfterRewind;
++  hooks.follower_after_wal_fsync = &CrashHookFollowerAfterWalFsync;
++  return hooks;
++}
++
++auto IsProposeCrashPoint(CrashPointId point) -> bool {
++  return point == CrashPointId::kP1 || point == CrashPointId::kP2 || point == CrashPointId::kP3;
++}
++
++auto IsFollowerCrashPoint(CrashPointId point) -> bool {
++  return point == CrashPointId::kF1 || point == CrashPointId::kF2 || point == CrashPointId::kF3;
++}
++
++}  // namespace
++
++// ─────────────────────────────────────────────────────────────────────────────
++// W2 基础：WalWriter::Append 的返回值语义 = "write+fsync 完成"
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, WalWriterAppendReturnsOnlyAfterFsync) {
++  const auto dir = TempDir("wal_writer_append");
++  const auto path = WalPathForDir(dir);
++
++  WalFile wal{path};
++  std::string error;
++  ASSERT_TRUE(wal.Open(&error)) << error;
++  WalWriter writer{&wal};
++  ASSERT_TRUE(writer.Start(&error)) << error;
++
++  WalEntry entry = MakeEntry(3, 1, "durable");
++  ASSERT_TRUE(writer.Append(entry, &error)) << error;
++  EXPECT_GE(writer.FsyncCount(), 1U) << "Append 返回 true 时至少已经 fsync 过一次";
++  EXPECT_EQ(writer.RecordsAppended(), 1U);
++
++  // 独立句柄立刻能 recover 出这条记录：true 的语义是"已经落盘"，不是"已入队"。
++  WalFile reader{path};
++  ASSERT_TRUE(reader.Open(&error)) << error;
++  std::vector<WalEntry> entries;
++  ASSERT_TRUE(reader.Recover(&entries, &error)) << error;
++  ASSERT_EQ(entries.size(), 1U) << "Append 返回后记录必须已在磁盘上";
++  EXPECT_EQ(entries[0].payload, "durable");
++
++  writer.Stop();
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// ACK W1：非 LEADER 不得 ACK
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, ProposeRequiresLeaderRole) {
++  RigOptions options;
++  options.dir = TempDir("not_leader");
++  options.start_raft = false;  // 保持 FOLLOWER
++
++  NodeRig rig;
++  ASSERT_TRUE(rig.Build(options)) << rig.Error();
++  ASSERT_EQ(rig.Node()->GetRole(), Role::FOLLOWER);
++
++  const auto reply = rig.Node()->Propose("not-leader-write", 1);
++  EXPECT_FALSE(reply.success) << "W1：非 LEADER 不得 ACK";
++  EXPECT_EQ(rig.Node()->LogSize(), 0) << "W1 拒绝发生在内存日志/WAL 之前";
++  EXPECT_EQ(rig.Node()->PersistErrors(), 0);
++  rig.Shutdown();
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// ACK 正路径：成功 ACK 时持久化 / 多数派 / commit / apply 四条都成立
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, ProposeAckImpliesPersistCommitAndApply) {
++  CountingStateMachine machine;
++  RigOptions options;
++  options.dir = TempDir("ack_happy_path");
++  options.state_machine = &machine;
++
++  NodeRig rig;
++  ASSERT_TRUE(rig.Build(options)) << rig.Error();
++  ASSERT_TRUE(rig.WaitLeaderCommitted(5000)) << "单节点应能当选并提交 no-op";
++  const int noop_index = rig.Node()->LogSize();
++  ASSERT_GE(noop_index, 1);
++
++  const auto reply = rig.Node()->Propose("ack-me", 7);
++  ASSERT_TRUE(reply.success) << "单节点 leader 的写应当成功（term=" << reply.term << "）";
++  EXPECT_EQ(reply.term, rig.Node()->Term());
++
++  // W3：多数派（单节点 = 自己）已提交到该下标；W4：状态机已 apply 到该下标。
++  EXPECT_GE(rig.Node()->CommitIndex(), reply.index);
++  EXPECT_GE(rig.Node()->LastApplied(), reply.index);
++  EXPECT_TRUE(machine.HasPayload("ack-me")) << "W4：ACK 前状态机必须已可见";
++  EXPECT_EQ(machine.AppliedCount(), static_cast<std::size_t>(rig.Node()->LastApplied()));
++
++  // W2：ACK 返回时 WAL 已经落盘（独立句柄立刻 recover 得到全部记录）。
++  std::vector<WalEntry> entries;
++  WalFile reader{rig.WalPath()};
++  std::string error;
++  ASSERT_TRUE(reader.Open(&error)) << error;
++  ASSERT_TRUE(reader.Recover(&entries, &error)) << error;
++  ASSERT_EQ(entries.size(), static_cast<std::size_t>(rig.Node()->LogSize()));
++  ASSERT_FALSE(entries.empty());
++  EXPECT_EQ(entries.back().payload, "ack-me") << "W2：ACK 返回时 leader WAL 已 fsync";
++
++  rig.Shutdown();
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// ACK W2：leader WAL 失败不得 ACK；内存日志回滚 + index=0 + match/next 夹回
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, ProposeWalFailureNeverAcksAndRollsBackMemoryLog) {
++  CountingStateMachine machine;
++  RigOptions options;
++  options.dir = TempDir("propose_wal_fail");
++  options.state_machine = &machine;
++  options.failing_storage = true;
++
++  NodeRig rig;
++  ASSERT_TRUE(rig.Build(options)) << rig.Error();
++  ASSERT_TRUE(rig.WaitLeaderCommitted(5000)) << "单节点应能当选并提交 no-op";
++  const int before_index = rig.Node()->LogSize();
++  ASSERT_GE(before_index, 1);
++
++  rig.FailingStorage()->SetAppendsFail(true);
++  const auto reply = rig.Node()->Propose("will-fail", 11);
++  EXPECT_FALSE(reply.success) << "W2：WAL append/fsync 失败绝不能 ACK";
++  EXPECT_EQ(reply.index, 0) << "W2：失败回复的 index 不能指向不存在的条目";
++  EXPECT_EQ(rig.Node()->LogSize(), before_index) << "W2/R-INV-06：内存日志必须回滚到本条之前";
++  EXPECT_GE(rig.Node()->PersistErrors(), 1);
++  EXPECT_EQ(rig.Node()->CommitIndex(), before_index) << "失败的条目不参与提交（commit 仍停在 no-op）";
++  EXPECT_FALSE(machine.HasPayload("will-fail")) << "未持久化的条目不应当被 apply";
++
++  // 恢复磁盘后重试：同一逻辑写入可以成功（W2 失败语义 = 该条不算存在，可重试）。
++  rig.FailingStorage()->SetAppendsFail(false);
++  const auto retry = rig.Node()->Propose("will-succeed", 12);
++  ASSERT_TRUE(retry.success) << "WAL 恢复后重试应当成功";
++  EXPECT_GT(retry.index, before_index);
++  EXPECT_GE(rig.Node()->LastApplied(), retry.index);
++  EXPECT_TRUE(machine.HasPayload("will-succeed"));
++
++  rig.Shutdown();
++  std::vector<WalEntry> entries;
++  ASSERT_TRUE(rig.RecoverEntries(&entries)) << "WAL 必须可恢复";
++  ASSERT_EQ(entries.size(), static_cast<std::size_t>(retry.index)) << "失败条目不得留在 WAL 里";
++  EXPECT_EQ(entries.back().payload, "will-succeed");
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// ACK W3：leader 本地已持久化，但没有多数派 commit 时不得 ACK
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, ProposeWithoutMajorityNeverAcks) {
++  RigOptions options;
++  options.dir = TempDir("no_majority");
++  options.cluster_size = 3;  // 需要 self + 1 个 peer 才能提交
++  options.start_raft = false;
++  options.election_timeout_ms = 600;
++  options.heartbeat_ms = 20;
++
++  NodeRig rig;
++  ASSERT_TRUE(rig.Build(options)) << rig.Error();
++  // 两个 peer 的投票都成功（能当选），但 AppendEntries 永远失败（无法凑多数派）。
++  rig.Transport()->vote_handler = [](int /*peer*/, const RequestVoteRequest &request, RequestVoteReply *reply) {
++    reply->term = request.term;
++    reply->granted = true;
++    return true;
++  };
++  rig.Transport()->append_handler = [](int /*peer*/, const AppendEntriesRequest & /*request*/,
++                                       AppendEntriesReply * /*reply*/) { return false; };
++  rig.StartRaft();
++  ASSERT_TRUE(rig.WaitLeader(6000)) << "3 节点 + 假投票应能当选";
++
++  ProposeReply reply;
++  std::thread propose_thread([&]() { reply = rig.Node()->Propose("no-majority", 21); });
++  // 等到 Propose 已经持久化本地日志、且确实没有提交（W2 成立、W3 不成立）。
++  ASSERT_TRUE(WaitUntil(
++      [&]() {
++        return rig.Node()->LogSize() >= 2 && rig.Node()->CommitIndex() < rig.Node()->LogSize();
++      },
++      3000));
++  const int commit_seen = rig.Node()->CommitIndex();
++  const int local_last = rig.Node()->LogSize();
++  EXPECT_LT(commit_seen, local_last) << "W3：没有多数派时 commit 不得越过本节点最后一条";
++
++  // 提前结束等待：用更高 term 的 AppendEntries 让本节点退位（Propose 的等待循环会立即失败返回）。
++  AppendEntriesRequest step_down;
++  step_down.term = rig.Node()->Term() + 1;
++  step_down.leader_id = 1;
++  (void)rig.Node()->AppendEntries(step_down);
++
++  if (propose_thread.joinable()) {
++    propose_thread.join();
++  }
++  EXPECT_FALSE(reply.success) << "W3：多数派未确认前绝不能 ACK";
++  EXPECT_GT(reply.index, 0) << "超时/退位失败回复仍允许带 index>0（该条可能后续被提交）";
++  EXPECT_LE(commit_seen, reply.index - 1);
++
++  rig.Shutdown();
++  std::vector<WalEntry> entries;
++  ASSERT_TRUE(rig.RecoverEntries(&entries));
++  EXPECT_GE(entries.size(), 2U) << "W2 已持久化的本地日志不受 W3 失败影响";
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// ACK W4：状态机 apply 失败时不得 ACK；恢复后可以重新应用并成功
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, ProposeApplyFailureNeverAcksThenRecovers) {
++  CountingStateMachine machine;
++  RigOptions options;
++  options.dir = TempDir("apply_failure");
++  options.state_machine = &machine;
++
++  NodeRig rig;
++  ASSERT_TRUE(rig.Build(options)) << rig.Error();
++  ASSERT_TRUE(rig.WaitLeaderCommitted(5000));
++  const int applied_before = static_cast<int>(machine.AppliedCount());
++
++  machine.ThrowOnPayload("boom");
++  const auto reply = rig.Node()->Propose("boom", 31);
++  EXPECT_FALSE(reply.success) << "W4：apply 失败不得 ACK";
++  EXPECT_GE(rig.Node()->ApplyErrors(), 1) << "G1：apply 失败必须有可观测计数";
++  EXPECT_EQ(static_cast<int>(machine.AppliedCount()), applied_before)
++      << "apply 异常后 last_applied_ 不推进（不假装成功）";
++  EXPECT_LT(rig.Node()->LastApplied(), reply.index);
++
++  // 去掉注入后重试：之前提交的条目与本次条目都会按序 apply（幂等重试语义由状态机保证）。
++  machine.ClearThrow();
++  const auto retry = rig.Node()->Propose("ok-after-recover", 32);
++  ASSERT_TRUE(retry.success) << "apply 恢复后同 leader 重试应当成功";
++  EXPECT_GE(rig.Node()->LastApplied(), retry.index);
++  EXPECT_TRUE(machine.HasPayload("boom"));
++  EXPECT_TRUE(machine.HasPayload("ok-after-recover"));
++
++  rig.Shutdown();
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// follower W2：只有 WAL 成功才 ACK；失败回滚内存日志、match_index=0；重发幂等成功
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, FollowerAckRequiresWalSuccessAndRollsBack) {
++  CountingStateMachine machine;
++  RigOptions options;
++  options.dir = TempDir("follower_wal_fail");
++  options.state_machine = &machine;
++  options.failing_storage = true;
++  options.start_raft = false;  // 纯 follower：直接调 AppendEntries
++
++  NodeRig rig;
++  ASSERT_TRUE(rig.Build(options)) << rig.Error();
++  auto *node = rig.Node();
++
++  AppendEntriesRequest request;
++  request.term = 1;
++  request.leader_id = 1;
++  request.prev_log_index = 0;
++  request.prev_log_term = 0;
++  request.leader_commit = 2;
++  request.entries = MakeEntries(1, 1, 3);
++
++  rig.FailingStorage()->SetAppendsFail(true);
++  const auto failed = node->AppendEntries(request);
++  EXPECT_FALSE(failed.success) << "W2-follower：WAL 失败绝不能 ACK";
++  EXPECT_EQ(failed.match_index, 0) << "失败回复不得回报 match，leader 侧 match/next 不推进";
++  EXPECT_EQ(node->LogSize(), 0) << "W2-follower：内存日志必须回滚到请求之前（F-1 语义）";
++  EXPECT_GE(node->PersistErrors(), 1);
++  EXPECT_EQ(static_cast<int>(machine.AppliedCount()), 0);
++
++  // leader 重发同一批：WAL 恢复后必须成功；重复 AE 幂等（同 index+term 跳过）。
++  rig.FailingStorage()->SetAppendsFail(false);
++  const auto accepted = node->AppendEntries(request);
++  ASSERT_TRUE(accepted.success) << "WAL 恢复后重发应当被接受";
++  EXPECT_EQ(accepted.match_index, 3);
++  EXPECT_EQ(node->LogSize(), 3);
++  EXPECT_EQ(node->CommitIndex(), 2);
++  EXPECT_GE(node->LastApplied(), 2);
++
++  // 同一条请求再发一次：幂等，不重复追加。
++  const auto idempotent = node->AppendEntries(request);
++  EXPECT_TRUE(idempotent.success);
++  EXPECT_EQ(node->LogSize(), 3) << "重复 AE 必须幂等跳过（F-3/F-4 语义）";
++
++  rig.Shutdown();
++  std::vector<WalEntry> entries;
++  ASSERT_TRUE(rig.RecoverEntries(&entries));
++  ASSERT_EQ(entries.size(), 3U);
++  EXPECT_EQ(entries[2].payload, "payload-3");
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// follower W2：冲突截断后 WAL 失败 —— 必须回滚内存日志（F-2），且 persisted 进度夹回
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, FollowerConflictRewindFailureRollsBackMemoryLog) {
++  RigOptions options;
++  options.dir = TempDir("follower_conflict_rollback");
++  options.failing_storage = true;
++  options.start_raft = false;
++
++  NodeRig rig;
++  ASSERT_TRUE(rig.Build(options)) << rig.Error();
++  auto *node = rig.Node();
++
++  AppendEntriesRequest first;
++  first.term = 1;
++  first.leader_id = 1;
++  first.prev_log_index = 0;
++  first.prev_log_term = 0;
++  first.entries = MakeEntries(1, 1, 3);
++  ASSERT_TRUE(node->AppendEntries(first).success);
++  ASSERT_EQ(node->LogSize(), 3);
++
++  // 冲突：index 2/3 的 term 从 1 变成 2；WAL RewindTo 成功、re-append 失败。
++  rig.FailingStorage()->SetAppendsFail(true);
++  AppendEntriesRequest conflict;
++  conflict.term = 2;
++  conflict.leader_id = 1;
++  conflict.prev_log_index = 1;
++  conflict.prev_log_term = 1;
++  conflict.entries = MakeEntries(2, 2, 2);
++  const auto failed = node->AppendEntries(conflict);
++  EXPECT_FALSE(failed.success) << "F-2：截断后的 re-append 失败不得 ACK";
++  EXPECT_EQ(node->LogSize(), 3) << "F-2 回滚：内存日志必须恢复成请求之前的 3 条";
++  EXPECT_EQ(node->Log().TermAt(2), 1) << "被替换的旧尾部必须原样找回";
++  EXPECT_EQ(node->Log().TermAt(3), 1);
++  EXPECT_GE(node->PersistErrors(), 1);
++
++  // 重发同一冲突请求：幂等成功，最终日志是新 term 的 3 条。
++  rig.FailingStorage()->SetAppendsFail(false);
++  const auto accepted = node->AppendEntries(conflict);
++  ASSERT_TRUE(accepted.success);
++  EXPECT_EQ(node->LogSize(), 3);
++  EXPECT_EQ(node->Log().TermAt(2), 2);
++  EXPECT_EQ(node->Log().TermAt(3), 2);
++
++  rig.Shutdown();
++  std::vector<WalEntry> entries;
++  ASSERT_TRUE(rig.RecoverEntries(&entries));
++  ASSERT_EQ(entries.size(), 3U) << "冲突截断必须同步截断 WAL 文件";
++  EXPECT_EQ(entries[1].term, 2);
++  EXPECT_EQ(entries[2].term, 2);
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// follower W2 对 leader 的影响：ACK=false 时 leader 的 match/next 不推进
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, FollowerWalFailureDoesNotAdvanceLeaderMatch) {
++  // follower：真实 RaftNode（不跑自己的 raft 线程，只收 AppendEntries）
++  CountingStateMachine follower_machine;
++  RigOptions follower_options;
++  follower_options.dir = TempDir("leader_match_follower");
++  follower_options.state_machine = &follower_machine;
++  follower_options.failing_storage = true;
++  follower_options.start_raft = false;
++  NodeRig follower;
++  ASSERT_TRUE(follower.Build(follower_options)) << follower.Error();
++
++  // leader：2 节点，peer 1 的 RPC 直接转发给上面的真 follower。
++  RigOptions leader_options;
++  leader_options.dir = TempDir("leader_match_leader");
++  leader_options.cluster_size = 2;
++  leader_options.start_raft = false;
++  leader_options.election_timeout_ms = 300;
++  leader_options.heartbeat_ms = 20;
++  NodeRig leader;
++  ASSERT_TRUE(leader.Build(leader_options)) << leader.Error();
++  leader.Transport()->vote_handler = [](int /*peer*/, const RequestVoteRequest &request, RequestVoteReply *reply) {
++    reply->term = request.term;
++    reply->granted = true;
++    return true;
++  };
++  leader.Transport()->append_handler = [&follower](int /*peer*/, const AppendEntriesRequest &request,
++                                                   AppendEntriesReply *reply) {
++    *reply = follower.Node()->AppendEntries(request);
++    return true;
++  };
++  leader.StartRaft();
++  ASSERT_TRUE(leader.WaitLeaderCommitted(6000)) << "2 节点（peer 由真 follower 应答）应能当选并提交 no-op";
++  ASSERT_GE(leader.Node()->PeerMatchIndex(1), 1) << "健康 follower 应立即匹配 no-op";
++
++  // 让 follower 的 WAL 失败：leader 的下一轮复制只能收到 success=false。
++  follower.FailingStorage()->SetAppendsFail(true);
++
++  ProposeReply reply;
++  std::thread propose_thread([&]() { reply = leader.Node()->Propose("follower-wal-fail", 41); });
++
++  // W2：follower ACK=false ⇒ leader 的 match 不得推进；follower 内存日志也不得留下未持久条目。
++  const bool match_stalled = WaitUntil(
++      [&]() {
++        return follower.Node()->PersistErrors() >= 1 && leader.Node()->PeerMatchIndex(1) == 1 &&
++               follower.Node()->LogSize() == 1;
++      },
++      3000);
++  EXPECT_TRUE(match_stalled) << "follower WAL 失败：match 不得推进（"
++                             << "match=" << leader.Node()->PeerMatchIndex(1)
++                             << ", follower_log=" << follower.Node()->LogSize() << "）";
++  EXPECT_LT(leader.Node()->CommitIndex(), 2) << "match 未推进 ⇒ 该条不得被提交";
++  EXPECT_EQ(leader.Node()->PeerMatchIndex(1), 1);
++  EXPECT_LE(leader.Node()->PeerNextIndex(1), 2) << "W2-follower：失败回包只能让 next 回退，不得推进";
++
++  // 恢复 follower 的 WAL：Propose 的重试循环应把 match 推上去并成功 ACK。
++  follower.FailingStorage()->SetAppendsFail(false);
++  if (propose_thread.joinable()) {
++    propose_thread.join();
++  }
++  ASSERT_TRUE(reply.success) << "follower WAL 恢复后 leader 应能完成多数派提交并 ACK";
++  EXPECT_GE(leader.Node()->PeerMatchIndex(1), reply.index);
++  EXPECT_GE(leader.Node()->CommitIndex(), reply.index);
++
++  leader.Shutdown();
++  follower.Shutdown();
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// 重启恢复：ACK 过的条目在 WAL 尾部；重新当选后按 base 重新 apply
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, RestartRecoversAckedWalTailAndReapplies) {
++  const auto dir = TempDir("restart_recovery");
++  int log_size_after_acks = 0;
++  int acked_last_index = 0;
++
++  {
++    CountingStateMachine machine;
++    RigOptions options;
++    options.dir = dir;
++    options.state_machine = &machine;
++    NodeRig rig;
++    ASSERT_TRUE(rig.Build(options)) << rig.Error();
++    ASSERT_TRUE(rig.WaitLeaderCommitted(5000));
++
++    const auto first = rig.Node()->Propose("v1", 1);
++    ASSERT_TRUE(first.success);
++    const auto second = rig.Node()->Propose("v2", 2);
++    ASSERT_TRUE(second.success);
++    acked_last_index = second.index;
++    log_size_after_acks = rig.Node()->LogSize();
++    EXPECT_GE(log_size_after_acks, acked_last_index);
++    EXPECT_EQ(static_cast<int>(machine.AppliedCount()), log_size_after_acks);
++
++    rig.Shutdown();
++  }
++
++  // 重启：同一目录重新装配（RecoverFromWal 只恢复 WAL 尾部；commit/last_applied 从 base 重来）。
++  CountingStateMachine restored_machine;
++  RigOptions options;
++  options.dir = dir;
++  options.reset_dir = false;  // 保留 WAL 文件
++  options.state_machine = &restored_machine;
++  options.start_raft = false;
++  NodeRig rig;
++  ASSERT_TRUE(rig.Build(options)) << rig.Error();
++  EXPECT_EQ(rig.Node()->LogSize(), log_size_after_acks) << "ACK 过的 WAL 尾部重启后必须还在";
++  EXPECT_EQ(rig.Node()->CommitIndex(), 0) << "commit 不持久化：重启从 base 重新推进";
++  EXPECT_EQ(rig.Node()->LastApplied(), 0) << "重启后不得提前 apply 未重新确认的尾部";
++  EXPECT_EQ(static_cast<int>(restored_machine.AppliedCount()), 0);
++
++  // 重新当选：no-op 提交后，旧尾部按序重新 apply（docs/整合/34 §0-4 语义）。
++  rig.StartRaft();
++  ASSERT_TRUE(rig.WaitLeaderCommitted(6000)) << "重启后应能重新当选";
++  ASSERT_TRUE(WaitUntil(
++      [&]() { return rig.Node()->LastApplied() >= log_size_after_acks; }, 5000))
++      << "重新当选后必须把恢复出的尾部重新 apply 到状态机";
++  EXPECT_TRUE(restored_machine.HasPayload("v1"));
++  EXPECT_TRUE(restored_machine.HasPayload("v2"));
++  EXPECT_EQ(static_cast<int>(restored_machine.AppliedCount()), rig.Node()->LastApplied());
++  EXPECT_GE(rig.Node()->LogSize(), log_size_after_acks);
++  EXPECT_EQ(rig.Node()->LastApplied() > 0, true);
++
++  rig.Shutdown();
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// 子进程工作负载：由 CrashHarness 以 --gtest_filter=... 调度；正常运行跳过。
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, CrashPointChildWorkload) {
++  const auto point_name = GetEnv(kChildPointEnv);
++  if (point_name.empty()) {
++    GTEST_SKIP() << "child-only：本用例只由 CrashHarness 以 --gtest_filter=" << kChildTestFilter
++                 << " 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过";
++  }
++  const auto dir = GetEnv(kChildDirEnv);
++  ASSERT_FALSE(dir.empty()) << "子进程缺少环境变量 " << kChildDirEnv;
++  const auto parsed = bustub::replica::test::ParseCrashPoint(point_name);
++  ASSERT_TRUE(parsed.has_value()) << "非法崩溃点名：" << point_name;
++  const auto point = *parsed;
++
++  // 使用真实 RaftNode + WalFile + WalWriter 装配；崩溃点由 RaftDeps::test_hooks 触发。
++  RigOptions options;
++  options.dir = dir;
++  options.reset_dir = false;
++  options.cluster_size = 1;
++  options.start_raft = IsProposeCrashPoint(point);
++
++  NodeRig rig;
++  ASSERT_TRUE(rig.Build(options)) << rig.Error();
++  rig.SetHooks(AllHooks());
++
++  if (IsProposeCrashPoint(point)) {
++    ASSERT_TRUE(rig.WaitLeaderCommitted(8000)) << "子进程工作负载：单节点 leader 未就绪";
++    // P-2 需要 IO 线程内的探针；leader 选举的 no-op 已经落盘，这里再装探针只命中 Propose。
++    rig.SetWalIoHook(&CrashHookWalIoBeforeWrite);
++    const auto reply = rig.Node()->Propose("crash-me", 77);
++    FAIL() << "崩溃点 " << point_name << " 未命中（Propose 已返回 success=" << reply.success
++           << "；检查 BUSTUB_CRASH_POINT=" << GetEnv("BUSTUB_CRASH_POINT") << "）";
++  }
++
++  // F 类：作为 follower 直接收 AppendEntries。
++  ASSERT_TRUE(IsFollowerCrashPoint(point)) << "未知崩溃点类别：" << point_name;
++  AppendEntriesRequest first;
++  first.term = 1;
++  first.leader_id = 1;
++  first.prev_log_index = 0;
++  first.prev_log_term = 0;
++  first.entries = MakeEntries(1, 1, 3);
++  const auto first_reply = rig.Node()->AppendEntries(first);
++  ASSERT_TRUE(first_reply.success) << "F-2 需要先建立 3 条前缀日志；第一轮 AE 应成功";
++  if (point == CrashPointId::kF2) {
++    AppendEntriesRequest conflict;
++    conflict.term = 2;
++    conflict.leader_id = 1;
++    conflict.prev_log_index = 1;
++    conflict.prev_log_term = 1;
++    conflict.entries = MakeEntries(2, 2, 2);
++    (void)rig.Node()->AppendEntries(conflict);
++  }
++  FAIL() << "崩溃点 " << point_name << " 未命中（检查 BUSTUB_CRASH_POINT=" << GetEnv("BUSTUB_CRASH_POINT")
++         << "）";
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// 真崩 + 重启恢复：P-1/P-2/P-3（leader Propose 写路径）/ F-1/F-2/F-3（follower 入站）
++//
++// 父进程用 CrashHarness 跑同一测试二进制的子进程工作负载；子进程在 RaftNode 的
++// test hook 指令边界调用 crash_point::Hit → _exit(9)（等价 kill -9，跳过析构/close/flush）。
++// 父进程收尸后在同一目录用真实 WalFile 恢复，按 docs/整合/34 的"期望恢复状态"断言。
++// ─────────────────────────────────────────────────────────────────────────────
++
++TEST(WalAckDurabilityTest, CrashPointsP2P3F2F3RecoverAsDocumented) {
++  CrashHarness harness;
++  if (!harness.Supported()) {
++    GTEST_SKIP() << kWindowsSkipNote;
++  }
++
++  struct CrashCase {
++    CrashPointId point;
++    const char *name;
++    std::size_t expected_records;
++    bool expect_crash_payload;
++  };
++  // 必测 P-2/P-3/F-2/F-3；顺带把 P-1/F-1 也接上（探针已接线，成本很低）。
++  const CrashCase cases[] = {
++      {CrashPointId::kP1, "P-1", 1U, false},
++      {CrashPointId::kP2, "P-2", 1U, false},
++      {CrashPointId::kP3, "P-3", 2U, true},
++      {CrashPointId::kF1, "F-1", 0U, false},
++      {CrashPointId::kF2, "F-2", 1U, false},
++      {CrashPointId::kF3, "F-3", 3U, false},
++  };
++
++  for (const auto &test_case : cases) {
++    SCOPED_TRACE(test_case.name);
++    const auto dir = TempDir(std::string("crash_recovery_") + test_case.name);
++
++    CrashChildSpec spec;
++    spec.point = test_case.point;
++    spec.action = CrashAction::kExit;  // _exit(9) ≈ kill -9：跳过析构/close/flush
++    spec.work_dir = dir;
++    spec.tag = test_case.name;
++    spec.args = {std::string("--gtest_filter=") + kChildTestFilter};
++    spec.env = {{kChildPointEnv, test_case.name}, {kChildDirEnv, dir}};
++    spec.timeout = std::chrono::seconds(30);
++
++    CrashChildResult result;
++    ASSERT_TRUE(harness.RunAndValidate(spec, &result)) << result.Describe();
++    EXPECT_TRUE(result.Exited());
++    EXPECT_EQ(result.exit_code, kCrashExitCode);
++    EXPECT_NE(result.stderr_tail.find(std::string("[crash-point] hit ") + test_case.name),
++              std::string::npos)
++        << "必须能证明真崩在指定点，而不是碰巧退出码 9\n"
++        << result.Describe();
++
++    std::vector<WalEntry> entries;
++    ASSERT_TRUE(RecoverWalAt(dir, &entries)) << "崩溃点 " << test_case.name << " 后 WAL 必须可恢复";
++    EXPECT_EQ(entries.size(), test_case.expected_records)
++        << test_case.name << " 的期望恢复状态见 docs/整合/34 §2（P/F 类表格）";
++    if (test_case.expect_crash_payload) {
++      ASSERT_FALSE(entries.empty());
++      EXPECT_EQ(entries.back().payload, "crash-me") << "P-3：fsync 已成功的条目恢复后必须存在";
++    }
++  }
++}
++
++}  // namespace bustub::replication

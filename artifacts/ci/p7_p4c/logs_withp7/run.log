@@ -1,0 +1,9 @@
+== withp7: running 50 ci TARGETS
+FAILED cluster_faults_test (see /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/ci/p7_p4c/logs_withp7/cluster_faults_test.log)
+== withp7: running P7 tests not in ci TARGETS
+== withp7: running tools/bustub-pitr self test
+TEST_FAIL=1
+== withp7: running 50 ci TARGETS
+== withp7: running P7 tests not in ci TARGETS
+== withp7: running tools/bustub-pitr self test
+TEST_FAIL=0

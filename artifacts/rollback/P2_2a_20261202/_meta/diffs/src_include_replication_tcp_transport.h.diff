@@ -1,0 +1,36 @@
+--- artifacts/rollback/P2_2a_20261202/files/src/include/replication/tcp_transport.h	2026-12-02 08:20:27.877515300 +0800
++++ C:/Users/Administrator/Desktop/bustub-master/src/include/replication/tcp_transport.h	2026-12-02 09:05:42.082110100 +0800
+@@ -31,10 +32,7 @@
+ #include "replication/raft_messages.h"
+ #include "replication/raft_node.h"
+ #include "replication/raft_state.h"
+-#include "replication/raft_types.h"
+-// P0-5：`/readyz` 统一判定（纯函数 + 本类的 friend 只读探针；public 段零改动）。
+ #include "replication/raft_transport.h"
+-#include "replication/readiness.h"
++#include "replication/raft_types.h"
+ #include "replication/rpc_metrics.h"
+ #include "replication/snapshot_service.h"
+ #include "replication/state_machine_host.h"
+@@ -50,6 +48,7 @@
+ class WalWriter;
+ class SnapshotFile;
+ class TcpTransport;  // ReplicaServer 只持有指针；完整定义在本头文件后半部分
++class ReplicaProbe;  // P2-2a：`/readyz` 的 friend 只读探针（定义在 replication/replica_probe.h）
+ 
+ /**
+  * RAII 包装：析构时自动关闭 socket。
+@@ -374,9 +373,10 @@
+   auto SetPeerFaults(const PeerFaultsRequest &request) -> PeerFaultsReply;
+ 
+  private:
+-  // P0-5：`/readyz` 的只读探针。friend 声明只在 private 段：public 段（61 兼容 API /
+-  // 65 公有声明）逐字不变；探针只读 RaftNode 的原子 fence/started 状态与 leader_id。
+-  friend auto ProbeReplicaServer(ReplicaServer &server) -> ReplicaProbeResult;
++  // P2-2a（49c §3 方案 A2）：`/readyz` 的只读探针收敛为独立文件 replica_probe.{h,cpp}。
++  // friend 类声明只在 private 段：public 段（61 兼容 API / 65 公有声明）逐字不变；
++  // 探针（ReplicaProbe::Collect）只读 RaftNode 的原子 fence/started 状态与 leader_id。
++  friend class ReplicaProbe;
+ 
+   void ServeLoop();
+   void ServeConnection(std::uintptr_t connection);

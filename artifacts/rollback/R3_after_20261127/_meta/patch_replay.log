@@ -1,0 +1,12 @@
+[collect] t02w_fix.diff 从 %TEMP%/t02w_backup 收回仓库
+[collect] b9.patch / t17f/*.patch / t02w_fix.diff 已落 artifacts/rollback/patches/
+[generate] R0b_to_R3.full.patch: changed=15 added=1 missing=0 file-sections=16 bytes=83688
+[forward] git apply -p1：227/227 比对 ok=227 bad=0；重放树文件数=227（期望 227）
+[forward] WinuxCmd patch 1.2.1 本地复算：bad=2（CRLF 新文件/混合行尾限制，非补丁缺陷；见 §6.4）
+[reverse] git apply -R -p1：R0b 226/226 比对 ok=226 bad=0；逆向树文件数=226（期望 226，新增文件被移除）
+[chain] OK  src/replication/snapshot_store.cpp  8e1fbadc14ae6f02ee0a6df0fa2952ed49b8f68667fdc99fe7fb90a339f0b6d4
+[chain] OK  test/recovery/snapshot_state_test.cpp  5c7ad294bfe50c6fd860605021e0bfde2c559a72522ded6c6b740fb5b5b4ecd0
+[chain] OK  src/bustub_replica/sql_state_machine.cpp  352c7c167441d85b7fd216a68ad3e33366ceaaa5195e6ef09d90f283793812bf
+[chain] 重放结果：ok=3/3
+[wsl-gnu] rc=0  [wsl-gnu] RESULT forward_ok=227/227 forward_bad=0 reverse_ok=226/226 reverse_bad=0 [wsl-gnu] PASS（GNU patch 正向 227/227、反向 226/226 逐字节一致） 
+STEP C OK: full.patch 16 段；git apply 正向 227/227、反向 226/226；WSL GNU patch PASS(forward 227/227, reverse 226/226)；b9/t17f/t02w 链 3/3（WinuxCmd patch 限制 bad=2，已登记）

@@ -1,0 +1,26 @@
+Running main() from gmock_main.cc
+[==========] Running 7 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 7 tests from ArchiveCoordinatorTest
+[ RUN      ] ArchiveCoordinatorTest.DisabledWithoutObjectStoreNeverStarts
+[       OK ] ArchiveCoordinatorTest.DisabledWithoutObjectStoreNeverStarts (0 ms)
+[ RUN      ] ArchiveCoordinatorTest.PeriodicallyArchivesSnapshotsAndWal
+[       OK ] ArchiveCoordinatorTest.PeriodicallyArchivesSnapshotsAndWal (7 ms)
+[ RUN      ] ArchiveCoordinatorTest.FailureRetriesWithBackoffThenRecovers
+2026-11-28T08:45:43.775Z warn node=0 event=archive_coordinator_retry kind=scan attempt=1 error=io error: object store local exists snapshots/snap-5/ARCHIVE_META: cannot stat path component '/tmp/bustub_replica_archive_coordinator_test_p530/retry/blocked-object-store/snapshots': Not a directory
+2026-11-28T08:45:43.785Z warn node=0 event=archive_coordinator_retry kind=scan attempt=2 error=io error: object store local exists snapshots/snap-5/ARCHIVE_META: cannot stat path component '/tmp/bustub_replica_archive_coordinator_test_p530/retry/blocked-object-store/snapshots': Not a directory
+2026-11-28T08:45:43.806Z warn node=0 event=archive_coordinator_failure kind=scan error=io error: object store local exists snapshots/snap-5/ARCHIVE_META: cannot stat path component '/tmp/bustub_replica_archive_coordinator_test_p530/retry/blocked-object-store/snapshots': Not a directory
+[       OK ] ArchiveCoordinatorTest.FailureRetriesWithBackoffThenRecovers (41 ms)
+[ RUN      ] ArchiveCoordinatorTest.StatePersistsAcrossRestartAndResumes
+[       OK ] ArchiveCoordinatorTest.StatePersistsAcrossRestartAndResumes (57 ms)
+[ RUN      ] ArchiveCoordinatorTest.StopFlushDrainsQueuedWorkAndPersistsState
+[       OK ] ArchiveCoordinatorTest.StopFlushDrainsQueuedWorkAndPersistsState (0 ms)
+[ RUN      ] ArchiveCoordinatorTest.RunOnceArchivesAndPersistsWithoutWorker
+[       OK ] ArchiveCoordinatorTest.RunOnceArchivesAndPersistsWithoutWorker (1 ms)
+[ RUN      ] ArchiveCoordinatorTest.EnabledWithoutLocalArchiveDirsIsInertNoOp
+[       OK ] ArchiveCoordinatorTest.EnabledWithoutLocalArchiveDirsIsInertNoOp (0 ms)
+[----------] 7 tests from ArchiveCoordinatorTest (116 ms total)
+
+[----------] Global test environment tear-down
+[==========] 7 tests from 1 test suite ran. (119 ms total)
+[  PASSED  ] 7 tests.

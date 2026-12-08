@@ -1,0 +1,18 @@
+[off] BUILD_DIR=/mnt/c/Users/Administrator/Desktop/bustub-master/build-p24-off
+  [nolegacy] root=/mnt/c/Users/Administrator/Desktop/bustub-master
+  [nolegacy] build-dir=/mnt/c/Users/Administrator/Desktop/bustub-master/build-p24-off
+  [nolegacy] BUSTUB_ENABLE_LEGACY_REPLICATION=OFF（默认生产构建）
+  [nolegacy] == configure ==
+  [nolegacy] PASS configure：BUSTUB_ENABLE_LEGACY_REPLICATION=OFF
+  [nolegacy] == build production targets（bustub / bustub-replica / replicationd）==
+  [nolegacy] PASS build：bustub + bustub-replica + replicationd
+  [nolegacy] PASS target：无 bustub_legacy_replication
+  [nolegacy] PASS symbol：libbustub.a 无 legacy 符号
+  [nolegacy] PASS symbol：bustub-replica 无 legacy 符号
+  [nolegacy] PASS symbol：replicationd 无 legacy 符号
+  [nolegacy] == build + run 冒烟 tests（raft_node_test / replica_app_test / startup_test）==
+  [nolegacy] PASS test：raft_node_test（23 例）
+  [nolegacy] PASS test：replica_app_test（15 例）
+  [nolegacy] PASS test：startup_test（11 例）
+  [nolegacy] RESULT: PASS（OFF 生产构建 + 冒烟测试全绿，0 legacy 符号）
+[off] RESULT: PASS（39s）

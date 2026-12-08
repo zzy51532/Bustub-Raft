@@ -1,0 +1,23 @@
+Running main() from gmock_main.cc
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/replication_concurrency_test.cpp:111: Failure
+Expected: (leader) >= (0), actual: -1 vs 0
+election failed
+
+Stack trace (most recent call last):
+#16   Object "[0xffffffffffffffff]", at 0xffffffffffffffff, in 
+#15   Object "./build-tsan/test/replication_concurrency_test", at 0x5555555756f4, in 
+#14   Object "/usr/lib/x86_64-linux-gnu/libc.so.6", at 0x7ffff662a717, in __libc_start_main
+#13   Object "/usr/lib/x86_64-linux-gnu/libc.so.6", at 0x7ffff662a600, in 
+#12   Object "./build-tsan/test/replication_concurrency_test", at 0x55555557546b, in 
+#11   Object "./build-tsan/test/replication_concurrency_test", at 0x55555561d15e, in 
+#10   Object "./build-tsan/test/replication_concurrency_test", at 0x555555642f17, in 
+#9    Object "./build-tsan/test/replication_concurrency_test", at 0x55555563379e, in 
+#8    Object "./build-tsan/test/replication_concurrency_test", at 0x55555562cb28, in 
+#7    Object "./build-tsan/test/replication_concurrency_test", at 0x55555561d064, in 
+#6    Object "./build-tsan/test/replication_concurrency_test", at 0x55555561cd88, in 
+#5    Object "./build-tsan/test/replication_concurrency_test", at 0x555555642837, in 
+#4    Object "./build-tsan/test/replication_concurrency_test", at 0x555555562456, in 
+#3    Object "/usr/lib/x86_64-linux-gnu/libstdc++.so.6", at 0x7ffff6aabc6b, in std::terminate()
+#2    Object "/usr/lib/x86_64-linux-gnu/libstdc++.so.6", at 0x7ffff6ac3649, in 
+#1    Object "./build-tsan/test/replication_concurrency_test", at 0x5555555823a3, in 
+#0    Object "./build-tsan/test/replication_concurrency_test", at 0x55555557a546, in 

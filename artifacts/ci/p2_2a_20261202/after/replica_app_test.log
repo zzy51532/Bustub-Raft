@@ -1,0 +1,45 @@
+Running main() from gmock_main.cc
+[==========] Running 15 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 15 tests from ReplicaAppTest
+[ RUN      ] ReplicaAppTest.BuildLeavesAppReadyWithoutStarting
+[       OK ] ReplicaAppTest.BuildLeavesAppReadyWithoutStarting (3 ms)
+[ RUN      ] ReplicaAppTest.StartRunsAndRegistersOwnedMetricsExactlyOnce
+[       OK ] ReplicaAppTest.StartRunsAndRegistersOwnedMetricsExactlyOnce (20 ms)
+[ RUN      ] ReplicaAppTest.StopIsIdempotentReleasesServerAndBlocksRestart
+[       OK ] ReplicaAppTest.StopIsIdempotentReleasesServerAndBlocksRestart (20 ms)
+[ RUN      ] ReplicaAppTest.StartFailureOnBoundPortRollsBackToFailed
+[       OK ] ReplicaAppTest.StartFailureOnBoundPortRollsBackToFailed (20 ms)
+[ RUN      ] ReplicaAppTest.HttpStartFailureRollsBackStartedServer
+[       OK ] ReplicaAppTest.HttpStartFailureRollsBackStartedServer (100 ms)
+[ RUN      ] ReplicaAppTest.DestructorStopsRunningAppWithoutHanging
+[       OK ] ReplicaAppTest.DestructorStopsRunningAppWithoutHanging (20 ms)
+[ RUN      ] ReplicaAppTest.DestructorBeforeStartDoesNotBindPort
+[       OK ] ReplicaAppTest.DestructorBeforeStartDoesNotBindPort (0 ms)
+[ RUN      ] ReplicaAppTest.StartWithRaftDisabledKeepsPassiveReplica
+[       OK ] ReplicaAppTest.StartWithRaftDisabledKeepsPassiveReplica (724 ms)
+[ RUN      ] ReplicaAppTest.RunRejectsWhenNotRunning
+replica app: Run() requires RUNNING state (current=READY)
+[       OK ] ReplicaAppTest.RunRejectsWhenNotRunning (2 ms)
+[ RUN      ] ReplicaAppTest.RunRejectsNonSqlStateMachine
+run modes require sql state machine
+[       OK ] ReplicaAppTest.RunRejectsNonSqlStateMachine (20 ms)
+[ RUN      ] ReplicaAppTest.SqlAppStartsTxnMonitorAndRunsOneShot
+LEADER id=0 port=28800
+OK
+Table created with id = 0	
+[       OK ] ReplicaAppTest.SqlAppStartsTxnMonitorAndRunsOneShot (387 ms)
+[ RUN      ] ReplicaAppTest.ArchiveCoordinatorStartsAndStopsWithApp
+[       OK ] ReplicaAppTest.ArchiveCoordinatorStartsAndStopsWithApp (21 ms)
+[ RUN      ] ReplicaAppTest.ReadinessMatrixCoversAllFourConditions
+[       OK ] ReplicaAppTest.ReadinessMatrixCoversAllFourConditions (0 ms)
+[ RUN      ] ReplicaAppTest.ReplicaProbeReportsLeaderAndStarted
+[       OK ] ReplicaAppTest.ReplicaProbeReportsLeaderAndStarted (244 ms)
+[ RUN      ] ReplicaAppTest.ReadyzProductionRouteReportsReadyFencedNoLeaderAndNotStarted
+2026-12-02T01:08:50.094Z error node=0 event=sql_fenced node=0 reason=p0-5 readyz test
+[       OK ] ReplicaAppTest.ReadyzProductionRouteReportsReadyFencedNoLeaderAndNotStarted (448 ms)
+[----------] 15 tests from ReplicaAppTest (2059 ms total)
+
+[----------] Global test environment tear-down
+[==========] 15 tests from 1 test suite ran. (2061 ms total)
+[  PASSED  ] 15 tests.

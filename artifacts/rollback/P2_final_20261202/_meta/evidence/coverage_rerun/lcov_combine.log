@@ -1,0 +1,72 @@
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_writer.cpp":450: line is hit but no branches on line have been evaluated.
+	To skip consistency checks, see the 'check_data_consistency' section in man lcovrc(5).
+	(use "lcov --ignore-errors inconsistent,inconsistent ..." to suppress this warning)
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_writer.cpp":475: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_writer.cpp":316: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_writer.cpp":337: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":521: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":565: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":668: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":455: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":814: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":768: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":629: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_election.cpp":260: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/http_server.cpp":199: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp":135: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_snapshot.cpp":119: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/replica_server.cpp":128: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/replica_server.cpp":242: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":1090: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":880: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":984: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":1143: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_service.cpp":295: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp":172: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp":217: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp":412: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/sql_replica_service.cpp":316: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/bus_tub_storage_engine.cpp":95: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/bus_tub_storage_engine.cpp":415: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp":135: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/http_server.cpp":199: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/sql_replica_service.cpp":316: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_writer.cpp":450: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_writer.cpp":475: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_writer.cpp":316: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/wal_writer.cpp":337: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":521: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":565: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":668: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":455: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":814: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":768: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/local_object_store.cpp":629: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_election.cpp":260: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":1090: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":880: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":984: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_archiver.cpp":1143: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/bus_tub_storage_engine.cpp":95: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/bus_tub_storage_engine.cpp":415: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/snapshot_service.cpp":295: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_snapshot.cpp":119: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/replica_server.cpp":128: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/replica_server.cpp":242: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp":172: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp":217: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp":412: line is hit but no branches on line have been evaluated.
+Combining tracefiles.
+.. found 2 files to aggregate.
+Combining tracefiles.
+Merging /tmp/ci_cov_repl.info..1 remaining
+Merging /tmp/ci_cov_replica.info..0 remaining
+Writing data to /tmp/ci_cov_combined.info
+Summary coverage rate:
+  source files: 54
+  lines.......: 83.1% (10201 of 12272 lines)
+  functions...: 93.5% (821 of 878 functions)
+  branches....: 49.0% (9503 of 19399 branches)
+Message summary:
+  56 warning messages:
+    inconsistent: 56

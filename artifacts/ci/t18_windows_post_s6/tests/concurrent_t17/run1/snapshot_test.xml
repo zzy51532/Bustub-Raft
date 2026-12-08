@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="1" failures="0" disabled="0" errors="0" time="0.194" timestamp="2026-11-27T20:22:25.135" name="AllTests">
+  <testsuite name="SnapshotTest" tests="1" failures="0" disabled="0" skipped="0" errors="0" time="0.194" timestamp="2026-11-27T20:22:25.135">
+    <testcase name="InstallSnapshotRestoresFreshFollower" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_test.cpp" line="48" status="run" result="completed" time="0.194" timestamp="2026-11-27T20:22:25.135" classname="SnapshotTest" />
+  </testsuite>
+</testsuites>

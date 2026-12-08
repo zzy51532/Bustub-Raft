@@ -1,0 +1,1801 @@
+diff --git a/src/bustub_replica/sql_state_machine.cpp b/src/bustub_replica/sql_state_machine.cpp
+index 33e4748..beaa0e7 100644
+--- a/src/bustub_replica/sql_state_machine.cpp
++++ b/src/bustub_replica/sql_state_machine.cpp
+@@ -682,19 +682,21 @@ auto SqlCommandStateMachine::SerializeToFile(const std::string &path) -> bool {
+     return false;
+   }
+   const auto temp_database = path + ".database.tmp";
++  std::error_code remove_error;
+   if (!storage_->SerializeDatabaseToFile(temp_database)) {
+     return false;
+   }
+   std::ifstream database_input(temp_database, std::ios::binary | std::ios::ate);
+   if (!database_input) {
+-    std::filesystem::remove(temp_database);
++    std::filesystem::remove(temp_database, remove_error);
+     return false;
+   }
+   const auto database_size = static_cast<std::uint64_t>(database_input.tellg());
+   database_input.seekg(0);
+   std::ofstream out(path, std::ios::binary | std::ios::trunc);
+   if (!out) {
+-    std::filesystem::remove(temp_database);
++    database_input.close();
++    std::filesystem::remove(temp_database, remove_error);
+     return false;
+   }
+   auto put_u32 = [&out](std::uint32_t value) {
+@@ -731,13 +733,15 @@ auto SqlCommandStateMachine::SerializeToFile(const std::string &path) -> bool {
+     const auto want = static_cast<std::size_t>(std::min<std::uint64_t>(buffer.size(), database_size - copied));
+     database_input.read(buffer.data(), static_cast<std::streamsize>(want));
+     if (database_input.gcount() != static_cast<std::streamsize>(want)) {
+-      std::filesystem::remove(temp_database);
++      database_input.close();
++      std::filesystem::remove(temp_database, remove_error);
+       return false;
+     }
+     out.write(buffer.data(), static_cast<std::streamsize>(want));
+     copied += want;
+   }
+-  std::filesystem::remove(temp_database);
++  database_input.close();
++  std::filesystem::remove(temp_database, remove_error);
+   return static_cast<bool>(out);
+ }
+ 
+@@ -828,6 +832,7 @@ auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool {
+   }
+   const auto database_offset = input.tellg();
+   const auto temp_database = path + ".database.tmp";
++  std::error_code remove_error;
+   {
+     std::ofstream database_output(temp_database, std::ios::binary | std::ios::trunc);
+     if (!database_output) {
+@@ -840,7 +845,8 @@ auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool {
+       const auto want = static_cast<std::size_t>(std::min<std::uint64_t>(buffer.size(), database_size - copied));
+       input.read(buffer.data(), static_cast<std::streamsize>(want));
+       if (input.gcount() != static_cast<std::streamsize>(want)) {
+-        std::filesystem::remove(temp_database);
++        database_output.close();
++        std::filesystem::remove(temp_database, remove_error);
+         return false;
+       }
+       database_output.write(buffer.data(), static_cast<std::streamsize>(want));
+@@ -850,11 +856,11 @@ auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool {
+   std::scoped_lock lock(mutex_);
+   AbortAllTxnsLocked();
+   if (!storage_->RestoreDatabaseFromFile(temp_database)) {
+-    std::filesystem::remove(temp_database);
++    std::filesystem::remove(temp_database, remove_error);
+     FenceLocked("file snapshot restore failed");
+     return false;
+   }
+-  std::filesystem::remove(temp_database);
++  std::filesystem::remove(temp_database, remove_error);
+   commands_.clear();
+   seen_requests_.clear();
+   executed_requests_.clear();
+diff --git a/src/include/bustub_replica/sql_replica_service.h b/src/include/bustub_replica/sql_replica_service.h
+index fd48fae..541ecbf 100644
+--- a/src/include/bustub_replica/sql_replica_service.h
++++ b/src/include/bustub_replica/sql_replica_service.h
+@@ -9,8 +9,8 @@
+ #include <string>
+ 
+ #include "bustub_replica/sql_state_machine_port.h"
++#include "replication/client_messages.h"
+ #include "replication/metrics.h"
+-#include "replication/tcp_transport.h"
+ 
+ namespace bustub::replica {
+ 
+diff --git b/src/include/replication/client_messages.h b/src/include/replication/client_messages.h
+new file mode 100644
+index 0000000..d45669c
+--- /dev/null
++++ b/src/include/replication/client_messages.h
+@@ -0,0 +1,135 @@
++//===----------------------------------------------------------------------===//
++//
++//                         BusTub
++//
++// client_messages.h
++//
++// Identification: src/include/replication/client_messages.h
++//
++// Copyright (c) 2015-2025, Carnegie Mellon University Database Group
++//
++//===----------------------------------------------------------------------===//
++
++#pragma once
++
++#include <cstdint>
++#include <string>
++
++#include "common/config.h"
++
++namespace bustub::replication {
++
++/**
++ * 客户端/控制面 RPC 的消息结构（Propose/Query/SQL/管理与观测）。
++ *
++ * T06 从 tcp_transport.h 抽出（doc12 步骤 2、doc14 §8-B2）：client_transport.h、
++ * sql_replica_service.h 只需要这些消息类型，不应为了它们 include 整个
++ * ReplicaServer/TcpTransport 头，否则会形成"消息消费方 → 传输实现"的反向依赖。
++ * 字段顺序、默认值与迁移前逐字一致，wire 编解码（tcp_transport.cpp 的
++ * Encode 与 Decode 函数）未做任何修改。
++ *
++ * Raft 复制面 RPC（AppendEntries/RequestVote/Snapshot*）在 raft_messages.h；
++ * 本头文件不依赖 Raft 状态，只用到 lsn_t（common/config.h）。
++ */
++
++/** 客户端写请求：把一条记录提交给当前 leader。 */
++struct ProposeRequest {
++  std::string payload;
++  lsn_t lsn{INVALID_LSN};
++};
++
++struct ProposeReply {
++  int term{0};
++  bool success{false};
++  int index{-1};
++  int leader_id{-1};
++};
++
++/** 线性一致性读：只由 leader 回答，且要等 state machine 追上读点。 */
++struct QueryRequest {
++  int term{0};
++  std::string key;
++};
++
++struct QueryReply {
++  int term{0};
++  bool success{false};
++  bool found{false};
++  std::string value;
++  int leader_id{-1};
++  int read_index{-1};
++};
++
++/**
++ * 演示/测试用：让收到请求的节点修改自己 transport 上“发往某个 peer 方向”的故障注入。
++ * 只影响该节点的出站 RPC；调用方（raftctl/控制台）到该节点的入站连接不受影响，方便恢复。
++ */
++struct PeerFaultsRequest {
++  int peer{-1};
++  bool partition{false};
++  int drop_every_nth{0};
++  int delay_ms{0};
++};
++
++struct PeerFaultsReply {
++  bool success{false};
++  std::uint64_t dropped{0};  // 该 transport 累计被注入丢掉的 RPC 数
++};
++
++/** 管理 RPC：让目标节点立刻打一代快照（在线备份用），返回 index/bytes。 */
++struct TakeSnapshotReply {
++  int term{0};
++  int index{0};
++  std::uint64_t bytes{0};
++  bool success{false};
++};
++
++/** SQL 查询/写入 RPC（bustub-replica 用；普通 Raft 不依赖它）。 */
++enum class SqlReadPolicy : std::uint8_t {
++  kLeaderReadIndex = 0,   // 默认：leader + 严格 ReadIndex
++  kLeaderStale = 1,       // 显式旧读
++  kFollowerReadIndex = 2, // follower + min_apply_index
++};
++
++struct SqlRequest {
++  std::uint64_t request_id{0};
++  bool allow_follower_read{false};
++  bool request_read_index{false};
++  bool request_txn_status{false};
++  SqlReadPolicy read_policy{SqlReadPolicy::kLeaderReadIndex};
++  std::uint64_t min_apply_index{0};
++  std::string client_id;
++  std::string txn_id;
++  std::string sql;
++};
++
++struct SqlReply {
++  bool success{false};
++  bool not_leader{false};
++  bool not_ready{false};
++  bool stale{false};
++  int leader_id{-1};
++  int term{0};
++  std::uint64_t read_index{0};
++  std::uint64_t applied_index{0};
++  int txn_status{0};
++  std::string txn_id;
++  std::string output;
++  std::string error;
++};
++
++/** 服务端自报的状态（观测用：日志/提交/任期 + 连接与请求计数 + 运行时长）。 */
++struct ReplicaStats {
++  int log_size{0};
++  int commit_index{0};
++  int term{0};
++  std::uint32_t connections{0};
++  std::uint64_t requests{0};
++  std::uint64_t rejected{0};
++  std::uint64_t uptime_ms{0};
++  // v4 追加字段：老节点不返回时保持 -1（解码器对尾部字段是"有就读、没有就默认"）。
++  int leader_id{-1};
++  int role{-1};  // 0 follower / 1 candidate / 2 leader
++};
++
++}  // namespace bustub::replication
+diff --git a/src/include/replication/client_transport.h b/src/include/replication/client_transport.h
+index 3592367..e00a1ef 100644
+--- a/src/include/replication/client_transport.h
++++ b/src/include/replication/client_transport.h
+@@ -4,7 +4,7 @@
+ 
+ #pragma once
+ 
+-#include "replication/tcp_transport.h"
++#include "replication/client_messages.h"
+ 
+ namespace bustub::replication {
+ 
+diff --git a/src/include/replication/in_memory_raft_transport.h b/src/include/replication/in_memory_raft_transport.h
+index d0f34e5..ce432fa 100644
+--- a/src/include/replication/in_memory_raft_transport.h
++++ b/src/include/replication/in_memory_raft_transport.h
+@@ -7,8 +7,8 @@
+ #include <functional>
+ #include <vector>
+ 
++#include "replication/raft_messages.h"
+ #include "replication/raft_transport.h"
+-#include "replication/tcp_transport.h"
+ 
+ namespace bustub::replication {
+ 
+diff --git a/src/include/replication/snapshot_service.h b/src/include/replication/snapshot_service.h
+index 07c9caa..d2445af 100644
+--- a/src/include/replication/snapshot_service.h
++++ b/src/include/replication/snapshot_service.h
+@@ -29,11 +29,24 @@ struct SnapshotContext {
+   std::function<int()> current_term;
+   std::function<int()> node_id;
+   std::function<int()> peer_count;
+-  std::function<void(int)> on_higher_term;
++  /**
++   * 快照块回复里看到更高 term 时调用（抬 term + 降级 + fsync hard state）。
++   *
++   * B4 残留收口：返回值是 hard state 的落盘结果。false 表示"降级没落盘"，
++   * 调用方（SnapshotService::SendToPeer）必须计 persist_errors 并让本轮发送失败，
++   * 不能假装已经完成降级（旧签名 void 把结果吞掉了）。
++   */
++  std::function<bool(int)> on_higher_term;
+   std::function<void(int, int)> on_snapshot_sent;  // (peer, index)
+   std::function<bool(int, int)> adopt_leader;      // (term, leader_id)
+   std::function<int()> last_log_index;
+-  std::function<void(int, int)> install_base;      // (last_index, last_term)
++  /**
++   * 推进日志/WAL 的 base（安装快照收尾）。
++   *
++   * R-SNAP-03：返回值必须如实反映 WAL reset 是否成功。false = base 没有真正推进
++   * （内存 base 也不许动），调用方必须 reply.success=false，让 leader 重试。
++   */
++  std::function<bool(int, int)> install_base;  // (last_index, last_term)
+ };
+ 
+ struct SnapshotMetrics {
+@@ -47,10 +60,18 @@ struct SnapshotMetrics {
+ };
+ 
+ /**
+- * 快照 take/send/load 的独立服务。
++ * 快照 take/send/load/install 的独立服务。
+  *
+- * install 仍暂时留在 ReplicaServer（下一步迁入）；本类先把
+- * snapshot index/bytes、发送进度、stage 之外的 take/send 状态收口。
++ * install 侧（InstallChunk）的收尾顺序固定为：
++ *   restore（先校验状态机能接受 payload）→ publish（SnapshotStore 落一代快照）→ install_base
++ *   （最后才推进 log/WAL 的 base，因为它会 Reset WAL，是破坏性步骤）。
++ * 这样 restore 失败不会在 store 里留下"装不上"的快照（R-SNAP-04），publish 失败时
++ * base/WAL 也还没动；install_base 失败会被如实报错并计数（R-SNAP-03）。
++ *
++ * 回调锁上下文契约（R-SNAP-07，调用方/实现方都必须遵守）：
++ *   - service 持 snapshot_stage_latch_ 时，回调只允许做"短临界区读写 ReplicaServer::latch_"
++ *     （以及 install_base 内会阻塞的 WAL reset —— 它是唯一的例外，且必须在 latch_ 之外）；
++ *   - 回调内不得再调用 SnapshotService 的公有方法、不得发起 RPC、不得长时间休眠。
+  */
+ class SnapshotService {
+  public:
+@@ -70,9 +91,13 @@ class SnapshotService {
+    * follower 侧分块安装（P3-B）。
+    *
+    * R-SNAP-01 契约（调用方负责）：必须由 ReplicaServer::InstallSnapshotChunk 在 apply_latch_ 下调用
+-   * （与 v1 InstallSnapshot 一致）。这样本方法内的 SaveFromFile / RestoreFromFile / install_base
++   * （与 v1 InstallSnapshot 一致）。这样本方法内的 RestoreFromFile / SaveFromFile / install_base
+    * 与 follower 的 AppendEntries/Apply 不会交错，install_base 回调也只前进、不回退 commit/applied。
+    * 调用方还须保证不会在本方法持 snapshot_stage_latch_ 时反向去取 apply_latch_（当前无此路径）。
++   *
++   * R-SNAP-02：adopt_leader 只在 stage 起点（offset == 0）或块 term 变化时调用；同 term 的
++   * 后续块只做一次不落盘的 current_term() 比较。失败路径保证 reply.term 带出本节点当前 term
++   * （B4 残留 / C5）。
+    */
+   auto InstallChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply;
+ 
+@@ -96,6 +121,14 @@ class SnapshotService {
+   std::string snapshot_stage_path_;
+   int snapshot_stage_index_{0};
+   std::uint64_t snapshot_stage_bytes_{0};
++  /**
++   * R-SNAP-02：本 stage 已经成功 adopt 过的 term。
++   *
++   * 由调用方 apply_latch_ 串行化 InstallChunk，因此这里只需要 atomic 做跨线程可见性；
++   * 同 term 的后续块不再重复调 adopt_leader（避免每块一次 hard-state fsync）。
++   * -1 = 当前没有已 adopt 的 stage。
++   */
++  std::atomic<int> snapshot_stage_adopted_term_{-1};
+   std::mutex send_latch_;
+   std::atomic<int> snapshot_index_{0};
+   std::atomic<std::uint64_t> snapshot_bytes_{0};
+diff --git a/src/include/replication/tcp_transport.h b/src/include/replication/tcp_transport.h
+index 785d7e5..ff7af5b 100644
+--- a/src/include/replication/tcp_transport.h
++++ b/src/include/replication/tcp_transport.h
+@@ -25,6 +25,7 @@
+ #include <thread>  // NOLINT
+ #include <vector>
+ 
++#include "replication/client_messages.h"
+ #include "replication/log_store.h"
+ #include "replication/metrics.h"
+ #include "replication/raft_messages.h"
+@@ -47,92 +48,6 @@ class WalWriter;
+ class SnapshotFile;
+ class TcpTransport;  // ReplicaServer 只持有指针；完整定义在本头文件后半部分
+ 
+-/** 客户端写请求：把一条记录提交给当前 leader。 */
+-struct ProposeRequest {
+-  std::string payload;
+-  lsn_t lsn{INVALID_LSN};
+-};
+-
+-struct ProposeReply {
+-  int term{0};
+-  bool success{false};
+-  int index{-1};
+-  int leader_id{-1};
+-};
+-
+-/** 线性一致性读：只由 leader 回答，且要等 state machine 追上读点。 */
+-struct QueryRequest {
+-  int term{0};
+-  std::string key;
+-};
+-
+-struct QueryReply {
+-  int term{0};
+-  bool success{false};
+-  bool found{false};
+-  std::string value;
+-  int leader_id{-1};
+-  int read_index{-1};
+-};
+-
+-/**
+- * 演示/测试用：让收到请求的节点修改自己 transport 上“发往某个 peer 方向”的故障注入。
+- * 只影响该节点的出站 RPC；调用方（raftctl/控制台）到该节点的入站连接不受影响，方便恢复。
+- */
+-struct PeerFaultsRequest {
+-  int peer{-1};
+-  bool partition{false};
+-  int drop_every_nth{0};
+-  int delay_ms{0};
+-};
+-
+-struct PeerFaultsReply {
+-  bool success{false};
+-  std::uint64_t dropped{0};  // 该 transport 累计被注入丢掉的 RPC 数
+-};
+-
+-/** 管理 RPC：让目标节点立刻打一代快照（在线备份用），返回 index/bytes。 */
+-struct TakeSnapshotReply {
+-  int term{0};
+-  int index{0};
+-  std::uint64_t bytes{0};
+-  bool success{false};
+-};
+-
+-/** SQL 查询/写入 RPC（bustub-replica 用；普通 Raft 不依赖它）。 */
+-enum class SqlReadPolicy : std::uint8_t {
+-  kLeaderReadIndex = 0,   // 默认：leader + 严格 ReadIndex
+-  kLeaderStale = 1,       // 显式旧读
+-  kFollowerReadIndex = 2, // follower + min_apply_index
+-};
+-
+-struct SqlRequest {
+-  std::uint64_t request_id{0};
+-  bool allow_follower_read{false};
+-  bool request_read_index{false};
+-  bool request_txn_status{false};
+-  SqlReadPolicy read_policy{SqlReadPolicy::kLeaderReadIndex};
+-  std::uint64_t min_apply_index{0};
+-  std::string client_id;
+-  std::string txn_id;
+-  std::string sql;
+-};
+-
+-struct SqlReply {
+-  bool success{false};
+-  bool not_leader{false};
+-  bool not_ready{false};
+-  bool stale{false};
+-  int leader_id{-1};
+-  int term{0};
+-  std::uint64_t read_index{0};
+-  std::uint64_t applied_index{0};
+-  int txn_status{0};
+-  std::string txn_id;
+-  std::string output;
+-  std::string error;
+-};
+-
+ /**
+  * RAII 包装：析构时自动关闭 socket。
+  *
+@@ -164,19 +79,94 @@ class SocketHandle {
+   std::uintptr_t value_{0};
+ };
+ 
+-/** 服务端自报的状态（观测用：日志/提交/任期 + 连接与请求计数 + 运行时长）。 */
+-struct ReplicaStats {
+-  int log_size{0};
+-  int commit_index{0};
+-  int term{0};
+-  std::uint32_t connections{0};
+-  std::uint64_t requests{0};
+-  std::uint64_t rejected{0};
+-  std::uint64_t uptime_ms{0};
+-  // v4 追加字段：老节点不返回时保持 -1（解码器对尾部字段是"有就读、没有就默认"）。
+-  int leader_id{-1};
+-  int role{-1};  // 0 follower / 1 candidate / 2 leader
+-};
++//===----------------------------------------------------------------------===//
++// B6 生命周期契约 + C15 锁序契约（T05 落地；原文 docs/整合/15_Raft锁序与线程契约.md）
++//
++// 本文件目前仍把 Raft 状态、网络服务、线程生命周期放在同一个 Facade 里；S4a/S4b
++// 会把这些字段/线程搬进 RaftNode，但下面几条契约在搬运时必须逐条保持（doc15 §7）。
++//
++// ── C15-1 唯一 Raft 锁对象 ────────────────────────────────────────────────
++// 全仓只有一把保护 RaftState 的锁（latch_，69 处获取）；字段与锁必须"同一 commit
++// 原子搬迁"，禁止"先加新锁、再删旧锁"的双锁窗口（S4a 只做聚合 + 引用别名）。
++//
++// ── C15-2 锁偏序：4 条有序边 + 7 条禁止反向边 ────────────────────────────
++// 合法边（只能按这个方向嵌套）：
++//   1) apply_latch_       → latch_     （follower AppendEntries / v1 InstallSnapshot）
++//   2) log_append_latch_  → latch_     （leader Propose / StartElection 写日志）
++//   3) SnapshotService 三把锁（take_latch_ / snapshot_stage_latch_ / send_latch_）→ latch_
++//      只能经 SnapshotContext 的 13 个回调进入（doc15 §3.4）；send_latch_ 是叶子
++//   4) 持 latch_ 时只允许再取 Logger::sink_latch_（B1 修完后 registry 边也禁止）
++// 禁止的反向边（全部是自锁或 ABBA）：
++//   F1 latch_ → apply_latch_              F2 latch_ → log_append_latch_
++//   F3 latch_ → snapshot service 锁        F4 latch_ → StateMachineHost 锁
++//   F5 latch_ → TcpTransport locks_[i]     F6 service 锁 → 另一把 service 锁
++//   F7 两把 locks_[i] 嵌套（禁止双持，批量发送必须逐 peer 加解锁）
++//
++// ── C15-3 latch_ 临界区禁止清单（2 条历史例外）────────────────────────────
++// 持 latch_ 时禁止：任何 RPC/transport_ 调用、snapshot_service_ 公有方法、
++// state_machine_host_ 方法（inline HasStateMachine() 只读布尔除外）、WAL 写入、
++// 文件 IO、std::this_thread::sleep。
++// 例外（性能取舍，S4/S5 必须原样保留，不得撤锁）：
++//   E1 PersistHardStateLocked() 的 hard-state fsync（Vote/StepDown/选举路径在锁内调用）；
++//   E2 Propose/StartElection 在 log_append_latch_（注意：不是 latch_）内等 WAL 组提交。
++//
++// ── C15-4 "释放后重取"结构（9 条路径，禁止合并临界区）─────────────────────
++//  1 ApplyCommitted：latch_ 取区间 → 锁外 host ApplyBatch → latch_ 写回 last_applied_
++//  2 ReplicateOnce：latch_ 组包 → 锁外逐 peer RPC / SendSnapshotToPeer → 每回包重取 latch_
++//  3 Apply：apply_latch_ 全程；latch_ 只包日志状态 → 锁外 WAL 组提交 → 重取 latch_ 回 ACK
++//  4 v1 InstallSnapshot：latch_ 校验/ResetToBase → 锁外文件+WAL → 重取 latch_ → 锁外 host 重建
++//  5 Query：latch_ 读快照 → 锁外 ReadIndex 心跳 → 每回包重取 latch_
++//  6 Propose：log_append_latch_ → latch_ append/index → 锁外 WAL fsync（仍持
++//    log_append_latch_）→ 等待循环每 1ms 重取 latch_
++//  7 StartElection：4 段 latch_ + 2 段锁外 RPC + no-op 的 log_append_latch_→WAL
++//  8 TakeSnapshot：take_latch_ 全程，回调各自短取 latch_/host/store/WAL
++//  9 SendToPeer：send_latch_ 只包纯内存短段；RPC/回调/文件读全部锁外
++//
++// ── C15-5 两把外层日志锁分工 ─────────────────────────────────────────────
++// apply_latch_（follower AE/install）与 log_append_latch_（leader 写日志）互不嵌套、
++// 禁止合并成一把"日志大锁"；ApplyCommitted 不得取 apply_latch_（F1，Apply 已持有）。
++//
++// ── C15-6 线程所有权与生命周期（B6/T05 已落地）───────────────────────────
++// 线程：thread_ = accept（ServeLoop）、workers_ = 每连接 worker、raft_thread_ =
++// RaftLoop、WalWriter::thread_ = 组提交 IO、HttpServer::thread_ = HTTP。
++// 网络侧状态机（生命周期见文件末尾 Lifecycle；lifecycle_latch_ 串行化迁移）：
++//   kStopped --Start()--> kStarting --成功--> kRunning --Stop()--> kStopping --> kTerminated
++//   * Start() 只允许一次：运行中/重复 Start 返回 false + 告警，绝不 terminate；
++//     Start 失败（端口占用）回到 kStopped 允许重试；Stop() 之后不可再 Start。
++//   * Stop() 幂等；旧实现 stop_ 不复位，二次 Start 会"假启动"（线程立刻退出）。
++//   * StartRaft() 幂等，允许 StartRaft/StopRaft 反复（测试依赖：StopRaft 冻住后台
++//     循环后再断言；worker 内不得调用）；Stop/Shutdown 之后调用被拒绝并记录。
++//   * Shutdown() 幂等，且被 shutdown_latch_ 串行化：并发第二个调用等第一个跑完直接返回，
++//     不会 double join / double close。
++//   * 以上 5 个入口禁止在本 server 自己的线程（accept/worker/raft）内调用：用 thread_local
++//     归属标记检测，记录 kError 后拒绝，绝不 join 自己（doc15 LK15-12 / doc13 R-TH-01/02）。
++//   * 停机顺序固定：外部写线程先停 → HTTP 停 → StopRaft（不再选举/心跳）→ Stop（join
++//     accept/worker）→ WalWriter::Stop（排空队列 + join IO 线程）。依赖对象
++//     （transport/hard_state/wal/snapshot store/host）必须比 server 的全部线程活得久
++//     （R-TH-07；bustub-replica main 的启动失败早退路径已在 T05 显式 Shutdown）。
++//   * Shutdown/Stop 一进来就置 stopping_：Propose/Query/ReplicateOnce/Apply 入口快速失败，
++//     不再发 RPC、不再写 WAL，不会把停机拖到 Propose 10s / Query 2s 超时（LK15-15/R-TH-03）。
++//
++// ── C15-7/9 回调与指标 ───────────────────────────────────────────────────
++// SnapshotContext 的 13 个回调只做"短临界区读写 latch_"，不得回调 service 公有方法、
++// 发 RPC、做与下标无关的文件 IO、sleep（详见 snapshot_service.h / doc15 §3.4）；
++// SetMetrics 必须在 latch_ 外 Register*（B1），HTTP 必须先 Stop 再 Shutdown server，
++// registry 生命周期包住 server（C15-9）。
++//
++// ── C15-8 配置冻结（setter 只允许启动前调用）──────────────────────────────
++// 推荐顺序：装配 Set* → RecoverFromWal（顺带启动 WalWriter）→ LoadHardState →
++//   SetClusterPorts/SetTransport/超时参数 → Start() → StartRaft() → SetMetrics() → HTTP::Start()。
++// 运行期 setter 目前只做"兼容 + 告警"（不做 assert-only：chunked_snapshot_test 有
++// Start 后 SetTransport 的既有用法），S4b 改为构造注入后 S6 再收紧。
++//
++// ── C15-10 时序常量（迁移时不得逐字改）───────────────────────────────────
++// accept 轮询 20ms；socket 默认 3000ms；connect 500ms；vote 200ms；AE 500ms；
++// heartbeat 50ms / election 300ms；lease 150ms / drift 20ms；RaftLoop 10ms；
++// Propose deadline 10s；Query ReadIndex 2s；快照 64KiB/块、8 块/轮、500ms 节流；
++// CheckQuorum 宽限 3×election_timeout；Stop 的 accept/worker join 以这些超时为上限。
++//
++// 迁移动作：S4a/S4b 只允许改前缀（raft_node_->），不得合并相邻临界区、不得改常量。
++//===----------------------------------------------------------------------===//
+ 
+ /**
+  * A replica that owns its log and serves AppendEntries over TCP.
+@@ -196,8 +186,23 @@ class ReplicaServer {
+   ReplicaServer(const ReplicaServer &) = delete;
+   auto operator=(const ReplicaServer &) -> ReplicaServer & = delete;
+ 
+-  /** Bind + listen + start the serve thread. Returns false if the port cannot be bound. */
++  /**
++   * Bind + listen + start the serve thread. Returns false if the port cannot be bound.
++   *
++   * B6/T05 生命周期契约：只允许成功调用一次。
++   *   - 重复 Start（kStarting/kRunning）返回 false + 告警，不会 terminate（旧实现靠
++   *     bind 失败"碰巧"不崩，但没有任何状态保护）；
++   *   - Start 失败（端口占用等）回到 kStopped，允许换配置后重试；
++   *   - Stop() 之后不可再 Start（stop_/stopped_ 不复位，旧实现会"假启动"）。
++   */
+   auto Start() -> bool;
++
++  /**
++   * 关闭监听 + join accept/worker 线程；幂等（重复/并发调用安全）。
++   *
++   * B6/T05 契约：Stop() 一进来就置 stopping_（Propose/Query/Apply 快速失败），之后
++   * 状态迁移到 kTerminated，不可再 Start。禁止在本 server 自己的线程内调用（检测日志）。
++   */
+   void Stop();
+ 
+   auto LogSize() -> int;
+@@ -289,11 +294,19 @@ class ReplicaServer {
+   auto InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply;
+ 
+   /**
+-   * follower 侧分块安装（P3-B）：追加一块，最后一块时落盘 + 恢复状态机。
++   * follower 侧分块安装（P3-B）：追加一块，最后一块时恢复状态机 + publish 快照 + 推进 base。
+    *
+    * R-SNAP-01 契约：与 v1 InstallSnapshot 一致，整条分块安装（含 SnapshotService::InstallChunk
+-   * 内的 SaveFromFile/RestoreFromFile/install_base/SetPosition）都在 apply_latch_ 下执行，
++   * 内的 RestoreFromFile/SaveFromFile/install_base/SetPosition）都在 apply_latch_ 下执行，
+    * 因此与 follower 的 AppendEntries/Apply 串行；install_base 只允许把 commit/applied 往前推。
++   *
++   * 收尾顺序（R-SNAP-04/R-SNAP-03）：restore 先校验状态机能接受 payload，再 publish 一代快照，
++   * 最后才 install_base 推进 log/WAL base（Reset WAL 是破坏性步骤）。任一步失败都
++   * reply.success=false 且不推进 SetPosition；restore 失败不会在 SnapshotStore 里留下
++   * "装不上"的快照，WAL reset 失败会持久化计数（persist_errors）并让 leader 重试。
++   *
++   * R-SNAP-02：adopt_leader（hard-state fsync）只在 stage 起点或块 term 变化时调用；
++   * adopt 失败时 reply.term 一定带出本节点当前 term（B4 残留 / C5）。
+    */
+   auto InstallSnapshotChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply;
+ 
+@@ -323,7 +336,13 @@ class ReplicaServer {
+    * 跨机部署时改成 0.0.0.0 或节点自己的内网地址；必须在 Start() 之前调用。
+    */
+   void SetBindAddress(std::string address) { bind_address_ = std::move(address); }
+-  /** 启动选举/心跳定时器（所有节点都跑，没有"只当 leader"的特殊进程）。 */
++  /**
++   * 启动选举/心跳定时器（所有节点都跑，没有"只当 leader"的特殊进程）。
++   *
++   * B6/T05 契约：幂等（已在运行则 no-op），允许 StartRaft/StopRaft 反复用于
++   * "冻住后台循环再断言"的测试；与 Start/Stop/Shutdown 通过 lifecycle_latch_ 互斥。
++   * Stop/Shutdown 之后调用会被拒绝并记录；禁止在 raft 线程内自调用。
++   */
+   void StartRaft();
+ 
+   /** 注册 Prometheus 指标（在 SetClusterPorts 之后调用，peer 标签才齐）。 */
+@@ -336,11 +355,17 @@ class ReplicaServer {
+   auto PeerMatchIndex(int peer) -> int;
+   auto PeerNextIndex(int peer) -> int;
+   auto PeerLastAckSeconds(int peer) -> double;
++  /** 停止选举/心跳定时器并 join raft 线程；幂等，可与 StartRaft 反复配对调用。 */
+   void StopRaft();
+ 
+   /**
+    * 优雅停机：停选举/心跳 → 关监听与连接 → 排空并停组提交线程。
+-   * 幂等；返回后不会再有任何后台线程碰 WAL。
++   *
++   * B6/T05：幂等且被 shutdown_latch_ 串行化（并发第二次等第一次完成后直接返回）。
++   * 顺序固定：StopRaft → Stop → WalWriter::Stop，保证返回后不会再有任何后台线程碰
++   * WAL / hard state / snapshot store（C15-6）。入口先置 stopping_，停机中的
++   * Propose/Query/ReplicateOnce/Apply 立即失败返回而不是等满 10s/2s 超时。
++   * 禁止在本 server 自己的线程内调用（检测到会记录 kError 并拒绝）。
+    */
+   void Shutdown();
+ 
+@@ -483,9 +508,35 @@ class ReplicaServer {
+ 
+   auto PersistHardStateLocked() -> bool;
+ 
++  // ---- B6/T05：生命周期状态机（契约见文件头 C15-6）----
++  /**
++   * 网络侧（Start/Stop）生命周期。只允许由持有 lifecycle_latch_ 的线程迁移：
++   *   kStopped --Start()--> kStarting --成功--> kRunning --Stop()--> kStopping --> kTerminated
++   * Start 失败从 kStarting 回到 kStopped（可重试）；kTerminated 之后 Start 一律拒绝。
++   */
++  enum class Lifecycle : std::uint8_t {
++    kStopped = 0,  // 从未成功 Start（或 Start 失败，可重试）
++    kStarting,     // Start() 正在 bind/listen
++    kRunning,      // accept 线程在跑
++    kStopping,     // Stop() 正在 join 线程
++    kTerminated,   // Stop/Shutdown 已完成；不可再 Start
++  };
++  /** 串行化 Start/Stop/StartRaft/StopRaft 的状态迁移（范围严格限定为状态读写，不跨 join 逻辑以外的业务锁）。 */
++  std::mutex lifecycle_latch_;
++  Lifecycle lifecycle_{Lifecycle::kStopped};
++  /** 串行化并发 Shutdown：第二个调用等第一个跑完后直接返回，不会 double join/double close。 */
++  std::mutex shutdown_latch_;
++  /** Shutdown 已经完整跑完；析构里再次调用时直接返回，不再碰（可能已析构的）依赖对象。 */
++  bool shutdown_done_{false};
++  /**
++   * 停机标志：Shutdown()/Stop() 一开始就置位。Propose/Query/ReplicateOnce/Apply 在入口
++   * 快速失败，避免停机期间继续发 RPC / 写 WAL / 等满 10s 超时（C15-6 / LK15-15）。
++   */
++  std::atomic<bool> stopping_{false};
++
+   std::thread thread_;
+   std::atomic<bool> stop_{false};
+-  std::mutex stop_latch_;
++  /** Stop 已完成（受 lifecycle_latch_ 保护；供幂等判断）。 */
+   bool stopped_{false};
+   std::chrono::steady_clock::time_point started_at_{};
+   std::atomic<std::size_t> max_connections_{128};
+diff --git a/src/include/replication/wal_writer.h b/src/include/replication/wal_writer.h
+index e21c15c..0ba6dc1 100644
+--- a/src/include/replication/wal_writer.h
++++ b/src/include/replication/wal_writer.h
+@@ -52,6 +52,13 @@ class WalWriter {
+   auto operator=(const WalWriter &) -> WalWriter & = delete;
+ 
+   auto Start(std::string *error) -> bool;
++  /**
++   * 停止组提交线程：幂等（并发/重复调用安全），先拒绝新任务，再排空队列、join IO 线程。
++   *
++   * T05/C15-6 契约：`Submit` 与 `Stop` 的竞态已收口——"入队 + 停止判定"在同一把
++   * mutex_ 下完成。旧实现里 Submit 入队后二次加锁等 done，Stop 在两步之间 join 掉
++   * IO 线程 → 任务永远不会完成 → 调用方（Propose/Apply）永久阻塞。
++   */
+   void Stop();
+ 
+   /** 提交一条记录，阻塞到它（及其之前的所有记录）落盘完成。 */
+@@ -100,10 +107,16 @@ class WalWriter {
+ 
+   WalStorage *file_;
+   std::thread thread_;
++  /**
++   * 任务队列 + 完成通知。所有 Submit 的"检查 stop_ → 入队"和 Loop 的"取批次 → 置 done"
++   * 都在这把锁下，保证不会出现"Stop 之后入队、却没人消费"的丢任务（T05）。
++   */
+   std::mutex mutex_;
+   std::condition_variable cv_;
+   std::condition_variable completion_cv_;
+   std::deque<std::shared_ptr<Task>> queue_;
++  /** 串行化 Stop()：并发 Stop 只有一个执行 join，其余直接返回（避免 double join）。 */
++  std::mutex stop_latch_;
+   std::mutex io_mutex_;  // 真正写文件（含 RewindTo）的互斥
+   std::atomic<bool> stop_{false};
+   std::atomic<bool> running_{false};
+diff --git a/src/replication/snapshot_service.cpp b/src/replication/snapshot_service.cpp
+index 6077cd5..ec5aee8 100644
+--- a/src/replication/snapshot_service.cpp
++++ b/src/replication/snapshot_service.cpp
+@@ -11,7 +11,7 @@
+ 
+ #include "replication/crc32.h"
+ #include "replication/log.h"
+-#include "replication/tcp_transport.h"
++#include "replication/raft_messages.h"
+ 
+ namespace bustub::replication {
+ namespace {
+@@ -186,8 +186,18 @@ auto SnapshotService::SendToPeer(int peer) -> bool {
+       return false;
+     }
+     if (reply.term > context_.current_term()) {
++      // B4（C4）：on_higher_term 返回 hard state 的落盘结果。false = "抬 term 了但没落盘"，
++      // 绝不能假装降级成功（重启后可能在同一任期重复投票/继续当 leader）。
++      bool stepped_down = true;
+       if (context_.on_higher_term) {
+-        context_.on_higher_term(reply.term);
++        stepped_down = context_.on_higher_term(reply.term);
++      }
++      if (!stepped_down) {
++        if (metrics_.persist_errors != nullptr) {
++          (*metrics_.persist_errors)++;
++        }
++        Logger::Event(LogLevel::kError, "persist_fail",
++                      {{"op", "snapshot_step_down"}, {"term", std::to_string(reply.term)}});
+       }
+       return false;
+     }
+@@ -243,10 +253,34 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
+   if (store_ == nullptr || host_ == nullptr || !context_.adopt_leader || !context_.last_log_index) {
+     return reply;
+   }
+-  if (!context_.adopt_leader(request.term, request.leader_id)) {
++  const auto current_term = [this, &request]() {
++    return context_.current_term ? context_.current_term() : request.term;
++  };
++  // B4 残留（C5）：任何返回路径都要带出本节点当前 term。旧实现只在"正常路径"赋值，
++  // adopt_leader 失败时 reply.term 还是默认 0，发送方学不到 follower 的更高 term。
++  reply.term = current_term();
++
++  // ---- R-SNAP-02：adopt_leader 只在 stage 起点（offset == 0）或 term 变化时调用 ----
++  // adopt_leader 会 fsync hard state（term/vote）。旧实现每个 chunk 都调一次，
++  // 1MB 快照（64KB/块）≈16 次 hard-state fsync，而且都落在 follower 的 apply_latch_ 里，
++  // 放大 ACK 延迟（无认证时还是 DoS 放大点）。同 term 的后续块只做一次不落盘的
++  // current_term() 比较，确认期间没有发生选举 / 没看到更高 term。
++  const bool term_changed = request.term != snapshot_stage_adopted_term_.load();
++  if (request.offset != 0 && !term_changed) {
++    const int term_now = current_term();
++    if (request.term < term_now) {
++      // 缓存的 term 已过期：这是旧 leader 的块，拒绝并带出真实 term。
++      reply.term = term_now;
++      return reply;
++    }
++  } else if (!context_.adopt_leader(request.term, request.leader_id)) {
++    // C5：adopt 失败（term 不够新 / hard state 落盘失败）时先带出真实 term 再返回。
++    reply.term = current_term();
+     return reply;
++  } else {
++    snapshot_stage_adopted_term_.store(request.term);
++    reply.term = current_term();
+   }
+-  reply.term = context_.current_term ? context_.current_term() : request.term;
+   if (request.last_index <= context_.last_log_index()) {
+     reply.success = true;
+     reply.installed = true;
+@@ -302,16 +336,40 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
+   if (snapshot_stage_bytes_ < request.total_bytes) {
+     return reply;
+   }
+-  // ---- R-SNAP-01 收尾段：整段都在调用方的 apply_latch_ 下，与 Apply()/AppendEntries 互斥 ----
+-  // SaveFromFile（publish 快照）→ RestoreFromFile（重置状态机）→ install_base（推进日志 base，
+-  // commit/applied 只前进不回退）→ SetPosition 必须作为一个临界区；否则并发 Apply 会让
+-  // "恢复整份状态机"与"增量 apply 已 ACK 的条目"交错，且提交点可能被写回退。
+-  std::string error;
+-  if (!store_->SaveFromFile(request.last_index, request.last_term, snapshot_stage_path_, &error)) {
++  // ---- 收尾段（R-SNAP-03 + R-SNAP-04）：整段都在调用方的 apply_latch_ 下 ----
++  // 顺序固定为 restore → publish → install_base：
++  //   1) restore 放最前：旧实现先 SaveFromFile(publish) 再 RestoreFromFile；状态机一旦拒绝
++  //      这份 payload，store 里就留下一份"装不上"的新快照，重启 RecoverFromWal 会直接
++  //      起不来（R-SNAP-04）。现在 restore 失败时绝不会 publish。
++  //   2) install_base 放最后：它 Reset WAL 是破坏性步骤。publish 失败时 base/WAL/内存都还没动；
++  //      publish 成功后即使在 install_base 前崩溃，RecoverFromWal 也会按 store 的 base
++  //      跳过 WAL 旧前缀，仍能正常启动。
++  //   3) 安装前先序列化一份当前状态机（best effort）：restore/publish/install_base 失败时回滚，
++  //      避免留下"状态机已经换成新 payload、日志/WAL 没换"的半安装。
++  // 整个收尾段仍与 Apply()/AppendEntries 互斥（R-SNAP-01），commit/applied 只前进不回退。
++  std::vector<char> previous_state;
++  const bool have_previous_state = host_->Serialize(&previous_state);
++  const auto count_install_failure = [this] {
++    if (metrics_.persist_errors != nullptr) {
++      (*metrics_.persist_errors)++;
++    }
++  };
++  const auto rollback_state_machine = [this, &previous_state, have_previous_state] {
++    if (have_previous_state) {
++      (void)host_->Restore(previous_state.data(), previous_state.size());
++    }
++  };
++  const auto clear_stage = [this] {
++    std::error_code ignored;
++    if (!snapshot_stage_path_.empty()) {
++      std::filesystem::remove(snapshot_stage_path_, ignored);
++    }
+     snapshot_stage_path_.clear();
+-    reply.success = false;
+-    return reply;
+-  }
++    snapshot_stage_index_ = 0;
++    snapshot_stage_bytes_ = 0;
++    snapshot_stage_adopted_term_.store(-1);
++  };
++  std::string error;
+   bool restored = host_->RestoreFromFile(snapshot_stage_path_);
+   if (!restored) {
+     std::ifstream fallback(snapshot_stage_path_, std::ios::binary | std::ios::ate);
+@@ -325,12 +383,34 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
+     }
+   }
+   if (!restored) {
+-    snapshot_stage_path_.clear();
++    rollback_state_machine();  // Restore 可能部分改写了状态机（实现不保证强异常安全）
++    count_install_failure();   // R-SNAP-08：install 失败必须计数，不能静默
++    Logger::Event(LogLevel::kError, "install_fail",
++                  {{"stage", "restore"}, {"index", std::to_string(request.last_index)}});
++    clear_stage();
+     reply.success = false;
++    reply.next_offset = 0;
+     return reply;
+   }
+-  if (context_.install_base) {
+-    context_.install_base(request.last_index, request.last_term);
++  if (!store_->SaveFromFile(request.last_index, request.last_term, snapshot_stage_path_, &error)) {
++    rollback_state_machine();
++    count_install_failure();
++    Logger::Event(LogLevel::kError, "install_fail",
++                  {{"stage", "publish"}, {"index", std::to_string(request.last_index)}, {"error", error}});
++    clear_stage();
++    reply.success = false;
++    reply.next_offset = 0;
++    return reply;
++  }
++  if (!context_.install_base || !context_.install_base(request.last_index, request.last_term)) {
++    // R-SNAP-03：install_base 已在 lambda 内 persist_errors_++ 并记录 install_fail；
++    // 这里不推进 SetPosition（snapshot_index/bytes 保持旧值），leader 会从 offset 0 重试。
++    // store 里这一代快照保留：若进程在重试前重启，RecoverFromWal 以 snapshot base 为准
++    // 跳过 WAL 旧前缀，仍能启动（比清掉它更安全）。
++    clear_stage();
++    reply.success = false;
++    reply.next_offset = 0;
++    return reply;
+   }
+   SetPosition(request.last_index, request.total_bytes);
+   if (metrics_.install_snapshots_total != nullptr) {
+@@ -345,6 +425,7 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
+   snapshot_stage_path_.clear();
+   snapshot_stage_index_ = 0;
+   snapshot_stage_bytes_ = 0;
++  snapshot_stage_adopted_term_.store(-1);
+   reply.success = true;
+   reply.installed = true;
+   reply.next_offset = request.total_bytes;
+diff --git a/src/replication/snapshot_store.cpp b/src/replication/snapshot_store.cpp
+index 41dcc5b..c106a79 100644
+--- a/src/replication/snapshot_store.cpp
++++ b/src/replication/snapshot_store.cpp
+@@ -20,6 +20,11 @@
+ #include <fstream>
+ #include <sstream>
+ 
++#if defined(_WIN32)
++#include <chrono>  // NOLINT
++#include <thread>  // NOLINT
++#endif
++
+ #include "replication/crc32.h"
+ #include "replication/file_util.h"
+ 
+@@ -40,6 +45,60 @@ auto HexCrc(uint32_t crc) -> std::string {
+   return {buffer};
+ }
+ 
++#if defined(_WIN32)
++// Windows 上快照发布路径的 remove_all/rename 会与"另一个进程或线程短暂持有句柄"冲突
++// （sharing violation / 另一个程序正在使用此文件）。这里做有限重试（最多 3 次、间隔 10ms）
++// 并把带 Win32 error code 的日志打到 stderr；Linux 保持原有的单次调用语义，行为不变。
++constexpr int kPublishRetryCount = 3;
++constexpr auto kPublishRetryDelay = std::chrono::milliseconds(10);
++
++void LogPublishRetry(const char *operation, const std::string &path, int attempt, const std::error_code &error) {
++  std::fprintf(stderr, "[snapshot_store] %s failed (attempt %d/%d) path=%s: %s (os error %d)\n", operation, attempt,
++               kPublishRetryCount + 1, path.c_str(), error.message().c_str(), error.value());
++}
++
++void RemoveAllPublishedPath(const std::string &path, std::error_code *error_out) {
++  for (int attempt = 1; attempt <= kPublishRetryCount + 1; attempt++) {
++    std::error_code error;
++    std::filesystem::remove_all(path, error);
++    if (!error) {
++      error_out->clear();
++      return;
++    }
++    *error_out = error;
++    LogPublishRetry("remove_all", path, attempt, error);
++    if (attempt <= kPublishRetryCount) {
++      std::this_thread::sleep_for(kPublishRetryDelay);
++    }
++  }
++}
++
++void RenamePublishedPath(const std::string &from, const std::string &to, std::error_code *error_out) {
++  for (int attempt = 1; attempt <= kPublishRetryCount + 1; attempt++) {
++    std::error_code error;
++    std::filesystem::rename(from, to, error);
++    if (!error) {
++      error_out->clear();
++      return;
++    }
++    *error_out = error;
++    LogPublishRetry("rename", from + " -> " + to, attempt, error);
++    if (attempt <= kPublishRetryCount) {
++      std::this_thread::sleep_for(kPublishRetryDelay);
++    }
++  }
++}
++#else
++// Linux 行为不变：一次调用、error_code 透传，不重试、不写日志。
++void RemoveAllPublishedPath(const std::string &path, std::error_code *error_out) {
++  std::filesystem::remove_all(path, *error_out);
++}
++
++void RenamePublishedPath(const std::string &from, const std::string &to, std::error_code *error_out) {
++  std::filesystem::rename(from, to, *error_out);
++}
++#endif
++
+ }  // namespace
+ 
+ SnapshotStore::SnapshotStore(std::string dir) : dir_(std::move(dir)) {}
+@@ -101,7 +160,7 @@ auto SnapshotStore::Save(int last_index, int last_term, const std::vector<char>
+ 
+   const auto final_path = (std::filesystem::path(dir_) / ("snap-" + std::to_string(last_index))).string();
+   const auto tmp_path = final_path + ".tmp";
+-  std::filesystem::remove_all(tmp_path, fs_error);
++  RemoveAllPublishedPath(tmp_path, &fs_error);
+   std::filesystem::create_directories(tmp_path, fs_error);
+   if (fs_error) {
+     if (error != nullptr) {
+@@ -136,8 +195,8 @@ auto SnapshotStore::Save(int last_index, int last_term, const std::vector<char>
+   SyncDirectory(tmp_path);  // state.bin/MANIFEST 的目录项先落盘
+ 
+   // 原子发布：先把旧同名目录挪走（正常不会存在），再 rename。
+-  std::filesystem::remove_all(final_path, fs_error);
+-  std::filesystem::rename(tmp_path, final_path, fs_error);
++  RemoveAllPublishedPath(final_path, &fs_error);
++  RenamePublishedPath(tmp_path, final_path, &fs_error);
+   if (fs_error) {
+     if (error != nullptr) {
+       *error = "cannot publish snapshot generation";
+@@ -277,7 +336,7 @@ auto SnapshotStore::SaveFromFile(int last_index, int last_term, const std::strin
+   }
+   const auto final_path = (std::filesystem::path(dir_) / ("snap-" + std::to_string(last_index))).string();
+   const auto tmp_path = final_path + ".tmp";
+-  std::filesystem::remove_all(tmp_path, fs_error);
++  RemoveAllPublishedPath(tmp_path, &fs_error);
+   std::filesystem::create_directories(tmp_path, fs_error);
+   if (fs_error) {
+     if (error != nullptr) {
+@@ -327,7 +386,13 @@ auto SnapshotStore::SaveFromFile(int last_index, int last_term, const std::strin
+   }
+   output.close();
+   {
++#if defined(_WIN32)
++    // Windows 上 _commit/FlushFileBuffers 要求句柄可写，对 "rb" 只读句柄会返回 EBADF；
++    // 这里用可写句柄重开再同步。Linux 分支保持 "rb" 原样（fsync 对只读 fd 合法，语义等价）。
++    std::FILE *state_file = std::fopen(state_out.c_str(), "r+b");
++#else
+     std::FILE *state_file = std::fopen(state_out.c_str(), "rb");
++#endif
+     const bool synced = state_file != nullptr && file::SyncFile(state_file);
+     if (state_file != nullptr) {
+       std::fclose(state_file);
+@@ -354,8 +419,8 @@ auto SnapshotStore::SaveFromFile(int last_index, int last_term, const std::strin
+     return false;
+   }
+   SyncDirectory(tmp_path);
+-  std::filesystem::remove_all(final_path, fs_error);
+-  std::filesystem::rename(tmp_path, final_path, fs_error);
++  RemoveAllPublishedPath(final_path, &fs_error);
++  RenamePublishedPath(tmp_path, final_path, &fs_error);
+   if (fs_error) {
+     if (error != nullptr) {
+       *error = "cannot publish snapshot generation";
+diff --git a/src/replication/tcp_transport.cpp b/src/replication/tcp_transport.cpp
+index 9af136c..2001041 100644
+--- a/src/replication/tcp_transport.cpp
++++ b/src/replication/tcp_transport.cpp
+@@ -1079,6 +1079,17 @@ auto DecodeRequestVoteReply(const std::vector<char> &body, RequestVoteReply *rep
+   return reader.AtEnd();
+ }
+ 
++/**
++ * B6/T05：线程归属标记。
++ *
++ * 在 ServeLoop / ServeConnection（worker）/ RaftLoop 入口置为所属 ReplicaServer。
++ * Stop/StopRaft/Shutdown/StartRaft 先检查它：若调用线程就是本 server 的后台线程，
++ * 记录 kError 后拒绝执行——否则 join 自己 = 永久挂起，违反 C15-6 第 3 条。
++ * 用 thread_local 而不是比较 std::thread::id，是为了避免与 Start()/Stop() 并发时
++ * 读 std::thread 对象的 data race（那些路径本身也在 lifecycle_latch_ 外读取）。
++ */
++thread_local const ReplicaServer *tls_server_thread = nullptr;
++
+ }  // namespace
+ 
+ //===----------------------------------------------------------------------===//
+@@ -1142,12 +1153,15 @@ ReplicaServer::ReplicaServer(int id, int port) : id_(id), port_(port) {
+     std::scoped_lock lock(latch_);
+     return static_cast<int>(cluster_ports_.size());
+   };
+-  context.on_higher_term = [this](int term) {
++  context.on_higher_term = [this](int term) -> bool {
+     std::scoped_lock lock(latch_);
+-    if (term > raft_state_.CurrentTerm()) {
+-      // P0-1：快照块回复里看到更高任期，同样必须按"抬 term = 降级"统一处理。
+-      (void)StepDownLocked(term, -1);
++    if (term <= raft_state_.CurrentTerm()) {
++      // 并发的另一条路径已经把 term 抬到 >= reply.term：无需重复降级，视为已处理。
++      return true;
+     }
++    // P0-1 / B4（C4）：快照块回复里的更高 term 同样必须"抬 term = 降级"，并把 hard state
++    // 的落盘结果返回给调用方；false 表示降级没落盘，发送方必须计 persist_errors 并让本轮失败。
++    return StepDownLocked(term, -1);
+   };
+   context.on_snapshot_sent = [this](int peer, int index) {
+     std::scoped_lock lock(latch_);
+@@ -1170,28 +1184,36 @@ ReplicaServer::ReplicaServer(int id, int port) : id_(id), port_(port) {
+     // 但 leader 易失状态（current_term_committed_ / lease）必须清（R-INV-04）：
+     // 否则被同 term 快照 adopt 收编后仍对外报告"本任期已提交"。
+     BecomeFollowerLocked(leader_id);
++    // R-SNAP-02：SnapshotService 只在 stage 起点或 term 变化时调用本回调，因此这里的
++    // hard-state fsync 从"每块一次"降到"每个安装 stage ≤1 次（term 变化时再 +1）"。
+     return PersistHardStateLocked();
+   };
+   context.last_log_index = [this] {
+     std::scoped_lock lock(latch_);
+     return log_.LastIndex();
+   };
+-  context.install_base = [this](int index, int term) {
+-    {
+-      std::scoped_lock lock(latch_);
+-      // 安装快照：base 必须推进到快照下标（能走到这里说明快照比本地日志新，见 InstallChunk 的前置检查）。
+-      log_.ResetToBase(index, term);
+-      // R-SNAP-01：提交点/应用点只允许前进。调用方（ReplicaServer::InstallSnapshotChunk）已持
+-      // apply_latch_，正常不会有更旧的 ACK 在途；这里仍按"只在 index > 当前值时设置"收口，
+-      // 杜绝任何路径把 commit_index_/last_applied_ 写回退（回退会让 ApplyCommitted 重复 apply）。
+-      commit_index_ = std::max(commit_index_, index);
+-      persisted_index_ = std::max(persisted_index_, index);
+-      last_applied_ = std::max(last_applied_, index);
+-      wal_base_index_ = std::max(wal_base_index_.load(), index);
+-    }
+-    if (wal_writer_ != nullptr) {
+-      wal_writer_->ResetAtBase(index, {}, nullptr);
++  context.install_base = [this](int index, int term) -> bool {
++    // R-SNAP-03：这是安装路径里唯一可能失败的落盘步骤（LogStore::ResetToBase 是纯内存操作，
++    // 不会失败）。先 Reset WAL（可能阻塞，必须在 latch_ 之外），成功之后才推进内存 base；
++    // 失败时 log_/commit/persisted/last_applied/wal_base 全部保持原值（等价于回滚内存 base），
++    // 由 SnapshotService 报 reply.success=false 并让上层重试。
++    if (wal_writer_ != nullptr && !wal_writer_->ResetAtBase(index, {}, nullptr)) {
++      persist_errors_++;
++      Logger::Event(LogLevel::kError, "install_fail",
++                    {{"stage", "wal_reset"}, {"index", std::to_string(index)}});
++      return false;
+     }
++    std::scoped_lock lock(latch_);
++    // 安装快照：base 必须推进到快照下标（能走到这里说明快照比本地日志新，见 InstallChunk 的前置检查）。
++    log_.ResetToBase(index, term);
++    // R-SNAP-01：提交点/应用点只允许前进。调用方（ReplicaServer::InstallSnapshotChunk）已持
++    // apply_latch_，正常不会有更旧的 ACK 在途；这里仍按"只在 index > 当前值时设置"收口，
++    // 杜绝任何路径把 commit_index_/last_applied_ 写回退（回退会让 ApplyCommitted 重复 apply）。
++    commit_index_ = std::max(commit_index_, index);
++    persisted_index_ = std::max(persisted_index_, index);
++    last_applied_ = std::max(last_applied_, index);
++    wal_base_index_ = std::max(wal_base_index_.load(), index);
++    return true;
+   };
+   snapshot_service_ = std::make_unique<SnapshotService>();
+   snapshot_service_->SetContext(std::move(context));
+@@ -1213,10 +1235,30 @@ ReplicaServer::~ReplicaServer() {
+ }
+ 
+ auto ReplicaServer::Start() -> bool {
++  // B6/T05：Start 只允许成功一次。状态迁移全部在 lifecycle_latch_ 下做：
++  //   - 重复 Start / Step 之后 Start 返回 false + 告警，不碰 socket、更不会把
++  //     std::thread 赋给 joinable 线程（std::terminate）；
++  //   - Start 失败（端口占用等）从 kStarting 回到 kStopped，允许换配置后重试。
++  std::scoped_lock lifecycle_lock(lifecycle_latch_);
++  if (lifecycle_ == Lifecycle::kRunning || lifecycle_ == Lifecycle::kStarting) {
++    Logger::Event(LogLevel::kWarn, "lifecycle_reject", {{"op", "start"}, {"reason", "already_started"}});
++    return false;
++  }
++  if (lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated || stopped_ ||
++      stopping_.load()) {
++    Logger::Event(LogLevel::kWarn, "lifecycle_reject", {{"op", "start"}, {"reason", "start_after_stop"}});
++    return false;
++  }
++  lifecycle_ = Lifecycle::kStarting;
++  auto fail_start = [this]() {
++    lifecycle_ = Lifecycle::kStopped;  // 可恢复失败：调用方可以换端口/配置后重试
++    return false;
++  };
++
+   EnsureWinsock();
+   Socket listener = socket(AF_INET, SOCK_STREAM, 0);
+   if (listener == kInvalidSocket) {
+-    return false;
++    return fail_start();
+   }
+   int reuse = 1;
+   setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&reuse), sizeof(reuse));
+@@ -1229,30 +1271,40 @@ auto ReplicaServer::Start() -> bool {
+     address.sin_addr.s_addr = htonl(INADDR_ANY);
+   } else if (inet_pton(AF_INET, bind_address_.c_str(), &address.sin_addr) != 1) {
+     CloseSocket(listener);
+-    return false;
++    return fail_start();
+   }
+   if (bind(listener, reinterpret_cast<sockaddr *>(&address), sizeof(address)) != 0) {
+     CloseSocket(listener);
+-    return false;
++    return fail_start();
+   }
+   if (listen(listener, 8) != 0) {
+     CloseSocket(listener);
+-    return false;
++    return fail_start();
+   }
+   listen_socket_.Reset(static_cast<std::uintptr_t>(listener));
+   started_at_ = std::chrono::steady_clock::now();
+   thread_ = std::thread([this]() { ServeLoop(); });
++  lifecycle_ = Lifecycle::kRunning;
+   return true;
+ }
+ 
+ void ReplicaServer::Stop() {
++  if (tls_server_thread == this) {
++    // 禁止在 worker/accept/raft 线程里停自己：join 自己 = 永久挂起（C15-6 第 3 条）。
++    Logger::Event(LogLevel::kError, "lifecycle_reject", {{"op", "stop"}, {"reason", "from_own_thread"}});
++    return;
++  }
++  // B6/T05：停机标志先置位（不需要持锁）：Propose/Query/Apply 入口快速失败，
++  // 避免 Stop() join worker 时它们还在等 10s/2s 超时。
++  stopping_.store(true);
+   // 幂等：析构、测试、信号处理都可能从不同线程调 Stop()；第二次进来必须什么都不做，
+   // 否则会 join 已经 join 过的线程、close 已经 close 的 fd。
+-  std::scoped_lock stop_lock(stop_latch_);
+-  if (stopped_) {
++  std::scoped_lock lifecycle_lock(lifecycle_latch_);
++  if (stopped_ || lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated) {
+     return;
+   }
+-  stopped_ = true;
++  lifecycle_ = Lifecycle::kStopping;
++  stopped_ = true;  // 先置位：并发/重入的 Stop 立刻返回，不再碰线程字段
+   stop_ = true;
+   // 顺序：先让 accept 线程退出，再关监听 fd。
+   // 旧写法在 accept 线程还活着时就 listen_socket_.Reset()，等于把 fd 号提前还给内核，
+@@ -1288,6 +1340,7 @@ void ReplicaServer::Stop() {
+     }
+     connections_.clear();
+   }
++  lifecycle_ = Lifecycle::kTerminated;  // Stop 后不可重启（C15-6）
+ }
+ 
+ auto ReplicaServer::ConnectionCount() -> size_t {
+@@ -1793,14 +1846,35 @@ auto ReplicaServer::LeaseValid() -> bool {
+ }
+ 
+ void ReplicaServer::StartRaft() {
+-  if (raft_thread_.joinable()) {
++  // B6/T05：与 Start/Stop/Shutdown 用同一把 lifecycle_latch_ 串行化。
++  // 两个线程并发 StartRaft 时，旧实现都会通过 joinable() 检查 → 对 joinable std::thread
++  // 赋值 = std::terminate；现在第二个调用在锁内看到线程已存在 → no-op。
++  if (tls_server_thread == this) {
++    Logger::Event(LogLevel::kError, "lifecycle_reject", {{"op", "start_raft"}, {"reason", "from_own_thread"}});
++    return;
++  }
++  std::scoped_lock lifecycle_lock(lifecycle_latch_);
++  if (stopping_.load() || lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated ||
++      shutdown_done_) {
++    Logger::Event(LogLevel::kWarn, "lifecycle_reject", {{"op", "start_raft"}, {"reason", "after_stop"}});
+     return;
+   }
++  if (raft_thread_.joinable()) {
++    return;  // 幂等：已经在跑
++  }
+   raft_stop_ = false;
+   raft_thread_ = std::thread([this]() { RaftLoop(); });
+ }
+ 
+ void ReplicaServer::StopRaft() {
++  // 从 raft 线程里停自己会 join 自己：只置停止标志并记录，不 join（C15-6 第 3 条）。
++  if (tls_server_thread == this) {
++    Logger::Event(LogLevel::kError, "lifecycle_reject", {{"op", "stop_raft"}, {"reason", "from_own_thread"}});
++    raft_stop_ = true;
++    return;
++  }
++  // 幂等 + 互斥：并发 StopRaft 旧实现会 double join（UB）；锁内先 joinable 判断再 join。
++  std::scoped_lock lifecycle_lock(lifecycle_latch_);
+   raft_stop_ = true;
+   if (raft_thread_.joinable()) {
+     raft_thread_.join();
+@@ -1808,11 +1882,27 @@ void ReplicaServer::StopRaft() {
+ }
+ 
+ void ReplicaServer::Shutdown() {
++  // 禁止在 server 自己的线程里 Shutdown：会 join 自己（accept/worker/raft）。
++  if (tls_server_thread == this) {
++    Logger::Event(LogLevel::kError, "lifecycle_reject", {{"op", "shutdown"}, {"reason", "from_own_thread"}});
++    return;
++  }
++  // 幂等 + 不可并发：shutdown_latch_ 串行化并发调用；第二个调用等第一个跑完后直接返回，
++  // 不会 double join / 对已关闭 fd double close。shutdown_done_ 让析构里的第二次调用
++  // 直接返回——此时 wal_log/hard_state/snapshot_store 可能已经先于 server 析构（R-TH-07）。
++  std::scoped_lock shutdown_lock(shutdown_latch_);
++  if (shutdown_done_) {
++    return;
++  }
++  // 先置 stopping_：停机中的 Propose/Query/ReplicateOnce/Apply 入口立即失败，
++  // 不再发 RPC、不再写 WAL，也不会让 Stop() 的 join 等满 10s（C15-6/LK15-15）。
++  stopping_.store(true);
+   StopRaft();  // 先不再选举/发心跳，避免停机过程中还把日志写出去
+   Stop();      // 再关监听与连接（join 所有 worker，之后的写都已完成）
+   if (wal_writer_ != nullptr) {
+     wal_writer_->Stop();  // 排空队列、join IO 线程：已 ACK 的记录一定已经落盘
+   }
++  shutdown_done_ = true;
+ }
+ 
+ auto ReplicaServer::GetRole() -> Role {
+@@ -1851,6 +1941,7 @@ void ReplicaServer::AdvanceCommitLocked() {
+ }
+ 
+ void ReplicaServer::RaftLoop() {
++  tls_server_thread = this;  // B6/T05：标记线程归属，禁止本线程回调 Stop/Shutdown（C15-6）
+   while (!raft_stop_.load()) {
+     std::this_thread::sleep_for(std::chrono::milliseconds(10));
+     if (raft_stop_.load()) {
+@@ -2092,6 +2183,10 @@ auto ReplicaServer::StartElection() -> bool {
+ }
+ 
+ void ReplicaServer::ReplicateOnce() {
++  // T05/C15-6：停机中不再组包、不再发 RPC、不再推进 commit/lease（LK15-15）。
++  if (stopping_.load()) {
++    return;
++  }
+   struct Outgoing {
+     int peer{0};
+     AppendEntriesRequest request;
+@@ -2192,6 +2287,16 @@ auto ReplicaServer::Propose(const std::string &payload, lsn_t lsn) -> ProposeRep
+   const auto propose_start = std::chrono::steady_clock::now();
+   ProposeReply reply;
+   WalEntry entry;
++  // T05/C15-6：停机中入口快速失败——不发 RPC、不写 WAL、不等满 10s 的提交 deadline。
++  // 没有这一条时 Stop() 的 worker join 最坏要等 Propose 的 10s 轮询（LK15-15/R-TH-03）。
++  if (stopping_.load()) {
++    std::scoped_lock lock(latch_);
++    reply.term = raft_state_.CurrentTerm();
++    reply.leader_id = raft_state_.LeaderId();
++    propose_failures_total_.Inc();
++    propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
++    return reply;
++  }
+   // P0-2：log_.Append 的"逻辑下标顺序"必须和 wal_writer_->Append 的"入队顺序"一致。
+   // WAL 记录不带 Raft index（恢复时下标 = base + 文件物理顺序），两个并发 Propose
+   // 若各自在 latch_ 里拿到 index 5/6、却在释放锁后按抢 WalWriter 队列的顺序入队，
+@@ -2238,7 +2343,8 @@ auto ReplicaServer::Propose(const std::string &payload, lsn_t lsn) -> ProposeRep
+ 
+   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(10000);
+   bool committed = false;
+-  while (std::chrono::steady_clock::now() < deadline) {
++  // 停机时立即跳出等待循环：最后一个未提交的 Propose 不应把 Shutdown 拖住 10s。
++  while (!stopping_.load() && std::chrono::steady_clock::now() < deadline) {
+     {
+       std::scoped_lock lock(latch_);
+       if (raft_state_.RoleValue() != Role::LEADER) {
+@@ -2256,6 +2362,9 @@ auto ReplicaServer::Propose(const std::string &payload, lsn_t lsn) -> ProposeRep
+         break;
+       }
+     }
++    if (stopping_.load()) {
++      break;
++    }
+     ReplicateOnce();
+     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+   }
+@@ -2275,6 +2384,13 @@ auto ReplicaServer::Propose(const std::string &payload, lsn_t lsn) -> ProposeRep
+ 
+ auto ReplicaServer::Query(const QueryRequest &request) -> QueryReply {
+   QueryReply reply;
++  // T05/C15-6：停机中快速失败——不发 ReadIndex 心跳、不等 2s 的状态机追平。
++  if (stopping_.load()) {
++    std::scoped_lock lock(latch_);
++    reply.term = raft_state_.CurrentTerm();
++    reply.leader_id = raft_state_.LeaderId();
++    return reply;
++  }
+   int term = 0;
+   int read_index = 0;
+   int last_index = 0;
+@@ -2377,15 +2493,16 @@ auto ReplicaServer::Query(const QueryRequest &request) -> QueryReply {
+   }
+ 
+   // ReadIndex 的等待部分：状态机必须至少应用到读点，否则可能读到旧值。
++  // 停机中直接退出等待（失败返回），不让 Shutdown 的 worker join 等满 2s。
+   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(2000);
+-  while (std::chrono::steady_clock::now() < deadline) {
++  while (!stopping_.load() && std::chrono::steady_clock::now() < deadline) {
+     if (LastApplied() >= read_index) {
+       break;
+     }
+     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+   }
+-  if (LastApplied() < read_index) {
+-    return reply;  // 超时：宁可失败也不返回可能过期的值
++  if (stopping_.load() || LastApplied() < read_index) {
++    return reply;  // 超时/停机：宁可失败也不返回可能过期的值
+   }
+ 
+   reply.found = state_machine_host_->Query(request.key, &reply.value);
+@@ -2568,6 +2685,15 @@ auto ReplicaServer::Term() -> int {
+ 
+ /** Apply one AppendEntries request to the local log (paper Figure 2, follower side). */
+ auto ReplicaServer::Apply(const AppendEntriesRequest &request) -> AppendEntriesReply {
++  // T05/C15-6：停机中快速失败——不再截断/追加日志、不再写 WAL，让 Stop() 的 worker join
++  // 尽快返回。reply.success=false 是安全的：leader 会把这条当丢包，恢复后重发。
++  if (stopping_.load()) {
++    AppendEntriesReply reply;
++    std::scoped_lock lock(latch_);
++    reply.term = raft_state_.CurrentTerm();
++    reply.success = false;
++    return reply;
++  }
+   // 整条请求串行化：日志落盘要被排在同一顺序上（follower 只有一个 leader，不会成为瓶颈）。
+   std::scoped_lock apply_lock(apply_latch_);
+ 
+@@ -2679,6 +2805,7 @@ auto ReplicaServer::Apply(const AppendEntriesRequest &request) -> AppendEntriesR
+ }
+ 
+ void ReplicaServer::ServeLoop() {
++  tls_server_thread = this;  // B6/T05：标记线程归属（accept 线程不得回调 Stop/Shutdown）
+   while (!stop_) {
+     sockaddr_in peer{};
+     int peer_length = sizeof(peer);
+@@ -2724,6 +2851,7 @@ void ReplicaServer::ServeLoop() {
+ }
+ 
+ void ReplicaServer::ServeConnection(std::uintptr_t connection_value) {
++  tls_server_thread = this;  // B6/T05：worker 线程不得回调本 server 的 Stop/StopRaft/Shutdown
+   const auto connection = static_cast<Socket>(connection_value);
+   std::string required_token;
+   {
+diff --git a/src/replication/wal_writer.cpp b/src/replication/wal_writer.cpp
+index dbe3424..208c531 100644
+--- a/src/replication/wal_writer.cpp
++++ b/src/replication/wal_writer.cpp
+@@ -30,6 +30,7 @@ WalWriter::WalWriter(WalStorage *file) : file_(file) {}
+ WalWriter::~WalWriter() { Stop(); }
+ 
+ auto WalWriter::Start(std::string *error) -> bool {
++  std::scoped_lock stop_lock(stop_latch_);
+   if (file_ == nullptr) {
+     if (error != nullptr) {
+       *error = "wal writer has no file";
+@@ -39,6 +40,13 @@ auto WalWriter::Start(std::string *error) -> bool {
+   if (running_.load()) {
+     return true;
+   }
++  if (stop_.load()) {
++    // T05：Stop 之后不可重启（与 ReplicaServer 生命周期一致，避免"假启动"）。
++    if (error != nullptr) {
++      *error = "wal writer already stopped";
++    }
++    return false;
++  }
+   stop_ = false;
+   running_ = true;
+   thread_ = std::thread([this]() { Loop(); });
+@@ -46,28 +54,55 @@ auto WalWriter::Start(std::string *error) -> bool {
+ }
+ 
+ void WalWriter::Stop() {
+-  if (!running_.load()) {
+-    return;
+-  }
++  // T05 竞态修复：Stop 全程被 stop_latch_ 串行化。并发 Stop 的第二个调用在第一个
++  // join 完成后进来，看到 running_ 已为 false 直接返回——旧实现两个线程都会走到
++  // thread_.join()（对同一 std::thread join 两次是 UB / std::terminate）。
++  std::scoped_lock stop_lock(stop_latch_);
++  // Stop 是终态：即使 writer 还没 Start（例如 RecoverFromWal 失败后直接析构），也置
++  // stop_，保证之后不会被"重启"（T05 生命周期语义与 ReplicaServer 的 Stop 一致）。
+   {
+     std::scoped_lock lock(mutex_);
+     stop_ = true;
+   }
++  if (!running_.load()) {
++    return;
++  }
++  running_ = false;
+   cv_.notify_all();
++  completion_cv_.notify_all();  // 唤醒可能在等 done 的调用方，让它们重新检查（随后返回失败）
+   if (thread_.joinable()) {
+     thread_.join();
+   }
+-  running_ = false;
+-}
+-
+-auto WalWriter::Submit(const std::shared_ptr<Task> &task) -> bool {
++  // 兜底：正常路径下 Loop 会在退出前把队列排空并置 done；这里仅防御"Submit 与 Stop
++  // 真正并发时任务漏置 done"，把残留任务标成失败并唤醒等待者，绝不让调用方永久阻塞。
+   {
+     std::scoped_lock lock(mutex_);
+-    queue_.push_back(task);
++    for (auto &task : queue_) {
++      if (!task->done) {
++        task->ok = false;
++        task->error = "wal writer stopped";
++        task->done = true;
++      }
++    }
++    queue_.clear();
+   }
+-  cv_.notify_one();
++  completion_cv_.notify_all();
++}
+ 
++auto WalWriter::Submit(const std::shared_ptr<Task> &task) -> bool {
+   std::unique_lock<std::mutex> lock(mutex_);
++  // "停止判定 + 入队"必须是同一个临界区：旧实现先在 mutex_ 下入队、释放后再加锁等 done；
++  // 若 Stop 在这两步之间 join 掉 IO 线程，任务永远不会被消费/置 done → 调用方永久阻塞
++  // （Propose/Apply 在停机中挂死就是这个原因，T05/C15-6）。
++  if (stop_.load() || !running_.load()) {
++    task->ok = false;
++    task->error = "wal writer is stopping";
++    task->done = true;
++    return false;
++  }
++  queue_.push_back(task);
++  cv_.notify_one();
++  // 等待完成期间锁由 wait 释放；Loop 在 mutex_ 下置 done 后 notify。
+   completion_cv_.wait(lock, [&task] { return task->done; });
+   return task->ok;
+ }
+diff --git a/test/recovery/chunked_snapshot_test.cpp b/test/recovery/chunked_snapshot_test.cpp
+index 3a23650..0d1bff6 100644
+--- a/test/recovery/chunked_snapshot_test.cpp
++++ b/test/recovery/chunked_snapshot_test.cpp
+@@ -25,8 +25,10 @@
+ 
+ #include "gtest/gtest.h"
+ #include "replication/crc32.h"
++#include "replication/snapshot_service.h"
+ #include "replication/snapshot_store.h"
+ #include "replication/state_machine.h"
++#include "replication/state_machine_host.h"
+ #include "replication/tcp_transport.h"
+ #include "replication/wal_log.h"
+ 
+@@ -234,6 +236,126 @@ TEST(ChunkedSnapshotTest, CorruptChunkIsRejectedWithoutSideEffects) {
+   EXPECT_EQ(node.server->LogSize(), 0);
+ }
+ 
++TEST(ChunkedSnapshotTest, AdoptFailureCarriesFollowerCurrentTerm) {
++  FollowerNode node;
++  ASSERT_TRUE(node.Start(20091, "adopt_term"));
++
++  // 先把 follower 的 term 抬到 5（模拟它已经见过更高 term 的 leader）。
++  ASSERT_TRUE(AppendEntries(node.transport.get(), 5, 0, 0, 0, {}).success);
++  ASSERT_EQ(node.server->Term(), 5);
++
++  // 旧 leader（term=3）的块：adopt_leader 必须拒绝，reply.term 要带出 follower 的 5。
++  SnapshotChunkRequest request;
++  request.term = 3;
++  request.leader_id = 1;
++  request.last_index = 1;
++  request.last_term = 3;
++  request.total_bytes = 4;
++  request.offset = 0;
++  request.data = {'a', 'b', 'c', 'd'};
++  request.chunk_crc = Crc32(request.data.data(), request.data.size());
++
++  SnapshotChunkReply reply;
++  ASSERT_TRUE(node.transport->InstallSnapshotChunk(0, request, &reply));
++  EXPECT_FALSE(reply.success);
++  EXPECT_EQ(reply.term, 5) << "adopt 失败必须带出 follower 的真实 term（B4 残留：旧实现回 0）";
++  EXPECT_EQ(node.store->LatestIndex(), 0);
++  EXPECT_EQ(node.server->LogSize(), 0);
++}
++
++TEST(ChunkedSnapshotTest, RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart) {
++  FollowerNode node;
++  ASSERT_TRUE(node.Start(20071, "restore_fail"));
++
++  // CRC 正确但状态机解析不了的 payload（1 字节，读不出 count）：restore 必然失败。
++  std::vector<char> bad_state{0x7f};
++  SnapshotChunkReply reply;
++  (void)SendChunks(node.transport.get(), bad_state, 5, 1, 8, &reply);
++  EXPECT_FALSE(reply.success) << "restore 失败必须让 leader 重试";
++  EXPECT_EQ(node.store->LatestIndex(), 0) << "R-SNAP-04：restore 失败绝不能 publish 快照";
++  EXPECT_EQ(node.server->SnapshotIndex(), 0);
++  EXPECT_EQ(node.server->LogSize(), 0);
++  EXPECT_TRUE(node.kv->Data().empty());
++  EXPECT_GE(node.server->PersistErrors(), 1) << "R-SNAP-08：install 失败要计数";
++
++  node.server.reset();
++  node.transport.reset();
++
++  // 重启必须仍能恢复：旧实现会把装不上的快照 publish 进 store，导致 RecoverFromWal 直接失败。
++  WalLog reopened{node.wal_dir};
++  std::string error;
++  ASSERT_TRUE(reopened.Open(&error)) << error;
++  KvStateMachine kv;
++  SnapshotStore store{node.snap_dir};
++  const int port2 = PickFreePort(20081);
++  ASSERT_GT(port2, 0);
++  ReplicaServer server{0, port2};
++  server.SetWalStorage(&reopened);
++  server.SetStateMachine(&kv);
++  server.SetSnapshotStore(&store);
++  EXPECT_TRUE(server.RecoverFromWal(&error)) << error;
++}
++
++TEST(ChunkedSnapshotTest, AdoptLeaderCalledOncePerInstallStage) {
++  // R-SNAP-02（T-08 等价证据）：adopt_leader 会 fsync hard state，必须只在 stage 起点
++  // （offset == 0）或 term 变化时调用；旧实现每块都调一次（1MB 快照≈16 次 fsync）。
++  // 这里直接对 SnapshotService 计数，不依赖磁盘 fsync 计数，跨平台稳定。
++  const auto base = TempDir("adopt_budget");
++  SnapshotStore store{(std::filesystem::path(base) / "snap").string()};
++  KvStateMachine kv;
++  StateMachineHost host{&kv};
++
++  SnapshotService service;
++  service.SetStore(&store);
++  service.SetHost(&host);
++
++  int adopt_calls = 0;
++  int install_base_calls = 0;
++  SnapshotContext context;
++  context.current_term = [] { return 4; };
++  context.adopt_leader = [&adopt_calls](int, int) {
++    adopt_calls++;
++    return true;
++  };
++  context.last_log_index = [] { return 0; };
++  context.install_base = [&install_base_calls](int, int) {
++    install_base_calls++;
++    return true;
++  };
++  service.SetContext(std::move(context));
++
++  KvStateMachine leader_state;
++  leader_state.Apply(MakeEntry(1, 1, "a=1"));
++  leader_state.Apply(MakeEntry(1, 2, "b=2"));
++  std::vector<char> state;
++  ASSERT_TRUE(leader_state.Serialize(&state));
++  ASSERT_GT(state.size(), 16U) << "payload 必须跨多块，才能区分每块/每 stage 的 adopt 调用";
++
++  SnapshotChunkReply last;
++  std::uint64_t offset = 0;
++  while (offset < state.size()) {
++    const auto size = std::min<std::uint64_t>(8, state.size() - offset);
++    SnapshotChunkRequest request;
++    request.term = 4;
++    request.leader_id = 1;
++    request.last_index = 2;
++    request.last_term = 1;
++    request.total_bytes = state.size();
++    request.offset = offset;
++    request.data.assign(state.begin() + static_cast<std::ptrdiff_t>(offset),
++                        state.begin() + static_cast<std::ptrdiff_t>(offset + size));
++    request.chunk_crc = Crc32(request.data.data(), request.data.size());
++    last = service.InstallChunk(request);
++    ASSERT_TRUE(last.success) << "install 中途失败，offset=" << offset;
++    offset += size;
++  }
++  EXPECT_TRUE(last.installed);
++  EXPECT_EQ(adopt_calls, 1) << "R-SNAP-02：同 term 的多块安装只能 adopt 一次（每块 fsync 会放大 ACK 延迟）";
++  EXPECT_EQ(install_base_calls, 1);
++  EXPECT_EQ(store.LatestIndex(), 2);
++  EXPECT_EQ(service.Index(), 2);
++}
++
+ TEST(ChunkedSnapshotTest, ReinstallWhenAlreadyCaughtUpIsIdempotent) {
+   FollowerNode node;
+   ASSERT_TRUE(node.Start(20031, "idempotent"));
+diff --git a/test/recovery/fault_injection_test.cpp b/test/recovery/fault_injection_test.cpp
+index c6afc17..077f816 100644
+--- a/test/recovery/fault_injection_test.cpp
++++ b/test/recovery/fault_injection_test.cpp
+@@ -226,4 +226,77 @@ TEST(FaultInjectionTest, InstallChunkSaveFailureKeepsLocalLogIntact) {
+   EXPECT_EQ(store.LatestIndex(), 0);
+ }
+ 
++TEST(FaultInjectionTest, InstallChunkWalResetFailureIsReportedAndSurvivesRestart) {
++  const auto dir = TempDir("install_wal_reset");
++  const auto wal_dir = (std::filesystem::path(dir) / "wal").string();
++  const auto snap_dir = (std::filesystem::path(dir) / "snap").string();
++  const int port = PickFreePort(20141);
++  ASSERT_GT(port, 0);
++
++  KvStateMachine leader_state;
++  leader_state.Apply(MakeEntry(1, 1, "a=1"));
++  leader_state.Apply(MakeEntry(1, 2, "b=2"));
++  std::vector<char> state;
++  ASSERT_TRUE(leader_state.Serialize(&state));
++
++  {
++    WalLog wal{wal_dir};
++    std::string error;
++    ASSERT_TRUE(wal.Open(&error)) << error;
++    FaultPlan plan;
++    plan.fail_reset_at = 1;  // install_base 的 ResetAtBase 第一次就失败（R-SNAP-03）
++    FaultyWalStorage faulty{&wal, plan};
++
++    SnapshotStore store{snap_dir};
++    KvStateMachine kv;
++    ReplicaServer server{0, port};
++    server.SetWalStorage(&faulty);
++    server.SetStateMachine(&kv);
++    server.SetSnapshotStore(&store);
++    ASSERT_TRUE(server.RecoverFromWal(&error)) << error;
++    ASSERT_TRUE(server.Start());
++
++    TcpTransport transport{std::vector<int>{port}};
++    std::uint64_t offset = 0;
++    SnapshotChunkReply last_reply;
++    while (offset < state.size()) {
++      const auto size = std::min<std::uint64_t>(8, state.size() - offset);
++      SnapshotChunkRequest request;
++      request.term = 1;
++      request.leader_id = 1;
++      request.last_index = 2;
++      request.last_term = 1;
++      request.total_bytes = state.size();
++      request.offset = offset;
++      request.data.assign(state.begin() + static_cast<std::ptrdiff_t>(offset),
++                          state.begin() + static_cast<std::ptrdiff_t>(offset + size));
++      request.chunk_crc = Crc32(request.data.data(), request.data.size());
++      ASSERT_TRUE(transport.InstallSnapshotChunk(0, request, &last_reply));
++      if (!last_reply.success) {
++        break;
++      }
++      offset += size;
++    }
++    EXPECT_FALSE(last_reply.success) << "R-SNAP-03：WAL reset 失败必须把失败传给发送方";
++    EXPECT_GE(server.PersistErrors(), 1) << "R-SNAP-03/08：install 失败必须计数";
++    EXPECT_EQ(faulty.InjectedFailures(), 1);
++    EXPECT_EQ(server.SnapshotIndex(), 0) << "install 失败不能推进 SetPosition";
++  }
++
++  // 失败后重启仍能恢复：publish 在 install_base 之前落地，RecoverFromWal 以 store 的 base
++  // 跳过 WAL 旧前缀，不会出现"store 里有一份装不上的快照"或 snapshot/WAL base 分裂。
++  WalLog reopened{wal_dir};
++  std::string error;
++  ASSERT_TRUE(reopened.Open(&error)) << error;
++  SnapshotStore store{snap_dir};
++  KvStateMachine kv;
++  const int port2 = PickFreePort(20151);
++  ASSERT_GT(port2, 0);
++  ReplicaServer server{0, port2};
++  server.SetWalStorage(&reopened);
++  server.SetStateMachine(&kv);
++  server.SetSnapshotStore(&store);
++  EXPECT_TRUE(server.RecoverFromWal(&error)) << error;
++}
++
+ }  // namespace bustub::replication
+diff --git a/test/recovery/snapshot_state_test.cpp b/test/recovery/snapshot_state_test.cpp
+index c54d1c2..b5e32e1 100644
+--- a/test/recovery/snapshot_state_test.cpp
++++ b/test/recovery/snapshot_state_test.cpp
+@@ -22,6 +22,12 @@
+ #include <thread>  // NOLINT
+ #include <vector>
+ 
++#if defined(_WIN32)
++#include <process.h>
++#else
++#include <unistd.h>
++#endif
++
+ #include "gtest/gtest.h"
+ #include "replication/snapshot_file.h"
+ #include "replication/snapshot_store.h"
+@@ -33,8 +39,21 @@ namespace bustub::replication {
+ 
+ namespace {
+ 
++auto ProcessId() -> unsigned long {
++#if defined(_WIN32)
++  return static_cast<unsigned long>(_getpid());
++#else
++  return static_cast<unsigned long>(getpid());
++#endif
++}
++
++// 临时目录按**进程**隔离，而不是固定 `%TEMP%/bustub_snapshot_state_test`：
++// 多个测试进程并发跑同一个二进制时（CI 重复跑、并行跑），固定路径会被互相
++// remove_all/rename，Windows 上就是 "另一个程序正在使用此文件" 的 flake。
+ auto TempDir(const std::string &name) -> std::string {
+-  const auto dir = std::filesystem::temp_directory_path() / "bustub_snapshot_state_test" / name;
++  static const auto root =
++      std::filesystem::temp_directory_path() / ("bustub_snapshot_state_test_p" + std::to_string(ProcessId()));
++  const auto dir = root / name;
+   std::filesystem::remove_all(dir);
+   std::filesystem::create_directories(dir);
+   return dir.string();
+diff --git a/tools/bustub-replica/main.cpp b/tools/bustub-replica/main.cpp
+index f91cc62..ebea144 100644
+--- a/tools/bustub-replica/main.cpp
++++ b/tools/bustub-replica/main.cpp
+@@ -218,6 +218,19 @@ auto main(int argc, char **argv) -> int {
+   metrics.RegisterGauge("sql_apply_lag", "node=\"" + std::to_string(options.id) + "\"",
+                         [&] { return static_cast<double>(std::max(0, server.CommitIndex() - server.LastApplied())); });
+   std::unique_ptr<bustub::replication::HttpServer> http_server;
++  // T05/B6（doc13 R-TH-07）：`server` 声明在 state_machine/metrics/transport/wal_log/
++  // snapshot_store/hard_state 之前，按逆序析构时这些依赖对象会先于 server 销毁。
++  // 启动失败若直接 return，server 的 raft/worker/WalWriter 线程可能还在使用已析构的
++  // WalLog/HardState/SnapshotStore → 析构期 UAF。因此 server 构造之后的早退统一走这里：
++  // 显式 Shutdown（幂等：StopRaft → Stop → WalWriter::Stop）先把线程收干净，再让局部
++  // 对象析构；正常路径末尾同样先停 txn_monitor/HTTP 再 Shutdown。
++  auto shutdown_and_fail = [&]() -> int {
++    if (http_server != nullptr) {
++      http_server->Stop();  // C15-9：HTTP 必须先于 server 停
++    }
++    server.Shutdown();
++    return 1;
++  };
+   bustub::replication::TcpTransport transport{options.ports};
+   bustub::replication::FaultyRaftTransport faulty_transport{&transport, static_cast<int>(options.ports.size())};
+   if (!auth_token.empty()) {
+@@ -238,7 +251,7 @@ auto main(int argc, char **argv) -> int {
+   std::string error;
+   if (!wal_log.Open(&error)) {
+     std::cerr << "bustub-replica: open raft wal: " << error << "\n";
+-    return 1;
++    return shutdown_and_fail();
+   }
+   bustub::replication::SnapshotStore snapshot_store{snapshot_dir};
+   snapshot_store.CleanupBroken();
+@@ -247,25 +260,25 @@ auto main(int argc, char **argv) -> int {
+ 
+   if (!server.RecoverFromWal(&error)) {
+     std::cerr << "bustub-replica: recover: " << error << "\n";
+-    return 1;
++    return shutdown_and_fail();
+   }
+ 
+   bustub::replication::HardState hard_state{hard_state_path};
+   if (!hard_state.Load(&error)) {
+     std::cerr << "bustub-replica: hard state: " << error << "\n";
+-    return 1;
++    return shutdown_and_fail();
+   }
+   server.SetHardState(&hard_state);
+   if (!server.LoadHardState(&error)) {
+     std::cerr << "bustub-replica: load hard state: " << error << "\n";
+-    return 1;
++    return shutdown_and_fail();
+   }
+ 
+   server.SetClusterPorts(options.ports);
+   server.SetTransport(&faulty_transport);
+   if (!server.Start()) {
+     std::cerr << "bustub-replica: cannot bind port " << options.port << "\n";
+-    return 1;
++    return shutdown_and_fail();
+   }
+   server.StartRaft();
+   if (options.metrics_port > 0) {
+@@ -281,7 +294,7 @@ auto main(int argc, char **argv) -> int {
+     std::string http_error;
+     if (!http_server->Start(&http_error)) {
+       std::cerr << "bustub-replica: metrics: " << http_error << "\n";
+-      return 1;
++      return shutdown_and_fail();
+     }
+   }
+   server.SetMetrics(&metrics);

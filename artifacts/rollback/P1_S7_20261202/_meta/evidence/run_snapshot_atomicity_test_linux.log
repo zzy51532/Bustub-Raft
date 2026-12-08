@@ -1,0 +1,38 @@
+Running main() from gmock_main.cc
+[==========] Running 11 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 11 tests from SnapshotAtomicityTest
+[ RUN      ] SnapshotAtomicityTest.ChildCrashWorkload
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:347: Skipped
+child-only：本用例只由 CrashHarness 以 --gtest_filter=SnapshotAtomicityTest.ChildCrashWorkload 调度
+
+[  SKIPPED ] SnapshotAtomicityTest.ChildCrashWorkload (1 ms)
+[ RUN      ] SnapshotAtomicityTest.PublishOrderIsStateManifestThenRename
+[       OK ] SnapshotAtomicityTest.PublishOrderIsStateManifestThenRename (6 ms)
+[ RUN      ] SnapshotAtomicityTest.SaveFailureDoesNotCompactOrLoseLatestGeneration
+2026-12-01T19:28:19.955Z error node=0 event=snapshot_fail stage=save index=2 error=injected snapshot save failure
+[       OK ] SnapshotAtomicityTest.SaveFailureDoesNotCompactOrLoseLatestGeneration (3 ms)
+[ RUN      ] SnapshotAtomicityTest.SaveFromFileFailureLeavesOldGenerationOnly
+[       OK ] SnapshotAtomicityTest.SaveFromFileFailureLeavesOldGenerationOnly (0 ms)
+[ RUN      ] SnapshotAtomicityTest.ReplaceSameIndexGenerationKeepsOneValidGeneration
+[       OK ] SnapshotAtomicityTest.ReplaceSameIndexGenerationKeepsOneValidGeneration (0 ms)
+[ RUN      ] SnapshotAtomicityTest.HalfWrittenFormsAreIgnoredAndCleaned
+[       OK ] SnapshotAtomicityTest.HalfWrittenFormsAreIgnoredAndCleaned (0 ms)
+[ RUN      ] SnapshotAtomicityTest.CrashDuringSnapshotSerializeKeepsOldGenerationUsable
+[       OK ] SnapshotAtomicityTest.CrashDuringSnapshotSerializeKeepsOldGenerationUsable (5 ms)
+[ RUN      ] SnapshotAtomicityTest.CrashDuringSnapshotPublishIgnoresHalfGeneration
+[       OK ] SnapshotAtomicityTest.CrashDuringSnapshotPublishIgnoresHalfGeneration (5 ms)
+[ RUN      ] SnapshotAtomicityTest.CrashAfterPublishBeforeGcUsesNewGeneration
+[       OK ] SnapshotAtomicityTest.CrashAfterPublishBeforeGcUsesNewGeneration (5 ms)
+[ RUN      ] SnapshotAtomicityTest.CrashBetweenSnapshotPublishAndWalCompaction
+[       OK ] SnapshotAtomicityTest.CrashBetweenSnapshotPublishAndWalCompaction (6 ms)
+[ RUN      ] SnapshotAtomicityTest.CrashMidWalTruncationEitherRecoversOrRefuses
+[       OK ] SnapshotAtomicityTest.CrashMidWalTruncationEitherRecoversOrRefuses (6 ms)
+[----------] 11 tests from SnapshotAtomicityTest (55 ms total)
+
+[----------] Global test environment tear-down
+[==========] 11 tests from 1 test suite ran. (58 ms total)
+[  PASSED  ] 10 tests.
+[  SKIPPED ] 1 test, listed below:
+[  SKIPPED ] SnapshotAtomicityTest.ChildCrashWorkload
+RC=0

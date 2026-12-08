@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BusTub 复制层 · 实时演示控制台</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #131a2e; --panel2: #0f1526; --line: #26304d;
+    --text: #e6ecff; --muted: #8b97b8; --accent: #6ea8fe; --ok: #38d39f;
+    --warn: #f2b84b; --bad: #ff6b81; --leader: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
+  header { padding: 18px 24px 6px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; font-weight: 650; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted); }
+  .pill.leader { color: var(--leader); border-color: #4c3d86; }
+  main { padding: 12px 24px 32px; display: grid; gap: 14px; grid-template-columns: 1.4fr 1fr; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+  .controls { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { background: #1c2743; color: var(--text); border: 1px solid var(--line); border-radius: 9px;
+           padding: 8px 12px; font: inherit; cursor: pointer; transition: .15s; }
+  button:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+  button.danger { border-color: #5c2634; color: #ffc2cb; }
+  button.primary { background: #22406f; border-color: #33578f; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input[type=number], input[type=text] { width: 74px; background: var(--panel2); color: var(--text);
+           border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: inherit; }
+  .nodes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .node { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .node.is-leader { border-color: #4c3d86; box-shadow: 0 0 0 1px #4c3d8644 inset; }
+  .node.is-down { opacity: .55; }
+  .node.is-isolated { border-color: #5c2634; background: #1b1219; }
+  .node-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .node-name { font-weight: 650; }
+  .badge { font-size: 11px; padding: 2px 9px; border-radius: 999px; background: #222c47; color: var(--muted); }
+  .badge.LEADER { background: #33265e; color: #c9b8ff; }
+  .badge.CANDIDATE { background: #453a1f; color: var(--warn); }
+  .badge.DOWN { background: #3a1f27; color: var(--bad); }
+  .kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px; font-variant-numeric: tabular-nums; }
+  .kv div { display: flex; justify-content: space-between; border-bottom: 1px dashed #1d2740; padding: 2px 0; }
+  .kv span:first-child { color: var(--muted); font-size: 12px; }
+  .kv span:last-child { font-weight: 600; }
+  .bar { height: 6px; background: #0a0f1d; border-radius: 999px; margin-top: 10px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3d7bfd, #6ea8fe); transition: width .3s; }
+  .bar > i.lag { background: linear-gradient(90deg, #f2b84b, #ff6b81); }
+  .chart { width: 100%; height: 180px; display: block; }
+  .legend { display: flex; gap: 14px; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  .events { max-height: 260px; overflow: auto; font-variant-numeric: tabular-nums; }
+  .event { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #1d2740; font-size: 13px; }
+  .event time { color: var(--muted); white-space: nowrap; }
+  .event b { color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .banner { grid-column: 1 / -1; border-radius: 10px; padding: 10px 14px; border: 1px solid var(--line);
+            background: var(--panel2); color: var(--muted); }
+  .banner.ok { border-color: #1f5b49; color: #b9f5e1; background: #10261f; }
+  .banner.bad { border-color: #5c2634; color: #ffc2cb; background: #25131a; }
+  footer { color: var(--muted); font-size: 12px; padding: 0 24px 24px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>BusTub 复制层 · 实时演示控制台</h1>
+  <span class="sub" id="meta">连接中…</span>
+  <span class="pill" id="leaderPill">leader: …</span>
+  <span class="pill" id="dataRoot"></span>
+</header>
+
+<main>
+  <div class="controls">
+    <button class="primary" data-action="start">启动集群</button>
+    <button class="danger" data-action="halt">SIGTERM 停机</button>
+    <button class="danger" data-action="reset">清空数据重启</button>
+    <span style="width:12px"></span>
+    <label>写 N 条 <input type="number" id="writeCount" value="20" min="1" max="500"></label>
+    <button data-action="write">写入</button>
+    <button data-action="kill_leader">kill -9 leader</button>
+    <label>节点 <select id="nodeTarget" style="background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px"></select></label>
+    <button data-action="kill_node">kill -9 选中节点</button>
+    <button data-action="restart_node">重启选中节点</button>
+    <button data-action="snapshot">观察快照 / WAL 回收</button>
+    <label>读 key <input type="text" id="queryKey" value="k0" style="width:64px"></label>
+    <button data-action="query">线性一致读</button>
+    <button data-action="linearizability">一致性检查</button>
+    <button data-action="isolate_follower">隔离 follower</button>
+    <button data-action="isolate_leader">隔离 leader</button>
+    <button data-action="heal">恢复网络</button>
+    <a href="/api/report" target="_blank">导出报告</a>
+  </div>
+
+  <div class="banner" id="banner">点击“启动集群”（若已启动可忽略）。所有动作都会真实操作 3 个 replicationd 进程。</div>
+
+  <section class="nodes" id="nodes"></section>
+
+  <section class="panel">
+    <h2>复制进度（log / commit）</h2>
+    <svg class="chart" id="chart" viewBox="0 0 600 180" preserveAspectRatio="none"></svg>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="panel">
+    <h2>事件时间线</h2>
+    <div class="events" id="events"></div>
+  </section>
+</main>
+
+<footer>
+  node 卡片来自各节点 <code>/metrics</code>；写入/查询走 <code>raftctl</code>；kill -9 后控制台会自动重启该节点并等它追平。
+  详情见 <code>docs/展示载体-实时控制台.md</code>。
+</footer>
+
+<script>
+const roleColor = {FOLLOWER: "#6ea8fe", CANDIDATE: "#f2b84b", LEADER: "#a78bfa", DOWN: "#ff6b81"};
+const state = {busy: false, nodes: [], history: [], events: [], config: {write_count: 20}};
+let actionInFlight = false;
+
+function qs(id) { return document.getElementById(id); }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function render(stateData) {
+  state.nodes = stateData.nodes || [];
+  state.history = stateData.history || [];
+  state.events = stateData.events || [];
+  state.busy = stateData.busy || actionInFlight;
+  state.config = stateData.config || state.config;
+
+  const leader = stateData.leader;
+  qs("meta").textContent = `nodes=${stateData.node_count ?? state.nodes.length} · quorum=${stateData.quorum ?? "-"} · term=${stateData.term} · max_log=${stateData.max_log} · min_commit=${stateData.min_commit}`
+    + (stateData.pin_cpus ? " · 每节点独占一个物理核" : "");
+  qs("leaderPill").textContent = leader >= 0 ? `leader: node${leader}` : "leader: 无";
+  qs("leaderPill").className = "pill" + (leader >= 0 ? " leader" : "");
+  qs("dataRoot").textContent = stateData.data_root || "";
+
+  const target = qs("nodeTarget");
+  const ids = state.nodes.map(n => n.id).join(",");
+  if (target && target.dataset.ids !== ids) {
+    target.innerHTML = state.nodes.map(n => `<option value="${n.id}">node${n.id}</option>`).join("");
+    target.dataset.ids = ids;
+  }
+
+  qs("nodes").innerHTML = state.nodes.map(n => {
+    const role = n.alive ? n.role_name : "DOWN";
+    const isolated = (stateData.faults || []).includes(n.id);
+    const lag = Math.max(0, (stateData.max_log || 0) - n.log);
+    const pct = n.log > 0 ? Math.min(100, (n.commit / n.log) * 100) : 0;
+    return `
+    <article class="node ${role === "LEADER" ? "is-leader" : ""} ${n.alive ? "" : "is-down"} ${isolated ? "is-isolated" : ""}">
+      <div class="node-head">
+        <span class="node-name">node${n.id} <span class="sub">:${n.raft_port}</span></span>
+        <span>
+          ${isolated ? '<span class="badge DOWN">ISOLATED</span> ' : ''}
+          <span class="badge ${role}">${role}</span>
+        </span>
+      </div>
+      <div class="kv">
+        <div><span>term</span><span>${n.term}</span></div>
+        <div><span>leader</span><span>${n.leader_id >= 0 ? "node" + n.leader_id : "—"}</span></div>
+        <div><span>log</span><span>${n.log}</span></div>
+        <div><span>commit</span><span>${n.commit}</span></div>
+        <div><span>applied</span><span>${n.applied}</span></div>
+        <div><span>快照 index</span><span>${n.snapshot_index}</span></div>
+        <div><span>WAL 字节</span><span>${n.wal_bytes}</span></div>
+        <div><span>WAL 段</span><span>${n.wal_segments}</span></div>
+        <div><span>fsync</span><span>${n.fsync_total}</span></div>
+        <div><span>persist_err</span><span style="color:${n.persist_errors ? "var(--bad)" : "inherit"}">${n.persist_errors}</span></div>
+      </div>
+      <div class="bar" title="commit/log = ${pct.toFixed(0)}%"><i style="width:${pct}%"></i></div>
+      <div class="sub" style="margin-top:6px">
+        ${lag > 0 ? `<span style="color:var(--warn)">落后 ${lag} 条</span>` : "已追平"}
+        · <a href="/api/log/${n.id}" target="_blank">节点日志</a>
+        ${n.cpu_configured >= 0 ? ` · CPU ${n.cpu_configured} (core ${n.cpu_core})${n.cpu_last >= 0 ? ` · 最近 ${n.cpu_last}` : ""}` : ""}
+      </div>
+    </article>`;
+  }).join("");
+
+  renderChart();
+  qs("events").innerHTML = state.events.map(e =>
+    `<div class="event"><time>${esc(e.t)}</time><b>${esc(e.kind)}</b><span>${esc(e.detail)}</span></div>`
+  ).join("") || `<div class="sub">还没有事件。</div>`;
+
+  const banner = qs("banner");
+  const last = stateData.last_action;
+  if (state.busy) { banner.className = "banner"; banner.textContent = "⏳ 动作执行中…"; }
+  else if (last) {
+    banner.className = "banner " + (last.ok ? "ok" : "bad");
+    banner.textContent = `${last.ok ? "✓" : "✗"} ${last.name} · ${last.detail}`;
+  } else {
+    banner.className = "banner";
+    banner.textContent = "点击“启动集群”（若已启动可忽略）。所有动作都会真实操作 3 个 replicationd 进程。";
+  }
+  document.querySelectorAll("button[data-action]").forEach(b => {
+    b.disabled = state.busy || (b.dataset.action !== "start" && !state.nodes.some(n => n.alive));
+  });
+}
+
+function renderChart() {
+  const svg = qs("chart");
+  const history = state.history;
+  if (history.length < 2) { svg.innerHTML = ""; qs("legend").innerHTML = ""; return; }
+  const w = 600, h = 180, pad = 6;
+  const maxY = Math.max(1, ...history.flatMap(p => p.nodes.map(n => Math.max(n.log, n.commit))));
+  const n = history.length;
+  const x = i => pad + (i / (n - 1)) * (w - pad * 2);
+  const y = v => h - pad - (v / maxY) * (h - pad * 2);
+
+  let parts = "";
+  const palette = ["#6ea8fe", "#a78bfa", "#38d39f", "#f2b84b", "#ff6b81", "#4dd0e1", "#f06292", "#b0bec5"];
+  const ids = state.nodes.map(n => n.id);
+  ids.forEach((id, idx) => {
+    const color = palette[idx % palette.length];
+    const logPts = history.map((p, i) => `${x(i).toFixed(1)},${y(p.nodes.find(d => d.id === id)?.log || 0).toFixed(1)}`).join(" ");
+    const commitPts = history.map((p, i) => `${x(i).toFixed(1)},${y(p.nodes.find(d => d.id === id)?.commit || 0).toFixed(1)}`).join(" ");
+    parts += `<polyline points="${logPts}" fill="none" stroke="${color}" stroke-width="1.6" opacity=".85"/>`;
+    parts += `<polyline points="${commitPts}" fill="none" stroke="${color}" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>`;
+  });
+  parts += `<text x="${pad}" y="12" fill="#8b97b8" font-size="10">max=${maxY}（实线 log / 虚线 commit）</text>`;
+  svg.innerHTML = parts;
+  qs("legend").innerHTML = ids.map((id, idx) =>
+    `<span><i style="background:${palette[idx % palette.length]}"></i>node${id}</span>`
+  ).join("");
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/state", {cache: "no-store"});
+    render(await r.json());
+  } catch (e) {
+    qs("banner").className = "banner bad";
+    qs("banner").textContent = "无法连接控制台：" + e;
+  }
+}
+
+async function act(action) {
+  if (actionInFlight) return;
+  const payload = {action};
+  if (action === "write") payload.count = Number(qs("writeCount").value || 20);
+  if (action === "kill_node" || action === "restart_node") payload.node = Number(qs("nodeTarget").value || 0);
+  if (action === "query") payload.key = qs("queryKey").value || "k0";
+  actionInFlight = true;
+  qs("banner").className = "banner";
+  qs("banner").textContent = `⏳ ${action} 执行中…`;
+  try {
+    const r = await fetch("/api/action", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
+    });
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    render(data.state);
+  } catch (e) {
+    qs("banner").className = "banner bad";
+    qs("banner").textContent = "动作失败：" + e;
+  } finally {
+    actionInFlight = false;
+  }
+}
+
+document.querySelectorAll("button[data-action]").forEach(btn => {
+  btn.addEventListener("click", () => act(btn.dataset.action));
+});
+
+refresh();
+setInterval(() => { if (!actionInFlight) refresh(); }, 700);
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+[apply] wire ¿é£ºtcp_transport.cpp µÚ 59-957 ÐÐ£¨899 ÐÐ£©
+[apply] block_lines=59-957, block_count=899, functions_total=46, codec_pairs=21, pure_wire_43=43, using_count=48, wire_h_lines=145, wire_cpp_lines=876, tcp_before_lines=2561, tcp_after_lines=1712
+[apply] wire_codec_internal.h sha256 = 3e0d57c5eed51b695aa45e5b2c136951ee2c82dee77e28b916a8bed68674f584
+[apply] wire_codec.cpp        sha256 = be69690bf4ee5460cc1182022491784c92f7b879223b30e606821023284e7041
+[apply] tcp_transport.cpp     sha256 = 84d3ae294b88d733da866e1373ce3c81ecb3fbcc847d31cb2db88d24179bf7c8
+[apply] CMakeLists.txt        sha256 = 348c52ac3443c0bd51c351b329b05657545b5ab6649d892dfc5255c3e87e6d5a
+[apply] verify_dir1.sh        sha256 = 2ffd42bcd2aca9b03b8b39f45bedaea9ceb60743406c83696a3ac7191ff22421

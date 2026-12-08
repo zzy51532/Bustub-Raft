@@ -1,0 +1,2 @@
+SUMMARY asan: sanitizer_report=0/15 gtest_failed=0/15
+SUMMARY tsan: sanitizer_report=1/15 gtest_failed=1/15

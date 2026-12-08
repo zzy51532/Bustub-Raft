@@ -1,0 +1,19 @@
+== 方向一 C6：必跑 4 目标（build-linux，WSL2 Ubuntu）==
+
+PASS	sql_rpc_version_test	[  PASSED  ] 10 tests.	log=artifacts/ci/dir1_c6_rpc_version/logs/sql_rpc_version_test.log
+PASS	sql_replica_service_test	[  PASSED  ] 2 tests.	log=artifacts/ci/dir1_c6_rpc_version/logs/sql_replica_service_test.log
+PASS	replica_sql_e2e_test	[  PASSED  ] 1 test.	log=artifacts/ci/dir1_c6_rpc_version/logs/replica_sql_e2e_test.log
+PASS	cluster_faults_test	[  PASSED  ] 1 test.	log=artifacts/ci/dir1_c6_rpc_version/logs/cluster_faults_test.log
+
+== 新测试 3 轮重复 ==
+[  PASSED  ] 10 tests.
+[  PASSED  ] 10 tests.
+[  PASSED  ] 10 tests.
+
+== replica_sql_e2e_test 3 轮重复 ==
+[  PASSED  ] 1 test.
+[  PASSED  ] 1 test.
+[  PASSED  ] 1 test.
+
+== 真实 3 进程 CLI e2e ==
+[p5] PASS

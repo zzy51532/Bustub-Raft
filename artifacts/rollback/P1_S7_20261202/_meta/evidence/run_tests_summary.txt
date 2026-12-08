@@ -1,0 +1,9 @@
+snapshot_test                      RC=0  PASS=1   SKIP=0   FAIL=0
+snapshot_state_test                RC=0  PASS=10  SKIP=0   FAIL=0
+chunked_snapshot_test              RC=0  PASS=9   SKIP=0   FAIL=0
+snapshot_atomicity_test            RC=0  PASS=10  SKIP=1   FAIL=0
+install_atomicity_test             RC=0  PASS=9   SKIP=1   FAIL=0
+recovery_determinism_test          RC=0  PASS=7   SKIP=0   FAIL=0
+compaction_test                    RC=0  PASS=4   SKIP=0   FAIL=0
+crash_points_test_I_filter         RC=0  PASS=7   SKIP=0   FAIL=0
+crash_points_test                  RC=0  PASS=33  SKIP=1   FAIL=0

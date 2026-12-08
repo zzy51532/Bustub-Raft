@@ -1,0 +1,8 @@
+Running main() from gmock_main.cc
+replica app: Run() requires RUNNING state (current=READY)
+run modes require sql state machine
+LEADER id=0 port=28800
+OK
+Table created with id = 0	
+[==========] 12 tests from 1 test suite ran. (1369 ms total)
+[  PASSED  ] 12 tests.

@@ -1,0 +1,6 @@
+Running main() from gmock_main.cc
+2026-11-28T03:08:49.299Z error node=0 event=sql_fenced node=0 reason=test fence
+2026-11-28T03:08:49.336Z error node=0 event=sql_fenced node=0 reason=fence before snapshot restore
+2026-11-28T03:08:49.377Z error node=0 event=sql_fenced node=0 reason=persist fence
+[==========] 17 tests from 1 test suite ran. (140 ms total)
+[  PASSED  ] 17 tests.

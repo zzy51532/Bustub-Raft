@@ -1,0 +1,15 @@
+# P1-S6 备份文件清单（2026-12-02）
+
+> 备份对象：P1-S6 动手前（= P1-S5 after）工作区的 3 个文件。
+> 校验：`cd artifacts/rollback/P1_S6_20261202 && sha256sum -c SHA256SUMS`。
+
+| # | 文件 | 行数 | bytes | sha256 | 说明 |
+|---|---|---:|---:|---|---|
+| 1 | `files/src/replication/raft_node.cpp` | 1272 | 58117 | `91bae30d81a58eb5bf6dad23b337f6821f66df72e4c5e1586705cdfae7b9ee37` | P1-S5 after；S6 从中删 387-1048 |
+| 2 | `files/src/replication/CMakeLists.txt` | 116 | 5524 | `49d1e5386d6f6b0fb412930afe46e7f423e0e1d2503d2267b9df231628cfe30e` | S6 插入 4 行（2 注释 + 2 源）后为 120 行 |
+| 3 | `files/src/include/replication/raft_node.h` | 889 | 50003 | `5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e` | 冻结：S6 零 diff |
+
+回滚新增文件（S6 产物，回滚时删除）：
+
+- `src/replication/raft_replication.cpp`（550 行；5 个定义）
+- `src/replication/raft_read.cpp`（190 行；Query）

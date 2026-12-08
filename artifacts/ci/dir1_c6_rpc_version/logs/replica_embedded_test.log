@@ -1,0 +1,21 @@
+Running main() from gmock_main.cc
+[==========] Running 3 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 3 tests from ReplicaEmbeddedTest
+[ RUN      ] ReplicaEmbeddedTest.KvAppBuildStartProposeQueryStop
+[       OK ] ReplicaEmbeddedTest.KvAppBuildStartProposeQueryStop (254 ms)
+[ RUN      ] ReplicaEmbeddedTest.KvAppRecoversFromWalAfterRestart
+[       OK ] ReplicaEmbeddedTest.KvAppRecoversFromWalAfterRestart (486 ms)
+[ RUN      ] ReplicaEmbeddedTest.SqlAppHandlesSqlAndRunOneShot
+LEADER id=0 port=34300
+OK
+Table created with id = 0	
+LEADER id=0 port=34300
+OK
+7	
+[       OK ] ReplicaEmbeddedTest.SqlAppHandlesSqlAndRunOneShot (273 ms)
+[----------] 3 tests from ReplicaEmbeddedTest (1017 ms total)
+
+[----------] Global test environment tear-down
+[==========] 3 tests from 1 test suite ran. (1020 ms total)
+[  PASSED  ] 3 tests.

@@ -1,0 +1,21 @@
+119c119
+< 0039fb2df5056b08223c508607e81914801051ade7b876748ca162868548b4ab  src/include/bustub_replica/sql_replica_service.h
+---
+> 6124a1a028967c599a6e42145598b8b1505f1da78ad09c0a5bb06611f7321c33  src/include/bustub_replica/sql_replica_service.h
+220c220,221
+< 74d3f6fdbbeac942c294a6610c8515391904ee395811490aaec11ee4f39c858d  src/include/replication/client_transport.h
+---
+> e7561df0eb584d1cd540b5e9b3ef613138cf7bf48f31a00055d3967745959d60  src/include/replication/client_messages.h
+> d27f8295c6a37b739b18012e8881b918e36a7185d98f382b74043d375033aadc  src/include/replication/client_transport.h
+228c229
+< 4cf674c3a0f800e1e3a66bf90c35f3e02f64218823a368b0d8386a5028929d60  src/include/replication/in_memory_raft_transport.h
+---
+> fd26a8da5d480a68f607caa847905692582f8f56b52a4985c4b3eb097cd6e419  src/include/replication/in_memory_raft_transport.h
+247c248
+< 7589c2bcb0c702beda4490d0af1bf86efc8eacc186c5541fa3fff19fcd1b6409  src/include/replication/tcp_transport.h
+---
+> 1c5fc1c3312e0a6eded733c633410c8f4e981c5a229b38c35dc90d2f6d625ec9  src/include/replication/tcp_transport.h
+360c361
+< 794ae071a4d4145da2545b859414c6e85ea36c18e3939f01d736ced1d59b2e46  src/replication/snapshot_service.cpp
+---
+> 299208606336922b780e7949fea7a80ab51a5d50666d61f0e14300adc567ae58  src/replication/snapshot_service.cpp

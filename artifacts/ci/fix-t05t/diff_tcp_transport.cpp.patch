@@ -1,0 +1,111 @@
+--- artifacts/ci/fix-t05t/baseline/tcp_transport.cpp.orig	2026-11-27 10:30:08.363689200 +0800
++++ src/replication/tcp_transport.cpp	2026-11-27 15:25:33.890955900 +0800
+@@ -1,3 +1341,22 @@
+     connections_.clear();
+   }
+   lifecycle_ = Lifecycle::kTerminated;  // Stop 后不可重启（C15-6）
++}
++
++void ReplicaServer::WarnSetterAfterStart(const char *setter) {
++  // S4-B0-1/C3（A-25）：C15-8 要求配置在 Start() 前冻结；运行期 setter 只做兼容 + 告警，
++  // 绝不在这里 assert / 返回失败 / 丢弃配置（既有测试依赖 Start 后 SetTransport 仍生效）。
++  // 注意锁序：只短暂持 lifecycle_latch_ 读状态，随后立刻释放，再进入 setter 自己的 latch_；
++  // 不能反过来（setter 持 latch_ 再取 lifecycle_latch_），否则与 Stop() 持 lifecycle_latch_
++  // 等待 worker 释放 latch_ 的路径形成锁序反转。
++  bool running = false;
++  {
++    std::scoped_lock lifecycle_lock(lifecycle_latch_);
++    running = lifecycle_ == Lifecycle::kRunning;
++  }
++  if (running) {
++    Logger::Event(LogLevel::kWarn, "setter_after_start", {{"op", setter}, {"reason", "config_frozen_after_start"}});
++  }
+@@ -1472,6 +1488,7 @@
+ }
+ 
+ void ReplicaServer::SetWalStorage(WalStorage *wal_storage) {
++  WarnSetterAfterStart("SetWalStorage");
+   wal_storage_ = wal_storage;
+   wal_writer_.reset();
+   if (wal_storage_ != nullptr) {
+@@ -1546,6 +1563,7 @@
+ }
+ 
+ void ReplicaServer::SetSnapshotStore(SnapshotStore *snapshot_store) {
++  WarnSetterAfterStart("SetSnapshotStore");
+   std::scoped_lock lock(latch_);
+   snapshot_store_ = snapshot_store;
+   if (snapshot_service_ != nullptr) {
+@@ -1554,6 +1572,7 @@
+ }
+ 
+ void ReplicaServer::SetStateMachine(StateMachine *state_machine) {
++  WarnSetterAfterStart("SetStateMachine");
+   std::scoped_lock lock(latch_);
+   state_machine_host_ = std::make_unique<StateMachineHost>(state_machine);
+   if (snapshot_service_ != nullptr) {
+@@ -1798,6 +1817,7 @@
+ }
+ 
+ void ReplicaServer::SetClusterPorts(std::vector<int> ports) {
++  WarnSetterAfterStart("SetClusterPorts");
+   std::scoped_lock lock(latch_);
+   cluster_ports_ = std::move(ports);
+   const auto now = std::chrono::steady_clock::now();
+@@ -1809,6 +1829,7 @@
+ }
+ 
+ void ReplicaServer::SetTransport(RaftTransport *transport) {
++  WarnSetterAfterStart("SetTransport");
+   std::scoped_lock lock(latch_);
+   transport_ = transport;
+   if (snapshot_service_ != nullptr) {
+@@ -1817,6 +1838,13 @@
+ }
+ 
+ void ReplicaServer::SetAuthToken(std::string token) {
++  WarnSetterAfterStart("SetAuthToken");
+   std::scoped_lock lock(latch_);
+   auth_token_ = std::move(token);
+ }
+ 
+ void ReplicaServer::SetLeaseReadEnabled(bool enabled) {
++  WarnSetterAfterStart("SetLeaseReadEnabled");
+@@ -1830,6 +1853,13 @@
+ }
+ 
+ void ReplicaServer::SetLeaseDurationMs(int ms) {
++  WarnSetterAfterStart("SetLeaseDurationMs");
+   std::scoped_lock lock(latch_);
+   lease_duration_ms_ = std::max(1, ms);
+ }
+ 
+ void ReplicaServer::SetMaxClockDriftMs(int ms) {
++  WarnSetterAfterStart("SetMaxClockDriftMs");
+@@ -1855,7 +1880,7 @@
+   }
+   std::scoped_lock lifecycle_lock(lifecycle_latch_);
+   if (stopping_.load() || lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated ||
+-      shutdown_done_) {
++      shutdown_done_.load()) {
+     Logger::Event(LogLevel::kWarn, "lifecycle_reject", {{"op", "start_raft"}, {"reason", "after_stop"}});
+     return;
+   }
+@@ -1891,7 +1916,7 @@
+   // 不会 double join / 对已关闭 fd double close。shutdown_done_ 让析构里的第二次调用
+   // 直接返回——此时 wal_log/hard_state/snapshot_store 可能已经先于 server 析构（R-TH-07）。
+   std::scoped_lock shutdown_lock(shutdown_latch_);
+-  if (shutdown_done_) {
++  if (shutdown_done_.load()) {
+     return;
+   }
+   // 先置 stopping_：停机中的 Propose/Query/ReplicateOnce/Apply 入口立即失败，
+@@ -1902,7 +1927,7 @@
+   if (wal_writer_ != nullptr) {
+     wal_writer_->Stop();  // 排空队列、join IO 线程：已 ACK 的记录一定已经落盘
+   }
+-  shutdown_done_ = true;
++  shutdown_done_.store(true);
+ }
+ 
+ auto ReplicaServer::GetRole() -> Role {

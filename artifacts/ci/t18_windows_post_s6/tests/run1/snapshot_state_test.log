@@ -1,0 +1,4 @@
+Running main() from gmock_main.cc
+[==========] 10 tests from 3 test suites ran. (398 ms total)
+[  PASSED  ] 10 tests.
+[snapshot_store] rename failed (attempt 1/4) path=C:\Users\Administrator\AppData\Local\Temp\t18_windows_post_s6\run1\snapshot_state_test\bustub_snapshot_state_test_p99428\roundtrip\snap-7.tmp -> C:\Users\Administrator\AppData\Local\Temp\t18_windows_post_s6\run1\snapshot_state_test\bustub_snapshot_state_test_p99428\roundtrip\snap-7: Permission denied (os error 13)

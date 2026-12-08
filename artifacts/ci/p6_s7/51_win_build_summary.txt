@@ -1,0 +1,6 @@
+windows_build_rc=0
+windows_build_seconds=72
+windows_build_last_step=[97/97]
+windows_build_error_lines=0
+windows_build_warning_lines=0
+windows_missing_binaries=0

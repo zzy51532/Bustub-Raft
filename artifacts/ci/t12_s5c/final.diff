@@ -1,0 +1,588 @@
+=== R5c_before -> R5c_after (S5c follower inbound migration) ===
+--- C:\Users\ADMINI~1\AppData\Local\Temp/t12_backup/tcp_transport.h	2026-11-27 17:07:37.944723500 +0800
++++ src/include/replication/tcp_transport.h	2026-11-27 17:14:17.935069500 +0800
+@@ -298,7 +298,10 @@
+     raft_node_.Deps().hard_state = hard_state;
+   }
+   auto LoadHardState(std::string *error) -> bool;  // S5b：方法体在 RaftNode，这里一行转发
+-  /** follower 侧投票；返回 granted=true 之前一定已经 fsync 过投票记录。 */
++  /**
++   * follower 侧投票；返回 granted=true 之前一定已经 fsync 过投票记录。
++   * S5c：方法体在 RaftNode（Vote），这里一行转发。
++   */
+   auto Vote(const RequestVoteRequest &request) -> RequestVoteReply;
+ 
+   /**
+@@ -405,6 +408,11 @@
+  private:
+   void ServeLoop();
+   void ServeConnection(std::uintptr_t connection);
++  /**
++   * follower 侧 AppendEntries（原 Apply；doc12 目标名 AppendEntries）：
++   * 全程持 raft_core_.apply_latch_、内部只短持 raft_core_.latch_、WAL 组提交在锁外。
++   * S5c：方法体在 RaftNode::AppendEntries，这里一行转发。
++   */
+   auto Apply(const AppendEntriesRequest &request) -> AppendEntriesReply;
+   /**
+    * 把 `raft_core_.last_applied_+1 .. raft_core_.commit_index_` 交给状态机（调用方不持 raft_core_.latch_）。
+@@ -463,6 +471,8 @@
+    *
+    * 使用路径：CheckQuorum 退位、PreVote / 正式投票失败、选举 hard-state 落盘失败、
+    * no-op 落盘失败、同 term AppendEntries 让位、同 term 快照 adopt 等。
++   *
++   * S5c：方法体在 RaftNode（同名方法），这里一行转发；调用方仍须持有 raft_core_.latch_。
+    */
+   void BecomeFollowerLocked(int leader_id);
+ 
+@@ -475,6 +485,8 @@
+    * hard state 没落盘——调用方绝不能把 granted=true / 成功回复发出去。
+    *
+    * 调用契约：term 必须严格大于当前 term；同 term 降级请用 BecomeFollowerLocked。
++   *
++   * S5c：方法体在 RaftNode（同名方法），这里一行转发；调用方仍须持有 raft_core_.latch_。
+    */
+   auto StepDownLocked(int term, int leader_id) -> bool;
+ 
+--- C:\Users\ADMINI~1\AppData\Local\Temp/t12_backup/tcp_transport.cpp	2026-11-27 17:07:37.945427600 +0800
++++ src/replication/tcp_transport.cpp	2026-11-27 17:13:57.348403200 +0800
+@@ -1,3 +1128,8 @@
+   // S5b：节点 id 同步给 RaftNode（MajorityIndexLocked / ResetElectionDeadlineLocked 的 id*47ms
+   // 偏置与多数派下标计算需要它；与 id_ 恒等，装配期注入一次）。
+   raft_node_.SetNodeId(id);
++  // S5c：停机标志借给 RaftNode（follower 侧 AppendEntries 入口快速失败用；所有权仍在本类，C15-6）。
++  raft_node_.Deps().stopping = &stopping_;
+@@ -2289,76 +2291,18 @@
+  * 调用契约：term 必须严格大于当前 term；同 term 降级必须走 BecomeFollowerLocked
+  * （那条路径不改 term/votedFor，因此不需要也不会落盘 hard state）。
+  */
+-auto ReplicaServer::BecomeFollowerLocked(int leader_id) -> void {
+-  raft_core_.raft_state_.SetRole(Role::FOLLOWER);
+-  raft_core_.raft_state_.SetLeaderId(leader_id);
+-  raft_core_.current_term_committed_ = false;  // 降级后本节点不再能代表"本任期已提交过日志"
+-  InvalidateLeaseLocked();
+-  ResetElectionDeadlineLocked();
+-}
++auto ReplicaServer::BecomeFollowerLocked(int leader_id) -> void { raft_node_.BecomeFollowerLocked(leader_id); }
+ 
++// S5c：降级方法体已迁到 RaftNode（契约不变：调用方仍须持有 raft_core_.latch_），
++// Facade 只保留一行转发；S5d 的 StartElection / ReplicateOnce / Propose / Query 调用面不变。
+ auto ReplicaServer::StepDownLocked(int term, int leader_id) -> bool {
+-  assert(term > raft_core_.raft_state_.CurrentTerm());
+-  raft_core_.raft_state_.StepDown(term, leader_id);
+-  // StepDown 已写 role/leaderId；再走一遍统一清理是幂等的，保证两条降级路径语义一致。
+-  BecomeFollowerLocked(leader_id);
+-  return PersistHardStateLocked();
++  return raft_node_.StepDownLocked(term, leader_id);
+ }
+ 
++// S5c：follower 侧投票方法体已迁到 RaftNode（PreVote 分支 / 先 fsync 再 granted=true /
++// 落盘失败回滚 voted_for 的语义逐字保留），Facade 只保留一行转发。
+ auto ReplicaServer::Vote(const RequestVoteRequest &request) -> RequestVoteReply {
+-  std::scoped_lock lock(raft_core_.latch_);
+-  RequestVoteReply reply;
+-
+-  if (request.pre_vote) {
+-    // PreVote 只回答"如果你真来拉票我会不会投你"：不抬任期、不落盘、不记票。
+-    reply.term = raft_core_.raft_state_.CurrentTerm();
+-    if (request.term < raft_core_.raft_state_.CurrentTerm()) {
+-      return reply;
+-    }
+-    const int last_index = raft_core_.log_.LastIndex();
+-    const int last_term = raft_core_.log_.LastTerm();
+-    reply.granted = request.last_log_term > last_term ||
+-                    (request.last_log_term == last_term && request.last_log_index >= last_index);
+-    return reply;
+-  }
+-
+-  if (request.term < raft_core_.raft_state_.CurrentTerm()) {
+-    reply.term = raft_core_.raft_state_.CurrentTerm();
+-    return reply;  // 过期候选人：拒绝
+-  }
+-  if (request.term > raft_core_.raft_state_.CurrentTerm()) {
+-    // P0-1：抬 term 必须同时降级成 follower。旧实现只改 term/vote，
+-    // 被隔离的旧 leader 会继续以 LEADER 身份用新 term 发 AppendEntries，覆盖已提交条目。
+-    // 落盘失败就不投票（granted 保持 false），绝不能先把 granted=true 发出去。
+-    if (!StepDownLocked(request.term, -1)) {
+-      reply.term = raft_core_.raft_state_.CurrentTerm();
+-      return reply;
+-    }
+-  }
+-  reply.term = raft_core_.raft_state_.CurrentTerm();
+-
+-  // §5.4.1：候选人日志必须至少和我一样新，否则不投票。
+-  const int last_index = raft_core_.log_.LastIndex();
+-  const int last_term = raft_core_.log_.LastTerm();
+-  const bool up_to_date =
+-      request.last_log_term > last_term || (request.last_log_term == last_term && request.last_log_index >= last_index);
+-  if (!up_to_date) {
+-    return reply;
+-  }
+-  if (raft_core_.raft_state_.VotedFor() != -1 && raft_core_.raft_state_.VotedFor() != request.candidate_id) {
+-    return reply;  // 本任期已经投给别人
+-  }
+-
+-  // 关键顺序：先 fsync 投票记录，再把 granted=true 发出去。
+-  const int previous_vote = raft_core_.raft_state_.VotedFor();
+-  raft_core_.raft_state_.SetVotedFor(request.candidate_id);
+-  if (!PersistHardStateLocked()) {
+-    raft_core_.raft_state_.SetVotedFor(previous_vote);  // 落盘失败就回滚，绝不能假装投过
+-    return reply;
+-  }
+-  reply.granted = true;
+-  ResetElectionDeadlineLocked();  // 投了票就重置选举计时，给候选人时间拉票
+-  return reply;
++  return raft_node_.Vote(request);
+ }
+ 
+ auto ReplicaServer::SetPeerFaults(const PeerFaultsRequest &request) -> PeerFaultsReply {
+@@ -2416,125 +2360,11 @@
+ 
+ auto ReplicaServer::Term() -> int { return raft_node_.Term(); }
+ 
+-/** Apply one AppendEntries request to the local log (paper Figure 2, follower side). */
++// S5c：follower 侧 AppendEntries 方法体已迁到 RaftNode（RaftNode::AppendEntries；doc12 目标名），
++// 锁结构（apply_latch_ 全程 / latch_ 短持 / 锁外 WAL 组提交 / 结尾 ApplyCommitted）逐字保留；
++// 这里只保留一行转发，ServeConnection 的调用面与锁时序都不变。
+ auto ReplicaServer::Apply(const AppendEntriesRequest &request) -> AppendEntriesReply {
+-  // T05/C15-6：停机中快速失败——不再截断/追加日志、不再写 WAL，让 Stop() 的 worker join
+-  // 尽快返回。reply.success=false 是安全的：leader 会把这条当丢包，恢复后重发。
+-  if (stopping_.load()) {
+-    AppendEntriesReply reply;
+-    std::scoped_lock lock(raft_core_.latch_);
+-    reply.term = raft_core_.raft_state_.CurrentTerm();
+-    reply.success = false;
+-    return reply;
+-  }
+-  // 整条请求串行化：日志落盘要被排在同一顺序上（follower 只有一个 leader，不会成为瓶颈）。
+-  std::scoped_lock apply_lock(raft_core_.apply_latch_);
+-
+-  AppendEntriesReply reply;
+-  std::vector<WalEntry> to_persist;
+-  int rewind_records = -1;
+-
+-  {
+-    std::scoped_lock lock(raft_core_.latch_);
+-    if (request.term < raft_core_.raft_state_.CurrentTerm()) {
+-      reply.term = raft_core_.raft_state_.CurrentTerm();
+-      return reply;
+-    }
+-    if (request.term > raft_core_.raft_state_.CurrentTerm()) {
+-      // P0-1：更高任期统一降级（清票 / 失效 lease / 清 raft_core_.current_term_committed_ / 落盘）。
+-      // 落盘失败就不认这个 leader：后面的截断/追加也不能做，否则会用未持久化的 term 回 ACK。
+-      if (!StepDownLocked(request.term, request.leader_id)) {
+-        reply.term = raft_core_.raft_state_.CurrentTerm();
+-        return reply;
+-      }
+-    } else {
+-      // 同 term 的合法 leader AE：candidate（或同 term 双 leader）必须退位。
+-      // 不能清票——本任期可能已经投给别人，清票会破坏"一任期一票"；
+-      // 但 leader 易失状态（raft_core_.current_term_committed_ / lease）必须统一清掉（R-INV-04）。
+-      BecomeFollowerLocked(request.leader_id);
+-    }
+-    reply.term = raft_core_.raft_state_.CurrentTerm();
+-
+-    const int last = raft_core_.log_.LastIndex();
+-    if (request.prev_log_index > last) {
+-      reply.x_len = last + 1;
+-      return reply;
+-    }
+-    if (request.prev_log_index >= raft_core_.log_.BaseIndex() && raft_core_.log_.TermAt(request.prev_log_index) != request.prev_log_term) {
+-      const int x_term = raft_core_.log_.TermAt(request.prev_log_index);
+-      int x_index = request.prev_log_index;
+-      while (x_index > raft_core_.log_.BaseIndex() && raft_core_.log_.TermAt(x_index - 1) == x_term) {
+-        x_index--;
+-      }
+-      reply.x_term = x_term;
+-      reply.x_index = x_index;
+-      return reply;
+-    }
+-
+-    int truncated_at = -1;
+-    for (size_t i = 0; i < request.entries.size(); i++) {
+-      const int index = request.prev_log_index + 1 + static_cast<int>(i);
+-      if (index <= raft_core_.log_.BaseIndex()) {
+-        continue;  // 已经压进快照的前缀：跳过，不重复写
+-      }
+-      const auto &entry = request.entries[i];
+-      if (index <= raft_core_.log_.LastIndex()) {
+-        if (raft_core_.log_.TermAt(index) != entry.term) {
+-          raft_core_.log_.TruncateFrom(index);
+-          truncated_at = index;
+-          raft_core_.log_.Append(entry);
+-        }
+-      } else {
+-        raft_core_.log_.Append(entry);
+-      }
+-    }
+-
+-    if (wal_writer_ != nullptr) {
+-      if (truncated_at > 0) {
+-        rewind_records = truncated_at - 1;
+-      }
+-      const int start_index =
+-          std::max({(truncated_at > 0) ? truncated_at : raft_core_.persisted_index_ + 1, raft_core_.log_.BaseIndex() + 1});
+-      for (int index = start_index; index <= raft_core_.log_.LastIndex(); ++index) {
+-        to_persist.push_back(raft_core_.log_.EntryAt(index));
+-      }
+-    }
+-  }
+-
+-  // ---- 锁外落盘：一次组提交把这一批记录 fsync 掉 ----
+-  if (wal_writer_ != nullptr) {
+-    const auto wal_started = std::chrono::steady_clock::now();
+-    bool ok = true;
+-    if (rewind_records >= 0) {
+-      ok = wal_writer_->RewindTo(static_cast<std::size_t>(rewind_records), nullptr);
+-    }
+-    if (ok && !to_persist.empty()) {
+-      ok = wal_writer_->AppendBatch(to_persist, nullptr);
+-    }
+-    raft_core_.wal_append_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - wal_started).count());
+-    if (!ok) {
+-      raft_core_.persist_errors_++;
+-      Logger::Event(LogLevel::kError, "persist_fail", {{"op", "append_entries"}, {"match_index", std::to_string(raft_core_.log_.LastIndex())}});
+-      std::scoped_lock lock(raft_core_.latch_);
+-      reply.success = false;
+-      return reply;
+-    }
+-  }
+-
+-  {
+-    std::scoped_lock lock(raft_core_.latch_);
+-    if (wal_writer_ != nullptr) {
+-      raft_core_.persisted_index_ = raft_core_.log_.LastIndex();
+-    }
+-    if (request.leader_commit > raft_core_.commit_index_) {
+-      raft_core_.commit_index_ = std::min(request.leader_commit, raft_core_.log_.LastIndex());
+-    }
+-    reply.success = true;
+-    reply.match_index = raft_core_.log_.LastIndex();
+-  }
+-  // ACK 之前把提交点推进到状态机：客户端看到 success 时，状态已经可见。
+-  ApplyCommitted();
+-  return reply;
++  return raft_node_.AppendEntries(request);
+ }
+ 
+ void ReplicaServer::ServeLoop() {
+--- C:\Users\ADMINI~1\AppData\Local\Temp/t12_backup/raft_node.h	2026-11-27 17:07:37.947228400 +0800
++++ src/include/replication/raft_node.h	2026-11-27 17:17:18.027595900 +0800
+@@ -1,3 +35,10 @@
+ class StateMachineHost;
+ class WalStorage;
+ class WalWriter;
++struct AppendEntriesReply;
++struct AppendEntriesRequest;
++struct RequestVoteReply;
++struct RequestVoteRequest;
+@@ -70,6 +74,14 @@
+   SnapshotService *snapshot_service{nullptr};
+   /** 安装快照计数（指标注册在 ReplicaServer，地址稳定；v1 InstallSnapshot 里 Inc）。 */
+   Counter *install_snapshots_total{nullptr};
++
++  /**
++   * 停机标志（S5c：follower 侧 AppendEntries 入口快速失败用）。
++   *
++   * 所有权仍在 ReplicaServer（生命周期字段，C15-6：Shutdown/Stop 一进来就置位）：RaftNode
++   * 只读、不置位；nullptr 视为"未停机"（独立 RaftNode 单测不装配 Facade 时的内存语义）。
++   */
++  const std::atomic<bool> *stopping{nullptr};
+ };
+ 
+ /**
+@@ -212,9 +224,10 @@
+  * 第二把 Raft 锁（doc15 C15-1）。
+  *
+  * 本阶段进度：S4b 完成状态/锁/指标所有权迁移，S5a 完成观测/配置/lease 方法体迁移，
+- * S5b 完成持久化 / commit / apply / 日志 GC / v1 快照安装 / 启动恢复方法体迁移；
+- * 其余方法体（follower 入站 S5c、leader 循环与客户端路径 S5d）与线程所有权仍留在
+- * ReplicaServer，纯函数（MajorityIndex / AdvanceCommitIndex / ResetElectionDeadline）
++ * S5b 完成持久化 / commit / apply / 日志 GC / v1 快照安装 / 启动恢复方法体迁移，
++ * S5c 完成 follower 入站（Vote / AppendEntries / StepDown·BecomeFollower 降级收口）方法体迁移；
++ * 其余方法体（leader 循环与客户端路径 S5d）与线程所有权仍留在 ReplicaServer，
++ * 纯函数（MajorityIndex / AdvanceCommitIndex / ResetElectionDeadline）
+  * 不依赖成员状态，可独立单测。
+  *
+  * 装配方式（S4b）：
+@@ -394,6 +407,22 @@
+    * last_applied_"，ApplyBatch 在锁外执行（C15-4 第 1 条 / R-INV-08）。
+    */
+   void ApplyCommitted();
++
++  // ===== follower 入站（S5c：方法体自 ReplicaServer 迁入）=====
++  //
++  // 公共约定与 S5a/S5b 相同：锁结构 / 临界区范围 / 错误路径逐字保留；ReplicaServer 保留
++  // 同名方法一行转发（Vote / Apply），ServeConnection 的调用面与锁时序都不变。
++
++  /** follower 侧投票（原 ReplicaServer::Vote；PreVote 分支与"落盘失败回滚 voted_for"逐字保留）。 */
++  auto Vote(const RequestVoteRequest &request) -> RequestVoteReply;
++
++  /**
++   * follower 侧 AppendEntries（原 ReplicaServer::Apply；doc12 目标名 AppendEntries）。
++   *
++   * 全程持 core_.apply_latch_，内部只短持 core_.latch_；WAL 组提交在 core_.latch_ 外，
++   * 结尾 ApplyCommitted()（C15-4 第 3 条逐字保留）。调用方不得持 core_.latch_/apply_latch_。
++   */
++  auto AppendEntries(const AppendEntriesRequest &request) -> AppendEntriesReply;
+ 
+  private:
+   /** S4b 装配点：ReplicaServer 通过引用别名绑定这里返回的同一份 RaftCore（S4b–S5d 过渡态）。 */
+@@ -414,6 +443,19 @@
+    * 它在 core_.latch_ 内与 term/vote 更新同临界区；不要顺手移到锁外。
+    */
+   auto PersistHardStateLocked() -> bool;
++  /**
++   * R-INV-04：所有"没有更高 term"的降级收口（原 ReplicaServer::BecomeFollowerLocked）。
++   *
++   * 调用方必须持有 core_.latch_；语义逐字保留：role = FOLLOWER、leader_id = 传入值、
++   * current_term_committed_ = false、lease 失效、重置选举 deadline；不落盘（term/votedFor 不变）。
++   */
++  void BecomeFollowerLocked(int leader_id);
++  /**
++   * 收到更高 term 的统一降级收口（原 ReplicaServer::StepDownLocked）：RaftState::StepDown +
++   * BecomeFollowerLocked + hard-state fsync。调用方必须持有 core_.latch_，term 必须严格大于
++   * 当前 term；返回 false 表示没落盘，调用方绝不能把 granted=true / 成功回复发出去。
++   */
++  auto StepDownLocked(int term, int leader_id) -> bool;
+   /** 重算选举 deadline（原 ReplicaServer::ResetElectionDeadlineLocked；S3 纯函数 + 写回 core_）。 */
+   void ResetElectionDeadlineLocked();
+   /** 多数派已复制到的最大下标（原 ReplicaServer::MajorityIndexLocked；S3 纯函数 + core_ 状态）。 */
+--- C:\Users\ADMINI~1\AppData\Local\Temp/t12_backup/raft_node.cpp	2026-11-27 17:07:37.947847900 +0800
++++ src/replication/raft_node.cpp	2026-11-27 17:12:58.598678300 +0800
+@@ -1,3 +13,7 @@
+ #include "replication/raft_node.h"
+ 
+ #include <algorithm>
++#include <cassert>
+@@ -509,6 +510,231 @@
+                                    CommitAdvance{core_.commit_index_, core_.current_term_committed_});
+   core_.commit_index_ = progress.commit_index;
+   core_.current_term_committed_ = progress.current_term_committed;
++}
++
++//===----------------------------------------------------------------------===//
++// follower 入站（S5c：方法体自 ReplicaServer 迁入；锁结构 / 临界区范围 / 错误路径逐字保留，
++// 只把状态前缀 raft_core_ 换成 core_、ReplicaServer 成员依赖换成 deps_ 借来的指针）
++//===----------------------------------------------------------------------===//
++
++/**
++ * R-INV-04：所有"没有更高 term"的降级收口（调用方必须持有 core_.latch_）。
++ *
++ * 与 StepDownLocked 的区别：term / votedFor 不变，所以不落盘；但 leader 相关的
++ * 易失状态必须一起清理，避免 follower 上残留 leader 契约：
++ *   - role = FOLLOWER（candidate / leader 一律退回 follower）；
++ *   - leader_id = 传入值（-1 = 未知 leader）；
++ *   - core_.current_term_committed_ = false（本任期不再代表"已提交过日志"）；
++ *   - lease 失效（core_.lease_term_ = -1）；
++ *   - 重置选举 deadline（给新 leader 留出第一轮心跳的时间）。
++ *
++ * 使用路径：CheckQuorum 退位、PreVote / 正式投票失败、选举 hard-state 落盘失败、
++ * no-op 落盘失败、同 term AppendEntries 让位、同 term 快照 adopt 等。
++ */
++void RaftNode::BecomeFollowerLocked(int leader_id) {
++  core_.raft_state_.SetRole(Role::FOLLOWER);
++  core_.raft_state_.SetLeaderId(leader_id);
++  core_.current_term_committed_ = false;  // 降级后本节点不再能代表"本任期已提交过日志"
++  InvalidateLeaseLocked();
++  ResetElectionDeadlineLocked();
++}
++
++/**
++ * P0-1：收到更高 term 时统一的降级收口（调用方必须持有 core_.latch_）。
++ *
++ * 做齐 Raft Figure 2 的 term 变更语义：core_.raft_state_.StepDown(term, leader_id)
++ * 一次收口 currentTerm/votedFor/role/leaderId（votedFor 清 -1、role 降 FOLLOWER），
++ * 再清 core_.current_term_committed_、失效 lease、重置选举 deadline；返回 false 表示
++ * hard state 没落盘——调用方绝不能把 granted=true / 成功回复发出去。
++ *
++ * 调用契约：term 必须严格大于当前 term；同 term 降级请用 BecomeFollowerLocked。
++ */
++auto RaftNode::StepDownLocked(int term, int leader_id) -> bool {
++  assert(term > core_.raft_state_.CurrentTerm());
++  core_.raft_state_.StepDown(term, leader_id);
++  // StepDown 已写 role/leaderId；再走一遍统一清理是幂等的，保证两条降级路径语义一致。
++  BecomeFollowerLocked(leader_id);
++  return PersistHardStateLocked();
++}
++
++auto RaftNode::Vote(const RequestVoteRequest &request) -> RequestVoteReply {
++  std::scoped_lock lock(core_.latch_);
++  RequestVoteReply reply;
++
++  if (request.pre_vote) {
++    // PreVote 只回答"如果你真来拉票我会不会投你"：不抬任期、不落盘、不记票。
++    reply.term = core_.raft_state_.CurrentTerm();
++    if (request.term < core_.raft_state_.CurrentTerm()) {
++      return reply;
++    }
++    const int last_index = core_.log_.LastIndex();
++    const int last_term = core_.log_.LastTerm();
++    reply.granted = request.last_log_term > last_term ||
++                    (request.last_log_term == last_term && request.last_log_index >= last_index);
++    return reply;
++  }
++
++  if (request.term < core_.raft_state_.CurrentTerm()) {
++    reply.term = core_.raft_state_.CurrentTerm();
++    return reply;  // 过期候选人：拒绝
++  }
++  if (request.term > core_.raft_state_.CurrentTerm()) {
++    // P0-1：抬 term 必须同时降级成 follower。旧实现只改 term/vote，
++    // 被隔离的旧 leader 会继续以 LEADER 身份用新 term 发 AppendEntries，覆盖已提交条目。
++    // 落盘失败就不投票（granted 保持 false），绝不能先把 granted=true 发出去。
++    if (!StepDownLocked(request.term, -1)) {
++      reply.term = core_.raft_state_.CurrentTerm();
++      return reply;
++    }
++  }
++  reply.term = core_.raft_state_.CurrentTerm();
++
++  // §5.4.1：候选人日志必须至少和我一样新，否则不投票。
++  const int last_index = core_.log_.LastIndex();
++  const int last_term = core_.log_.LastTerm();
++  const bool up_to_date =
++      request.last_log_term > last_term || (request.last_log_term == last_term && request.last_log_index >= last_index);
++  if (!up_to_date) {
++    return reply;
++  }
++  if (core_.raft_state_.VotedFor() != -1 && core_.raft_state_.VotedFor() != request.candidate_id) {
++    return reply;  // 本任期已经投给别人
++  }
++
++  // 关键顺序：先 fsync 投票记录，再把 granted=true 发出去。
++  const int previous_vote = core_.raft_state_.VotedFor();
++  core_.raft_state_.SetVotedFor(request.candidate_id);
++  if (!PersistHardStateLocked()) {
++    core_.raft_state_.SetVotedFor(previous_vote);  // 落盘失败就回滚，绝不能假装投过
++    return reply;
++  }
++  reply.granted = true;
++  ResetElectionDeadlineLocked();  // 投了票就重置选举计时，给候选人时间拉票
++  return reply;
++}
++
++/** Apply one AppendEntries request to the local log (paper Figure 2, follower side). */
++auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntriesReply {
++  // T05/C15-6：停机中快速失败——不再截断/追加日志、不再写 WAL，让 Stop() 的 worker join
++  // 尽快返回。reply.success=false 是安全的：leader 会把这条当丢包，恢复后重发。
++  if (deps_.stopping != nullptr && deps_.stopping->load()) {
++    AppendEntriesReply reply;
++    std::scoped_lock lock(core_.latch_);
++    reply.term = core_.raft_state_.CurrentTerm();
++    reply.success = false;
++    return reply;
++  }
++  // 整条请求串行化：日志落盘要被排在同一顺序上（follower 只有一个 leader，不会成为瓶颈）。
++  std::scoped_lock apply_lock(core_.apply_latch_);
++
++  AppendEntriesReply reply;
++  std::vector<WalEntry> to_persist;
++  int rewind_records = -1;
++
++  {
++    std::scoped_lock lock(core_.latch_);
++    if (request.term < core_.raft_state_.CurrentTerm()) {
++      reply.term = core_.raft_state_.CurrentTerm();
++      return reply;
++    }
++    if (request.term > core_.raft_state_.CurrentTerm()) {
++      // P0-1：更高任期统一降级（清票 / 失效 lease / 清 core_.current_term_committed_ / 落盘）。
++      // 落盘失败就不认这个 leader：后面的截断/追加也不能做，否则会用未持久化的 term 回 ACK。
++      if (!StepDownLocked(request.term, request.leader_id)) {
++        reply.term = core_.raft_state_.CurrentTerm();
++        return reply;
++      }
++    } else {
++      // 同 term 的合法 leader AE：candidate（或同 term 双 leader）必须退位。
++      // 不能清票——本任期可能已经投给别人，清票会破坏"一任期一票"；
++      // 但 leader 易失状态（core_.current_term_committed_ / lease）必须统一清掉（R-INV-04）。
++      BecomeFollowerLocked(request.leader_id);
++    }
++    reply.term = core_.raft_state_.CurrentTerm();
++
++    const int last = core_.log_.LastIndex();
++    if (request.prev_log_index > last) {
++      reply.x_len = last + 1;
++      return reply;
++    }
++    if (request.prev_log_index >= core_.log_.BaseIndex() &&
++        core_.log_.TermAt(request.prev_log_index) != request.prev_log_term) {
++      const int x_term = core_.log_.TermAt(request.prev_log_index);
++      int x_index = request.prev_log_index;
++      while (x_index > core_.log_.BaseIndex() && core_.log_.TermAt(x_index - 1) == x_term) {
++        x_index--;
++      }
++      reply.x_term = x_term;
++      reply.x_index = x_index;
++      return reply;
++    }
++
++    int truncated_at = -1;
++    for (size_t i = 0; i < request.entries.size(); i++) {
++      const int index = request.prev_log_index + 1 + static_cast<int>(i);
++      if (index <= core_.log_.BaseIndex()) {
++        continue;  // 已经压进快照的前缀：跳过，不重复写
++      }
++      const auto &entry = request.entries[i];
++      if (index <= core_.log_.LastIndex()) {
++        if (core_.log_.TermAt(index) != entry.term) {
++          core_.log_.TruncateFrom(index);
++          truncated_at = index;
++          core_.log_.Append(entry);
++        }
++      } else {
++        core_.log_.Append(entry);
++      }
++    }
++
++    if (deps_.wal_writer != nullptr) {
++      if (truncated_at > 0) {
++        rewind_records = truncated_at - 1;
++      }
++      const int start_index = std::max(
++          {(truncated_at > 0) ? truncated_at : core_.persisted_index_ + 1, core_.log_.BaseIndex() + 1});
++      for (int index = start_index; index <= core_.log_.LastIndex(); ++index) {
++        to_persist.push_back(core_.log_.EntryAt(index));
++      }
++    }
++  }
++
++  // ---- 锁外落盘：一次组提交把这一批记录 fsync 掉 ----
++  if (deps_.wal_writer != nullptr) {
++    const auto wal_started = std::chrono::steady_clock::now();
++    bool ok = true;
++    if (rewind_records >= 0) {
++      ok = deps_.wal_writer->RewindTo(static_cast<std::size_t>(rewind_records), nullptr);
++    }
++    if (ok && !to_persist.empty()) {
++      ok = deps_.wal_writer->AppendBatch(to_persist, nullptr);
++    }
++    core_.wal_append_latency_.Observe(
++        std::chrono::duration<double>(std::chrono::steady_clock::now() - wal_started).count());
++    if (!ok) {
++      core_.persist_errors_++;
++      Logger::Event(LogLevel::kError, "persist_fail",
++                    {{"op", "append_entries"}, {"match_index", std::to_string(core_.log_.LastIndex())}});
++      std::scoped_lock lock(core_.latch_);
++      reply.success = false;
++      return reply;
++    }
++  }
++
++  {
++    std::scoped_lock lock(core_.latch_);
++    if (deps_.wal_writer != nullptr) {
++      core_.persisted_index_ = core_.log_.LastIndex();
++    }
++    if (request.leader_commit > core_.commit_index_) {
++      core_.commit_index_ = std::min(request.leader_commit, core_.log_.LastIndex());
++    }
++    reply.success = true;
++    reply.match_index = core_.log_.LastIndex();
++  }
++  // ACK 之前把提交点推进到状态机：客户端看到 success 时，状态已经可见。
++  ApplyCommitted();
++  return reply;
+ }
+ 
+ //===----------------------------------------------------------------------===//

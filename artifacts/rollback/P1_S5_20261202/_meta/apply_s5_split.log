@@ -1,0 +1,55 @@
+== P1-S5 apply split（raft 选举拆分） ==
+PASS  before 副本 sha256 == P1-S4 after 基线
+PASS  工作区 raft_node.cpp == before 基线（尚未改动）
+PASS  工作区 CMakeLists.txt == before 基线（尚未改动）
+PASS  raft_node.h == 冻结基线（S5 不写头）
+PASS  raft_election.cpp 尚不存在（S4 后状态）
+PASS  before raft_node.cpp 含 86 个 RaftNode 定义（实际 86）
+PASS  10 个选举定义全部在 before 文件中（缺失 []）
+      ResetElectionDeadlineLocked  before  387-391 （  5 行）
+      BecomeFollowerLocked         before  418-438 （ 21 行）
+      StepDownLocked               before  440-469 （ 30 行）
+      BecomeCandidateLocked        before  471-503 （ 33 行）
+      Vote                         before  505-583 （ 79 行）
+      StartRaft                    before  793-817 （ 25 行）
+      RaftStarted                  before  819-819 （  1 行）
+      StopRaft                     before  821-839 （ 19 行）
+      RaftLoop                     before  841-890 （ 50 行）
+      StartElection                before  892-1088（197 行）
+      chunk0: ResetElectionDeadlineLocked … ResetElectionDeadlineLocked  => before 387-391
+      chunk1: BecomeFollowerLocked … Vote  => before 418-583
+      chunk2: StartRaft … StartElection  => before 793-1088
+PASS  chunk 数 == 3（实际 3）
+PASS  chunk 起点行 == 387 / 418 / 793
+PASS  chunk 终点行 == 391 / 583 / 1088
+PASS  BecomeFollowerLocked 与 StepDownLocked 之间为空行
+PASS  StepDownLocked 与 BecomeCandidateLocked 之间为空行
+PASS  BecomeCandidateLocked 与 Vote 之间为空行
+PASS  StartRaft 与 RaftStarted 之间为空行
+PASS  RaftStarted 与 StopRaft 之间为空行
+PASS  StopRaft 与 RaftLoop 之间为空行
+PASS  RaftLoop 与 StartElection 之间为空行
+PASS  chunk（…ResetElectionDeadlineLocked）后面紧跟空行
+PASS  chunk（…Vote）后面紧跟空行
+PASS  chunk（…StartElection）后面紧跟空行
+PASS  CMake 基线含恰好 1 处 '  raft_apply.cpp'
+PASS  生成内容为 LF（无 CRLF）
+PASS  raft_election.cpp 逐字节包含 chunk（ResetElectionDeadlineLocked … ResetElectionDeadlineLocked）
+PASS  raft_election.cpp 逐字节包含 chunk（BecomeFollowerLocked … Vote）
+PASS  raft_election.cpp 逐字节包含 chunk（StartRaft … StartElection）
+PASS  raft_node.cpp after == before − 3 段（在此 3 处插回被删段后逐字节还原，无改写/重排）
+PASS  raft_election.cpp 含 10 个定义（实际 10）
+PASS  raft_node.cpp after 含 76 个定义（实际 76）
+PASS  定义守恒：before 86 == raft_node.cpp 76 + raft_election.cpp 10
+PASS  10 个选举定义全部搬入 raft_election.cpp
+PASS  10 个选举定义全部从 raft_node.cpp 删除
+PASS  纯函数 ResetElectionDeadline 定义留在 raft_node.cpp（§3.7 显式约束）
+PASS  raft_node.cpp after 无连续 3 个空行（删除后无空洞）
+PASS  空行结构不变（3 连空行计数与 before 相同 = 0）
+PASS  CMake 只插入 S5 源 + 注释 3 行
+
+      src/replication/raft_election.cpp（新）	511 行	22788 B	e28736a026e7114173c477e9a547ef865ff3a6c01c2e6ea0c4ffff4c7ea5649a
+      src/replication/raft_node.cpp	1272 行	58117 B	91bae30d81a58eb5bf6dad23b337f6821f66df72e4c5e1586705cdfae7b9ee37
+      src/replication/CMakeLists.txt	116 行	5524 B	49d1e5386d6f6b0fb412930afe46e7f423e0e1d2503d2267b9df231628cfe30e
+
+== apply_s5_split: OK ==

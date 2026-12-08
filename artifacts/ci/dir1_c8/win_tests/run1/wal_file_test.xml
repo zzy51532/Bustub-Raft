@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="9" failures="0" disabled="0" errors="0" time="1.328" timestamp="2026-11-29T05:39:39.036" name="AllTests">
+  <testsuite name="WalFileTest" tests="7" failures="0" disabled="0" skipped="0" errors="0" time="0.774" timestamp="2026-11-29T05:39:39.036">
+    <testcase name="AppendAndRecoverRoundTrip" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp" line="68" status="run" result="completed" time="0.179" timestamp="2026-11-29T05:39:39.036" classname="WalFileTest" />
+    <testcase name="TruncatedTailIsDropped" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp" line="94" status="run" result="completed" time="0.076" timestamp="2026-11-29T05:39:39.216" classname="WalFileTest" />
+    <testcase name="CorruptCrcIsDropped" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp" line="121" status="run" result="completed" time="0.027" timestamp="2026-11-29T05:39:39.293" classname="WalFileTest" />
+    <testcase name="AppendAfterRecoveryStillWorks" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp" line="150" status="run" result="completed" time="0.016" timestamp="2026-11-29T05:39:39.320" classname="WalFileTest" />
+    <testcase name="GroupCommitBatchesFsyncs" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp" line="262" status="run" result="completed" time="0.47" timestamp="2026-11-29T05:39:39.337" classname="WalFileTest" />
+    <testcase name="OpenFailsForDirectoryPath" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp" line="311" status="run" result="completed" time="0." timestamp="2026-11-29T05:39:39.808" classname="WalFileTest" />
+    <testcase name="AppendAfterCloseFails" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp" line="321" status="run" result="completed" time="0.002" timestamp="2026-11-29T05:39:39.808" classname="WalFileTest" />
+  </testsuite>
+  <testsuite name="WalCrashTest" tests="2" failures="0" disabled="0" skipped="1" errors="0" time="0.553" timestamp="2026-11-29T05:39:39.811">
+    <testcase name="KillNineLeavesRecoverablePrefix" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp" line="183" status="run" result="skipped" time="0." timestamp="2026-11-29T05:39:39.811" classname="WalCrashTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp:185&#x0A;fork/kill 只在 POSIX 上可用&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp:185
+fork/kill 只在 POSIX 上可用
+]]></skipped>
+    </testcase>
+    <testcase name="ReplicatedWalRestoresCommittedPrefix" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp" line="224" status="run" result="completed" time="0.553" timestamp="2026-11-29T05:39:39.811" classname="WalCrashTest" />
+  </testsuite>
+</testsuites>

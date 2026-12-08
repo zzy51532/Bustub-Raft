@@ -1,0 +1,72 @@
+# ci.sh --quick 单测证据（scripts/linux/ci.sh --quick；65 target；--gtest_brief=1）
+# 说明：stage 结果由 ci.sh 通过每个 target 的退出码判定（summary 中 unit tests = ok）；
+#       crash_points_test / crash_points 类 target 会 fork+re-exec，同一日志里出现多段
+#       [==========] 块（父子进程），故 ran 合计只作参考、不等于 CI 用例总数口径。
+#
+# 合计：target=65，[==========] 块=75，PASSED 行=66，SKIPPED 行=6，FAILED 行=0，ran(含子进程重复)=573
+# target	blocks(PASSED/SKIPPED/FAILED 行)	ran(全部块合计)
+ci_base_append_batch_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=2
+ci_base_archive_coordinator_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=13
+ci_base_archive_metrics_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=5
+ci_base_auth_test	blocks=2 (PASSED=1/SKIPPED=0/FAILED=0)	ran=1
+ci_base_chunked_snapshot_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=9
+ci_base_cluster_faults_test	blocks=2 (PASSED=1/SKIPPED=0/FAILED=0)	ran=1
+ci_base_compaction_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=4
+ci_base_crash_matrix_smoke_test	blocks=1 (PASSED=1/SKIPPED=1/FAILED=0)	ran=8
+ci_base_crash_matrix_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=4
+ci_base_crash_points_test	blocks=3 (PASSED=2/SKIPPED=1/FAILED=0)	ran=35
+ci_base_dst_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=8
+ci_base_durability_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=6
+ci_base_election_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=4
+ci_base_fault_injection_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=5
+ci_base_fault_rpc_test	blocks=2 (PASSED=1/SKIPPED=0/FAILED=0)	ran=1
+ci_base_file_util_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=3
+ci_base_idempotency_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=4
+ci_base_install_atomicity_test	blocks=1 (PASSED=1/SKIPPED=1/FAILED=0)	ran=10
+ci_base_linearizability_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=7
+ci_base_log_recovery_test	blocks=2 (PASSED=1/SKIPPED=0/FAILED=0)	ran=1
+ci_base_log_replication_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=9
+ci_base_log_store_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=3
+ci_base_log_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=3
+ci_base_metrics_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=3
+ci_base_multi_node_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=8
+ci_base_object_store_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=35
+ci_base_partition_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=3
+ci_base_prevote_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=2
+ci_base_query_read_index_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=4
+ci_base_raft_node_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=23
+ci_base_raft_p0_regression_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=10
+ci_base_raft_state_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=9
+ci_base_recovery_determinism_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=7
+ci_base_recovery_e2e_test	blocks=1 (PASSED=1/SKIPPED=1/FAILED=0)	ran=6
+ci_base_replica_app_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=14
+ci_base_replica_archive_service_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=25
+ci_base_replica_builder_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=23
+ci_base_replica_config_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=18
+ci_base_replica_embedded_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=3
+ci_base_replica_no_setter_after_start_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=2
+ci_base_replica_sql_e2e_test	blocks=2 (PASSED=1/SKIPPED=0/FAILED=0)	ran=1
+ci_base_replication_concurrency_test	blocks=2 (PASSED=1/SKIPPED=0/FAILED=0)	ran=1
+ci_base_replication_protocol_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=10
+ci_base_s3_internal_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=13
+ci_base_s3_sigv4_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=7
+ci_base_s4_lifecycle_regression_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=7
+ci_base_snapshot_archiver_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=12
+ci_base_snapshot_atomicity_test	blocks=1 (PASSED=1/SKIPPED=1/FAILED=0)	ran=11
+ci_base_snapshot_state_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=10
+ci_base_snapshot_test	blocks=2 (PASSED=1/SKIPPED=0/FAILED=0)	ran=1
+ci_base_sql_command_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=5
+ci_base_sql_replica_service_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=2
+ci_base_sql_rpc_version_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=10
+ci_base_sql_state_machine_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=17
+ci_base_startup_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=11
+ci_base_symmetric_raft_test	blocks=2 (PASSED=1/SKIPPED=0/FAILED=0)	ran=1
+ci_base_tcp_robustness_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=3
+ci_base_term_vote_lease_safety_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=14
+ci_base_transport_port_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=4
+ci_base_wal_ack_durability_test	blocks=1 (PASSED=1/SKIPPED=1/FAILED=0)	ran=12
+ci_base_wal_archive_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=24
+ci_base_wal_file_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=9
+ci_base_wal_log_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=20
+ci_base_wal_record_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=3
+ci_base_wal_timeline_test	blocks=1 (PASSED=1/SKIPPED=0/FAILED=0)	ran=24

@@ -1,0 +1,26 @@
+diff --git a/artifacts/rollback/R0_20261127/src/replication/snapshot_service.cpp b/src/replication/snapshot_service.cpp
+index c24fd5a..6077cd5 100644
+--- a/artifacts/rollback/R0_20261127/src/replication/snapshot_service.cpp
++++ b/src/replication/snapshot_service.cpp
+@@ -234,6 +234,10 @@ auto SnapshotService::SendToPeer(int peer) -> bool {
+ 
+ 
+ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply {
++  // R-SNAP-01：调用方 ReplicaServer::InstallSnapshotChunk 持有 apply_latch_（与 v1 InstallSnapshot
++  // 一致），因此下面所有 SaveFromFile / RestoreFromFile / install_base / SetPosition 都与 follower
++  // 的 AppendEntries/Apply 互斥。本类不持有该锁，也不得在持 snapshot_stage_latch_ 时回调 service
++  // 公有方法（回调契约见 snapshot_service.h）。
+   const auto started = std::chrono::steady_clock::now();
+   SnapshotChunkReply reply;
+   if (store_ == nullptr || host_ == nullptr || !context_.adopt_leader || !context_.last_log_index) {
+@@ -298,6 +302,10 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
+   if (snapshot_stage_bytes_ < request.total_bytes) {
+     return reply;
+   }
++  // ---- R-SNAP-01 收尾段：整段都在调用方的 apply_latch_ 下，与 Apply()/AppendEntries 互斥 ----
++  // SaveFromFile（publish 快照）→ RestoreFromFile（重置状态机）→ install_base（推进日志 base，
++  // commit/applied 只前进不回退）→ SetPosition 必须作为一个临界区；否则并发 Apply 会让
++  // "恢复整份状态机"与"增量 apply 已 ACK 的条目"交错，且提交点可能被写回退。
+   std::string error;
+   if (!store_->SaveFromFile(request.last_index, request.last_term, snapshot_stage_path_, &error)) {
+     snapshot_stage_path_.clear();

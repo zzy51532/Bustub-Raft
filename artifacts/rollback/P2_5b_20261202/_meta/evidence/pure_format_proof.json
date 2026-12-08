@@ -1,0 +1,202 @@
+{
+  "src/include/bustub_replica/archive_coordinator.h": {
+    "before_bytes": 14706,
+    "after_bytes": 14714,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 319,
+      "lines_after": 320,
+      "added": 2,
+      "removed": 1,
+      "hunks": 1
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": false,
+    "tokens_multiset_equal": false,
+    "ok": true
+  },
+  "src/include/bustub_replica/replica_app.h": {
+    "before_bytes": 21357,
+    "after_bytes": 21426,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 406,
+      "lines_after": 405,
+      "added": 12,
+      "removed": 13,
+      "hunks": 5
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/include/bustub_replica/replica_archive_service.h": {
+    "before_bytes": 7650,
+    "after_bytes": 7650,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 150,
+      "lines_after": 150,
+      "added": 2,
+      "removed": 2,
+      "hunks": 1
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": false,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/include/bustub_replica/replica_builder.h": {
+    "before_bytes": 11471,
+    "after_bytes": 11474,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 218,
+      "lines_after": 217,
+      "added": 10,
+      "removed": 11,
+      "hunks": 2
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/include/bustub_replica/replica_readiness.h": {
+    "before_bytes": 2291,
+    "after_bytes": 2291,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 43,
+      "lines_after": 43,
+      "added": 4,
+      "removed": 4,
+      "hunks": 1
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": false,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/include/replication/filesystem_retry.h": {
+    "before_bytes": 2198,
+    "after_bytes": 2181,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 43,
+      "lines_after": 43,
+      "added": 2,
+      "removed": 2,
+      "hunks": 1
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/include/replication/snapshot_archiver.h": {
+    "before_bytes": 9810,
+    "after_bytes": 9743,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 192,
+      "lines_after": 191,
+      "added": 12,
+      "removed": 13,
+      "hunks": 4
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/include/replication/wal_archive.h": {
+    "before_bytes": 10603,
+    "after_bytes": 10610,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 189,
+      "lines_after": 189,
+      "added": 23,
+      "removed": 23,
+      "hunks": 4
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/include/replication/wal_log.h": {
+    "before_bytes": 10189,
+    "after_bytes": 10168,
+    "before_crlf": 205,
+    "after_crlf": 205,
+    "diff": {
+      "lines_before": 205,
+      "lines_after": 205,
+      "added": 7,
+      "removed": 7,
+      "hunks": 1
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/replication/wal_log.cpp": {
+    "before_bytes": 30280,
+    "after_bytes": 30283,
+    "before_crlf": 800,
+    "after_crlf": 800,
+    "diff": {
+      "lines_before": 800,
+      "lines_after": 800,
+      "added": 5,
+      "removed": 5,
+      "hunks": 3
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  }
+}

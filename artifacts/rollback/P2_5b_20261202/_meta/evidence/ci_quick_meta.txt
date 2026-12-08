@@ -1,0 +1,4 @@
+=== P2-5b ci.sh --quick ===
+start: 2026-12-02 09:46:37 +0800
+ci.sh sha256: 7a69d363aa985e005c39bb91a8ba885683060d03b218302dae17d3efca7870f2 bytes=25265
+HEAD n/a (repo has no git)

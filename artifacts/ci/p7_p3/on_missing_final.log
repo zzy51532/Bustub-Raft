@@ -1,0 +1,158 @@
+-- The C compiler identification is GNU 15.2.0
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+CMake Warning at CMakeLists.txt:54 (message):
+  !! We recommend that you use clang-15 for developing BusTub.  You're using
+  GNU 15.2.0, which is not clang.
+
+
+CMake Warning at CMakeLists.txt:72 (message):
+  BusTub/main couldn't find clang-format.
+
+
+CMake Warning at CMakeLists.txt:83 (message):
+  BusTub/main couldn't find clang-tidy.
+
+
+CMake Warning at CMakeLists.txt:95 (message):
+  BusTub/main couldn't find clang-apply-replacements.
+
+
+-- BusTub/main found cpplint at /mnt/c/Users/Administrator/Desktop/bustub-master/build_support/cpplint.py
+Build mode: RelWithDebInfo
+address sanitizer will be enabled in debug mode.
+-- CMAKE_CXX_FLAGS: 
+-- CMAKE_CXX_FLAGS_DEBUG: -g -Wall -Wextra -Werror -Wno-unused-parameter -Wno-attributes -O0 -ggdb -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
+-- CMAKE_EXE_LINKER_FLAGS: 
+-- CMAKE_SHARED_LINKER_FLAGS: 
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find LibElf (missing: LIBELF_LIBRARIES LIBELF_INCLUDE_DIRS) 
+-- Performing Test ELF_GETSHDRSTRNDX
+-- Performing Test ELF_GETSHDRSTRNDX - Failed
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find LibElf (missing: LIBELF_LIBRARIES LIBELF_INCLUDE_DIRS) 
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find LibDwarf (missing: LIBELF_FOUND LIBDWARF_LIBRARIES LIBDWARF_INCLUDE_DIRS) 
+-- libdwarf uses char* type
+-- libdwarf does not have dwarf_producer_init_c, using dwarf_producer_init
+CMake Deprecation Warning at third_party/murmur3/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Deprecation Warning at third_party/libpg_query/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- Found Python3: /usr/bin/python3 (found version "3.14.4") found components: Interpreter
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- {fmt} version: 11.1.3
+-- Build type: RelWithDebInfo
+CMake Deprecation Warning at third_party/linenoise/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Deprecation Warning at third_party/libfort/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- libfort build options:  wchar support = ON;  build type = common
+CMake Deprecation Warning at third_party/utf8proc/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Deprecation Warning at third_party/backward-cpp/CMakeLists.txt:23 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- Could NOT find libdw (missing: LIBDW_LIBRARY LIBDW_INCLUDE_DIR) 
+-- Could NOT find libbfd (missing: LIBBFD_LIBRARY LIBBFD_INCLUDE_DIR) 
+-- Could NOT find libdwarf (missing: LIBDWARF_LIBRARY LIBDWARF_INCLUDE_DIR LIBELF_LIBRARY LIBELF_INCLUDE_DIR) 
+-- Found Backward: /mnt/c/Users/Administrator/Desktop/bustub-master/third_party/backward-cpp
+CMake Deprecation Warning at third_party/readerwriterqueue/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Error at build_support/cmake/BustubS3Backend.cmake:123 (message):
+
+
+  BUSTUB_ENABLE_S3=ON requires an S3 client SDK, but none was found.
+
+
+
+  Need ONE of the following:
+
+    1) AWS SDK for C++ (preferred backend), with the s3 component:
+         find_package(AWSSDK COMPONENTS s3) must succeed.
+         Build/install aws-sdk-cpp (BUILD_ONLY="s3"), then reconfigure with
+         -DCMAKE_PREFIX_PATH=<aws-sdk-cpp-install-prefix>
+         (or -DAWSSDK_DIR=<prefix>/lib/cmake/AWSSDK).
+    2) libcurl development headers (fallback backend; SigV4 implemented in-tree):
+         Debian/Ubuntu : sudo apt install libcurl4-openssl-dev
+         macOS         : brew install curl
+         Windows       : vcpkg install curl  (or build with curl headers)
+         then reconfigure (optionally -DCURL_INCLUDE_DIR=... -DCURL_LIBRARY=...).
+
+
+
+  Do NOT enable this option expecting a placeholder: BUSTUB_ENABLE_S3=ON
+  means a
+
+  real network S3 adapter.  Reconfigure with -DBUSTUB_ENABLE_S3=OFF (default)
+  to
+
+  keep the explicitly-unsupported placeholder (no SDK dependency, every
+  operation
+
+  fails with 'unsupported: ...').
+
+Call Stack (most recent call first):
+  src/replication/CMakeLists.txt:24 (include)
+
+
+-- Configuring incomplete, errors occurred!

@@ -1,0 +1,14 @@
+  src/include/bustub_replica/archive_coordinator.h
+  src/include/bustub_replica/replica_app.h
+  src/include/bustub_replica/replica_archive_service.h
+  src/include/bustub_replica/replica_builder.h
+  src/include/bustub_replica/replica_readiness.h
+  src/include/replication/filesystem_retry.h
+  src/include/replication/raft_node.h
+  src/include/replication/readiness.h
+  src/include/replication/snapshot_archiver.h
+  src/include/replication/snapshot_store.h
+  src/include/replication/tcp_transport.h
+  src/include/replication/wal_archive.h
+  src/include/replication/wal_log.h
+  src/replication/wal_log.cpp

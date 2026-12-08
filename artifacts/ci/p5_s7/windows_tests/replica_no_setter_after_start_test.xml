@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="2" failures="0" disabled="0" errors="0" time="0.611" timestamp="2026-11-28T01:59:09.011" name="AllTests">
+  <testsuite name="ReplicaNoSetterAfterStartTest" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0.611" timestamp="2026-11-28T01:59:09.011">
+    <testcase name="RuntimeSettersWarnWithoutChangingRunningState" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_no_setter_after_start_test.cpp" line="229" status="run" result="completed" time="0.351" timestamp="2026-11-28T01:59:09.011" classname="ReplicaNoSetterAfterStartTest" />
+    <testcase name="SettersBeforeStartDoNotWarn" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_no_setter_after_start_test.cpp" line="336" status="run" result="completed" time="0.259" timestamp="2026-11-28T01:59:09.363" classname="ReplicaNoSetterAfterStartTest" />
+  </testsuite>
+</testsuites>

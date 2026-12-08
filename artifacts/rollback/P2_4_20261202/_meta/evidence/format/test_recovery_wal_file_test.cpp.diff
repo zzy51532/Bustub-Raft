@@ -1,0 +1,24 @@
+--- /tmp/test_recovery_wal_file_test.cpp.before	2026-12-02 10:11:44.856950400 +0800
++++ test/recovery/wal_file_test.cpp	2026-12-02 10:18:10.930923800 +0800
+@@ -16,9 +16,9 @@
+ #include <atomic>
+ #include <chrono>  // NOLINT
+ #include <cstdint>
+-#include <iostream>
+ #include <filesystem>
+ #include <fstream>
++#include <iostream>
+ #include <string>
+ #include <thread>  // NOLINT
+ #include <vector>
+@@ -29,9 +29,9 @@
+ #include "replication/wal_writer.h"
+ 
+ #if !defined(_WIN32)
+-#include <csignal>
+ #include <sys/wait.h>
+ #include <unistd.h>
++#include <csignal>
+ #endif
+ 
+ // P4b：本文件的崩溃恢复用例用 legacy 的进程内 Raft harness `ReplicatedWal`

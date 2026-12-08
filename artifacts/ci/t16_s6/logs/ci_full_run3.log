@@ -1,0 +1,50 @@
+
+== build (RelWithDebInfo) ==
+
+== unit tests ==
+
+== layer check ==
+[layers] ok：core 不依赖 test harness
+
+== docs check ==
+[docs-lint] ok：57 个文件，链接/围栏/符号引用通过
+
+== format check ==
+[format] skipped：clang-format 未安装（建议 clang-format >= 15）
+
+== online backup ==
+
+== p4 deployment drills ==
+
+== p5 fault injection + soak ==
+
+== stress (repeat + shuffle) ==
+
+== ASan (Debug) ==
+
+== TSan (data races) ==
+scripts/linux/ci.sh: line 157:  7681 Aborted                    TSAN_OPTIONS="halt_on_error=0" "./build-tsan/test/$target" --gtest_brief=1 > "/tmp/ci_tsan_$target.log" 2>&1
+
+== UBSan (undefined behavior) ==
+
+== valgrind (memcheck) ==
+
+== coverage (src/replication) ==
+
+===== CI summary =====
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok
+online backup          ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   ok
+tsan                   FAILED
+ubsan                  ok
+valgrind               ok
+coverage                 lines.......: 79.9% (4264 of 5335 lines)   functions...: 92.0% (389 of 423 functions) 
+
+RESULT: FAILED

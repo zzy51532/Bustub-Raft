@@ -1,0 +1,49 @@
+== format state @ 2026-12-02T00:20:39+08:00
+clang-format: clang-format version 19.1.5
+scope_files: 170
+baseline: debt=91 clean=79 total=170
+
+== baseline hash drift (--update-baseline would rewrite these lines)
+DRIFT clean src/bustub_replica/sql_state_machine.cpp
+DRIFT clean src/include/bustub_replica/archive_coordinator.h
+DRIFT debt src/include/bustub_replica/replica_app.h
+DRIFT clean src/include/bustub_replica/replica_archive_service.h
+DRIFT debt src/include/bustub_replica/replica_builder.h
+DRIFT clean src/include/bustub_replica/replica_readiness.h
+DRIFT debt src/include/replication/filesystem_retry.h
+DRIFT debt src/include/replication/raft_node.h
+DRIFT debt src/include/replication/readiness.h
+DRIFT debt src/include/replication/s3_object_store.h
+DRIFT debt src/include/replication/snapshot_archiver.h
+DRIFT clean src/include/replication/snapshot_service.h
+DRIFT debt src/include/replication/snapshot_store.h
+DRIFT debt src/include/replication/tcp_transport.h
+DRIFT debt src/include/replication/wal_archive.h
+DRIFT debt src/include/replication/wal_log.h
+DRIFT clean src/include/replication/wal_writer.h
+DRIFT debt src/replication/raft_node.cpp
+DRIFT clean src/replication/replicated_wal.cpp
+DRIFT debt src/replication/wal_log.cpp
+hash_drift=20
+
+== ratchet-mode violations
+RED[clean] src/include/bustub_replica/archive_coordinator.h
+RED[changed-debt] src/include/bustub_replica/replica_app.h
+RED[clean] src/include/bustub_replica/replica_archive_service.h
+RED[changed-debt] src/include/bustub_replica/replica_builder.h
+RED[clean] src/include/bustub_replica/replica_readiness.h
+RED[changed-debt] src/include/replication/filesystem_retry.h
+RED[changed-debt] src/include/replication/raft_node.h
+RED[changed-debt] src/include/replication/readiness.h
+RED[changed-debt] src/include/replication/snapshot_archiver.h
+RED[changed-debt] src/include/replication/snapshot_store.h
+RED[changed-debt] src/include/replication/tcp_transport.h
+RED[changed-debt] src/include/replication/wal_archive.h
+RED[changed-debt] src/include/replication/wal_log.h
+RED[changed-debt] src/replication/raft_node.cpp
+RED[changed-debt] src/replication/wal_log.cpp
+ratchet_red=15
+
+== --all strict violations (count only)
+all_red=93
+format_state_before rc=0

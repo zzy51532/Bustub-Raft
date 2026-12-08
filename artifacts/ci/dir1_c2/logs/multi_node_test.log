@@ -1,0 +1,37 @@
+Running main() from gmock_main.cc
+[==========] Running 8 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 8 tests from MultiNodeTest
+[ RUN      ] MultiNodeTest.FiveNodesElectAndReplicate
+2026-11-28T17:10:24.199Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T17:10:24.200Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T17:10:24.200Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[       OK ] MultiNodeTest.FiveNodesElectAndReplicate (478 ms)
+[ RUN      ] MultiNodeTest.FiveNodesTolerateTwoFollowerFailures
+2026-11-28T17:10:24.656Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T17:10:24.656Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-28T17:10:24.657Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+[       OK ] MultiNodeTest.FiveNodesTolerateTwoFollowerFailures (354 ms)
+[ RUN      ] MultiNodeTest.FiveNodesLoseQuorumWithoutThree
+2026-11-28T17:10:25.011Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T17:10:25.011Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T17:10:25.013Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[       OK ] MultiNodeTest.FiveNodesLoseQuorumWithoutThree (354 ms)
+[ RUN      ] MultiNodeTest.ReadIndexRejectsStaleLeaderAfterPartition
+[       OK ] MultiNodeTest.ReadIndexRejectsStaleLeaderAfterPartition (655 ms)
+[ RUN      ] MultiNodeTest.LeaderNoopCommitsBeforeRead
+2026-11-28T17:10:26.180Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T17:10:26.181Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[       OK ] MultiNodeTest.LeaderNoopCommitsBeforeRead (354 ms)
+[ RUN      ] MultiNodeTest.LeaseReadFastPathAndPartitionFallback
+[       OK ] MultiNodeTest.LeaseReadFastPathAndPartitionFallback (435 ms)
+[ RUN      ] MultiNodeTest.LeaseRejectsUnsafeConfig
+2026-11-28T17:10:26.798Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[       OK ] MultiNodeTest.LeaseRejectsUnsafeConfig (152 ms)
+[ RUN      ] MultiNodeTest.ReadIndexRequiresCurrentTermAck
+[       OK ] MultiNodeTest.ReadIndexRequiresCurrentTermAck (123 ms)
+[----------] 8 tests from MultiNodeTest (3074 ms total)
+
+[----------] Global test environment tear-down
+[==========] 8 tests from 1 test suite ran. (3076 ms total)
+[  PASSED  ] 8 tests.

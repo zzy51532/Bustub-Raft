@@ -1,0 +1,16 @@
+time=2026-12-02T11:23:45+08:00
+pwd=/mnt/c/Users/Administrator/Desktop/bustub-master
+Linux MM-202312111726 6.18.40.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Fri Jul 31 22:12:15 UTC 2026 x86_64 GNU/Linux
+nproc=16
+               total        used        free      shared  buff/cache   available
+Mem:              15           0          14           0           0          14
+cmake=cmake version 4.2.3
+ninja=1.13.2
+gcc=gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+g++=g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+python3=Python 3.14.4
+lcov=lcov: LCOV version 2.0-1
+valgrind=valgrind-3.26.0
+clang-format=clang-format version 19.1.5
+repo_df=C:\             500G  371G  129G  75% /mnt/c
+git_describe=no .git (非 git 仓库，回滚靠 artifacts/rollback 快照)

@@ -1,0 +1,17 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:133: Failure
+Value of: store.Save(7, 3, state, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.SaveAndLoadRoundTrip (10 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:152: Failure
+Value of: store.Save(i, 1, std::vector<char>{static_cast<char>('0' + i)}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.KeepsOnlyLatestGenerations (25 ms)
+[==========] 10 tests from 3 test suites ran. (662 ms total)
+[  PASSED  ] 8 tests.

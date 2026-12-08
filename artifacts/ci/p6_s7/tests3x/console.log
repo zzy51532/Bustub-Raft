@@ -1,0 +1,19 @@
+== build P6 targets + tools (incremental) ==
+build_rc=0
+[gtest r1] object_store_test rc=0 sec=0s ran=26 passed=26 failed=0 skipped=0
+[gtest r1] snapshot_archiver_test rc=0 sec=0s ran=6 passed=6 failed=0 skipped=0
+[gtest r1] wal_archive_test rc=0 sec=1s ran=19 passed=19 failed=0 skipped=0
+[gtest r1] replica_archive_service_test rc=0 sec=0s ran=16 passed=16 failed=0 skipped=0
+[pitr r1] pitr_test.py rc=0 sec=6s ran=15 passed=15 failed=0
+[gtest r2] object_store_test rc=0 sec=0s ran=26 passed=26 failed=0 skipped=0
+[gtest r2] snapshot_archiver_test rc=0 sec=0s ran=6 passed=6 failed=0 skipped=0
+[gtest r2] wal_archive_test rc=0 sec=0s ran=19 passed=19 failed=0 skipped=0
+[gtest r2] replica_archive_service_test rc=0 sec=0s ran=16 passed=16 failed=0 skipped=0
+[pitr r2] pitr_test.py rc=0 sec=6s ran=15 passed=15 failed=0
+[gtest r3] object_store_test rc=0 sec=0s ran=26 passed=26 failed=0 skipped=0
+[gtest r3] snapshot_archiver_test rc=0 sec=0s ran=6 passed=6 failed=0 skipped=0
+[gtest r3] wal_archive_test rc=0 sec=0s ran=19 passed=19 failed=0 skipped=0
+[gtest r3] replica_archive_service_test rc=0 sec=0s ran=16 passed=16 failed=0 skipped=0
+[pitr r3] pitr_test.py rc=0 sec=6s ran=15 passed=15 failed=0
+TOTALS: runs=15 passed=246 failed=0
+RESULT: PASS

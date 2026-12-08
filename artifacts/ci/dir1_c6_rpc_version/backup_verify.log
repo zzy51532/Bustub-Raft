@@ -1,0 +1,16 @@
+./src/include/replication/tcp_transport.h: OK
+./src/replication/tcp_transport.cpp: OK
+./src/include/replication/client_messages.h: OK
+./src/include/replication/client_transport.h: OK
+./src/include/replication/tcp_client_transport.h: OK
+./src/include/replication/in_memory_raft_transport.h: OK
+./tools/bustub-sql-client/main.cpp: OK
+./tools/bustub-replica/main.cpp: OK
+./tools/bustub-replica/options.cpp: OK
+./tools/bustub-replica/options.h: OK
+./test/CMakeLists.txt: OK
+./test/replica/sql_replica_service_test.cpp: OK
+./test/replica/replica_sql_e2e_test.cpp: OK
+./test/replica/s4_lifecycle_regression_test.cpp: OK
+./test/replica/transport_port_test.cpp: OK
+backup_sha256_ok=0

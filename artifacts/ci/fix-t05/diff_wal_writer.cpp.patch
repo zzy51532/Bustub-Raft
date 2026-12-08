@@ -1,0 +1,84 @@
+--- a/src/replication/wal_writer.cpp
++++ b/src/replication/wal_writer.cpp
+@@ -1,3 +30,7 @@
+ WalWriter::~WalWriter() { Stop(); }
+ 
+ auto WalWriter::Start(std::string *error) -> bool {
++  std::scoped_lock stop_lock(stop_latch_);
+@@ -38,6 +39,13 @@
+   }
+   if (running_.load()) {
+     return true;
++  }
++  if (stop_.load()) {
++    // T05：Stop 之后不可重启（与 ReplicaServer 生命周期一致，避免"假启动"）。
++    if (error != nullptr) {
++      *error = "wal writer already stopped";
++    }
++    return false;
+   }
+   stop_ = false;
+   running_ = true;
+@@ -46,26 +54,55 @@
+ }
+ 
+ void WalWriter::Stop() {
+-  if (!running_.load()) {
+-    return;
+-  }
++  // T05 竞态修复：Stop 全程被 stop_latch_ 串行化。并发 Stop 的第二个调用在第一个
++  // join 完成后进来，看到 running_ 已为 false 直接返回——旧实现两个线程都会走到
++  // thread_.join()（对同一 std::thread join 两次是 UB / std::terminate）。
++  std::scoped_lock stop_lock(stop_latch_);
++  // Stop 是终态：即使 writer 还没 Start（例如 RecoverFromWal 失败后直接析构），也置
++  // stop_，保证之后不会被"重启"（T05 生命周期语义与 ReplicaServer 的 Stop 一致）。
+   {
+     std::scoped_lock lock(mutex_);
+     stop_ = true;
++  }
++  if (!running_.load()) {
++    return;
+   }
++  running_ = false;
+   cv_.notify_all();
++  completion_cv_.notify_all();  // 唤醒可能在等 done 的调用方，让它们重新检查（随后返回失败）
+   if (thread_.joinable()) {
+     thread_.join();
+   }
+-  running_ = false;
+-}
+-
+-auto WalWriter::Submit(const std::shared_ptr<Task> &task) -> bool {
++  // 兜底：正常路径下 Loop 会在退出前把队列排空并置 done；这里仅防御"Submit 与 Stop
++  // 真正并发时任务漏置 done"，把残留任务标成失败并唤醒等待者，绝不让调用方永久阻塞。
+   {
+     std::scoped_lock lock(mutex_);
+-    queue_.push_back(task);
++    for (auto &task : queue_) {
++      if (!task->done) {
++        task->ok = false;
++        task->error = "wal writer stopped";
++        task->done = true;
++      }
++    }
++    queue_.clear();
+   }
+-  cv_.notify_one();
++  completion_cv_.notify_all();
++}
+ 
++auto WalWriter::Submit(const std::shared_ptr<Task> &task) -> bool {
+   std::unique_lock<std::mutex> lock(mutex_);
++  // "停止判定 + 入队"必须是同一个临界区：旧实现先在 mutex_ 下入队、释放后再加锁等 done；
++  // 若 Stop 在这两步之间 join 掉 IO 线程，任务永远不会被消费/置 done → 调用方永久阻塞
++  // （Propose/Apply 在停机中挂死就是这个原因，T05/C15-6）。
++  if (stop_.load() || !running_.load()) {
++    task->ok = false;
++    task->error = "wal writer is stopping";
++    task->done = true;
++    return false;
++  }
++  queue_.push_back(task);
++  cv_.notify_one();
++  // 等待完成期间锁由 wait 释放；Loop 在 mutex_ 下置 done 后 notify。
+   completion_cv_.wait(lock, [&task] { return task->done; });

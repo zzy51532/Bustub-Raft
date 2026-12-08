@@ -1,0 +1,12 @@
+Running main() from gmock_main.cc
+2026-12-02T00:30:47.452Z warn node=0 event=snapshot_recovery_fallback index=3 term=1 rejected=1
+2026-12-02T00:30:47.452Z error node=0 event=recovery_fence reason=snapshot_fence: no complete snapshot generation in /tmp/bustub_recovery_determinism_p3120/snapshot-fallback/snap (2 checked, last: rejected snapshot generation snap-3: state.bin crc mismatch)
+2026-12-02T00:30:47.453Z warn node=0 event=wal_torn_tail segment=/tmp/bustub_recovery_determinism_p3120/torn-tail/wal/wal-000000001.log records=3 dropped_bytes=13
+2026-12-02T00:30:47.455Z warn node=0 event=wal_torn_tail segment=/tmp/bustub_recovery_determinism_p3120/crc-tail/wal/wal-000000001.log records=2 dropped_bytes=33
+2026-12-02T00:30:47.456Z error node=0 event=wal_recover_reject reason=wal hole: segment /tmp/bustub_recovery_determinism_p3120/missing-middle/wal/wal-000000005.log starts at 5, expected 3 (previous segment /tmp/bustub_recovery_determinism_p3120/missing-middle/wal/wal-000000001.log ends at 2)
+2026-12-02T00:30:47.457Z error node=0 event=wal_recover_reject reason=wal index hole: recovered index 3 but expected 1 (base=0, segment /tmp/bustub_recovery_determinism_p3120/missing-first/wal/wal-000000003.log)
+2026-12-02T00:30:47.457Z error node=0 event=recovery_fence reason=wal_fence: wal index hole: recovered index 3 but expected 1 (base=0, segment /tmp/bustub_recovery_determinism_p3120/missing-first/wal/wal-000000003.log)
+2026-12-02T00:30:47.457Z error node=0 event=recovery_fence reason=term_fence: wal term regression at index 3 (term=2 < previous=3)
+2026-12-02T00:30:47.458Z error node=0 event=recovery_fence reason=term_fence: hard state term 1 < log term 3 (hard state rolled back)
+[==========] 7 tests from 1 test suite ran. (15 ms total)
+[  PASSED  ] 7 tests.

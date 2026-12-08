@@ -1,0 +1,14 @@
+--- /tmp/test_recovery_election_test.cpp.before	2026-12-02 10:11:44.852925600 +0800
++++ test/recovery/election_test.cpp	2026-12-02 10:18:10.710374600 +0800
+@@ -157,7 +157,7 @@
+ }
+ 
+ }  // namespace bustub::replication
+-
+-#if defined(__GNUC__)
+-#pragma GCC diagnostic pop
+-#endif
++
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif

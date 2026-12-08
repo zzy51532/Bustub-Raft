@@ -1,0 +1,4 @@
+8e1fbadc14ae6f02ee0a6df0fa2952ed49b8f68667fdc99fe7fb90a339f0b6d4  src/replication/snapshot_store.cpp
+5c7ad294bfe50c6fd860605021e0bfde2c559a72522ded6c6b740fb5b5b4ecd0  test/recovery/snapshot_state_test.cpp
+43ee27c0322769dbe59d52a69083ce244e8813d08f5ea8a9ae847bb75614f55d  C:\Users\Administrator\AppData\Local\Temp\t17f_backup\snapshot_store.cpp.bak
+2fcd40ac2041dea95d387108633b40209f709a531006c53b8927d782c5c5f130  C:\Users\Administrator\AppData\Local\Temp\t17f_backup\snapshot_state_test.cpp.bak

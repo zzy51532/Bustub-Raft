@@ -1,0 +1,14 @@
+started_at=2026-11-27T20:20:18,058910922+08:00
+loadavg=0.00 0.00 0.00 1/354 450
+build_dir=build-linux
+targets=raft_p0_regression_test replication_concurrency_test transport_port_test
+[1/9] Building CXX object test/CMakeFiles/transport_port_test.dir/__/tools/backtrace.cpp.o
+[2/9] Building CXX object test/CMakeFiles/replication_concurrency_test.dir/__/tools/backtrace.cpp.o
+[3/9] Building CXX object test/CMakeFiles/raft_p0_regression_test.dir/__/tools/backtrace.cpp.o
+[4/9] Building CXX object test/CMakeFiles/transport_port_test.dir/replica/transport_port_test.cpp.o
+[5/9] Building CXX object test/CMakeFiles/raft_p0_regression_test.dir/replica/raft_p0_regression_test.cpp.o
+[6/9] Building CXX object test/CMakeFiles/replication_concurrency_test.dir/recovery/replication_concurrency_test.cpp.o
+[7/9] Linking CXX executable test/transport_port_test
+[8/9] Linking CXX executable test/replication_concurrency_test
+[9/9] Linking CXX executable test/raft_p0_regression_test
+finished_at=2026-11-27T20:21:11,197649804+08:00 rc=0

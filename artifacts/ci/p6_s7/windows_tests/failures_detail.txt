@@ -1,0 +1,11 @@
+===== replica_sql_e2e_test (rc=1) =====
+[  FAILED  ] ReplicaSqlE2ETest.ThreeNodesReplicateSqlAndCatchUpBySnapshot (44753 ms)
+[==========] 1 test from 1 test suite ran. (44753 ms total)
+[  PASSED  ] 0 tests.
+
+===== snapshot_archiver_test (rc=1) =====
+[  FAILED  ] SnapshotArchiverTest.DuplicateArchiveIsIdempotentAndRepairsCorruption (98 ms)
+[==========] 6 tests from 1 test suite ran. (512 ms total)
+[  PASSED  ] 5 tests.
+[snapshot_store] rename failed (attempt 1/4) path=C:\Users\Administrator\AppData\Local\Temp\p6_s7_win\snapshot_archiver_test\bustub_snapshot_archiver_test_p127632\roundtrip\snapshots\snap-5.tmp -> C:\Users\Administrator\AppData\Local\Temp\p6_s7_win\snapshot_archiver_test\bustub_snapshot_archiver_test_p127632\roundtrip\snapshots\snap-5: Permission denied (os error 13)
+

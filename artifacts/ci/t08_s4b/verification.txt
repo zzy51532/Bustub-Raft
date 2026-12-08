@@ -1,0 +1,60 @@
+===============================================================================
+T08 / S4b 静态验证（生成于 2026-11-27 16:21:55 CST）
+===============================================================================
+
+## 1. RaftCore 定义位置：只在 raft_node.h
+-- struct RaftCore 出现次数 --
+src/include/replication/raft_node.h : 1
+src/include/replication/tcp_transport.h : 0
+76:struct RaftCore {
+
+## 2. RaftCore 实例：全仓唯一一个（RaftNode::core_），ReplicaServer 只有引用别名
+src/include/replication/raft_node.h:291:  RaftCore core_;
+src/include/replication/raft_node.h:65: *     `RaftCore &raft_core_` 引用别名绑定它——全仓仍然只有一份状态、一支互斥量对象。
+src/include/replication/raft_node.h:184: * `RaftCore &raft_core_` 引用别名访问同一份内存与同一把 mutex——不存在第二份状态、
+src/include/replication/raft_node.h:287:  /** 返回本节点唯一的 RaftCore；仅供 ReplicaServer 在构造期绑定 `RaftCore &raft_core_`。 */
+src/include/replication/tcp_transport.h:409:   * RaftNode（`RaftNode::core_`）。本类只持 `RaftCore &raft_core_` 引用别名——同一份内存、
+src/include/replication/tcp_transport.h:416:  RaftCore &raft_core_{raft_node_.MutableCore()};
+415:  RaftNode raft_node_;
+416:  RaftCore &raft_core_{raft_node_.MutableCore()};
+
+-- 反证：ReplicaServer 不再持有任何 Raft 状态字段（RaftState/LogStore/各锁/各下标/thread）--
+  (无命中 = 不存在第二份 Raft 状态)
+
+## 3. tcp_transport.cpp 未改动（方法体零改动）
+47f8373eb3a3b20fd40ccf82209d6a0983904eea6c8db7942363c3a0de3c93ab  src/replication/tcp_transport.cpp
+cmp: BYTE-IDENTICAL to R4b_before
+
+## 4. 只有 3 个源码文件变化（src/test 下 16:00 之后修改的文件）
+2026-11-27 16:11:46 src/replication/raft_node.cpp
+2026-11-27 16:20:54 src/include/replication/raft_node.h
+2026-11-27 16:20:54 src/include/replication/tcp_transport.h
+
+## 5. 不改 wire / disk / CMake
+-- 16:00 之后被修改的 CMakeLists.txt（应为空）--
+-- wire/disk/快照文件 mtime（均早于本次改动）--
+-rwxrwxrwx 1 Administrators None     2423 Nov 26 22:10 src/include/replication/raft_messages.h
+-rwxrwxrwx 1 Administrators None     6214 Nov 27 09:57 src/include/replication/snapshot_service.h
+-rwxrwxrwx 1 Administrators None     3917 Nov 26 10:49 src/include/replication/snapshot_store.h
+-rwxrwxrwx 1 Administrators None    18128 Nov 27 11:00 src/replication/snapshot_service.cpp
+-rwxrwxrwx 1 Administrators None    18147 Nov 27 10:20 src/replication/snapshot_store.cpp
+-rwxrwxrwx 1 Administrators None     8982 Nov 27 10:28 src/replication/wal_writer.cpp
+
+## 6. 单锁对象：raft_core_.latch_ 获取点（全部在 ReplicaServer 方法里、经引用别名访问）
+raft_core_.latch_ 出现次数 : 88
+raft_core_ 引用总数          : 417
+
+## 7. 头文件行数/大小变化
+before: tcp_transport.h 783 行 / 41655 B; raft_node.h 165 行 / 7383 B; raft_node.cpp 119 行
+after : tcp_transport.h 670 行 / 35685 B; raft_node.h 298 行 / 14497 B; raft_node.cpp 127 行
+
+## 8. SHA256（before / after）
+fa87a9a24487e837eecf28c973ad50f3505821daabb6183976a6cba0e80a90ac  artifacts/ci/t08_s4b/before/raft_node.h
+9e50a2d1e0d6d0b733ae9211ec49f46a1765d0c27a0fb50592ba3c8893a0c70c  artifacts/ci/t08_s4b/before/tcp_transport.h
+7945c25447001c0bfed01941e0c6c4910243f73078835ddaec485f7e019f44d6  artifacts/ci/t08_s4b/before/raft_node.cpp
+47f8373eb3a3b20fd40ccf82209d6a0983904eea6c8db7942363c3a0de3c93ab  artifacts/ci/t08_s4b/before/tcp_transport.cpp
+--
+bafa2b3518f49ede45d2f9a653c2f0f924741e8cd5530efa13fbe7e672110bdb  src/include/replication/tcp_transport.h
+fbde94673cc45c9a15199b36b9e23e55605580a9d605eb20b2579a104ba59f0b  src/include/replication/raft_node.h
+1d94c155902bbd4ec214847d61039b23c9e1cc9cc789a8b02288ba4082416456  src/replication/raft_node.cpp
+47f8373eb3a3b20fd40ccf82209d6a0983904eea6c8db7942363c3a0de3c93ab  src/replication/tcp_transport.cpp

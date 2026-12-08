@@ -1,0 +1,26 @@
+
+linux_cases=353 windows_ran=318 windows_passed=309 windows_failed=2 windows_skipped=7 compiled_out_delta=35
+
+== targets with non-zero delta (compiled out / guarded on Windows) ==
+replication_protocol_test        linux=10  win=1   delta=9
+durability_test                  linux=6   win=4   delta=2
+chunked_snapshot_test            linux=9   win=8   delta=1
+partition_test                   linux=3   win=1   delta=2
+metrics_test                     linux=3   win=1   delta=2
+auth_test                        linux=1   win=0   delta=1
+multi_node_test                  linux=8   win=0   delta=8
+crash_matrix_test                linux=4   win=0   delta=4
+append_batch_test                linux=2   win=0   delta=2
+prevote_test                     linux=2   win=0   delta=2
+fault_rpc_test                   linux=1   win=0   delta=1
+cluster_faults_test              linux=1   win=0   delta=1
+
+== targets failing on Windows ==
+replication_concurrency_test     ran=1   pass=0   fail=0  skip=1
+replication_protocol_test        ran=1   pass=0   fail=0  skip=1
+wal_file_test                    ran=9   pass=8   fail=0  skip=1
+symmetric_raft_test              ran=1   pass=0   fail=0  skip=1
+replica_sql_e2e_test             ran=1   pass=0   fail=1  skip=0
+s4_lifecycle_regression_test     ran=7   pass=5   fail=0  skip=2
+object_store_test                ran=26  pass=25  fail=0  skip=1
+snapshot_archiver_test           ran=6   pass=5   fail=1  skip=0

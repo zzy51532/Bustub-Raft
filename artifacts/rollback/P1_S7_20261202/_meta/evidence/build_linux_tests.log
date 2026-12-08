@@ -1,0 +1,9 @@
+[1/8] Linking CXX executable test/recovery_determinism_test
+[2/8] Linking CXX executable test/crash_points_test
+[3/8] Linking CXX executable test/install_atomicity_test
+[4/8] Linking CXX executable test/snapshot_atomicity_test
+[5/8] Linking CXX executable test/snapshot_test
+[6/8] Linking CXX executable test/compaction_test
+[7/8] Linking CXX executable test/snapshot_state_test
+[8/8] Linking CXX executable test/chunked_snapshot_test
+BUILD_LINUX_TESTS_RC=0

@@ -1,0 +1,12 @@
+Running main() from gmock_main.cc
+2026-11-30T01:33:11.044Z error node=0 event=install_fail stage=restore index=5
+2026-11-30T01:33:11.330Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+/mnt/c/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp:546: Failure
+Value of: reply.success
+  Actual: false
+Expected: true
+propose 1 failed
+
+[  FAILED  ] ChunkedSnapshotClusterTest.LeaderSendsSnapshotToLaggingFollower (283 ms)
+[==========] 9 tests from 2 test suites ran. (474 ms total)
+[  PASSED  ] 8 tests.

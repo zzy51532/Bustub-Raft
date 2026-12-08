@@ -1,0 +1,17 @@
+== P1-S4 after 状态 ==
+src/replication/raft_node.cpp	1742	79329	ebf29ffceec7eaba51f2422ee4a3451c3fe0115528156ef7635d90ef0893e726
+src/replication/raft_recovery.cpp	355	17320	cc2a9d2ec5ec66905af389078d2d5ccfb95cefc8b61515450dfdf300c986f9f4
+src/replication/raft_apply.cpp	120	6013	3310a9144f38e3a6e4de0c81a50d874252ead3dae0cec3c9c7efc59e276bf814
+src/replication/raft_node_internal.h	44	1769	44d21521f8c73c4ee2acc616d392f0e5c0120648fd2508f89d70d8be18369233
+src/replication/CMakeLists.txt	113	5288	eed35c5b40eccf7b8b19c0eb06c7b969d02e18d11e95929733fb9d65d22fe7fc
+src/include/replication/raft_node.h	889	50003	5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e（零 diff）
+
+tokens(before raft)     = 12418
+tokens(after raft)      = 9995
+tokens(recovery block)  = 2015
+tokens(apply block)     = 377
+tokens(template)        = 36
+tokens(recovery file)   = 2091
+tokens(apply file)      = 430
+tokens(internal header) = 49
+defs(before) = 96 / defs(after raft) = 86 / recovery = 9 / apply = 1

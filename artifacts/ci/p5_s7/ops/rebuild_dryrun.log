@@ -1,0 +1,4 @@
+[rebuild] no FENCE (or --force); proceeding
+[rebuild] old data -> /tmp/p5_s7_rebuild/node1.fenced.20261128-015632
+[rebuild] started pid=5515; log=/tmp/p5_s7_rebuild/node1/rebuild.log
+[rebuild] ready

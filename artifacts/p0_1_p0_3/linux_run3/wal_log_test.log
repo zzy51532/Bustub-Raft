@@ -1,0 +1,57 @@
+Running main() from gmock_main.cc
+[==========] Running 20 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 20 tests from WalLogTest
+[ RUN      ] WalLogTest.AppendAndRecoverRoundTrip
+[       OK ] WalLogTest.AppendAndRecoverRoundTrip (1 ms)
+[ RUN      ] WalLogTest.RotatesWhenSegmentIsFull
+[       OK ] WalLogTest.RotatesWhenSegmentIsFull (0 ms)
+[ RUN      ] WalLogTest.SegmentsSurviveReopen
+[       OK ] WalLogTest.SegmentsSurviveReopen (0 ms)
+[ RUN      ] WalLogTest.RecoverSkipsRecordsCoveredBySnapshot
+[       OK ] WalLogTest.RecoverSkipsRecordsCoveredBySnapshot (0 ms)
+[ RUN      ] WalLogTest.TruncateBeforeDeletesWholeSegments
+[       OK ] WalLogTest.TruncateBeforeDeletesWholeSegments (0 ms)
+[ RUN      ] WalLogTest.RewindToKeepsPrefixAndKeepsAppending
+[       OK ] WalLogTest.RewindToKeepsPrefixAndKeepsAppending (0 ms)
+[ RUN      ] WalLogTest.TornTailIsTruncated
+2026-11-29T13:29:54.789Z warn node=0 event=wal_torn_tail segment=/tmp/p0_1_linux.qIZamX/bustub_wal_log_test/torn/wal-000000001.log records=5 dropped_bytes=13
+[       OK ] WalLogTest.TornTailIsTruncated (0 ms)
+[ RUN      ] WalLogTest.CorruptMiddleSegmentIsRejected
+[       OK ] WalLogTest.CorruptMiddleSegmentIsRejected (0 ms)
+[ RUN      ] WalLogTest.ServerRecoversSegmentedLogAfterRestart
+[       OK ] WalLogTest.ServerRecoversSegmentedLogAfterRestart (44 ms)
+[ RUN      ] WalLogTest.SnapshotBaseIndexSkipsCompactedSegments
+[       OK ] WalLogTest.SnapshotBaseIndexSkipsCompactedSegments (0 ms)
+[ RUN      ] WalLogTest.RecoveryRejectsSnapshotOlderThanCompactedWal
+2026-11-29T13:29:54.837Z error node=0 event=recovery_fence reason=snapshot_fence: snapshot is older than the compacted wal (snapshot=4, wal=5)
+[       OK ] WalLogTest.RecoveryRejectsSnapshotOlderThanCompactedWal (0 ms)
+[ RUN      ] WalLogTest.ServerCompactsWholeSegmentsAndExposesMetrics
+[       OK ] WalLogTest.ServerCompactsWholeSegmentsAndExposesMetrics (20 ms)
+[ RUN      ] WalLogTest.RewindToOnlyTruncatesAffectedSegment
+[       OK ] WalLogTest.RewindToOnlyTruncatesAffectedSegment (0 ms)
+[ RUN      ] WalLogTest.RewindToZeroResetsToBaseBoundary
+[       OK ] WalLogTest.RewindToZeroResetsToBaseBoundary (0 ms)
+[ RUN      ] WalLogTest.ResetStartsAtSnapshotBoundary
+[       OK ] WalLogTest.ResetStartsAtSnapshotBoundary (0 ms)
+[ RUN      ] WalLogTest.ResetReportsRemoveFailureAndCreatesNoNewSegment
+2026-11-29T13:29:54.863Z error node=0 event=wal_segment_remove_failed operation=reset segment=/tmp/p0_1_linux.qIZamX/bustub_wal_log_test/reset-remove-fail/wal-000000001.log error=injected
+[       OK ] WalLogTest.ResetReportsRemoveFailureAndCreatesNoNewSegment (0 ms)
+[ RUN      ] WalLogTest.ResetRemoveFailureDuringRecoveryFencesInsteadOfWalHole
+2026-11-29T13:29:54.864Z error node=0 event=wal_segment_remove_failed operation=reset segment=/tmp/p0_1_linux.qIZamX/bustub_wal_log_test/reset-remove-fence/wal-000000001.log error=injected
+2026-11-29T13:29:54.865Z error node=0 event=recovery_fence reason=wal_fence: cannot rebase wal to snapshot base: cannot remove wal segment during reset: /tmp/p0_1_linux.qIZamX/bustub_wal_log_test/reset-remove-fence/wal-000000001.log: injected remove failure
+[       OK ] WalLogTest.ResetRemoveFailureDuringRecoveryFencesInsteadOfWalHole (1 ms)
+[ RUN      ] WalLogTest.ResetFailsWhenOldSegmentIsReallyUndeletable
+2026-11-29T13:29:54.866Z error node=0 event=wal_segment_remove_failed operation=reset segment=/tmp/p0_1_linux.qIZamX/bustub_wal_log_test/reset-remove-blocked/wal-000000001.log error=Permission denied
+[       OK ] WalLogTest.ResetFailsWhenOldSegmentIsReallyUndeletable (0 ms)
+[ RUN      ] WalLogTest.TruncateBeforeRemoveFailureKeepsBaseAndSegments
+2026-11-29T13:29:54.867Z error node=0 event=wal_segment_remove_failed operation=truncate segment=/tmp/p0_1_linux.qIZamX/bustub_wal_log_test/gc-remove-fail/wal-000000001.log error=injected
+[       OK ] WalLogTest.TruncateBeforeRemoveFailureKeepsBaseAndSegments (0 ms)
+[ RUN      ] WalLogTest.RewindToRemoveFailureIsReported
+2026-11-29T13:29:54.868Z error node=0 event=wal_segment_remove_failed operation=rewind segment=/tmp/p0_1_linux.qIZamX/bustub_wal_log_test/rewind-remove-fail/wal-000000003.log error=injected
+[       OK ] WalLogTest.RewindToRemoveFailureIsReported (0 ms)
+[----------] 20 tests from WalLogTest (86 ms total)
+
+[----------] Global test environment tear-down
+[==========] 20 tests from 1 test suite ran. (88 ms total)
+[  PASSED  ] 20 tests.

@@ -1,0 +1,15 @@
+S4-B0-1 T05T TSan summary (2026-11-27T15:31:43+08:00)
+flags: -fsanitize=thread -g -O1 / TSAN_OPTIONS=halt_on_error=0
+
+-- s4_lifecycle_regression_test
+[  PASSED  ] 7 tests.
+
+-- metrics_test
+[  PASSED  ] 3 tests.
+
+-- tcp_robustness_test
+[  PASSED  ] 3 tests.
+
+-- replication_protocol_test
+[  PASSED  ] 10 tests.
+

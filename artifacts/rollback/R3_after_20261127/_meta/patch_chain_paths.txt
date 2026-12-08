@@ -1,0 +1,3 @@
+src/replication/snapshot_store.cpp
+test/recovery/snapshot_state_test.cpp
+src/bustub_replica/sql_state_machine.cpp

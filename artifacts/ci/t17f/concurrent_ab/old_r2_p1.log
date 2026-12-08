@@ -1,0 +1,15 @@
+Running main() from gmock_main.cc
+unknown file: Failure
+C++ exception with description "filesystem error: cannot remove all: 另一个程序正在使用此文件，进程无法访问。
+ [C:\Users\Administrator\AppData\Local\Temp\t17f_old_shared\bustub_snapshot_state_test\generations] [C:\Users\Administrator\AppData\Local\Temp\t17f_old_shared\bustub_snapshot_state_test\generations\snap-5.tmp\MANIFEST]" thrown in the test body.
+
+[  FAILED  ] SnapshotStoreTest.KeepsOnlyLatestGenerations (1 ms)
+C:/Users/Administrator/AppData/Local/Temp/t17_frozen_src/test/recovery/snapshot_state_test.cpp:171: Failure
+Value of: store.Save(3, 1, std::vector<char>{'a', 'b', 'c'}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.RejectsCorruptState (13 ms)
+[==========] 6 tests from 1 test suite ran. (88 ms total)
+[  PASSED  ] 4 tests.

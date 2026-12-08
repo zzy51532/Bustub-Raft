@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="10" failures="0" disabled="0" errors="0" time="0.255" timestamp="2026-11-29T21:24:55.760" name="AllTests">
+  <testsuite name="InstallAtomicityTest" tests="10" failures="0" disabled="0" skipped="7" errors="0" time="0.255" timestamp="2026-11-29T21:24:55.760">
+    <testcase name="ChildCrashWorkload" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="387" status="run" result="skipped" time="0." timestamp="2026-11-29T21:24:55.760" classname="InstallAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:390&#x0A;child-only：本用例只由 CrashHarness 以 --gtest_filter=InstallAtomicityTest.ChildCrashWorkload 调度&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:390
+child-only：本用例只由 CrashHarness 以 --gtest_filter=InstallAtomicityTest.ChildCrashWorkload 调度
+]]></skipped>
+    </testcase>
+    <testcase name="InstallSuccessPublishesThenAdvancesBase" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="437" status="run" result="completed" time="0.08" timestamp="2026-11-29T21:24:55.761" classname="InstallAtomicityTest" />
+    <testcase name="InstallBaseFailureFencesNodeUntilRestart" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="472" status="run" result="completed" time="0.092" timestamp="2026-11-29T21:24:55.842" classname="InstallAtomicityTest" />
+    <testcase name="InstallPublishFailureRollsBackWithoutFence" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="544" status="run" result="completed" time="0.08" timestamp="2026-11-29T21:24:55.935" classname="InstallAtomicityTest" />
+    <testcase name="CrashDuringStagingLeavesLocalLogIntact" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="574" status="run" result="skipped" time="0." timestamp="2026-11-29T21:24:56.016" classname="InstallAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:577&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:577
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+]]></skipped>
+    </testcase>
+    <testcase name="CrashAfterRestoreBeforePublishDiscardsInMemoryState" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="607" status="run" result="skipped" time="0." timestamp="2026-11-29T21:24:56.016" classname="InstallAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:610&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:610
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+]]></skipped>
+    </testcase>
+    <testcase name="CrashAfterPublishBeforeInstallBaseRecoversConsistently" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="639" status="run" result="skipped" time="0." timestamp="2026-11-29T21:24:56.016" classname="InstallAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:642&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:642
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+]]></skipped>
+    </testcase>
+    <testcase name="CrashMidWalResetDuringInstallBaseRecoversConsistently" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="680" status="run" result="skipped" time="0." timestamp="2026-11-29T21:24:56.016" classname="InstallAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:683&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:683
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+]]></skipped>
+    </testcase>
+    <testcase name="CrashAfterInstallBaseBeforeReplyIsIdempotent" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="720" status="run" result="skipped" time="0." timestamp="2026-11-29T21:24:56.016" classname="InstallAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:723&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:723
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+]]></skipped>
+    </testcase>
+    <testcase name="CrashV1InstallAfterResetBeforeWalReset" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp" line="755" status="run" result="skipped" time="0." timestamp="2026-11-29T21:24:56.016" classname="InstallAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:758&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/install_atomicity_test.cpp:758
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖
+]]></skipped>
+    </testcase>
+  </testsuite>
+</testsuites>

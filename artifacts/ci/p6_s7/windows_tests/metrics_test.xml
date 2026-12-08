@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="1" failures="0" disabled="0" errors="0" time="0.015" timestamp="2026-11-28T10:38:19.819" name="AllTests">
+  <testsuite name="MetricsTest" tests="1" failures="0" disabled="0" skipped="0" errors="0" time="0.015" timestamp="2026-11-28T10:38:19.819">
+    <testcase name="ConfigParsesKnownKeysAndRejectsUnknown" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/metrics_test.cpp" line="102" status="run" result="completed" time="0.015" timestamp="2026-11-28T10:38:19.819" classname="MetricsTest" />
+  </testsuite>
+</testsuites>

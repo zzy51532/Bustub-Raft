@@ -1,0 +1,17 @@
+snapshot_state_test      iter=1  rc=0 ran=10 passed=10 failed_lines=0
+snapshot_state_test      iter=2  rc=0 ran=10 passed=10 failed_lines=0
+snapshot_state_test      iter=3  rc=0 ran=10 passed=10 failed_lines=0
+snapshot_state_test      iter=4  rc=0 ran=10 passed=10 failed_lines=0
+snapshot_state_test      iter=5  rc=0 ran=10 passed=10 failed_lines=0
+snapshot_state_test      iter=6  rc=0 ran=10 passed=10 failed_lines=0
+snapshot_state_test      iter=7  rc=0 ran=10 passed=10 failed_lines=0
+snapshot_state_test      iter=8  rc=0 ran=10 passed=10 failed_lines=0
+---
+chunked_snapshot_test    iter=1  rc=1 ran=5 passed=1 failed_lines=4
+chunked_snapshot_test    iter=2  rc=1 ran=5 passed=1 failed_lines=4
+chunked_snapshot_test    iter=3  rc=1 ran=5 passed=1 failed_lines=4
+---
+sql_state_machine_test   iter=1  rc=1 ran=17 passed=16 failed_lines=1
+sql_state_machine_test   iter=2  rc=1 ran=17 passed=16 failed_lines=1
+sql_state_machine_test   iter=3  rc=1 ran=17 passed=16 failed_lines=1
+=== DONE 2026-11-27 09:56:42 ===

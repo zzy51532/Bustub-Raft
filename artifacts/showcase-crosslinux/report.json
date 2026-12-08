@@ -1,0 +1,664 @@
+{
+  "running": true,
+  "busy": false,
+  "leader": 1,
+  "term": 4,
+  "max_log": 57,
+  "min_commit": 57,
+  "nodes": [
+    {
+      "id": 0,
+      "raft_port": 33235,
+      "metrics_port": 42021,
+      "alive": true,
+      "pid": null,
+      "cpu_configured": -1,
+      "cpu_core": -1,
+      "cpu_allowed": [],
+      "cpu_last": -1,
+      "role": 0,
+      "role_name": "FOLLOWER",
+      "term": 4,
+      "leader_id": 1,
+      "log": 57,
+      "commit": 57,
+      "applied": 57,
+      "snapshot_index": 57,
+      "snapshots_total": 3,
+      "install_snapshots_total": 1,
+      "wal_bytes": 48,
+      "wal_segments": 1,
+      "wal_records": 1,
+      "wal_base_index": 57,
+      "wal_compactions_total": 3,
+      "fsync_total": 58,
+      "persist_errors": 0,
+      "connections": 1
+    },
+    {
+      "id": 1,
+      "raft_port": 33771,
+      "metrics_port": 57509,
+      "alive": true,
+      "pid": null,
+      "cpu_configured": -1,
+      "cpu_core": -1,
+      "cpu_allowed": [],
+      "cpu_last": -1,
+      "role": 2,
+      "role_name": "LEADER",
+      "term": 4,
+      "leader_id": 1,
+      "log": 57,
+      "commit": 57,
+      "applied": 57,
+      "snapshot_index": 57,
+      "snapshots_total": 3,
+      "install_snapshots_total": 0,
+      "wal_bytes": 1029,
+      "wal_segments": 1,
+      "wal_records": 27,
+      "wal_base_index": 57,
+      "wal_compactions_total": 3,
+      "fsync_total": 61,
+      "persist_errors": 0,
+      "connections": 0
+    },
+    {
+      "id": 2,
+      "raft_port": 36221,
+      "metrics_port": 39363,
+      "alive": true,
+      "pid": null,
+      "cpu_configured": -1,
+      "cpu_core": -1,
+      "cpu_allowed": [],
+      "cpu_last": -1,
+      "role": 0,
+      "role_name": "FOLLOWER",
+      "term": 4,
+      "leader_id": 1,
+      "log": 57,
+      "commit": 57,
+      "applied": 57,
+      "snapshot_index": 57,
+      "snapshots_total": 0,
+      "install_snapshots_total": 1,
+      "wal_bytes": 20,
+      "wal_segments": 1,
+      "wal_records": 0,
+      "wal_base_index": 57,
+      "wal_compactions_total": 0,
+      "fsync_total": 1,
+      "persist_errors": 0,
+      "connections": 0
+    }
+  ],
+  "history": [
+    {
+      "t": 1795508186.5,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 0,
+          "commit": 0
+        },
+        {
+          "id": 1,
+          "log": 0,
+          "commit": 0
+        },
+        {
+          "id": 2,
+          "log": 0,
+          "commit": 0
+        }
+      ]
+    },
+    {
+      "t": 1795508186.5,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 0,
+          "commit": 0
+        },
+        {
+          "id": 1,
+          "log": 0,
+          "commit": 0
+        },
+        {
+          "id": 2,
+          "log": 0,
+          "commit": 0
+        }
+      ]
+    },
+    {
+      "t": 1795508186.7,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 0.0,
+          "commit": 0.0
+        },
+        {
+          "id": 1,
+          "log": 0.0,
+          "commit": 0.0
+        },
+        {
+          "id": 2,
+          "log": 0.0,
+          "commit": 0.0
+        }
+      ]
+    },
+    {
+      "t": 1795508186.8,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 0.0,
+          "commit": 0.0
+        },
+        {
+          "id": 1,
+          "log": 0.0,
+          "commit": 0.0
+        },
+        {
+          "id": 2,
+          "log": 0.0,
+          "commit": 0.0
+        }
+      ]
+    },
+    {
+      "t": 1795508187.0,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 1.0,
+          "commit": 1.0
+        },
+        {
+          "id": 1,
+          "log": 1.0,
+          "commit": 1.0
+        },
+        {
+          "id": 2,
+          "log": 1.0,
+          "commit": 1.0
+        }
+      ]
+    },
+    {
+      "t": 0.1,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 10.0,
+          "commit": 9.0
+        },
+        {
+          "id": 1,
+          "log": 10.0,
+          "commit": 9.0
+        },
+        {
+          "id": 2,
+          "log": 10.0,
+          "commit": 8.0
+        }
+      ]
+    },
+    {
+      "t": 0.4,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 40.0,
+          "commit": 40.0
+        },
+        {
+          "id": 1,
+          "log": 40.0,
+          "commit": 39.0
+        },
+        {
+          "id": 2,
+          "log": 40.0,
+          "commit": 39.0
+        }
+      ]
+    },
+    {
+      "t": 0.4,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 41.0,
+          "commit": 41.0
+        },
+        {
+          "id": 1,
+          "log": 41.0,
+          "commit": 40.0
+        },
+        {
+          "id": 2,
+          "log": 41.0,
+          "commit": 40.0
+        }
+      ]
+    },
+    {
+      "t": 0.6,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 41.0,
+          "commit": 41.0
+        },
+        {
+          "id": 1,
+          "log": 41.0,
+          "commit": 41.0
+        },
+        {
+          "id": 2,
+          "log": 41.0,
+          "commit": 41.0
+        }
+      ]
+    },
+    {
+      "t": 0.7,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 49.0,
+          "commit": 49.0
+        },
+        {
+          "id": 1,
+          "log": 49.0,
+          "commit": 48.0
+        },
+        {
+          "id": 2,
+          "log": 49.0,
+          "commit": 48.0
+        }
+      ]
+    },
+    {
+      "t": 0.9,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 54.0,
+          "commit": 54.0
+        },
+        {
+          "id": 1,
+          "log": 53.0,
+          "commit": 53.0
+        },
+        {
+          "id": 2,
+          "log": 54.0,
+          "commit": 53.0
+        }
+      ]
+    },
+    {
+      "t": 1.0,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 54.0,
+          "commit": 54.0
+        },
+        {
+          "id": 1,
+          "log": 53.0,
+          "commit": 53.0
+        },
+        {
+          "id": 2,
+          "log": 54.0,
+          "commit": 53.0
+        }
+      ]
+    },
+    {
+      "t": 1.2,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 54.0,
+          "commit": 54.0
+        },
+        {
+          "id": 1,
+          "log": 53.0,
+          "commit": 53.0
+        },
+        {
+          "id": 2,
+          "log": 54.0,
+          "commit": 53.0
+        }
+      ]
+    },
+    {
+      "t": 1.3,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 54.0,
+          "commit": 54.0
+        },
+        {
+          "id": 1,
+          "log": 53.0,
+          "commit": 53.0
+        },
+        {
+          "id": 2,
+          "log": 54.0,
+          "commit": 53.0
+        }
+      ]
+    },
+    {
+      "t": 1.5,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 54.0,
+          "commit": 54.0
+        },
+        {
+          "id": 1,
+          "log": 55.0,
+          "commit": 55.0
+        },
+        {
+          "id": 2,
+          "log": 55.0,
+          "commit": 55.0
+        }
+      ]
+    },
+    {
+      "t": 1.6,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 56.0,
+          "commit": 56.0
+        },
+        {
+          "id": 1,
+          "log": 56.0,
+          "commit": 56.0
+        },
+        {
+          "id": 2,
+          "log": 56.0,
+          "commit": 56.0
+        }
+      ]
+    },
+    {
+      "t": 1.8,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 56.0,
+          "commit": 56.0
+        },
+        {
+          "id": 1,
+          "log": 56.0,
+          "commit": 56.0
+        },
+        {
+          "id": 2,
+          "log": 0,
+          "commit": 0
+        }
+      ]
+    },
+    {
+      "t": 1.9,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 56.0,
+          "commit": 56.0
+        },
+        {
+          "id": 1,
+          "log": 56.0,
+          "commit": 56.0
+        },
+        {
+          "id": 2,
+          "log": 0,
+          "commit": 0
+        }
+      ]
+    },
+    {
+      "t": 2.1,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 56.0,
+          "commit": 56.0
+        },
+        {
+          "id": 1,
+          "log": 56.0,
+          "commit": 56.0
+        },
+        {
+          "id": 2,
+          "log": 0,
+          "commit": 0
+        }
+      ]
+    },
+    {
+      "t": 2.2,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 57.0,
+          "commit": 57.0
+        },
+        {
+          "id": 1,
+          "log": 57.0,
+          "commit": 57.0
+        },
+        {
+          "id": 2,
+          "log": 0,
+          "commit": 0
+        }
+      ]
+    },
+    {
+      "t": 2.5,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 57.0,
+          "commit": 57.0
+        },
+        {
+          "id": 1,
+          "log": 57.0,
+          "commit": 57.0
+        },
+        {
+          "id": 2,
+          "log": 0,
+          "commit": 0
+        }
+      ]
+    },
+    {
+      "t": 2.8,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 57.0,
+          "commit": 57.0
+        },
+        {
+          "id": 1,
+          "log": 57.0,
+          "commit": 57.0
+        },
+        {
+          "id": 2,
+          "log": 57.0,
+          "commit": 57.0
+        }
+      ]
+    },
+    {
+      "t": 3.5,
+      "nodes": [
+        {
+          "id": 0,
+          "log": 57.0,
+          "commit": 57.0
+        },
+        {
+          "id": 1,
+          "log": 57.0,
+          "commit": 57.0
+        },
+        {
+          "id": 2,
+          "log": 57.0,
+          "commit": 57.0
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "t": "16:16:30",
+      "kind": "halt",
+      "detail": "所有节点 SIGTERM 退出"
+    },
+    {
+      "t": "16:16:30",
+      "kind": "halt",
+      "detail": "SIGTERM 全部节点，退出码 {'0': 0, '1': 0, '2': 0}"
+    },
+    {
+      "t": "16:16:29",
+      "kind": "query",
+      "detail": "query k0 → query key=k0 found=1 value=v0（2 ms）"
+    },
+    {
+      "t": "16:16:29",
+      "kind": "kill_leader",
+      "detail": "kill node2 → 新 leader node1 用时 554 ms，node2 追平 201.9 ms"
+    },
+    {
+      "t": "16:16:28",
+      "kind": "kill -9",
+      "detail": "kill leader node2 (pid 471)"
+    },
+    {
+      "t": "16:16:28",
+      "kind": "heal",
+      "detail": "清除网络故障；收敛=True；healed: 6 rpc ok, 0 failed, dropped_total=11"
+    },
+    {
+      "t": "16:16:28",
+      "kind": "isolate",
+      "detail": "隔离 node0（原 leader=node0）→ 当前 leader=node2，分区期间写入成功；点“恢复网络”清除故障"
+    },
+    {
+      "t": "16:16:27",
+      "kind": "network",
+      "detail": "isolate node0（与所有节点双向丢包），用时 1 ms"
+    },
+    {
+      "t": "16:16:27",
+      "kind": "heal",
+      "detail": "清除网络故障；收敛=True；healed: 6 rpc ok, 0 failed, dropped_total=1"
+    },
+    {
+      "t": "16:16:27",
+      "kind": "isolate",
+      "detail": "隔离 node1（原 leader=node0）→ 当前 leader=node0，分区期间写入成功；点“恢复网络”清除故障"
+    },
+    {
+      "t": "16:16:27",
+      "kind": "network",
+      "detail": "isolate node1（与所有节点双向丢包），用时 2 ms"
+    },
+    {
+      "t": "16:16:27",
+      "kind": "linearizability",
+      "detail": "真实历史 23 ops → 线性一致✓；负例自检 正确拒绝✓"
+    },
+    {
+      "t": "16:16:27",
+      "kind": "snapshot",
+      "detail": "snapshot_index=41，WAL base=41，GC 次数=1，段数 2→{0: 1, 1: 1, 2: 1}"
+    },
+    {
+      "t": "16:16:27",
+      "kind": "write",
+      "detail": "ACK 40/40 条，用时 411 ms，log=41"
+    },
+    {
+      "t": "16:16:26",
+      "kind": "start_cluster",
+      "detail": "集群就绪=True"
+    },
+    {
+      "t": "16:16:26",
+      "kind": "cluster",
+      "detail": "3 节点启动就绪=True，用时 512 ms"
+    }
+  ],
+  "last_action": {
+    "name": "halt",
+    "ok": true,
+    "detail": "所有节点 SIGTERM 退出",
+    "at": "16:16:30",
+    "exits": {
+      "0": "0",
+      "1": "0",
+      "2": "0"
+    },
+    "graceful": true
+  },
+  "faults": [],
+  "pin_cpus": false,
+  "cpu_plan": {},
+  "node_count": 3,
+  "quorum": 2,
+  "config": {
+    "write_count": 40,
+    "snapshot_interval_ms": 1000
+  },
+  "data_root": "/home/administrator/bustub/artifacts/showcase-crosslinux/data",
+  "artifacts": "/home/administrator/bustub/artifacts/showcase-crosslinux"
+}

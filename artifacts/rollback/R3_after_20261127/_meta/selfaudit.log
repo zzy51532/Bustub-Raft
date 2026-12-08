@@ -1,0 +1,53 @@
+== R3_after_20261127 交付自检 · 2026-11-27 15:44:12 +0800 ==
+
+PASS  files/ 文件数 = 227
+PASS  SHA256SUMS 行数 = 227
+PASS  FILELIST.tsv 数据行数 = 227
+PASS  sha256sum -c OK 行数 = 227
+PASS  sha256sum -c FAILED 行数 = 0
+PASS  R3 文件数 = 227
+PASS  R0b→R3 修改数 = 15
+PASS  R0b→R3 新增数 = 1
+PASS  R0b→R3 缺失数 = 0
+PASS  R0b→R3 未变数 = 211
+PASS  full patch 段数 = 16
+PASS  full patch 字节数 = 83688
+PASS  T05T patch 段数 = 3
+PASS  patches/SHA256SUMS 行数 = 6
+PASS  patches SHA256 -c OK 行数 = 6
+PASS  WSL GNU patch 正/反向重放（227/226）
+PASS  WSL GNU patch T05T 增量补丁
+PASS  重放日志 patch_fwd_apply.log（存在：/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/R3_after_20261127/_meta/patch_fwd_apply.log，399 B）
+PASS  重放日志 patch_rev_apply.log（存在：/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/R3_after_20261127/_meta/patch_rev_apply.log，0 B）
+PASS  重放日志 patch_chain_apply.log（存在：/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/R3_after_20261127/_meta/patch_chain_apply.log，205 B）
+PASS  重放日志 t05t_patch_fwd.log（存在：/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/R3_after_20261127/_meta/t05t_patch_fwd.log，0 B）
+PASS  重放日志 t05t_patch_rev.log（存在：/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/R3_after_20261127/_meta/t05t_patch_rev.log，0 B）
+PASS  dryrun_restored OK 行数 = 227
+PASS  dryrun 逐文件差异数 = 2
+PASS  counts.env files=227
+PASS  counts.env self_ok=227
+PASS  counts.env restored_ok=227
+PASS  抓取窗口漂移行数（应仅表头） = 1
+PASS  仓库根无 test_logreplication.log
+PASS  残留日志收据（存在：/c/Users/Administrator/Desktop/bustub-master/artifacts/ci/t02w_post_t06/residue/README.md，927 B）
+PASS  残留日志 SHA256 = cd248e1cc2c0a9b30154d49ca21c8cbe35098927e06f6411b863bafdb5ce0c15
+PASS  排除文档副本数（2 篇 + README） = 2
+PASS  排除文档副本 SHA256SUMS
+PASS  排除文档不在 files/ 清单
+PASS  MANIFEST 含「5 项偏差登记」
+PASS  MANIFEST 含「16 路径变更登记」
+PASS  MANIFEST 含「R4a_before」
+PASS  MANIFEST 含「已知漂移登记」
+PASS  MANIFEST 含「T05T 增量登记」
+PASS  MANIFEST 含「恢复 dry-run」
+PASS  MANIFEST 含「guard 哈希」
+PASS  MANIFEST 偏差条目数 = 5
+PASS  MANIFEST §3 文件表行数 = 227
+PASS  R0b MANIFEST SHA256（doc19 附录 C 期望 ca9acf37…） = ca9acf378a4737b2711d271125fac3a4363e0756320b3eaca3a63866ef97f312
+PASS  R0 MANIFEST 存在 = yes
+PASS  基线目录无临时工作树残留
+PASS  post_b0_1_drift 数据行数 = 3
+PASS  漂移清单含 MODIFIED/ADDED
+
+== 汇总：PASS=48 FAIL=0 ==
+RESULT: ALL PASS

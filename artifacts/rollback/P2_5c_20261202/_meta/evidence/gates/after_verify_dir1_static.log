@@ -1,0 +1,21 @@
+== dir1 static gate（P0 文件 / 28 崩溃点 / 61 API / disk 25 / wire / readyz / CI） ==
+[dir1] PASS  S1 P0 交付/证据文件存在（9 个：P0-5 源码/测试/门禁 + P0-1/P0-2 证据 + 计划）
+[dir1] PASS  S2a kPointStatus 登记 28 行且编号唯一  [rows=28, unique=28]
+[dir1] PASS  S2b P/F/S/I/A 五类计数 = 6/6/5/7/4  [actual={'P': 6, 'F': 6, 'S': 5, 'I': 7, 'A': 4}]
+[dir1] PASS  S2c 无法真崩的等价覆盖点恰好 3 个（P-4/P-5/F-5 显式写明）  [equiv_rows=3]
+[dir1] PASS  S2d crash_points_test 崩溃点用例 >= 28  [cases=34]
+[dir1] PASS  S2e doc34 按 P/F/S/I/A 逐点登记（行数 >= 6/6/5/7/4）  [doc34={'P': 15, 'F': 13, 'S': 11, 'I': 15, 'A': 8}]
+[dir1] PASS  S2f 崩溃矩阵 7 个 target 都在 ci.sh TARGETS
+[dir1] PASS  S2g ci.sh 有 crash matrix gate 且断言 28 个崩溃点
+[dir1] PASS  S2 28 崩溃点登记完整（28 行 / 唯一 / 五类 / 3 等价 / doc34 / CI）
+[dir1] PASS  S3b disk 25 字节格式不变（25 个文件 sha256）  [files=25]
+[dir1] PASS  S4b ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+[dir1] PASS  S4c 公有声明逐字等于 public_api_61.txt 基线（忽略 [[deprecated]] 属性）  [65 vs 65]
+[dir1] PASS  S3+S4 disk 25 / 61 API 不变量（逐字节/逐字）
+[dir1] PASS  S5 wire 常量不变（kMagic/kProtocolVersion=3/帧头单处+顺序/版本 0.4.0+4）
+[dir1] PASS  S6 /readyz 统一（同一判定/两入口接线/旧判定已删/三种状态有测试）
+[dir1] PASS  S7 CI 接线（recovery_e2e + readyz 测试 + dir1 门禁 + 崩溃矩阵 + P6 + PITR CLI）
+
+[dir1] checks: PASS=6 FAIL=0
+[dir1] RESULT: PASS
+rc=0

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="1" failures="0" disabled="0" errors="0" time="0.026" timestamp="2026-11-27T11:04:28.009" name="AllTests">
+  <testsuite name="LogRecoveryTest" tests="1" failures="0" disabled="0" skipped="0" errors="0" time="0.026" timestamp="2026-11-27T11:04:28.009">
+    <testcase name="RedoCommittedAndUndoUncommitted" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_recovery_test.cpp" line="52" status="run" result="completed" time="0.026" timestamp="2026-11-27T11:04:28.009" classname="LogRecoveryTest" />
+  </testsuite>
+</testsuites>

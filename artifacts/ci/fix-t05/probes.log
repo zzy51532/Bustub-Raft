@@ -1,0 +1,38 @@
+===== probe A: WalWriter Submit/Stop race =====
+CASE1 stop_ms=0 accepted=240 rejected=1711
+CASE1 after_stop_append ok=0 ms=0
+CASE2 concurrent Stop returned
+CASE3 stop-idle ok, restart_after_stop=0
+PROBE_WAL: PASS
+PROBE_A_RC=0
+===== probe B: ReplicaServer lifecycle =====
+CASE1 double Start / restart-after-Stop (port=21100)
+  [PASS] first Start true
+2026-11-27T02:31:27.505Z warn node=0 event=lifecycle_reject op=start reason=already_started
+  [PASS] second Start returns false (no terminate)
+  [PASS] server still serving after duplicate Start
+2026-11-27T02:31:27.506Z warn node=0 event=lifecycle_reject op=start reason=start_after_stop
+  [PASS] Start after Stop refused
+  [PASS] second Stop returns
+CASE2 concurrent StartRaft/StopRaft (port=21150)
+  [PASS] Start true
+  [PASS] 8 concurrent StartRaft returned
+  [PASS] 8 concurrent StopRaft returned quickly
+  [PASS] StartRaft after StopRaft works
+CASE3 4 concurrent Shutdown (port=21200)
+  [PASS] Start true
+  [PASS] 4 concurrent Shutdown returned in <5s
+  [PASS] repeated Shutdown returns
+CASE4 Propose fast-fail after Stop (port=21250)
+  [PASS] Start true
+  [PASS] Propose fails fast during stopping
+  propose_ms=0
+  [PASS] WalLog.Open
+CASE5 Shutdown order with WalWriter (port=21300)
+  [PASS] RecoverFromWal starts WalWriter
+  [PASS] Start true
+  shutdown_ms=20
+  [PASS] Shutdown with WalWriter returned in <5s
+  [PASS] repeated Shutdown after WalWriter stop returns
+PROBE_LIFECYCLE: PASS
+PROBE_B_RC=0

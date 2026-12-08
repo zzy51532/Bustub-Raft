@@ -1,0 +1,27 @@
+--- replicationd --help ---
+usage: replicationd --config <path> | [--id <N> --port <P>] [options]
+  Runs one replica on 0.0.0.0:<P> (its own process).
+  --config <path>  key=value config (node_id/port/peers/wal/hard_state/snapshot/metrics_port)
+  --idle-ms <T>    exit after T ms without any log/commit change (0 = run until killed)
+  --wal <path>     persist the log here (fsync before every ACK)
+  --data-dir <d>   persist the log as segments: <d>/wal-<start>.log + <d>/CURRENT
+  --segment-bytes <n> rotate a WAL segment after n bytes (default 64 MiB)
+  --hard-state <p> persist Raft term/votedFor here (fsync before every granted vote)
+rc=0
+--- bustub-replica --help ---
+usage: bustub-replica --port <P> [options]
+  Runs one SQL replica (Raft + BusTub) on 127.0.0.1:<P>.
+  --id <N>             replica id within --peers (default 0)
+  --port <P>           Raft listen port (required; 1..65535)
+  --peers <list>       comma-separated raft ports, e.g. 28000,28001,28002 (default: self only)
+  --db <path>          BusTub database file (default artifacts/sql-replica/node<id>/bustub.db)
+  --raft-data <dir>    segmented WAL dir (default artifacts/sql-replica/node<id>/raft)
+  --snapshot-dir <dir> v2 snapshot dir (default artifacts/sql-replica/node<id>/snap)
+rc=0
+--- raftctl (no args -> usage) ---
+usage: raftctl --port <P> [--port <P> ...] <command>
+  --status                 print one line per node (port role leader term log commit)
+  --leader                 print the leader's port (exit 1 when there is none)
+  --propose <payload>      send a proposal to the leader (--count N for a batch)
+  --query <key>            linearizable read on the leader (k=v / -k payload state)
+  --snapshot               take a snapshot on the leader (backup trigger)

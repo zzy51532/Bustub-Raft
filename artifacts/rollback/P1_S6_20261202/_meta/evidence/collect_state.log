@@ -1,0 +1,28 @@
+== P1-S6 逐函数搬移清单（before 行号 → 新文件行号）==
+function	target	before_line_start	before_line_end	lines	tokens	bytes	after_line_start	after_line_end
+MajorityIndexLocked	raft_replication.cpp	387	394	8	39	627	42	49
+AdvanceCommitLocked	raft_replication.cpp	396	405	10	54	729	51	60
+AppendEntries	raft_replication.cpp	413	612	200	1116	9481	68	267
+ReplicateOnce	raft_replication.cpp	620	737	118	761	5394	275	392
+Propose	raft_replication.cpp	739	893	155	1048	7892	394	548
+Query	raft_read.cpp	895	1047	153	822	7436	36	188
+TOTAL	-	-	-	644	3840	31559	-	-
+
+== token / 行数账 ==
+before raft_node.cpp tokens                              : 7336
+after  raft_node.cpp tokens                              : 3496
+被删 1 段（387-1048）tokens                               : 3840
+守恒：3496 + 3840 = 7336 == 7336 (before)
+
+raft_replication.cpp tokens                              : 3091
+raft_read.cpp tokens                                     : 868
+被搬函数体 tokens 合计（6 个定义）                        : 3840
+新文件脚手架 tokens（文件头/include/namespace/using）     : 119
+
+before raft_node.cpp 行数                                : 1272
+after  raft_node.cpp 行数                                : 610
+删除行数                                                  : 662（= 单段 662 行，删除率 52.0%）
+raft_replication.cpp 行数                                 : 550（≤550 目标：PASS）
+raft_read.cpp 行数                                        : 190
+
+定义守恒：before 76 == raft_node 70 + raft_replication 5 + raft_read 1

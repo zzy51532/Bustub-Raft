@@ -1,0 +1,10 @@
+TEST test/replica/s3_sigv4_test.cpp RC=0
+TEST test/replica/s3_internal_test.cpp RC=0
+TEST test/replica/s3_object_store_e2e_test.cpp RC=0
+TEST test/replica/object_store_test.cpp RC=0
+LIB  src/replication/s3_object_store_common.cpp RC=0
+LIB  src/replication/s3_sigv4.cpp RC=0
+LIB  src/replication/s3_object_store.cpp RC=0
+ON-CURL backend RC=0
+ON-AWS backend RC=0
+WERROR_CHECK_RC=0

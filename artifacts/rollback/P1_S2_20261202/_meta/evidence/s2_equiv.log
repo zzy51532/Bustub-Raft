@@ -1,0 +1,68 @@
+== P1-S2 等价性校验（wire codec 拆分） ==
+PASS  E1a before 副本 == P1-S1 after 基线（sha256）
+PASS  E1b 冻结头 src/include/replication/tcp_transport.h 零 diff（sha256 相等）
+PASS  E1c 新增文件存在（wire_codec.cpp / wire_codec_internal.h）
+PASS  E1d wire_codec_internal.h 恰有 1 个 #pragma once
+      wire 块：before 第 59-957 行（899 行）+ 尾空行
+PASS  E2a tcp_transport.cpp 有 1 行 P1-S2 using 段注释
+PASS  E2b tcp_transport.cpp 新增 48 行显式 using（wire 符号）
+PASS  E2c tcp_transport.cpp 有 1 行 wire_codec_internal.h include
+PASS  E2d after == before 删除 wire 块 + 1 include + 2 注释 + 48 using（逐字节重建）
+      before 函数 46 个：42 Encode/Decode + 4 其他
+PASS  E3a 纯 wire 函数恰好 43 个（42 组 Encode/Decode + FillAppendEntries）
+PASS  E3b 43 个纯 wire 函数全部出现在 wire_codec.cpp
+PASS  E3c 46/46 函数定义逐字节相等（43 纯 wire + 3 帧函数）
+PASS  E3d 43/43 纯 wire 函数体逐字节 + 逐 token 相等
+PASS  E3e wire_codec_internal.h 46/46 声明 token 与 before 定义签名一致
+PASS  E3f wire_codec_internal.h 恰好 46 个函数声明
+PASS  E4a wire 常量块逐 token 相等（kMagic/kProtocolVersion/帧/上限常量）
+PASS  E4b 常量行逐字出现在 wire_codec.cpp：`constexpr uint32_t kMagic = 0x314C5242;`
+PASS  E4b 常量行逐字出现在 wire_codec.cpp：`constexpr uint8_t kProtocolVersion = 3;`
+PASS  E4b 常量行逐字出现在 wire_codec.cpp：`constexpr size_t kFrameHeaderBytes = 12;`
+PASS  E4b 常量行逐字出现在 wire_codec.cpp：`constexpr uint32_t kMaxBodyBytes = 8U * 1024U * 1024U;`
+PASS  E4b 常量行逐字出现在 wire_codec.cpp：`constexpr uint32_t kMaxEntriesPerRequest = 4096;`
+PASS  E4b 常量行逐字出现在 wire_codec.cpp：`constexpr uint32_t kMaxPayloadBytes = 1U * 1024U * 1024U;`
+PASS  E4b 常量行逐字出现在 wire_codec.cpp：`constexpr uint32_t kMaxSnapshotChunkBytes = 64U * 1024U;`
+PASS  E4b 常量行逐字出现在 wire_codec.cpp：`constexpr std::size_t kAppendEntryOverheadBytes = 16;`
+PASS  E4b 常量行逐字出现在 wire_codec.cpp：`constexpr std::size_t kAppendFrameReserveBytes = 256U * 1024U;`
+PASS  E4c MsgType 枚举（含 C6 版本协商 23/24）逐 token 相等
+PASS  E4d MsgType 24 项编号表与 before 完全一致
+PASS  E4e ByteWriter（逐字）在 wire_codec_internal.h
+PASS  E4f ByteReader（逐字）在 wire_codec.cpp
+PASS  E5a 全仓 src/replication/*.cpp 中 `frame.PutU32(kMagic);` 恰好 1 处
+PASS  E5b 帧头写入顺序 magic→version→type→reserved→body_len→body 不变
+PASS  E5c 帧头 magic/version 校验逻辑不变
+PASS  E6a tcp_transport.cpp 不再残留任何 wire 函数定义
+PASS  E6b tcp_transport.cpp 不再残留 `enum class MsgType`
+PASS  E6b tcp_transport.cpp 不再残留 `class ByteWriter`
+PASS  E6b tcp_transport.cpp 不再残留 `class ByteReader`
+PASS  E6b tcp_transport.cpp 不再残留 `constexpr uint32_t kMagic`
+PASS  E6c tls_server_thread 仍留在 tcp_transport.cpp（S3 才搬，S2 不动）
+PASS  E6d 48 行 using 集合 == after 剩余代码实际使用的 wire 符号集合
+PASS  E6e using 符号数 = 48（MsgType/ByteWriter/WriteFrame/ReadFrame/ConstantTimeEquals/FillAppendEntries + 42 codec）
+PASS  E6f FillAppendEntries 在 ctor 里仍以 `&FillAppendEntries` 引用（调用点不变）
+PASS  E7a CMakeLists.txt == before + 3 行（2 注释 + wire_codec.cpp）逐字节
+PASS  E7b CMakeLists.txt 中 wire_codec.cpp 恰好 1 处
+PASS  E7c CMake 仍保留 tcp_transport.cpp（拆分不改旧源）
+PASS  E8a verify_dir1.sh S5 的 transport 路径已重指 wire_codec.cpp
+PASS  E8b S5 断言条件逐 token 未改（仅 transport 路径/提示文字 + 1 行注释）
+PASS  E8c verify_dir1.sh 仅 7 行差异（路径 1-/1+、2 条提示文字 2-/2+、1 行说明注释）
+PASS  E9a token 守恒：before = after + 被搬块 − 新增 include/using
+PASS  E10a ReplicaServer/TcpTransport/SocketHandle 成员函数定义集合与 before 完全一致（S3 未动）
+PASS  E10b tls_server_thread 出现次数不变（S3 才搬）
+PASS  E10c S3 新文件未创建：src/replication/replica_server.cpp
+PASS  E10c S3 新文件未创建：src/replication/replica_server_internal.h
+PASS  E10c S3 新文件未创建：src/replication/replica_server_serve.cpp
+
+  [info] removed_range = 第 59-958 行（含块后 1 个空行，共 900 行）
+  [info] 43 纯 wire 函数 tokens = 5761；46 函数总 tokens = 6193
+  [info] verify_dir1.sh diff: -  local transport="src/replication/tcp_transport.cpp"; +  # P1-S2（49b §3.4）：wire 编解码已搬到 wire_codec.cpp；本组断言条件不变，只重指读取路径。; +  local transport="src/replication/wire_codec.cpp"; -    { ok=0; fail "S5b tcp_transport.cpp 的 kMagic 不等于 0x314C5242"; }; +    { ok=0; fail "S5b wire_codec.cpp 的 kMagic 不等于 0x314C5242"; }; -    { ok=0; fail "S5c tcp_transport.cpp 的 wire kProtocolVersion 不等于 3"; }; +    { ok=0; fail "S5c wire_codec.cpp 的 wire kProtocolVersion 不等于 3"; }
+  [info] tcp_transport.cpp before: 行=2561 字节=101057 tokens=17650
+  [info] tcp_transport.cpp after : 行=1712 字节=70755 tokens=10798
+  [info] wire 块 removed        : 行=899 字节=32369 tokens=7095
+  [info] wire_codec.cpp         : 行=876 字节=31659 tokens=6786
+  [info] wire_codec_internal.h  : 行=145 字节=7350 tokens=1227
+  [info] 新文件 token 合计 = 8013（wire_codec.cpp=6786 + wire_codec_internal.h=1227）
+
+[equiv] checks: PASS=52 FAIL=0
+[equiv] RESULT: PASS

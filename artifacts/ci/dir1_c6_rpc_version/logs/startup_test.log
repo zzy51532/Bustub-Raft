@@ -1,0 +1,31 @@
+Running main() from gmock_main.cc
+[==========] Running 11 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 11 tests from StartupTest
+[ RUN      ] StartupTest.AcceptsAValidConfigAndCreatesDirectories
+[       OK ] StartupTest.AcceptsAValidConfigAndCreatesDirectories (0 ms)
+[ RUN      ] StartupTest.RejectsMonitoringOnTheRaftPort
+[       OK ] StartupTest.RejectsMonitoringOnTheRaftPort (0 ms)
+[ RUN      ] StartupTest.RejectsUnknownStateMachineAndMissingSnapshotDir
+[       OK ] StartupTest.RejectsUnknownStateMachineAndMissingSnapshotDir (0 ms)
+[ RUN      ] StartupTest.RejectsDuplicatePeerPortsAndOutOfRangeNode
+[       OK ] StartupTest.RejectsDuplicatePeerPortsAndOutOfRangeNode (0 ms)
+[ RUN      ] StartupTest.WarnsWhenElectionTimeoutIsTooCloseToHeartbeat
+[       OK ] StartupTest.WarnsWhenElectionTimeoutIsTooCloseToHeartbeat (0 ms)
+[ RUN      ] StartupTest.ProbeRejectsAPathThatIsAFile
+[       OK ] StartupTest.ProbeRejectsAPathThatIsAFile (0 ms)
+[ RUN      ] StartupTest.AcceptsPhase5NetworkFieldsAndCreatesArchiveDbDirs
+[       OK ] StartupTest.AcceptsPhase5NetworkFieldsAndCreatesArchiveDbDirs (0 ms)
+[ RUN      ] StartupTest.RejectsPhase5NetworkFieldViolations
+[       OK ] StartupTest.RejectsPhase5NetworkFieldViolations (0 ms)
+[ RUN      ] StartupTest.RejectsPhase5SqlAndValidatesPhase6ObjectStoreFields
+[       OK ] StartupTest.RejectsPhase5SqlAndValidatesPhase6ObjectStoreFields (0 ms)
+[ RUN      ] StartupTest.RejectsPhase5UnsafeLeaseConfig
+[       OK ] StartupTest.RejectsPhase5UnsafeLeaseConfig (0 ms)
+[ RUN      ] StartupTest.NewWarningsDoNotBlockDaemonStartup
+[       OK ] StartupTest.NewWarningsDoNotBlockDaemonStartup (0 ms)
+[----------] 11 tests from StartupTest (8 ms total)
+
+[----------] Global test environment tear-down
+[==========] 11 tests from 1 test suite ran. (10 ms total)
+[  PASSED  ] 11 tests.

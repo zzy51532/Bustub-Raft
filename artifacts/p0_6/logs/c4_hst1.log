@@ -1,0 +1,14 @@
+[c4_hst1] backup snapshot_index=11 manifest=/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/backup-verify/backup/snap-11/MANIFEST
+[c4_hst1] script HST1 (pre-start) sha256=a86918d52f0829e4bb2ee8cca9670e31314b92ac08adeff941ed45443de287e7
+[c4_hst1] MANIFEST last_index=11 last_term=2
+[c4_hst1] PASS: verify_backup.sh 生成的启动前 HST1 合法：magic=HST1 version=1 bytes=20 term=2 voted_for=-1 crc32=cd41b776
+[c4_hst1] PASS: 用脚本生成的 HST1 启动恢复节点成功：query key=k0 found=1 value=v0
+[c4_hst1] PASS: 正例恢复过程无 FENCE
+[c4_hst1] == 负例 A：删除 HST1（term=0 < snapshot last_term=2）
+[c4_hst1] PASS: [fence_missing_hst] 严格 FENCE 拒绝启动（rc=1，日志含 term_fence）
+[c4_hst1] == 负例 B：HST1 term=1（< snapshot last_term=2，CRC 仍合法）
+[c4_hst1] PASS: [fence_rolled_back_hst] 严格 FENCE 拒绝启动（rc=1，日志含 term_fence）
+[c4_hst1] PASS: bustub-pitr 恢复时刻 HST1 合法（留档）：magic=HST1 version=1 bytes=20 term=2 voted_for=-1 crc32=cd41b776（PITR_INFO hard_state_term=2）
+[c4_hst1] PASS: PITR HST1 term=2 >= snapshot_term=2
+[c4_hst1] 
+[c4_hst1] RESULT: PASS（C4 后备份脚本 HST1 合法；严格 FENCE 负例均被拒绝启动）

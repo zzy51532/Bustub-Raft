@@ -1,0 +1,3 @@
+multi_node_test(repeat10)        exit=0
+raft_p0_regression_test          exit=0 passed=6
+s4_lifecycle_regression_test     exit=0 passed=7

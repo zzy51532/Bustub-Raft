@@ -1,0 +1,57 @@
+===== replica_app_test (rc=1) =====
+[  FAILED  ] ReplicaAppTest.StartFailureOnBoundPortRollsBackToFailed (61 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:396: Failure
+Value of: app->Start(&error)
+  Actual: true
+Expected: false
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:399: Failure
+Expected equality of these values:
+  app->State()
+    Which is: 1-byte object <04>
+  ReplicaAppState::kFailed
+    Which is: 1-byte object <07>
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/replica_app_test.cpp:400: Failure
+Expected: (error.find("http")) != (std::string::npos), actual: 4294967295 vs 4294967295
+
+[  FAILED  ] ReplicaAppTest.HttpStartFailureRollsBackStartedServer (208 ms)
+replica app: Run() requires RUNNING state (current=READY)
+run modes require sql state machine
+LEADER id=0 port=28800
+OK
+Table created with id = 0	
+[==========] 10 tests from 1 test suite ran. (897 ms total)
+[  PASSED  ] 8 tests.
+
+===== s4_lifecycle_regression_test (rc=1) =====
+[  FAILED  ] S4B01LifecycleRegressionTest.T12LifecycleIdempotentAndRestartRejected (3362 ms)
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.925Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T17:59:41.929Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:582: Failure
+Expected: (ElapsedMs(shutdown_start)) < (3000), actual: 3003 vs 3000
+
+[  FAILED  ] S4B01LifecycleRegressionTest.Tlk06ShutdownFromWorkerThreadRejected (3006 ms)
+[==========] 7 tests from 1 test suite ran. (6586 ms total)
+[  PASSED  ] 3 tests.
+[  SKIPPED ] 2 tests.
+

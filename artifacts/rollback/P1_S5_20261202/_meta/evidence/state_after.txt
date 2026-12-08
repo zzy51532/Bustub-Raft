@@ -1,0 +1,5 @@
+== P1-S5 after ==
+src/replication/raft_node.cpp	1272 行	58117 B	91bae30d81a58eb5bf6dad23b337f6821f66df72e4c5e1586705cdfae7b9ee37	76 个定义
+src/replication/raft_election.cpp（新）	511 行	22788 B	e28736a026e7114173c477e9a547ef865ff3a6c01c2e6ea0c4ffff4c7ea5649a	10 个定义
+src/replication/CMakeLists.txt	116 行	5524 B	49d1e5386d6f6b0fb412930afe46e7f423e0e1d2503d2267b9df231628cfe30e
+src/include/replication/raft_node.h	889 行	50003 B	5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e（零 diff）

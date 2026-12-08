@@ -1,0 +1,2 @@
+== names diff (pre_s5 vs post_s7) ==
+IDENTICAL metric name sets

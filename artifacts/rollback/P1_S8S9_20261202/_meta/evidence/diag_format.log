@@ -1,0 +1,35 @@
+== clang-format ==
+clang-format version 19.1.5
+
+== 基线统计 ==
+     81 clean
+     89 debt
+total: 170
+NEW     CLEAN  src/replication/raft_apply.cpp
+NEW     CLEAN  src/replication/raft_election.cpp
+NEW     CLEAN  src/replication/raft_read.cpp
+NEW     CLEAN  src/replication/raft_recovery.cpp
+NEW     CLEAN  src/replication/raft_replication.cpp
+NEW     CLEAN  src/replication/raft_snapshot.cpp
+NEW     CLEAN  src/replication/replica_server.cpp
+NEW     CLEAN  src/replication/replica_server_serve.cpp
+NEW     CLEAN  src/replication/socket_posix.cpp
+NEW     CLEAN  src/replication/socket_win32.cpp
+CHANGED-debt DIRTY  src/replication/wal_log.cpp
+NEW     CLEAN  src/replication/wire_codec.cpp
+CHANGED-debt DIRTY  src/include/replication/filesystem_retry.h
+CHANGED-debt DIRTY  src/include/replication/raft_node.h
+CHANGED-debt DIRTY  src/include/replication/readiness.h
+CHANGED-debt CLEAN  src/include/replication/s3_object_store.h
+CHANGED-debt DIRTY  src/include/replication/snapshot_archiver.h
+CHANGED-debt DIRTY  src/include/replication/snapshot_store.h
+CHANGED-debt DIRTY  src/include/replication/tcp_transport.h
+CHANGED-debt DIRTY  src/include/replication/wal_archive.h
+CHANGED-debt DIRTY  src/include/replication/wal_log.h
+CLEAN-REGRESS   src/include/bustub_replica/archive_coordinator.h
+CHANGED-debt DIRTY  src/include/bustub_replica/replica_app.h
+CLEAN-REGRESS   src/include/bustub_replica/replica_archive_service.h
+CHANGED-debt DIRTY  src/include/bustub_replica/replica_builder.h
+CLEAN-REGRESS   src/include/bustub_replica/replica_readiness.h
+
+new(基线外)=11  changed-debt(内容变了)=12  clean 回退=3

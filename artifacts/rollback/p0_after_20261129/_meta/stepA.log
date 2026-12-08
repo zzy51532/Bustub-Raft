@@ -1,0 +1,9 @@
+start_ts = 2026-11-29 23:16:08 +0800
+repo = C:\Users\Administrator\Desktop\bustub-master
+base = C:\Users\Administrator\Desktop\bustub-master\artifacts\rollback\p0_after_20261129
+copied_files = 108
+filelist_rows = 108
+sha256_self_check = OK:108 FAILED:0
+workspace_compare = SAME:108 DIFF:0 ABSENT:0
+restore_dryrun = SAME:108 DIFF:0
+dryrun_tree_diff = rc=0

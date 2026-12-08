@@ -1,0 +1,33 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_5b_20261202/files/src/replication/wal_log.cpp	2026-11-30 20:30:47.000000000 +0800
++++ src/replication/wal_log.cpp	2026-12-02 09:43:32.063403400 +0800
+@@ -283,7 +283,8 @@
+   if (first.start_index > base_index + 1) {
+     if (error != nullptr) {
+       *error = "wal hole: first segment starts at " + std::to_string(first.start_index) + " but recovery needs " +
+-               std::to_string(base_index + 1) + " (base=" + std::to_string(base_index) + ", segment " + first.path + ")";
++               std::to_string(base_index + 1) + " (base=" + std::to_string(base_index) + ", segment " + first.path +
++               ")";
+     }
+     return false;
+   }
+@@ -539,8 +540,8 @@
+       if (index != expected_index) {
+         recovery_diag_.contiguous = false;
+         recovery_diag_.error = "wal index hole: recovered index " + std::to_string(index) + " but expected " +
+-                               std::to_string(expected_index) + " (base=" + std::to_string(base_index_) +
+-                               ", segment " + segment.path + ")";
++                               std::to_string(expected_index) + " (base=" + std::to_string(base_index_) + ", segment " +
++                               segment.path + ")";
+         Logger::Event(LogLevel::kError, "wal_recover_reject", {{"reason", recovery_diag_.error}});
+         if (error != nullptr) {
+           *error = recovery_diag_.error;
+@@ -762,8 +763,7 @@
+           }
+           return false;
+         }
+-        const auto destination =
+-            std::filesystem::path(archive_dir_) / std::filesystem::path(segment.path).filename();
++        const auto destination = std::filesystem::path(archive_dir_) / std::filesystem::path(segment.path).filename();
+         if (!std::filesystem::exists(destination, archive_error)) {
+           std::filesystem::copy_file(segment.path, destination, std::filesystem::copy_options::none, archive_error);
+         }

@@ -1,0 +1,16 @@
+
+linux_cases=283 windows_ran=248 windows_passed=238 windows_failed=4 windows_skipped=6 compiled_out_delta=35
+
+== targets with non-zero delta (compiled out on Windows) ==
+append_batch_test                linux=2   win=0   delta=2
+auth_test                        linux=1   win=0   delta=1
+chunked_snapshot_test            linux=9   win=8   delta=1
+cluster_faults_test              linux=1   win=0   delta=1
+crash_matrix_test                linux=4   win=0   delta=4
+durability_test                  linux=6   win=4   delta=2
+fault_rpc_test                   linux=1   win=0   delta=1
+metrics_test                     linux=3   win=1   delta=2
+multi_node_test                  linux=8   win=0   delta=8
+partition_test                   linux=3   win=1   delta=2
+prevote_test                     linux=2   win=0   delta=2
+replication_protocol_test        linux=10  win=1   delta=9

@@ -1,0 +1,19 @@
+T02 TSan evidence (ci.sh stage 11: TSan data races)
+====================================================
+Result: 0 warnings. No "WARNING: ThreadSanitizer" lines in any TSan log.
+(Includes both data-race reports and lock-order-inversion reports.)
+
+Coverage of TSan runs:
+- 5 full CI runs with archived logs (run2..run6): 38 target binaries per run, 209 gtests per run.
+- 1 extra TSan test-stage repeat batch: 3 iterations x 38 targets.
+- run1 TSan stage also reported "ok (0 races)" in the captured CI summary, but its raw
+  /tmp logs were lost when the WSL distro stopped (tmpfs).
+
+grep command used:
+  grep -l "WARNING: ThreadSanitizer" /tmp/ci_tsan_*.log
+  grep -lE "ERROR: (Address|Leak|Thread|Memory)Sanitizer" /tmp/ci_tsan_*.log
+Result: (none)
+
+Evidence:
+  runs/run{2..6}/tmp_logs/ci_tsan_*.log   (all contain "[  PASSED  ]" markers)
+  runs/run{2..6}/analysis.txt             ("TSAN WARNINGS (none)")

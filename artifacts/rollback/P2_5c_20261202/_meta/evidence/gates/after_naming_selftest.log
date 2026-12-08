@@ -1,0 +1,15 @@
+[naming] self-test：命名规则 + ratchet 逻辑（内存样例，不写仓库）
+[naming] self-test PASS clean 代码 0 违规（kinds=[]）
+[naming] self-test PASS 类型小写 -> type_name（kinds=['type_name']）
+[naming] self-test PASS 常量无 k -> constant（kinds=['constant']）
+[naming] self-test PASS static const 无 k -> constant（kinds=['constant']）
+[naming] self-test PASS 枚举值非 kCamel -> enum_value（kinds=['enum_value']）
+[naming] self-test PASS 函数 camelCase -> function_name（kinds=['function_name']）
+[naming] self-test PASS 变量 camelCase -> variable（kinds=['variable']）
+[naming] self-test PASS 参数 camelCase -> parameter（kinds=['parameter']）
+[naming] self-test PASS 命名空间大写 -> namespace（kinds=['namespace']）
+[naming] self-test PASS 文件名非 snake_case -> file_name（kinds=['file_name']）
+[naming] self-test PASS ratchet：基线旧符号豁免 -> 通过（剩余 0）
+[naming] self-test PASS ratchet：新增枚举值仍被拦截（1 处）
+[naming] self-test PASS：12/12 通过
+rc=0

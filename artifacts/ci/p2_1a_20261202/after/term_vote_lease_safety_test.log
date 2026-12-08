@@ -1,0 +1,46 @@
+Running main() from gmock_main.cc
+[==========] Running 14 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 14 tests from TermVoteLeaseSafetyTest
+[ RUN      ] TermVoteLeaseSafetyTest.ConfigValidationRejectsUnsafeLease
+[       OK ] TermVoteLeaseSafetyTest.ConfigValidationRejectsUnsafeLease (1 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.RuntimeLeaseEnableRejectsUnsafeConfig
+2026-12-02T00:46:44.194Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=20 max_clock_drift_ms=10 heartbeat_ms=5 election_timeout_ms=10
+2026-12-02T00:46:44.508Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+[       OK ] TermVoteLeaseSafetyTest.RuntimeLeaseEnableRejectsUnsafeConfig (369 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.HigherTermVoteStepsDownLeaderAndPersistsBeforeReply
+[       OK ] TermVoteLeaseSafetyTest.HigherTermVoteStepsDownLeaderAndPersistsBeforeReply (20 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.VotePersistFailureGrantsNothing
+2026-12-02T00:46:44.563Z error node=0 event=persist_fail op=hard_state term=5 reason=injected
+2026-12-02T00:46:44.563Z error node=0 event=step_down_fail reason=hard_state_persist_failed term=5 current_term=0
+[       OK ] TermVoteLeaseSafetyTest.VotePersistFailureGrantsNothing (0 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.LeaderVotePersistFailureStepsDownWithoutAdvancingTerm
+2026-12-02T00:46:44.585Z error node=0 event=persist_fail op=hard_state term=2 reason=injected
+2026-12-02T00:46:44.585Z error node=0 event=step_down_fail reason=hard_state_persist_failed term=2 current_term=1
+[       OK ] TermVoteLeaseSafetyTest.LeaderVotePersistFailureStepsDownWithoutAdvancingTerm (21 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.DuplicateVoteIsIdempotentButSameTermReVoteRejected
+[       OK ] TermVoteLeaseSafetyTest.DuplicateVoteIsIdempotentButSameTermReVoteRejected (0 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.CandidateTermBumpPersistFailureKeepsTermAndDisk
+2026-12-02T00:46:44.598Z error node=0 event=persist_fail op=hard_state term=1 reason=injected
+2026-12-02T00:46:44.599Z error node=0 event=election_fail reason=hard_state_persist_failed term=1 current_term=0
+[       OK ] TermVoteLeaseSafetyTest.CandidateTermBumpPersistFailureKeepsTermAndDisk (31 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.LeaseValidUsesInjectedClockAndDriftBoundary
+[       OK ] TermVoteLeaseSafetyTest.LeaseValidUsesInjectedClockAndDriftBoundary (20 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.LeaseNeverValidWhenDriftConsumesWindow
+[       OK ] TermVoteLeaseSafetyTest.LeaseNeverValidWhenDriftConsumesWindow (20 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.ClockJumpOnlyShortensLease
+[       OK ] TermVoteLeaseSafetyTest.ClockJumpOnlyShortensLease (20 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.PartitionedOldLeaderStepsDownAndRejectsRequests
+2026-12-02T00:46:44.707Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+[       OK ] TermVoteLeaseSafetyTest.PartitionedOldLeaderStepsDownAndRejectsRequests (31 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.ReadIndexIgnoresStaleTermAndFailedAcks
+[       OK ] TermVoteLeaseSafetyTest.ReadIndexIgnoresStaleTermAndFailedAcks (20 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.ApplyCrashPointProbesFireAtInstructionBoundaries
+[       OK ] TermVoteLeaseSafetyTest.ApplyCrashPointProbesFireAtInstructionBoundaries (0 ms)
+[ RUN      ] TermVoteLeaseSafetyTest.ProposeAckProbesFireAfterApply
+[       OK ] TermVoteLeaseSafetyTest.ProposeAckProbesFireAfterApply (21 ms)
+[----------] 14 tests from TermVoteLeaseSafetyTest (598 ms total)
+
+[----------] Global test environment tear-down
+[==========] 14 tests from 1 test suite ran. (602 ms total)
+[  PASSED  ] 14 tests.

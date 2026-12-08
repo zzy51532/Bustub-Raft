@@ -1,0 +1,30 @@
+# P5-S1 恢复 dry-run（2026-11-27 23:12:32 +0800）
+# 快照: /c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/p5_s1_20261127
+# 临时恢复树: C:/Users/Administrator/AppData/Local/Temp/p5_s1_dryrun.355579/restore-repo（独立目录；不写工作区）
+
+## 1) 恢复动作：cp -a files/. <restore-tree>/
+   cp: OK
+   restored_files=115
+
+## 2) 对恢复树执行 sha256sum -c（把 SHA256SUMS 的 files/ 前缀去掉后校验）
+   sha256sum -c: OK=115 FAILED=0
+
+## 3) 恢复树 vs 工作区逐文件 cmp（115/115；证明恢复后与冻结时点逐字节一致）
+
+   compared=115 drift=0
+
+## 4) 目录级 diff -r（恢复树 vs 工作区 9 个路径）
+   identical: src/include/replication
+   identical: src/replication
+   identical: src/bustub_replica
+   identical: src/include/bustub_replica
+   identical: tools/bustub-replica
+   identical: tools/replicationd
+   identical: test/recovery
+   identical: test/replica
+   identical: scripts/linux/ci.sh
+
+## 5) 回滚命令演练（复制 8 个 P0 文件到恢复树副本，校验后丢弃）
+   rollback-replay mismatches=0（应 0）
+
+RESULT: PASS（恢复 115/115 文件 OK；与工作区 drift=0；回滚演练 0 mismatch；临时树已清理）

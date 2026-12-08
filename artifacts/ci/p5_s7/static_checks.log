@@ -1,0 +1,22 @@
+PASS  A1 ReplicaServer 公有声明 = 65 条  [cur=65]
+PASS  A2 公有声明逐字等于 T16/S1 基线  [65 vs 65]
+PASS  A3 兼容 API = 61（65-4）
+PASS  B1 P0/T09/T14 冻结 6 文件哈希不变
+PASS  C1 U3 disk 格式 26 文件哈希不变  [25 files; bad=]
+PASS  D1 U6 根/其它 CMakeLists 不变（仅 replica 两处允许新增源文件）  [changed=src/bustub_replica/CMakeLists.txt,tools/bustub-replica/CMakeLists.txt]
+PASS  D2 根 CMakeLists.txt 未变
+PASS  D3 test/CMakeLists.txt 未变
+PASS  E1 wire 常量/帧头 5 处逐字存在  [missing=]
+PASS  E2 kReplicationVersion 记录（D5 决策项）  [0.4.0]
+PASS  E3 version.h kProtocolVersion = 4（快照分块协议，非 wire）
+PASS  F1 main.cpp <= 120 行  [76 lines]
+PASS  F2 S5 前 15 个 CLI flag 全部保留  [missing=]
+PASS  G1 全仓 struct ReplicaConfig 仅 1 处定义  [src/include/replication/config.h]
+PASS  H1 ci.sh TARGETS = 46  [n=46]
+PASS  H2 ci.sh TARGETS 无重复
+PASS  H3 TARGETS = S1 的 38 + 8 个 P5 新增  [added=['log_recovery_test', 'replica_app_test', 'replica_builder_test', 'replica_config_test', 'replica_embedded_test', 'replica_no_setter_after_start_test', 'replica_sql_e2e_test', 's4_lifecycle_regression_test'] removed=[]]
+PASS  I1 相对 T18 快照无源码缺失
+PASS  I2 变更集 ⊆ Phase5+P0 白名单（U8 diff 审查）  [changed=17 unexpected=]
+PASS  I3 新增文件 ⊆ 白名单（含 options.*）  [added=12 unexpected=]
+
+STATIC_RESULT: 20/20 PASS

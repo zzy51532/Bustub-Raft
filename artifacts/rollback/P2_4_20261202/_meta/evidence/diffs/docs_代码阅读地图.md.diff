@@ -1,0 +1,38 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/docs/代码阅读地图.md	2026-12-02 04:08:58.572693300 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/docs/代码阅读地图.md	2026-12-02 10:20:17.960631200 +0800
+@@ -4,7 +4,7 @@
+ > **行号锚点**：**2026-12-02 P1 拆分收尾后**采集（`tcp_transport.cpp` 2777→793、`raft_node.cpp` 2167→421）；代码改动后先跑 §3 的刷新命令，以当前文件为准。
+ > **P1 拆分**：原 `tcp_transport.cpp` / `raft_node.cpp` 已按职责拆成 `wire_codec.cpp` / `replica_server*.cpp` / `raft_*.cpp`，文件头零改动（61 条兼容 API 不受影响）；旧文档里的 2777/2167 行号是拆分前快照，按 §0 的去向表换文件读。
+ > **边界**：只覆盖写路径；快照 / 恢复 / 归档 / 装配等支路见 §4；BusTub 课程原版代码不在本表。
+-> **不读 legacy**：`src/replication/replicated_wal.cpp` 是 P4b 退场的 test-only harness（`[[deprecated]]`，编在独立 `bustub_legacy_replication`，不在生产库），主链与面试都不需要读；见 §5 第 5 条。
++> **不读 legacy**：`src/legacy/replication/replicated_wal.cpp`（P2-4 从 `src/replication/` 移入 legacy/）是 P4b 退场的 test-only harness（`[[deprecated]]`，编在独立 `bustub_legacy_replication`，默认构建 `BUSTUB_ENABLE_LEGACY_REPLICATION=OFF` 不编译，不在生产库），主链与面试都不需要读；见 §5 第 5 条。
+ 
+ ## 0. P1 拆分去向表（只拆 `.cpp`，头文件零 diff）
+ 
+@@ -84,7 +84,7 @@
+   src/bustub_replica/{sql_replica_service,sql_command,sql_state_machine,bus_tub_storage_engine}.cpp
+ 
+ # ④ legacy 核对（只确认标注在，不需要读实现）
+-grep -n "DEPRECATED\|legacy\|deprecated" src/replication/replicated_wal.cpp src/include/replication/replicated_wal.h | head
++grep -n "DEPRECATED\|legacy\|deprecated" src/legacy/replication/replicated_wal.cpp src/include/legacy/replication/replicated_wal.h | head
+ ```
+ 
+ **规则**：本表只保证"函数存在 + 大致位置"；行号漂移时以 grep 结果为准，**不要改代码来对齐文档**。
+@@ -105,7 +105,7 @@
+ 2. **`raft_node.cpp`（421 行）里没有写路径**：只剩构造/访问器/观测/配置/lease/纯函数（`Latch@310`、`LeaseValid@227`、`MonotonicNow@296` 等）。写路径按职责读：`Propose`/`AppendEntries`/`ReplicateOnce` → `raft_replication.cpp`；`ApplyCommitted` → `raft_apply.cpp`；`RecoverFromWal`/`CompactWal` → `raft_recovery.cpp`；`StartElection`/`Vote`/`RaftLoop` → `raft_election.cpp`；`Query` → `raft_read.cpp`；`InstallSnapshot`/`FenceInstall` → `raft_snapshot.cpp`。锁序契约仍唯一在头文件 `src/include/replication/raft_node.h`（比正文更重要）。
+ 3. **`sql_state_machine.cpp`（约 920 行）只读两段**：前半（构造 / FENCE / `RecordCommandLocked` / `ExecuteLeaderSql`）+ 事务与 `Apply`（`BeginTxnLocked` 到 `Apply` 结束）。`Serialize` 起约 500 行是快照序列化/反序列化（SQP5 当前格式 + SQP3/SQP4/SQLS v2 历史兼容），**主链不经过，面试不用读**。文件头新加的 CONTRACT 块就是这两段的索引。
+ 4. **测试钩子只在内部头**：`InvokeTestHook` 模板在 `src/replication/raft_node_internal.h`（namespace `raft_internal`，默认全 nullptr = 生产零行为变化）；崩溃点钩子调用点分布在 `raft_apply.cpp` / `raft_replication.cpp` / `raft_snapshot.cpp`。它不属于 61 条兼容 API，改它不用改 `raft_node.h`。
+-5. **`replicated_wal.cpp`（约 1.2k 行）是 legacy，不读**：P4b 已退场——`[[deprecated]]`、编在独立 `bustub_legacy_replication`、只有 `test/recovery` 的 legacy 回归链接它；生产路径是 `RaftNode` + `TcpTransport` + `WalWriter`（500 µs 组提交）。**不要引用它的 1 ms 组提交/进程内模拟当生产实现**；历史与迁移见 `docs/整合/30_Phase7_P4b_legacy退场与测试装配迁移.md`。
++5. **`replicated_wal.cpp`（约 1.2k 行）是 legacy，不读**：P4b 已退场、P2-4 移入 `src/legacy/replication/`（默认构建 OFF 不编译）——`[[deprecated]]`、编在独立 `bustub_legacy_replication`、只有 `test/recovery` 的 legacy 回归链接它；生产路径是 `RaftNode` + `TcpTransport` + `WalWriter`（500 µs 组提交）。**不要引用它的 1 ms 组提交/进程内模拟当生产实现**；历史与迁移见 `docs/整合/30_Phase7_P4b_legacy退场与测试装配迁移.md`。
+ 6. **BusTub 原版代码不是本项目改动**：`src/buffer/`、`src/storage/`、`src/execution/`、`src/optimizer/` 是课程代码。本项目的增量边界 = `src/replication/`（42 个 `.cpp` + 52 个头/内部头）+ `src/bustub_replica/`（9 个 `.cpp`）+ `tools/{bustub-replica,bustub-sql-client,bustub-pitr,raftctl}` + `scripts/` + `test/recovery`（39 个文件）、`test/replica`（27 个文件）。被问"哪部分是你写的"时按这个边界回答。
+ 
+ ## 6. 边界声明
+@@ -113,7 +113,7 @@
+ - 行号、函数名会漂；本表只保证"函数存在 + 大致位置"，代码变更后跑 §3 刷新。
+ - 主表只覆盖**写路径**；读路径（ReadIndex / lease）、快照、恢复、归档各给一行入口，细节指向 `docs/整合/36`、`docs/整合/41`。
+ - 不列 BusTub 课程代码的阅读顺序（那是另一件事，见 [全项目代码阅读顺序](全项目代码阅读顺序-BusTub核心+复制层.md)）。
+-- **legacy 文件不在主表**：`src/replication/replicated_wal.*` 是 test-only harness，不在主表、不在面试必读清单；只有"历史演进/手写题参照"才按需读，引用时必须说明它是 harness（不是生产路径）。
++- **legacy 文件不在主表**：`src/legacy/replication/replicated_wal.*`（P2-4 迁移后）是 test-only harness，不在主表、不在面试必读清单；只有"历史演进/手写题参照"才按需读，引用时必须说明它是 harness（不是生产路径）。
+ - **历史文档行号**：`docs/整合/11–31`、`docs/interview/`、`docs/bustub-replication-p0-p5-guide-zh.md` 等保留写作时点快照；其中 `tcp_transport.cpp` 2777 行 / `raft_node.cpp` 2167 行的位置**以本表 §0 去向表为准**。
+ 
+ > 想先跑起来再读代码：[HOW_TO_RUN](../HOW_TO_RUN.md)；证据口径：[P0 验证汇总](../artifacts/p0_final/SUMMARY.md)；3 分钟入口：[根 README](../README.md)。

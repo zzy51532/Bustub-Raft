@@ -1,0 +1,3 @@
+ninja: Entering directory `/home/administrator/bustub/build-linux'
+[1/2] Building CXX object test/CMakeFiles/s4_lifecycle_regression_test.dir/replica/s4_lifecycle_regression_test.cpp.o
+[2/2] Linking CXX executable test/s4_lifecycle_regression_test

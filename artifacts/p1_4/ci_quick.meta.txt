@@ -1,0 +1,4 @@
+start=2026-11-30T10:12:37+08:00
+load=1.02 1.47 2.13
+nproc=16
+git=(no git repo)

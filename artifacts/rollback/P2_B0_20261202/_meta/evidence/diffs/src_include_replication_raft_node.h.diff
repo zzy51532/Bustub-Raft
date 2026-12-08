@@ -1,0 +1,37 @@
+--- a/src/include/replication/raft_node.h
++++ b/src/include/replication/raft_node.h
+@@ -47,8 +47,9 @@
+ struct QueryRequest;
+ 
+ /**
+- * CONTRACT: 写路径崩溃点测试钩子（崩溃矩阵 docs/整合/34；仅测试注入；生产默认全 nullptr，零行为变化）。WHY: 真崩测试需指令边界打点，生产不能依赖测试头，故注入回调指针。
+- * 回调一律锁外 / 短临界区调用，不得重入 RaftNode；生产不 include test/support/crash_point.h（C1 门禁），默认值必须 nullptr。
++ * CONTRACT: 写路径崩溃点测试钩子（崩溃矩阵 docs/整合/34；仅测试注入；生产默认全 nullptr，零行为变化）。WHY:
++ * 真崩测试需指令边界打点，生产不能依赖测试头，故注入回调指针。 回调一律锁外 / 短临界区调用，不得重入 RaftNode；生产不
++ * include test/support/crash_point.h（C1 门禁），默认值必须 nullptr。
+  *
+  * | 崩溃点 | 回调 | 可见窗口（参数 = 当时逻辑下标） |
+  * | P-1 | before_wal_append | Propose 已 log_.Append、尚未 wal_writer->Append |
+@@ -201,9 +202,9 @@
+  * torn tail"以及运维排障。只在启动期（单线程、Start 之前）写，读侧拷贝。
+  */
+ struct RecoveryDiagnostics {
+-  bool attempted{false};        ///< 是否调用过 RecoverFromWal
+-  bool succeeded{false};        ///< 是否成功
+-  std::string failure_reason;   ///< 失败原因（FENCE 理由；成功时为空）
++  bool attempted{false};       ///< 是否调用过 RecoverFromWal
++  bool succeeded{false};       ///< 是否成功
++  std::string failure_reason;  ///< 失败原因（FENCE 理由；成功时为空）
+ 
+   // ── 步骤 1：快照选择（最新完整代；损坏则回退上一代）──
+   bool snapshot_used{false};
+@@ -309,7 +310,8 @@
+    * 非法配置（timeout <= 0、node_id < 0）退化为最小合法区间 / 零偏置，避免
+    * uniform_int_distribution(low > high) 的未定义行为。
+    */
+-  static auto ResetElectionDeadline(std::chrono::steady_clock::time_point now, int node_id, int election_timeout_ms) -> std::chrono::steady_clock::time_point;
++  static auto ResetElectionDeadline(std::chrono::steady_clock::time_point now, int node_id, int election_timeout_ms)
++      -> std::chrono::steady_clock::time_point;
+ 
+   // ===== 最小装配 / 观测（S2 骨架；后续步骤替换为完整接口）=====
+ 

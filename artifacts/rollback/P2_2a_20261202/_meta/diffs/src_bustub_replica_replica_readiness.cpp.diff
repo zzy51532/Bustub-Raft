@@ -1,0 +1,11 @@
+--- artifacts/rollback/P2_2a_20261202/files/src/bustub_replica/replica_readiness.cpp	2026-11-29 21:59:46.450821900 +0800
++++ C:/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_readiness.cpp	2026-12-02 09:04:42.927140700 +0800
+@@ -16,7 +16,7 @@
+ #include "bustub_replica/replica_app.h"
+ #include "bustub_replica/sql_state_machine.h"
+ #include "replication/http_server.h"
+-#include "replication/tcp_transport.h"
++#include "replication/replica_probe.h"
+ 
+ namespace bustub::replica {
+ 

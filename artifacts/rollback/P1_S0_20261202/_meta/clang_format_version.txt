@@ -1,0 +1,3 @@
+clang-format version 19.1.5
+path: /home/administrator/.local/opt/clang-format-19.1.5/bin/clang-format
+a29567cc03b39024ce61cc0376c0025c9beb9d3ae60a9426933ec2b5562056f9  /home/administrator/.local/opt/clang-format-19.1.5/bin/clang-format

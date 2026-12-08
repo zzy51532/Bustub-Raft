@@ -1,0 +1,8 @@
+bustub-replica: config ok (node=0 port=28100 peers=1 state_machine=sql)
+check_config_good_rc=0
+bustub-replica: --port is required
+check_config_bad_port_rc=2
+bustub-replica: --id must be within --peers
+check_config_bad_id_rc=2
+bustub-replica 0.4.0 (protocol v4)
+version_rc=0

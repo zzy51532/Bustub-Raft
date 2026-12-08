@@ -1,0 +1,20 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/docs/代码演进对比-基础replication到当前.md	2026-12-02 10:33:06.803620900 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/docs/代码演进对比-基础replication到当前.md	2026-12-02 10:20:17.960631200 +0800
+@@ -50,7 +50,7 @@
+ | 代码结构 | 重复的 Put/Get/Sync/记录格式 | C2 `raft_types`、C3 `wal_record`、C4 `file_util`、C12 格式化/文档门禁 | `raft_types.h`、`wal_record.*`、`file_util.*` |
+ 
+ > 兼容性：`WAL1`（`WalFile`）与 `WALR`（`WalLog`）两套记录 magic 都保留；帧版本仍为 3；
+-> `replicated_wal.*` 仍保留为测试/demo harness，生产网络路径在 `ReplicaServer + TcpTransport`。
++> `replicated_wal.*` 仍保留为测试 harness，生产网络路径在 `ReplicaServer + TcpTransport`；P2-4 后移入 `src/legacy/replication/`，默认构建 `BUSTUB_ENABLE_LEGACY_REPLICATION=OFF` 不编译（legacy job 用 `scripts/linux/ci_legacy.sh`）。
+ 
+ ---
+ 
+@@ -207,7 +207,7 @@
+ 
+ - **Raft 核心语义**：term/vote、日志匹配、多数派提交、AppendEntries 冲突回退仍遵循论文；
+ - **两套 WAL 格式 magic**：`WAL1`（WalFile）/`WALR`（WalLog）保留，不偷偷改磁盘字节；
+-- **`replicated_wal.*` harness**：保留给测试/`replication-demo`，没有删；
++- **`replicated_wal.*` harness**：保留给测试，没有删；P2-4 后位于 `src/legacy/replication/`，默认构建不编译（`BUSTUB_ENABLE_LEGACY_REPLICATION=OFF`）；
+ - **BusTub 课程核心**：P0–P4 源码/测试基本未动（除 `LogManager` 集成点/测试适配）；
+ - **缺口**：mTLS、成员变更、PITR/连续 WAL 归档、lease 的时钟假设、`WalLog` 逐条 fsync、int32 lsn。
+ 

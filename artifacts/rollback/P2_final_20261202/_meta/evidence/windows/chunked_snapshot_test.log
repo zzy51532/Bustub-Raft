@@ -1,0 +1,5 @@
+Running main() from gmock_main.cc
+2026-12-02T04:33:44.962Z error node=0 event=install_fail stage=restore index=5
+[==========] 8 tests from 1 test suite ran. (6628 ms total)
+[  PASSED  ] 8 tests.
+[snapshot_store] rename failed (attempt 1/4) path=C:\Users\Administrator\AppData\Local\Temp\p2_final_win\chunked_snapshot_test\bustub_chunked_snapshot_test\adopt_budget\snap\snap-2.tmp -> C:\Users\Administrator\AppData\Local\Temp\p2_final_win\chunked_snapshot_test\bustub_chunked_snapshot_test\adopt_budget\snap\snap-2: Permission denied (os error 13)

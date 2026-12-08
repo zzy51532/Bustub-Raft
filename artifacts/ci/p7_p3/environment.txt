@@ -1,0 +1,10 @@
+# P3 verification environment
+date: 2026-11-28T10:17:22Z
+kernel: Linux 6.18.40.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+cmake: cmake version 4.2.3
+ninja: 1.13.2
+g++: g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+nproc: 16
+no docker: yes
+system aws-sdk-cpp: absent
+system curl dev headers: absent

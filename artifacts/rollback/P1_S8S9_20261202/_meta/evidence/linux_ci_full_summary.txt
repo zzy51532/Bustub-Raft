@@ -1,0 +1,25 @@
+===== CI summary =====
+build (pitr cli)       ok
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           FAILED
+p6 static gate         ok
+dir1 static gate       ok
+crash matrix gate      ok (28 pts: 25 real + 3 eq)
+crash matrix           ok (7 targets)
+online backup          ok
+p6 pitr e2e            ok
+p4 drills              ok
+p5 drills              ok
+stress x10             ok
+asan                   ok
+tsan                   ok (0 races)
+ubsan                  ok
+valgrind               ok
+coverage               src/replication lines 84.8% (8508/10032); new-files 89.5% (3467/3873)
+coverage detail        src/bustub_replica lines 78.2% (2310/2955); combined 83.3% (10818/12987)
+coverage gate          PASS (line >=83.7%, new-files >=80.0%)
+
+RESULT: FAILED

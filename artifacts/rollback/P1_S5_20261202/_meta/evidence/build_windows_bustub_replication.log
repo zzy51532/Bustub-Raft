@@ -1,0 +1,5 @@
+[1/4] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_apply.cpp.obj
+[2/4] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_election.cpp.obj
+[3/4] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_recovery.cpp.obj
+[4/4] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.obj
+WINDOWS_BUILD_RC=0

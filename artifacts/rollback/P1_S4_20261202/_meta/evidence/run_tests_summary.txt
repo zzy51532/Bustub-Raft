@@ -1,0 +1,4 @@
+recovery_determinism_test  RC=0  PASS  
+crash_points_test  RC=0  PASS  
+install_atomicity_test  RC=0  PASS  
+term_vote_lease_safety_test  RC=0  PASS  

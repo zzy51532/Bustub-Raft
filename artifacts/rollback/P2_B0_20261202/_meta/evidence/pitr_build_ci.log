@@ -1,0 +1,5 @@
+[1/5] Linking CXX executable bin/bustub-pitr-test
+[2/5] Building CXX object tools/raftctl/CMakeFiles/raftctl.dir/raftctl.cpp.o
+[3/5] Linking CXX executable bin/raftctl
+[4/5] Building CXX object tools/replicationd/CMakeFiles/replicationd.dir/replicationd.cpp.o
+[5/5] Linking CXX executable bin/replicationd

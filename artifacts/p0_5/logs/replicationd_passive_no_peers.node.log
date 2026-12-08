@@ -1,0 +1,6 @@
+replicationd: warning: no --data-dir/--wal: running without persistence (test mode)
+2026-11-29T14:25:50.540Z info node=0 event=recovered snapshot=0 base=0 tail=0 truncated_bytes=0 last_term=0
+2026-11-29T14:25:50.541Z info node=0 event=metrics_listening port=34922
+2026-11-29T14:25:50.542Z info node=0 event=listening port=34822 log=0 term=0 mode=single wal=memory snapshot=off state_machine=log bind=127.0.0.1 lease_read=off version=0.4.0
+2026-11-29T14:25:50.742Z info node=0 event=shutdown_begin reason=signal log=0 commit=0
+2026-11-29T14:25:50.763Z info node=0 event=shutdown_complete

@@ -1,0 +1,194 @@
+{
+  "repo": "C:\\Users\\Administrator\\Desktop\\bustub-master",
+  "snapshot": "artifacts/rollback/p5_s1_20261127",
+  "snapshot_files": 115,
+  "passed": 37,
+  "total": 37,
+  "checks": [
+    {
+      "name": "G0.0 基线证据文件齐备（快照 + Phase 4/P0 证据链）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G0.1 快照自校验：SHA256SUMS 115/115 与 files/ 一致",
+      "pass": true,
+      "detail": "115/115 OK"
+    },
+    {
+      "name": "G0.2 快照 == 工作区（冻结后零漂移）",
+      "pass": true,
+      "detail": "drift=0/115"
+    },
+    {
+      "name": "G0.3 快照文件数 = 115",
+      "pass": true,
+      "detail": "115"
+    },
+    {
+      "name": "G1.1 ReplicaServer 公有声明 = 65 条（兼容 API = 61）",
+      "pass": true,
+      "detail": "decls=65, compat=61"
+    },
+    {
+      "name": "G1.2 公有声明逐字等于 Phase 4 基线 public_api_61.txt（65 条）",
+      "pass": true,
+      "detail": "65 vs 65"
+    },
+    {
+      "name": "G1.3 公有段（去注释）P0 before == after == 当前",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G1.4 61 API 快照已生成 artifacts/ci/p5_s1_baseline/public_api_61.txt",
+      "pass": true,
+      "detail": "65 lines"
+    },
+    {
+      "name": "G2.1 wire kMagic = 0x314C5242",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G2.2 wire kProtocolVersion = 3",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G2.3 帧头写入 kMagic / kProtocolVersion（单处 encode + 单处校验）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G2.4 编解码函数 = 39 个（38 个 Encode*/Decode* + FillAppendEntries）",
+      "pass": true,
+      "detail": "39"
+    },
+    {
+      "name": "G2.5 39 个编解码函数体 P0 before == after == 当前（wire 段未改）",
+      "pass": true,
+      "detail": "39/39/39"
+    },
+    {
+      "name": "G2.6 tcp_transport.cpp 仅 P0 允许 hunk：当前哈希 == P0 after",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G2.7 P0 对 tcp_transport.cpp 的改动仅构造期接线（单 hunk、位于前 1300 行构造区）",
+      "pass": true,
+      "detail": "hunks=[(1151, 1150, 1151, 1158)]"
+    },
+    {
+      "name": "G2.8 U2 消息结构 raft_messages.h / client_messages.h 与 R6_after 逐字节一致",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G3.1 disk 格式 25 文件（WAL/SnapshotStore/SnapshotFile/HardState/SqlCommand/SQP5）不变",
+      "pass": true,
+      "detail": "diff=0"
+    },
+    {
+      "name": "G3.2 disk magic/version 证据已采集 artifacts/ci/p5_s1_baseline/logs/disk_magic.txt",
+      "pass": true,
+      "detail": "12 markers"
+    },
+    {
+      "name": "G3.3 SQP5 快照 magic 仍存在（sql_state_machine.cpp）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G4.1 子目录 CMakeLists 不变：41 个均等于 R6_after 快照",
+      "pass": true,
+      "detail": "diff=0"
+    },
+    {
+      "name": "G4.2 src/test/tools 下 CMakeLists 集合与 R6_after 一致（无新增/删除）",
+      "pass": true,
+      "detail": "41 vs 41"
+    },
+    {
+      "name": "G4.3 根 CMakeLists.txt 哈希不变（早期基线 + R3_after 时代口径）",
+      "pass": true,
+      "detail": "1e2e98878909077b..."
+    },
+    {
+      "name": "G4.4 src/replication/CMakeLists.txt、src/bustub_replica/CMakeLists.txt 在 S1 快照中且等于 R6_after",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G5.1 ci.sh 哈希不变（== 早期基线 == R3_after == S1 快照）",
+      "pass": true,
+      "detail": "0c45d61c04cdddae..."
+    },
+    {
+      "name": "G5.2 ci.sh TARGETS = 38 且逐项等于 S1 基线",
+      "pass": true,
+      "detail": "38 targets"
+    },
+    {
+      "name": "G5.3 ci.sh 未含 S1 之后才补的 target（log_recovery_test / s4_lifecycle_regression_test）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G5.4 main.cpp 仍为 430 行（S5 收缩前）",
+      "pass": true,
+      "detail": "430 lines"
+    },
+    {
+      "name": "G5.5 main.cpp CLI flag = 15 个且集合等于 S1 基线",
+      "pass": true,
+      "detail": "15 flags"
+    },
+    {
+      "name": "G6.1 Phase 5 新文件（13 个）均尚不存在（Phase 5 未开工）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G6.2 相对 R6_after(t18) 仅 P0 8 文件 + T17 1 测试层文件不同、无缺失",
+      "pass": true,
+      "detail": "changed=9, missing=0"
+    },
+    {
+      "name": "G6.3 无 P0/T17 白名单之外的源码/测试漂移",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G6.4 in_memory_raft_transport.h == T17 修复后哈希（测试层，非 P0 对 61 API 的改动）",
+      "pass": true,
+      "detail": "7b9fc289501e31f0..."
+    },
+    {
+      "name": "G7.1 R6_after 4 文件哈希 == P0 before（doc20 §7.2，链起点）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "G7.2 P0 after 哈希 == S1 快照哈希（8/8，T09/T14 后冻结）",
+      "pass": true,
+      "detail": "bad=0"
+    },
+    {
+      "name": "G7.3 T09/T14 后哈希清单已写 artifacts/ci/p5_s1_baseline/T09_T14_post.sha256",
+      "pass": true,
+      "detail": "8 files"
+    },
+    {
+      "name": "G7.5 P0 后 4 核心文件 + config/startup 哈希清单已写 p0_core_config.sha256",
+      "pass": true,
+      "detail": "8 files"
+    },
+    {
+      "name": "G7.4 当前工作区 == P0 after（T09/T14 之后无源码改动）",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

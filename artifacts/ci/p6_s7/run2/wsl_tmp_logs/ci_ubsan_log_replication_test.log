@@ -1,0 +1,19 @@
+Running main() from gmock_main.cc
+[STEP] append 20 records through LogManager (each wait for a majority)
+[STEP] commit 10 records
+[STEP] kill the leader, then commit 5 more (a new leader must be elected)
+[STEP] restart the old leader; it must catch up
+[STEP] disconnect a follower, keep committing on the remaining majority
+[STEP] reconnect the follower; one more append should pull it back in sync
+[STEP] kill both followers: no quorum left
+[STEP] append with no quorum must fail instead of lying about durability
+[STEP] commit a transaction: it must return only after the COMMIT record is on a majority
+[STEP] kill both followers: commit must fail instead of claiming durability
+[STEP] append 200 records: Append returns immediately (enqueue only)
+[STEP] durability is observed through WaitCommittedLsn
+[BENCH] 500 records: sync=0.255681 ms / 2000 replication rounds, async=1.26508 ms / 2 replication rounds
+[STEP] append 20 records: every AppendEntries goes over TCP
+[BENCH-TCP] 200 records: sync=32.3521 ms / 800 socket round-trips, async=1.7723 ms / 2 socket round-trips (speedup 18.2544x)
+[BENCH-TCP] batching also reduced wall time this run
+[==========] 9 tests from 1 test suite ran. (164 ms total)
+[  PASSED  ] 9 tests.

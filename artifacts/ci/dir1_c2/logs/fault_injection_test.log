@@ -1,0 +1,23 @@
+Running main() from gmock_main.cc
+[==========] Running 5 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 5 tests from FaultInjectionTest
+[ RUN      ] FaultInjectionTest.AppendFailureIsNotAcknowledgedAndNotPersisted
+2026-11-28T17:10:27.639Z error node=0 event=persist_fail op=append_entries match_index=2
+[       OK ] FaultInjectionTest.AppendFailureIsNotAcknowledgedAndNotPersisted (43 ms)
+[ RUN      ] FaultInjectionTest.RecoverFailureRefusesToStart
+[       OK ] FaultInjectionTest.RecoverFailureRefusesToStart (0 ms)
+[ RUN      ] FaultInjectionTest.SnapshotSaveFailureDoesNotCompactWalOrAdvanceIndex
+2026-11-28T17:10:27.661Z error node=0 event=snapshot_fail stage=save index=4 error=injected snapshot save failure
+[       OK ] FaultInjectionTest.SnapshotSaveFailureDoesNotCompactWalOrAdvanceIndex (20 ms)
+[ RUN      ] FaultInjectionTest.InstallChunkSaveFailureKeepsLocalLogIntact
+2026-11-28T17:10:27.682Z error node=0 event=install_fail stage=publish index=2 error=injected snapshot save failure
+[       OK ] FaultInjectionTest.InstallChunkSaveFailureKeepsLocalLogIntact (20 ms)
+[ RUN      ] FaultInjectionTest.InstallChunkWalResetFailureIsReportedAndSurvivesRestart
+2026-11-28T17:10:27.705Z error node=0 event=install_fail stage=wal_reset index=2
+[       OK ] FaultInjectionTest.InstallChunkWalResetFailureIsReportedAndSurvivesRestart (21 ms)
+[----------] 5 tests from FaultInjectionTest (111 ms total)
+
+[----------] Global test environment tear-down
+[==========] 5 tests from 1 test suite ran. (127 ms total)
+[  PASSED  ] 5 tests.

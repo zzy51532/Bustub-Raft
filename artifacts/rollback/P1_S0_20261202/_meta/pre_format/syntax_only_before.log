@@ -1,0 +1,8 @@
+== g++ --version: c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+== flags: -DBUSTUB_ENABLE_S3=0 -I/mnt/c/Users/Administrator/Desktop/bustub-master/src -I/mnt/c/Users/Administrator/Desktop/bustub-master/src/include -I/mnt/c/Users/Administrator/Desktop/bustub-master/test/include -I/mnt/c/Users/Administrator/Desktop/bustub-master/third_party -I/mnt/c/Users/Administrator/Desktop/bustub-master/third_party/fmt/include -I/mnt/c/Users/Administrator/Desktop/bustub-master/third_party/libpg_query/include -I/mnt/c/Users/Administrator/Desktop/bustub-master/third_party/argparse/include -I/mnt/c/Users/Administrator/Desktop/bustub-master/third_party/cpp_random_distributions -I/mnt/c/Users/Administrator/Desktop/bustub-master/third_party/backward-cpp -O2 -g -DNDEBUG -std=gnu++17 -fPIC
+
+== src/replication/tcp_transport.cpp
+SYNTAX_OK src/replication/tcp_transport.cpp
+== src/replication/raft_node.cpp
+SYNTAX_OK src/replication/raft_node.cpp
+syntax_only_before rc=0

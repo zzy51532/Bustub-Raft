@@ -1,0 +1,122 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/src/recovery/log_manager.cpp	2026-11-28 19:15:39.064606600 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/src/recovery/log_manager.cpp	2026-12-02 10:14:25.310212700 +0800
+@@ -17,8 +17,10 @@
+ #include <thread>   // std::thread
+ 
+ #include "recovery/log_manager.h"
+-// P4b：生产侧只依赖复制层的最小端口（ReplicatedLogPort），不再 include legacy 的
++// P4b/P2-4：生产侧只依赖复制层的最小端口（ReplicatedLogPort），不再 include legacy 的
+ // replicated_wal.h —— 这样 `bustub`（生产 target）不链接 legacy 进程内 Raft harness。
++// P2-4 起该端口 include 也只在 legacy 构建（BUSTUB_ENABLE_LEGACY_REPLICATION=ON）可见：
++// 默认生产构建（OFF）连端口头都不需要，生产 target 与 legacy 源码/符号彻底解耦。
+ 
+ namespace bustub {
+ 
+@@ -88,6 +90,20 @@
+   }
+ }
+ 
++#ifdef BUSTUB_ENABLE_LEGACY_REPLICATION
++/*
++ * P2-4：legacy harness 测试后门（只有 legacy 构建才编译；默认生产构建连符号都不存在）。
++ *
++ * 契约见 log_manager.h 的声明注释：必须在并发 AppendLogRecord 之前调用、运行期不热替换；
++ * 原子 store(release) 与读侧 load(acquire) 配对，消除"测试线程 attach vs 复制线程读取"的
++ * 理论 data race；Debug 构建断言重复 attach / 运行期中途 attach 视为契约违反。
++ */
++void LogManager::AttachReplicatedWal(replication::ReplicatedLogPort *wal) {
++  assert(replicated_wal_.load(std::memory_order_acquire) == nullptr);
++  replicated_wal_.store(wal, std::memory_order_release);
++}
++#endif
++
+ /*
+  * append a log record into log buffer
+  * you MUST set the log record's lsn within this method
+@@ -98,7 +114,10 @@
+  * 获得可承诺的持久性"。这就是"WAL 记录 = 复制日志条目"的接线点。
+  */
+ auto LogManager::AppendLogRecord(LogRecord *log_record) -> lsn_t {
++#ifdef BUSTUB_ENABLE_LEGACY_REPLICATION
++  // legacy 构建才需要把序列化后的记录字节交给复制层；OFF 构建省掉这次额外拷贝。
+   std::string payload;
++#endif
+   lsn_t lsn = INVALID_LSN;
+   {
+     // 整个追加过程在 latch_ 保护下完成：缓冲偏移、LSN 分配、flush_lsn_ 三者保持一致
+@@ -171,43 +190,59 @@
+     }
+ 
+     lsn = log_record->lsn_;
++#ifdef BUSTUB_ENABLE_LEGACY_REPLICATION
+     // 7. 拷贝出这条记录的字节，供 Raft 复制（复制在锁外进行，避免阻塞日志追加）
+     payload.assign(log_buffer_ + start_offset, static_cast<size_t>(log_record->size_));
++#endif
+   }
+ 
+-  // 8. 若接上了复制层：把这条 WAL 记录当作 Raft 日志条目复制到多数派。
++#ifdef BUSTUB_ENABLE_LEGACY_REPLICATION
++  // 8. 若接上了 legacy 复制层：把这条 WAL 记录当作 Raft 日志条目复制到多数派。
+   //    多数派确认前不能返回 LSN —— 否则调用方会把"仅本地缓冲"当成"已持久化"。
+-  if (replicated_wal_ != nullptr) {
+-    if (replicated_wal_->Append(payload, lsn) < 0) {
++  //    默认生产构建（legacy OFF）整段编译掉，行为与 P4b 后"未 attach"时一致。
++  auto *replicated_wal = replicated_wal_.load(std::memory_order_acquire);
++  if (replicated_wal != nullptr) {
++    if (replicated_wal->Append(payload, lsn) < 0) {
+       return INVALID_LSN;
+     }
+   }
++#endif
+   return lsn;
+ }
+ 
+ /** 已由复制层提交的最大 LSN；未接复制层时退化为本地持久化 LSN。 */
+ auto LogManager::GetReplicatedCommittedLsn() -> lsn_t {
+-  if (replicated_wal_ == nullptr) {
+-    return persistent_lsn_.load();
+-  }
+-  return replicated_wal_->CommittedLsn();
++#ifdef BUSTUB_ENABLE_LEGACY_REPLICATION
++  auto *replicated_wal = replicated_wal_.load(std::memory_order_acquire);
++  if (replicated_wal != nullptr) {
++    return replicated_wal->CommittedLsn();
++  }
++#endif
++  // 默认生产构建（legacy OFF）恒走这里：没有复制层，退化成本地持久化 LSN。
++  return persistent_lsn_.load();
+ }
+ 
+ /**
+  * 等待某个 LSN 被复制层提交（多数派持久化）。
+- * 未接复制层时立即返回 true —— 单机模式下"落盘"由刷盘线程负责，这里不做额外承诺。
++ * 默认生产构建（legacy OFF）：恒立即返回 true —— 单机模式下"落盘"由刷盘线程负责，
++ * 这里不做额外承诺；该空操作语义与 P4b 后"未 attach"时逐字一致。
+  */
+ auto LogManager::WaitForReplicated(lsn_t lsn, int timeout_ms) -> bool {
+-  if (replicated_wal_ == nullptr || lsn == INVALID_LSN) {
+-    return true;
+-  }
+-  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+-  while (replicated_wal_->CommittedLsn() < lsn) {
+-    if (std::chrono::steady_clock::now() > deadline) {
+-      return false;
++#ifdef BUSTUB_ENABLE_LEGACY_REPLICATION
++  auto *replicated_wal = replicated_wal_.load(std::memory_order_acquire);
++  if (replicated_wal != nullptr && lsn != INVALID_LSN) {
++    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
++    while (replicated_wal->CommittedLsn() < lsn) {
++      if (std::chrono::steady_clock::now() > deadline) {
++        return false;
++      }
++      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+     }
+-    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+   }
++#else
++  (void)lsn;
++  (void)timeout_ms;
++#endif
+   return true;
+ }
+ 

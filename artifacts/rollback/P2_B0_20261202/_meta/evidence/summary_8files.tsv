@@ -1,0 +1,9 @@
+path	lines_before	lines_after	added	removed	hunks	bytes_before	bytes_after	crlf_before	crlf_after	code_tokens_equal	include_order_changed	comment_words_equal
+src/include/replication/raft_node.h	889	891	8	6	3	50003	50009	0	0	True	False	True
+src/include/replication/tcp_transport.h	627	641	29	15	10	29936	29977	0	0	True	True	True
+src/include/replication/readiness.h	96	96	8	8	2	4745	4753	0	0	True	False	True
+src/include/replication/snapshot_store.h	178	178	5	5	2	8693	8789	178	178	True	False	True
+src/replication/snapshot_store.cpp	766	766	6	6	3	27388	27297	766	766	True	False	True
+src/include/replication/replicated_wal.h	363	364	3	2	1	14449	14455	363	364	True	False	True
+test/replica/term_vote_lease_safety_test.cpp	874	874	5	5	3	40111	40055	874	874	True	True	True
+test/replica/replica_app_test.cpp	1019	1021	4	2	1	42686	42704	0	0	True	False	True

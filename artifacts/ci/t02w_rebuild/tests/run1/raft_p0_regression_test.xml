@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="6" failures="0" disabled="0" errors="0" time="2.187" timestamp="2026-11-27T11:03:58.169" name="AllTests">
+  <testsuite name="RaftP0RegressionTest" tests="6" failures="0" disabled="0" skipped="0" errors="0" time="2.187" timestamp="2026-11-27T11:03:58.169">
+    <testcase name="LeaderStepsDownOnHigherTermRequestVote" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="177" status="run" result="completed" time="0.342" timestamp="2026-11-27T11:03:58.169" classname="RaftP0RegressionTest" />
+    <testcase name="HigherTermVoteOnFollowerKeepsNoLeader" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="249" status="run" result="completed" time="0." timestamp="2026-11-27T11:03:58.511" classname="RaftP0RegressionTest" />
+    <testcase name="CheckQuorumStepDownClearsTermCommitment" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="284" status="run" result="completed" time="0.794" timestamp="2026-11-27T11:03:58.511" classname="RaftP0RegressionTest" />
+    <testcase name="SameTermAppendEntriesStepsDownLeaderAndClearsCommit" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="315" status="run" result="completed" time="0.359" timestamp="2026-11-27T11:03:59.306" classname="RaftP0RegressionTest" />
+    <testcase name="HigherTermAppendEntriesStepsDownAndClearsCommit" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="353" status="run" result="completed" time="0.36" timestamp="2026-11-27T11:03:59.665" classname="RaftP0RegressionTest" />
+    <testcase name="SnapshotAdoptSameTermClearsLeaderContract" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="392" status="run" result="completed" time="0.331" timestamp="2026-11-27T11:04:00.026" classname="RaftP0RegressionTest" />
+  </testsuite>
+</testsuites>

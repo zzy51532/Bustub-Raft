@@ -1,0 +1,4 @@
+round=2 replica_app_test rc=1 1s failures=[ReplicaAppTest.StartFailureOnBoundPortRollsBackToFailed (79 ms);ReplicaAppTest.HttpStartFailureRollsBackStartedServer (210 ms);]
+round=2 s4_lifecycle_regression_test rc=1 6s failures=[S4B01LifecycleRegressionTest.T12LifecycleIdempotentAndRestartRejected (3366 ms);]
+round=3 replica_app_test rc=1 2s failures=[ReplicaAppTest.StartFailureOnBoundPortRollsBackToFailed (116 ms);ReplicaAppTest.HttpStartFailureRollsBackStartedServer (222 ms);]
+round=3 s4_lifecycle_regression_test rc=1 6s failures=[S4B01LifecycleRegressionTest.T12LifecycleIdempotentAndRestartRejected (3333 ms);]

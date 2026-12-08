@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="9" failures="0" disabled="0" errors="0" time="0.382" timestamp="2026-11-27T20:35:43.988" name="AllTests">
+  <testsuite name="LogReplicationTest" tests="9" failures="0" disabled="0" skipped="0" errors="0" time="0.382" timestamp="2026-11-27T20:35:43.988">
+    <testcase name="AppendsAreReplicatedToMajority" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_replication_test.cpp" line="57" status="run" result="completed" time="0.002" timestamp="2026-11-27T20:35:43.988" classname="LogReplicationTest" />
+    <testcase name="LeaderFailoverKeepsCommittedLog" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_replication_test.cpp" line="96" status="run" result="completed" time="0." timestamp="2026-11-27T20:35:43.990" classname="LogReplicationTest" />
+    <testcase name="RestartedFollowerCatchesUp" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_replication_test.cpp" line="164" status="run" result="completed" time="0." timestamp="2026-11-27T20:35:43.990" classname="LogReplicationTest" />
+    <testcase name="NoMajorityMeansNoCommit" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_replication_test.cpp" line="210" status="run" result="completed" time="0." timestamp="2026-11-27T20:35:43.991" classname="LogReplicationTest" />
+    <testcase name="TransactionCommitWaitsForReplication" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_replication_test.cpp" line="253" status="run" result="completed" time="0.001" timestamp="2026-11-27T20:35:43.991" classname="LogReplicationTest" />
+    <testcase name="AsyncReplicationCommitsAfterWait" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_replication_test.cpp" line="288" status="run" result="completed" time="0.017" timestamp="2026-11-27T20:35:43.992" classname="LogReplicationTest" />
+    <testcase name="AsyncBatchesReplicationRounds" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_replication_test.cpp" line="322" status="run" result="completed" time="0.016" timestamp="2026-11-27T20:35:44.009" classname="LogReplicationTest" />
+    <testcase name="TcpReplicationCommitsOnMajority" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_replication_test.cpp" line="369" status="run" result="completed" time="0.092" timestamp="2026-11-27T20:35:44.025" classname="LogReplicationTest" />
+    <testcase name="TcpAsyncBatchingBeatsSync" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_replication_test.cpp" line="418" status="run" result="completed" time="0.253" timestamp="2026-11-27T20:35:44.117" classname="LogReplicationTest" />
+  </testsuite>
+</testsuites>

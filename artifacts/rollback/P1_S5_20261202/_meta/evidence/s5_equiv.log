@@ -1,0 +1,77 @@
+== P1-S5 等价性校验（raft 选举拆分） ==
+PASS  E1a before 副本 == P1-S4 after 基线（raft_node.cpp sha256）
+PASS  E1b before CMakeLists.txt == 登记基线
+PASS  E1c raft_node.h 零 diff（sha256 与 S4 冻结基线相同）
+PASS  E1d before 副本 raft_node.h 与工作区一致
+PASS  E1e raft_election.cpp 存在（S5 新增）
+PASS  E1f 冻结文件未改：scripts/linux/verify_dir1.sh
+PASS  E1f 冻结文件未改：src/replication/tcp_transport.cpp
+PASS  E1f 冻结文件未改：src/replication/wire_codec.cpp
+PASS  E1f 冻结文件未改：src/replication/wire_codec_internal.h
+PASS  E1f 冻结文件未改：src/replication/socket_internal.h
+PASS  E1f 冻结文件未改：src/replication/socket_posix.cpp
+PASS  E1f 冻结文件未改：src/replication/replica_server.cpp
+PASS  E1f 冻结文件未改：src/replication/replica_server_serve.cpp
+PASS  E1f 冻结文件未改：src/replication/replica_server_internal.h
+PASS  E1f 冻结文件未改：src/replication/raft_recovery.cpp
+PASS  E1f 冻结文件未改：src/replication/raft_apply.cpp
+PASS  E1f 冻结文件未改：src/replication/raft_node_internal.h
+PASS  E1g 未做 S6/S7（无 replication/read/snapshot 拆分包）
+PASS  E2a after == before − 3 段（在原 3 处插回被删段后逐字节还原；0 行改写）
+PASS  E2b 行数账：1742 − 1272 = 470
+PASS  E2c 行数 1742 → 1272（−470）
+PASS  E2d diff 只有 3 处 delete（0 处 replace/insert；实际 ['delete', 'delete', 'delete']）
+PASS  E2e 删除行合计 = 470
+PASS  E3[ResetElectionDeadlineLocked] 定义恰好 1 处且只在 raft_election.cpp
+PASS  E3[ResetElectionDeadlineLocked] 函数体逐字节 + 逐 token + 锁 token 相等（5 行 / 23 tokens）
+PASS  E3[BecomeFollowerLocked] 定义恰好 1 处且只在 raft_election.cpp
+PASS  E3[BecomeFollowerLocked] 函数体逐字节 + 逐 token + 锁 token 相等（7 行 / 38 tokens）
+PASS  E3[StepDownLocked] 定义恰好 1 处且只在 raft_election.cpp
+PASS  E3[StepDownLocked] 函数体逐字节 + 逐 token + 锁 token 相等（26 行 / 151 tokens）
+PASS  E3[BecomeCandidateLocked] 定义恰好 1 处且只在 raft_election.cpp
+PASS  E3[BecomeCandidateLocked] 函数体逐字节 + 逐 token + 锁 token 相等（23 行 / 149 tokens）
+PASS  E3[Vote] 定义恰好 1 处且只在 raft_election.cpp
+PASS  E3[Vote] 函数体逐字节 + 逐 token + 锁 token 相等（79 行 / 392 tokens）
+PASS  E3[StartRaft] 定义恰好 1 处且只在 raft_election.cpp
+PASS  E3[StartRaft] 函数体逐字节 + 逐 token + 锁 token 相等（25 行 / 192 tokens）
+PASS  E3[RaftStarted] 定义恰好 1 处且只在 raft_election.cpp
+PASS  E3[RaftStarted] 函数体逐字节 + 逐 token + 锁 token 相等（1 行 / 21 tokens）
+PASS  E3[StopRaft] 定义恰好 1 处且只在 raft_election.cpp
+PASS  E3[StopRaft] 函数体逐字节 + 逐 token + 锁 token 相等（19 行 / 121 tokens）
+PASS  E3[RaftLoop] 定义恰好 1 处且只在 raft_election.cpp
+PASS  E3[RaftLoop] 函数体逐字节 + 逐 token + 锁 token 相等（50 行 / 313 tokens）
+PASS  E3[StartElection] 定义恰好 1 处且只在 raft_election.cpp
+PASS  E3[StartElection] 函数体逐字节 + 逐 token + 锁 token 相等（197 行 / 1259 tokens）
+PASS  E3z 10/10 定义全部等价
+PASS  E4[ResetElectionDeadlineLocked] 全仓 token 调用次数守恒（before 9 == after 9）
+PASS  E4[BecomeFollowerLocked] 全仓 token 调用次数守恒（before 9 == after 9）
+PASS  E4[StepDownLocked] 全仓 token 调用次数守恒（before 10 == after 10）
+PASS  E4[BecomeCandidateLocked] 全仓 token 调用次数守恒（before 2 == after 2）
+PASS  E4[Vote] 全仓 token 调用次数守恒（before 1 == after 1）
+PASS  E4[StartRaft] 全仓 token 调用次数守恒（before 1 == after 1）
+PASS  E4[RaftStarted] 全仓 token 调用次数守恒（before 1 == after 1）
+PASS  E4[StopRaft] 全仓 token 调用次数守恒（before 1 == after 1）
+PASS  E4[RaftLoop] 全仓 token 调用次数守恒（before 2 == after 2）
+PASS  E4[StartElection] 全仓 token 调用次数守恒（before 2 == after 2）
+PASS  E4[ResetElectionDeadline] 全仓 token 调用次数守恒（before 2 == after 2）
+PASS  E4z 锁 token 全集守恒（before scoped_lock=75, unique_lock=4, latch_=72, apply_latch_=3, log_append_latch_=2, apply_mutex_=1, lifecycle_latch=4 == after scoped_lock=75, unique_lock=4, latch_=72, apply_latch_=3, log_append_latch_=2, apply_mutex_=1, lifecycle_latch=4）
+PASS  E4y raft_node.cpp 锁 token 减少量 == 被删段锁 token 量（剩余 scoped_lock=63, latch_=61, apply_latch_=3, log_append_latch_=1, apply_mutex_=1）
+PASS  E5a CMakeLists.txt 行数 +3（116 − 113）
+PASS  E5b CMake 新增行 = 2 注释 + raft_election.cpp
+PASS  E5c bustub_replication 源列表含 raft_election.cpp
+PASS  E5d CMake 只插入 3 行（删除新增行后逐字节还原 before）
+PASS  E6a 纯函数 ResetElectionDeadline 定义留在 raft_node.cpp（§3.7 显式约束）
+PASS  E6b rng（static thread_local std::mt19937）未被搬走
+PASS  E6c CheckQuorum 退位判据（step_down/check_quorum）随 RaftLoop 搬入 election
+PASS  E6d PreVote 分支（request.pre_vote）随 Vote / StartElection 搬入 election
+PASS  E7a token 账：before 9995 == raft_node 7336 + 被删段 2659
+PASS  E7b 被搬 token 守恒（2659）
+PASS  E7c election tokens 2718 = 被搬 2659 + 脚手架 59
+PASS  E7d election 行数账：511 = 470 被搬 + 41 脚手架
+PASS  E8[AppendEntries] 定义仍在 raft_node.cpp（S6 范围未动）
+PASS  E8[ReplicateOnce] 定义仍在 raft_node.cpp（S6 范围未动）
+PASS  E8[Propose] 定义仍在 raft_node.cpp（S6 范围未动）
+PASS  E8[Query] 定义仍在 raft_node.cpp（S6 范围未动）
+PASS  E8[InstallSnapshot] 定义仍在 raft_node.cpp（S6 范围未动）
+
+== s5_equiv: PASS（PASS=74 FAIL=0）==

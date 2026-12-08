@@ -1,0 +1,124 @@
+  现场目录: /tmp/bustub-demo-kii9wk2h
+============================================================================
+ BusTub + Raft 复制系统 · 5 分钟演示（能写 / 能切换 / 能恢复 / 能 PITR / 有指标）
+============================================================================
+  scenario=all  keep=0  ci=1  deadline=270s  pace=0s
+  端口: raft=41981 46269 43899 metrics=34665 54367 48875 peers=41981,46269,43899
+
+[1/5] 启动 3 节点
+  动作: 启动 3 个独立 bustub-replica 进程（raft=41981 46269 43899 metrics=34665 54367 48875，peers 固定）
+  观察: node0=5254 node1=5256 node2=5258
+  观察: ready (HTTP 200)
+  观察: ready (HTTP 200)
+  观察: ready (HTTP 200)
+  断言: [PASS] readyz_3_of_3
+  断言: [PASS] leader_elected
+  断言: [PASS] leader_port_in_cluster
+  断言: [PASS] leader_commit_index_ge_1
+  断言: [PASS] single_leader
+  断言: [PASS] followers_2
+  观察: raftctl --status
+    41981 role=2 leader=0 term=2 log=1 commit=1
+    46269 role=0 leader=0 term=2 log=1 commit=1
+    43899 role=0 leader=0 term=2 log=1 commit=1
+  断言: [PASS] processes_3_alive
+  观察: node0 term=2 commit=1
+  结论: PASS 7/7 断言, 耗时 544ms
+
+[2/5] SQL 写入
+  动作: CREATE TABLE demo(v int) + INSERT 0..9，查询 COUNT/SUM，等 3 节点日志 >= 12
+  断言: [PASS] create_table_rc
+  断言: [PASS] create_table_ok
+  断言: [PASS] inserts_10_ok
+  断言: [PASS] count_10
+  断言: [PASS] sum_45
+  断言: [PASS] all_nodes_log_ge_12
+  观察: COUNT(*)=10 SUM(v)=45
+  观察: ok log>=12
+  断言: [PASS] commit_eq_applied
+  断言: [PASS] apply_lag_0
+  观察: commit=12 applied=12 apply_lag=0
+  结论: PASS 8/8 断言, 耗时 214ms
+
+[3/5] 故障切换：kill follower / leader / 重启追平
+  动作: kill -9 follower → 2/3 继续写 → 重启追平 → kill -9 leader → 自动选主 → 重启旧 leader 追平
+  观察: node0 follower=node1 term=2
+  断言: [PASS] alive_after_follower_kill
+  断言: [PASS] quorum_writes_5_ok
+  断言: [PASS] count_15_with_2_of_3
+  观察: ready (HTTP 200)
+  断言: [PASS] follower_restart_readyz
+  断言: [PASS] follower_catchup_log_ge_17
+  观察: ok log>=17
+  断言: [PASS] new_leader_within_5s
+  断言: [PASS] new_leader_differs_from_old
+  断言: [PASS] term_increased
+  断言: [PASS] count_15_after_failover
+  观察: new_leader=node1 term=3 failover=642ms
+  观察: ready (HTTP 200)
+  断言: [PASS] old_leader_restart_readyz
+  断言: [PASS] old_leader_catchup_log_ge_18
+  观察: ok log>=18
+  断言: [PASS] processes_3_alive_after_recovery
+  观察: raftctl --status（追平后）
+    41981 role=0 leader=1 term=3 log=18 commit=18
+    46269 role=2 leader=1 term=3 log=18 commit=18
+    43899 role=0 leader=1 term=3 log=18 commit=18
+  观察: 41981 role=0 leader=1 term=3 log=18 commit=18;46269 role=2 leader=1 term=3 log=18 commit=18;43899 role=0 leader=1 term=3 log=18 commit=18
+  断言: [PASS] act_duration_le_5s
+  观察: 1871ms
+  结论: PASS 13/13 断言, 耗时 1883ms
+
+[4/5] 快照 / file:// 归档 / PITR
+  动作: leader 快照 → 等 ArchiveCoordinator 上传 file:// → 快照后写 5 行 → 停机播种 WAL → --archive-now → PITR --target-index → 启动恢复节点
+  观察: COUNT=15 SUM=105 leader=node1
+  断言: [PASS] snapshot_rc
+  断言: [PASS] snapshot_output
+  断言: [PASS] snapshot_index_positive
+  断言: [PASS] snapshot_manifest_exists
+  断言: [PASS] snapshot_state_exists
+  断言: [PASS] snapshot_manifest_last_index
+  观察: index=18 term=3 bytes=139614
+  断言: [PASS] snapshot_archived_within_8s
+  断言: [PASS] archive_meta_consistent
+  观察: index=18 term=3 bytes=139614 crc=7d9d66a6
+  断言: [PASS] post_snapshot_inserts_5_ok
+  断言: [PASS] count_after_post_writes
+  断言: [PASS] sum_after_post_writes
+  观察: COUNT=20 SUM=190
+  断言: [PASS] cluster_stopped_no_process
+  断言: [PASS] wal_segments_seeded
+  观察: segments=1
+  断言: [PASS] archive_now_rc0
+  断言: [PASS] object_wal_manifest
+  断言: [PASS] object_wal_timeline
+  断言: [PASS] object_wal_segments_ge_1
+  断言: [PASS] wal_manifest_last_index_gt_snapshot
+  观察: segments=1 last_index=23
+  注入故障: --inject-fail pitr（target 改成快照点，bustub-pitr 会以退出码 4 拒绝）
+  断言: [FAIL] pitr_restore_rc0
+         期望: 0
+         实际: 4
+  观察: target=18 rc=4
+  pitr 日志尾部:
+bustub-pitr: target=18 must be > snapshot index=18 (restore to the snapshot point is not a PITR replay; use --snapshot-index 18 for a snapshot-only restore) (exit 4: target-not-after-snapshot)
+  断言: [FAIL] fatal_4
+         期望: no fatal
+         实际: bustub-pitr 恢复失败（退出码 4，见 /tmp/bustub-demo-kii9wk2h/pitr.log）
+  中止: bustub-pitr 恢复失败（退出码 4，见 /tmp/bustub-demo-kii9wk2h/pitr.log）
+  结论: FAIL 18/20 断言通过, 失败 2 项, 耗时 5812ms
+
+STEP NAME             RESULT TIME      EVIDENCE
+1    start_cluster    PASS   0.54s     node_pids=node0=5254 node1=5256 node2=5258; node0_readyz=ready (HTTP 200); node1_readyz=ready (HTTP 200); node
+2    sql_write        PASS   0.21s     rows=COUNT(*)=10 SUM(v)=45; wait_log=ok log>=12; leader_metrics=commit=12 applied=12 apply_lag=0; 
+3    failover         PASS   1.88s     leader_before=node0 follower=node1 term=2; follower_restart_readyz=ready (HTTP 200); follower_catchup=ok log>=
+4    snapshot_pitr    FAIL   5.81s     before_snapshot=COUNT=15 SUM=105 leader=node1; snapshot=index=18 term=3 bytes=139614; archive_meta=index=18 te
+
+============================================================================
+ RESULT: FAIL  duration=8.60s  失败 2 项断言（46/48 通过）  DEMO_DIR=/tmp/bustub-demo-kii9wk2h
+ 现场保留，排查: tail -20 /tmp/bustub-demo-kii9wk2h/node*/node.log; cat /tmp/bustub-demo-kii9wk2h/demo.json
+ 现场: /tmp/bustub-demo-kii9wk2h (kept)
+============================================================================
+
+  现场保留: /tmp/bustub-demo-kii9wk2h
+  查看命令: ls /tmp/bustub-demo-kii9wk2h && tail -20 /tmp/bustub-demo-kii9wk2h/node*/node.log

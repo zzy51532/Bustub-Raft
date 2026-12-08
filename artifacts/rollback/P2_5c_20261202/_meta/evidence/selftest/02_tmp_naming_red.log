@@ -1,0 +1,22 @@
+== 2) /tmp 命名违规样例（应红）==
+[naming] 检查 2 个文件（基线：无（按全新文件严格检查）；豁免 0 / ratchet 0 / 全新 2）
+[naming] FAILED：7 处命名违规（只卡新增文件/新增符号；存量债见 naming_baseline.json）
+  FAIL src/replication/BadFileName.cpp:1: file_name: 文件名 'BadFileName.cpp' 应为 snake_case（如 replica_probe.cpp；49c §6.5）
+  FAIL src/replication/bad_case.cpp:2: type_name: 类型/别名 'replica_probe_result' 应为 PascalCase（如 ReplicaProbeResult；49c §6.5）
+  FAIL src/replication/bad_case.cpp:6: constant: 常量 'MAX_RETRIES' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  FAIL src/replication/bad_case.cpp:7: constant: 常量 'max_attempts' 应为 kCamel（如 kMagic / kWireHeaderSize；49c §6.5）
+  FAIL src/replication/bad_case.cpp:9: function_name: 函数/方法 'doWork' 应为 PascalCase（如 ProbeReadiness；本仓统一风格）
+  FAIL src/replication/bad_case.cpp:9: parameter: 参数 'maxCount' 应为 snake_case（如 wal_entry）
+  FAIL src/replication/bad_case.cpp:10: variable: 变量 'sentinelValue' 应为 snake_case（如 wal_entry；成员需 _ 后缀）
+[naming] 修复：类型 PascalCase / 常量与枚举值 kCamel / 函数 PascalCase / 变量 snake_case / 命名空间 lower_snake / 文件名 snake_case（49c §6.5）
+[selftest] naming fixture rc=1（期望 1）
+== 命中 kind 汇总 ==
+Counter({'constant': 2, 'file_name': 1, 'type_name': 1, 'function_name': 1, 'parameter': 1, 'variable': 1})
+[selftest] naming kind type_name -> 红 OK
+[selftest] naming kind constant -> 红 OK
+[selftest] naming kind function_name -> 红 OK
+[selftest] naming kind variable -> 红 OK
+[selftest] naming kind file_name -> 红 OK
+[naming] 检查 1 个文件（基线：无（按全新文件严格检查）；豁免 0 / ratchet 0 / 全新 1）
+[naming] ok：0 处新增命名违规（存量债按基线豁免；不追历史债）
+[selftest] naming 合规样例 rc=0（期望 0）

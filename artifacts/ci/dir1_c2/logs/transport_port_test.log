@@ -1,0 +1,17 @@
+Running main() from gmock_main.cc
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from TransportPortTest
+[ RUN      ] TransportPortTest.TcpTransportImplementsRaftTransport
+[       OK ] TransportPortTest.TcpTransportImplementsRaftTransport (0 ms)
+[ RUN      ] TransportPortTest.FakeRaftTransportIsUsableThroughPort
+[       OK ] TransportPortTest.FakeRaftTransportIsUsableThroughPort (0 ms)
+[ RUN      ] TransportPortTest.InMemoryTransportRecordsCalls
+[       OK ] TransportPortTest.InMemoryTransportRecordsCalls (0 ms)
+[ RUN      ] TransportPortTest.FaultyProxyDropsPartition
+[       OK ] TransportPortTest.FaultyProxyDropsPartition (0 ms)
+[----------] 4 tests from TransportPortTest (2 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (4 ms total)
+[  PASSED  ] 4 tests.

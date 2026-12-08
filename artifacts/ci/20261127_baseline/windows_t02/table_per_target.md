@@ -1,0 +1,42 @@
+| target | Linux cases | Windows ran | Windows pass | Windows red | Windows skip | compile-out |
+|---|---|---|---|---|---|---|
+| log_replication_test | 9 | 9 | 9 | 0 | 0 | 0 |
+| tcp_robustness_test | 3 | 3 | 3 | 0 | 0 | 0 |
+| replication_concurrency_test | 1 | 1 | 0 | 0 | 1 | 0 |
+| replication_protocol_test | 10 | 1 | 0 | 0 | 1 | 9 |
+| wal_file_test | 9 | 9 | 8 | 0 | 1 | 0 |
+| durability_test | 6 | 4 | 4 | 0 | 0 | 2 |
+| idempotency_test | 4 | 4 | 4 | 0 | 0 | 0 |
+| election_test | 4 | 4 | 4 | 0 | 0 | 0 |
+| snapshot_test | 1 | 1 | 1 | 0 | 0 | 0 |
+| snapshot_state_test | 10 | 10 | 10 | 0 | 0 | 0 |
+| chunked_snapshot_test | 6 | 5 | 1 | 4 | 0 | 1 |
+| partition_test | 3 | 1 | 1 | 0 | 0 | 2 |
+| log_store_test | 3 | 3 | 3 | 0 | 0 | 0 |
+| compaction_test | 4 | 4 | 4 | 0 | 0 | 0 |
+| symmetric_raft_test | 1 | 1 | 0 | 0 | 1 | 0 |
+| metrics_test | 3 | 1 | 1 | 0 | 0 | 2 |
+| startup_test | 6 | 6 | 6 | 0 | 0 | 0 |
+| fault_injection_test | 4 | 4 | 4 | 0 | 0 | 0 |
+| file_util_test | 3 | 3 | 3 | 0 | 0 | 0 |
+| wal_record_test | 3 | 3 | 3 | 0 | 0 | 0 |
+| log_test | 3 | 3 | 3 | 0 | 0 | 0 |
+| auth_test | 1 | 0 | 0 | 0 | 0 | 1 |
+| multi_node_test | 6 | 0 | 0 | 0 | 0 | 6 |
+| crash_matrix_test | 4 | 0 | 0 | 0 | 0 | 4 |
+| append_batch_test | 2 | 0 | 0 | 0 | 0 | 2 |
+| prevote_test | 2 | 0 | 0 | 0 | 0 | 2 |
+| fault_rpc_test | 1 | 0 | 0 | 0 | 0 | 1 |
+| linearizability_test | 7 | 7 | 7 | 0 | 0 | 0 |
+| cluster_faults_test | 1 | 0 | 0 | 0 | 0 | 1 |
+| dst_test | 8 | 8 | 8 | 0 | 0 | 0 |
+| wal_log_test | 15 | 15 | 15 | 0 | 0 | 0 |
+| sql_command_test | 5 | 5 | 5 | 0 | 0 | 0 |
+| sql_state_machine_test | 17 | 17 | 16 | 1 | 0 | 0 |
+| raft_state_test | 9 | 9 | 9 | 0 | 0 | 0 |
+| raft_node_test | 23 | 23 | 23 | 0 | 0 | 0 |
+| raft_p0_regression_test | 6 | 6 | 6 | 0 | 0 | 0 |
+| transport_port_test | 4 | 4 | 4 | 0 | 0 | 0 |
+| sql_replica_service_test | 2 | 2 | 2 | 0 | 0 | 0 |
+| log_recovery_test | 1 | 1 | 1 | 0 | 0 | 0 |
+| **合计 (39)** | **210** | **177** | **168** | **5** | **4** | **33** |

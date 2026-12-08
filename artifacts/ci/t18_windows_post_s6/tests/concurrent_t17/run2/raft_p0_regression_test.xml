@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="6" failures="1" disabled="0" errors="0" time="2.196" timestamp="2026-11-27T20:27:29.404" name="AllTests">
+  <testsuite name="RaftP0RegressionTest" tests="6" failures="1" disabled="0" skipped="0" errors="0" time="2.196" timestamp="2026-11-27T20:27:29.404">
+    <testcase name="LeaderStepsDownOnHigherTermRequestVote" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="177" status="run" result="completed" time="0.335" timestamp="2026-11-27T20:27:29.404" classname="RaftP0RegressionTest" />
+    <testcase name="HigherTermVoteOnFollowerKeepsNoLeader" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="256" status="run" result="completed" time="0." timestamp="2026-11-27T20:27:29.739" classname="RaftP0RegressionTest" />
+    <testcase name="CheckQuorumStepDownClearsTermCommitment" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="291" status="run" result="completed" time="0.779" timestamp="2026-11-27T20:27:29.739" classname="RaftP0RegressionTest" />
+    <testcase name="SameTermAppendEntriesStepsDownLeaderAndClearsCommit" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="322" status="run" result="completed" time="0.382" timestamp="2026-11-27T20:27:30.519" classname="RaftP0RegressionTest" />
+    <testcase name="HigherTermAppendEntriesStepsDownAndClearsCommit" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="360" status="run" result="completed" time="0.372" timestamp="2026-11-27T20:27:30.901" classname="RaftP0RegressionTest">
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp:381&#x0A;Value of: client.SendAppendEntries(0, request, &amp;reply)&#x0A;  Actual: false&#x0A;Expected: true&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp:381
+Value of: client.SendAppendEntries(0, request, &reply)
+  Actual: false
+Expected: true
+]]></failure>
+    </testcase>
+    <testcase name="SnapshotAdoptSameTermClearsLeaderContract" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/raft_p0_regression_test.cpp" line="399" status="run" result="completed" time="0.326" timestamp="2026-11-27T20:27:31.274" classname="RaftP0RegressionTest" />
+  </testsuite>
+</testsuites>

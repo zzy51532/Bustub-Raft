@@ -1,0 +1,8 @@
+target=cluster_faults_test
+runs=30
+pass=30
+fail=0
+fail_rate=0.00%
+avg_seconds=0.54
+max_seconds=1.13
+failed_runs=none

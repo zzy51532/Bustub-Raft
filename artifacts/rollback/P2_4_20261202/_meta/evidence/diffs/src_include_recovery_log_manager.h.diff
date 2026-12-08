@@ -1,0 +1,88 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/src/include/recovery/log_manager.h	2026-11-28 19:15:32.894171400 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/src/include/recovery/log_manager.h	2026-12-02 10:14:02.041849700 +0800
+@@ -13,12 +13,19 @@
+ #pragma once
+ 
+ #include <algorithm>
++#include <atomic>              // NOLINT
+ #include <condition_variable>  // NOLINT
+ #include <future>              // NOLINT
+ #include <mutex>               // NOLINT
+ 
+ #include "recovery/log_record.h"
++// P2-4：`ReplicatedLogPort` 是 P4b 为"legacy 进程内 Raft harness 与生产 LogManager 解耦"
++// 引入的桥接端口。它只在 legacy 构建（BUSTUB_ENABLE_LEGACY_REPLICATION=ON）里需要；
++// 默认生产构建（OFF）整体编译掉，生产 target 连该头文件都不 include。
++#ifdef BUSTUB_ENABLE_LEGACY_REPLICATION
+ #include "replication/replicated_log_port.h"
++#endif
++
+ #include "storage/disk/disk_manager.h"
+ 
+ namespace bustub {
+@@ -48,24 +55,38 @@
+   auto AppendLogRecord(LogRecord *log_record) -> lsn_t;
+ 
+   /**
+-   * Attach a replicated log (Raft). Once attached, AppendLogRecord returns only
+-   * after a majority of replicas has stored the record, i.e. the returned LSN is
+-   * durable on a quorum rather than merely buffered locally.
++   * P2-4：legacy harness 的**测试后门**。只有 `BUSTUB_ENABLE_LEGACY_REPLICATION=ON`（legacy
++   * job）才编译该接口；默认生产构建（OFF）连这个符号都不存在 —— 生产 target 因此没有任何
++   * legacy 依赖，也没有可被误用的运行期 attach 入口。
+    *
+-   * The LogManager does not own `wal`; the caller must keep it alive.
++   * **TEST HOOK**：仅 legacy 回归测试（`test/recovery/log_replication_test.cpp` 等）使用，
++   * 生产代码 0 个调用点。契约：
++   *   1) 必须在**产生并发 `AppendLogRecord` 之前**调用（通常 `BusTubInstance` 构造后立刻
++   *      attach），之后运行期不再改变；`replicated_wal_` 用 `std::atomic` 承载，
++   *      store(release) / load(acquire) 只消除"测试线程 attach vs 复制线程读取"的理论
++   *      data race，**不承诺运行期热替换**；
++   *   2) 重复 attach 视为契约违反（Debug 构建断言失败）；
++   *   3) `LogManager` 不拥有 `wal`，调用方必须保证其生命周期覆盖整个使用期。
+    *
+-   * P4b：参数是复制日志的生产端口 `ReplicatedLogPort`（不再是 legacy 的
+-   * `ReplicatedWal` 具体类型）：生产 target 因此不再链接 legacy 库；直接传
+-   * `ReplicatedWal *` 的旧调用点由 C++ 的派生→基类指针转换保持源码兼容。
++   * 语义：attach 后 `AppendLogRecord` 只有在多数派副本存下记录后才返回 LSN。
+    */
+-  void AttachReplicatedWal(replication::ReplicatedLogPort *wal) { replicated_wal_ = wal; }
++#ifdef BUSTUB_ENABLE_LEGACY_REPLICATION
++  void AttachReplicatedWal(replication::ReplicatedLogPort *wal);
++#endif
+ 
+-  /** Largest LSN committed by the replicated log (falls back to persistent_lsn_ when no WAL is attached). */
++  /**
++   * Largest LSN committed by the replicated log.
++   *
++   * P2-4：默认生产构建（legacy OFF）没有复制层，恒返回本地 `persistent_lsn_`；legacy 构建
++   * attach 后返回复制层已提交 LSN。
++   */
+   auto GetReplicatedCommittedLsn() -> lsn_t;
+ 
+   /**
+    * Block until LSN `lsn` has been committed by the replicated log.
+-   * Returns true immediately when no replicated log is attached (local-only mode).
++   *
++   * P2-4：默认生产构建（legacy OFF）恒立即返回 true（本地单机模式，无复制承诺）——这是
++   * `TransactionManager` commit 路径的既有语义；legacy 构建 attach 后才真正等待多数派。
+    * Returns false on timeout, i.e. the record never reached a majority.
+    */
+   auto WaitForReplicated(lsn_t lsn, int timeout_ms = 5000) -> bool;
+@@ -101,8 +122,14 @@
+   bool force_flush_{false};
+   // ----------------------------
+ 
+-  /** 可选的 Raft 复制层（生产端口，见 replicated_log_port.h）；非空时，日志记录必须获得多数派确认才算追加成功 */
+-  replication::ReplicatedLogPort *replicated_wal_{nullptr};
++#ifdef BUSTUB_ENABLE_LEGACY_REPLICATION
++  /**
++   * 可选的 legacy 复制层（桥接端口，见 replicated_log_port.h）；非空时日志记录必须获得
++   * 多数派确认才算追加成功。P2-4：整个成员只在 legacy 构建存在，默认生产构建没有该字段。
++   * 原子化只服务测试后门的 attach/load 时序，见 AttachReplicatedWal 的契约注释。
++   */
++  std::atomic<replication::ReplicatedLogPort *> replicated_wal_{nullptr};
++#endif
+ 
+   std::mutex latch_;
+ 

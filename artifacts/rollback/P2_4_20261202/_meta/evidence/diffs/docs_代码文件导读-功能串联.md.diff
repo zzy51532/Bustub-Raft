@@ -1,0 +1,64 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/docs/代码文件导读-功能串联.md	2026-11-26 15:29:49.418383300 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/docs/代码文件导读-功能串联.md	2026-12-02 10:20:17.960631200 +0800
+@@ -11,6 +11,11 @@
+ > [`代码阅读顺序-从零复盘.md`](代码阅读顺序-从零复盘.md)。
+ >
+ > 行号以当前仓库为准（函数名是稳定锚点）；文件长度来自 `wc -l`。
++>
++> **P2-4（2026-12-02）路径变更**：legacy `ReplicatedWal` 已从 `src/replication/` 移到
++> `src/legacy/replication/`（头文件 `src/include/legacy/replication/`），由
++> `BUSTUB_ENABLE_LEGACY_REPLICATION` 控制（默认 OFF 不编译）。下文涉及它的路径按迁移后
++> 位置理解；该文其余行数/include 边是 P1 拆分前的历史快照，以当前代码为准。
+ 
+ ---
+ 
+@@ -24,7 +29,7 @@
+ └───────────────────────────────────────────┬───────────────────────────────────────────────────┘
+                                             │ 只通过头文件调用下面的“核心层”
+ ┌───────────────────────────────────────────▼───────────────────────────────────────────────────┐
+-│ 核心层：tcp_transport (ReplicaServer + TcpTransport)   replicated_wal (进程内集群 harness)     │
++│ 核心层：tcp_transport (ReplicaServer + TcpTransport)   legacy/replication（ReplicatedWal，test-only）│
+ │         + snapshot_store / state_machine / metrics / http_server / log / startup / config      │
+ └───────────────────────────────────────────┬───────────────────────────────────────────────────┘
+                                             │ 只依赖 WalStorage 接口
+@@ -48,11 +53,11 @@
+ **真实 include 边（`src/replication` 内部，“A: B” 表示 A 包含 B）：**
+ 
+ ```text
+-replicated_wal.cpp : hard_state, replicated_wal, snapshot_file, tcp_transport,
++legacy/replication/replicated_wal.cpp : hard_state, replicated_wal, snapshot_file, tcp_transport,
+                      wal_file, wal_storage, wal_writer
+ tcp_transport.cpp  : crc32, hard_state, snapshot_file, snapshot_store, state_machine,
+                      tcp_transport, wal_file, wal_storage, wal_writer
+-replicated_wal.h   : log_store, wal_entry
++legacy/replication/replicated_wal.h : log_store, wal_entry
+ tcp_transport.h    : log_store, metrics, replicated_wal
+ wal_file.h         : replicated_wal, wal_storage        ← 为了 WalEntry，历史耦合
+ snapshot_file.h    : replicated_wal                      ← 同上
+@@ -77,7 +82,7 @@
+ | # | 文件 | 行数 | 角色 | 关键符号 | 主要调用者 | 主要被调 |
+ |---|---|---|---|---|---|---|
+ | 1 | `tcp_transport.cpp/.h` | 2773 | Raft 节点 + 线协议 + 客户端 | `ReplicaServer`、`TcpTransport`、`Apply/Propose/Vote/ReplicateOnce/InstallSnapshotChunk` | daemon、tests、demo | `WalWriter`、`WalStorage`、`SnapshotStore`、`StateMachine`、`HardState`、`MetricsRegistry` |
+-| 2 | `replicated_wal.cpp/.h` | 1191 | 进程内“整个集群”模拟（leader 心跳/复制/快照/去重） | `ReplicatedWal::Append/CompactCommitted/RecoverFromStorage` | `replication-demo`、老测试 | `LogStore`、`WalWriter`、`SnapshotFile`、`TcpTransport` |
++| 2 | `legacy/replication/replicated_wal.cpp/.h`（P2-4 迁移；默认 OFF 不编译） | 1191 | 进程内“整个集群”模拟（leader 心跳/复制/快照/去重） | `ReplicatedWal::Append/CompactCommitted/RecoverFromStorage` | `replication-demo`、老测试 | `LogStore`、`WalWriter`、`SnapshotFile`、`TcpTransport` |
+ | 3 | `wal_writer.cpp/.h` | 260 | 组提交（IO 线程 + 合并窗口 + 串行截断任务） | `WalWriter::Append/AppendBatch/ResetAtBase/TruncateStorage/Loop` | `ReplicaServer`、`ReplicatedWal` | `WalStorage` |
+ | 4 | `wal_storage.h` | 52 | 落盘接口（单文件/分段统一） | `Append/Recover/RewindTo/Reset/SetBaseIndex/TruncateBefore` | `WalWriter` | `WalFile`、`WalLog` |
+ | 5 | `wal_log.cpp/.h` | 654 | 分段 WAL（段文件 + `CURRENT` + 懒切段 + 整段 GC + 段内回退） | `Open/AppendBatch/Rotate/Recover/RewindTo/TruncateBefore` | `WalWriter`、`ReplicaServer` | 文件系统、`crc32` |
+@@ -180,7 +185,7 @@
+ 
+ ---
+ 
+-### 3.2 `replicated_wal.cpp/.h`（1191 行）——进程内“整个集群”的模拟
++### 3.2 `legacy/replication/replicated_wal.cpp/.h`（1191 行；P2-4 移入 legacy/，默认构建不编译）——进程内“整个集群”的模拟
+ 
+ 它不是 daemon 用的路径，而是“一个进程里模拟多副本”的 harness：
+ 
+@@ -608,7 +613,7 @@
+ log.cpp
+   Configure 59  Event 97
+ 
+-replicated_wal.cpp
++legacy/replication/replicated_wal.cpp
+   ElectLeaderLocked 448  ReplicateLocked 511  ReplicateRoundTcp 649
+   AdvanceCommitLocked 736  RecoverFromStorage 767  CreateSnapshot 824
+   CompactCommitted 851  SendSnapshotTo 930  SetWalStorage 963

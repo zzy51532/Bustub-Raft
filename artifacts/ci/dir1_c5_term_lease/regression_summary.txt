@@ -1,0 +1,12 @@
+PASS durability_test  [==========] 6 tests from 1 test suite ran. (250 ms total)
+PASS crash_matrix_test  [==========] 4 tests from 1 test suite ran. (5 ms total)
+PASS fault_injection_test  [==========] 5 tests from 1 test suite ran. (108 ms total)
+PASS snapshot_atomicity_test  [==========] 11 tests from 1 test suite ran. (44 ms total)
+PASS install_atomicity_test  [==========] 10 tests from 1 test suite ran. (55 ms total)
+PASS symmetric_raft_test  
+PASS dst_test  [==========] 8 tests from 1 test suite ran. (48 ms total)
+PASS linearizability_test  [==========] 7 tests from 1 test suite ran. (0 ms total)
+PASS replica_embedded_test  [==========] 3 tests from 1 test suite ran. (1014 ms total)
+PASS replica_app_test  [==========] 12 tests from 1 test suite ran. (1751 ms total)
+PASS s4_lifecycle_regression_test  [==========] 7 tests from 1 test suite ran. (2204 ms total)
+SUMMARY fail=0

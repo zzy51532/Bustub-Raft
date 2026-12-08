@@ -1,0 +1,7 @@
+./src/bustub_replica/replica_builder.cpp: FAILED
+./src/include/replication/raft_node.h: FAILED
+./src/include/replication/snapshot_store.h: FAILED
+./src/include/replication/wal_log.h: FAILED
+./src/replication/raft_node.cpp: FAILED
+./src/replication/snapshot_store.cpp: FAILED
+./src/replication/wal_log.cpp: FAILED

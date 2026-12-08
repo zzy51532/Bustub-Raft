@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="8" failures="1" disabled="0" errors="0" time="0.014" timestamp="2026-11-29T05:41:32.565" name="AllTests">
+  <testsuite name="CrashMatrixSmokeTest" tests="8" failures="1" disabled="0" skipped="5" errors="0" time="0.014" timestamp="2026-11-29T05:41:32.565">
+    <testcase name="ChildCrashWorkload" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="149" status="run" result="skipped" time="0." timestamp="2026-11-29T05:41:32.565" classname="CrashMatrixSmokeTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:152&#x0A;child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashMatrixSmokeTest.ChildCrashWorkload 调度；正常运行（含 CTest/gtest_discover_tests）时跳过&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:152
+child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashMatrixSmokeTest.ChildCrashWorkload 调度；正常运行（含 CTest/gtest_discover_tests）时跳过
+]]></skipped>
+    </testcase>
+    <testcase name="CrashPointRegistryMatchesCrashMatrix" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="215" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:32.565" classname="CrashMatrixSmokeTest" />
+    <testcase name="FaultyClockSupportsDeterministicInjection" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="284" status="run" result="completed" time="0." timestamp="2026-11-29T05:41:32.565" classname="CrashMatrixSmokeTest" />
+    <testcase name="FaultyFsInjectsFiniteFailures" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="318" status="run" result="completed" time="0.012" timestamp="2026-11-29T05:41:32.565" classname="CrashMatrixSmokeTest">
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:346&#x0A;Value of: fs.Fsync(renamed)&#x0A;  Actual: false&#x0A;Expected: true&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:346
+Value of: fs.Fsync(renamed)
+  Actual: false
+Expected: true
+]]></failure>
+    </testcase>
+    <testcase name="WalFsyncCrashPointsHitAndRecover" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="369" status="run" result="skipped" time="0." timestamp="2026-11-29T05:41:32.578" classname="CrashMatrixSmokeTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:372&#x0A;Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:372
+Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异
+]]></skipped>
+    </testcase>
+    <testcase name="SnapshotPublishCrashPointHitAndRecovers" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="416" status="run" result="skipped" time="0." timestamp="2026-11-29T05:41:32.579" classname="CrashMatrixSmokeTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:419&#x0A;Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:419
+Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异
+]]></skipped>
+    </testcase>
+    <testcase name="ApplyBeforeCrashPointHitAndRecoversUnappliedTail" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="458" status="run" result="skipped" time="0." timestamp="2026-11-29T05:41:32.579" classname="CrashMatrixSmokeTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:461&#x0A;Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:461
+Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异
+]]></skipped>
+    </testcase>
+    <testcase name="HarnessCrashAndRecoverHelperRuns" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp" line="494" status="run" result="skipped" time="0." timestamp="2026-11-29T05:41:32.580" classname="CrashMatrixSmokeTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:497&#x0A;Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_matrix_smoke_test.cpp:497
+Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异
+]]></skipped>
+    </testcase>
+  </testsuite>
+</testsuites>

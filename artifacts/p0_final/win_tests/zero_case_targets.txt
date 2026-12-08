@@ -1,0 +1,8 @@
+auth_test
+multi_node_test
+crash_matrix_test
+append_batch_test
+prevote_test
+fault_rpc_test
+cluster_faults_test
+sql_rpc_version_test

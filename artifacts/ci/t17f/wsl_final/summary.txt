@@ -1,0 +1,8 @@
+t17-src snapshot_store.cpp SHA: 8e1fbadc14ae6f02ee0a6df0fa2952ed49b8f68667fdc99fe7fb90a339f0b6d4
+t17-src snapshot_state_test.cpp SHA: 5c7ad294bfe50c6fd860605021e0bfde2c559a72522ded6c6b740fb5b5b4ecd0
+binary: 2026-11-27 10:34:52.320261240 +0800
+final_wsl run1 rc=0 passed=10 retry_logs=0
+final_wsl run2 rc=0 passed=10 retry_logs=0
+final_wsl run3 rc=0 passed=10 retry_logs=0
+final_wsl run4 rc=0 passed=10 retry_logs=0
+final_wsl run5 rc=0 passed=10 retry_logs=0

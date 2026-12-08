@@ -1,0 +1,10 @@
+# wire 帧常量（src/replication/tcp_transport.cpp）
+constexpr uint32_t kMagic = 0x314C5242;  // 内存里是小端：'B' 'R' 'L' '1'
+constexpr uint8_t kProtocolVersion = 3;
+  frame.PutU32(kMagic);
+  frame.PutU8(kProtocolVersion);
+  if (magic != kMagic || version != kProtocolVersion) {
+
+# 语义化/快照协议版本（src/include/replication/version.h；kProtocolVersion=4 是快照分块协议，不是 wire 帧版本）
+inline constexpr const char *kReplicationVersion = "0.4.0";
+inline constexpr int kProtocolVersion = 4;

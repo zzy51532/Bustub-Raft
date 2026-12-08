@@ -1,0 +1,4 @@
+# S4-B0-1 T05T after change (2026-11-27 15:40)
+998675bbbd714c4d14c3c9a8e5f8b4e381ce2611ab5f3647bf86602e9e682616  src/include/replication/tcp_transport.h
+39c21d7c4ada5ffbd4d7816e5362935829a8cf8dd0a57af8e5bfcf12302bee66  src/replication/tcp_transport.cpp
+1b57b815308e01dc68d8255e10509b04e2e5f0e120245de1a1042be462fc1f5b  test/replica/s4_lifecycle_regression_test.cpp

@@ -1,0 +1,104 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:322: Failure
+Expected equality of these values:
+  server.LogSize()
+    Which is: 0
+  4
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:323: Failure
+Expected equality of these values:
+  server.LastApplied()
+    Which is: 0
+  4
+ACK 之前状态机必须已经推进
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:324: Failure
+Expected equality of these values:
+  kv.Get("a")
+    Which is: ""
+  "9"
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:325: Failure
+Expected equality of these values:
+  kv.Get("b")
+    Which is: ""
+  "2"
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:328: Failure
+Expected equality of these values:
+  server.TakeSnapshot()
+    Which is: 0
+  4
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:329: Failure
+Expected equality of these values:
+  server.SnapshotIndex()
+    Which is: 0
+  4
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:330: Failure
+Expected equality of these values:
+  store.LatestIndex()
+    Which is: 0
+  4
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:331: Failure
+Expected: (server.SnapshotBytes()) > (0U), actual: 0 vs 0
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:332: Failure
+Expected equality of these values:
+  wal.BaseIndex()
+    Which is: 0
+  4
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:336: Failure
+Expected equality of these values:
+  server.LastApplied()
+    Which is: 0
+  5
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:337: Failure
+Expected equality of these values:
+  kv.Get("d")
+    Which is: ""
+  "4"
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:339: Failure
+Expected equality of these values:
+  server.TakeSnapshot()
+    Which is: 0
+  5
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:354: Failure
+Expected equality of these values:
+  restored.LogSize()
+    Which is: 0
+  5
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:355: Failure
+Expected equality of these values:
+  restored.LastApplied()
+    Which is: 0
+  5
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:356: Failure
+Expected equality of these values:
+  restored_kv.Get("a")
+    Which is: ""
+  "9"
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:357: Failure
+Expected equality of these values:
+  restored_kv.Get("b")
+    Which is: ""
+  "2"
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:358: Failure
+Expected equality of these values:
+  restored_kv.Get("d")
+    Which is: ""
+  "4"
+
+[  FAILED  ] SnapshotServerTest.AppliesCommittedEntriesAndSnapshotsThenRecovers (103 ms)
+[==========] 10 tests from 3 test suites ran. (326 ms total)
+[  PASSED  ] 9 tests.

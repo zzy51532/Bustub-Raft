@@ -1,0 +1,8 @@
+[final-verify] sha256sum -c SHA256SUMS → 227 OK / 0 FAILED（_meta/final_verify.log）
+[t05t-patch] patches/T05T_on_R3_after.diff: sections=3 bytes=31558
+[t05t-patch] 正向：3 文件比对 bad=0；树文件数=228（期望 228 = 227+1）
+[t05t-patch] 反向：bad=0；树文件数=227（期望 227）
+[t05t-patch] WSL GNU patch：rc=0 result=PASS（_meta/wsl_t05t_patch_replay.log）
+[patches] T05T_on_R3_after.diff sha256=0c195de5b7134579fa1864f2d3c0b59ab345881da3b33eb07ec8a45e7dd70f64 bytes=31558；patches/SHA256SUMS 6 行全 OK（_meta/patches_sha_verify.log）
+[drift] R3_after → B0-1 完成后工作区：MODIFIED/DELETED=2，ADDED=1（_meta/post_b0_1_drift.tsv）
+STEP E OK: final_verify=227/227；T05T patch 31558 B/3 段正反向 PASS（WSL GNU patch PASS）；B0-1 后漂移 MODIFIED=2 ADDED=1

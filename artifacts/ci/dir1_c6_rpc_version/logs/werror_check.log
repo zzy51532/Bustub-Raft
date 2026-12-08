@@ -1,0 +1,5 @@
+== [tcp_transport.cpp] src/replication/tcp_transport.cpp
+PASS tcp_transport.cpp
+== [sql_rpc_version_test.cpp] test/replica/sql_rpc_version_test.cpp
+PASS sql_rpc_version_test.cpp
+WERROR_FAIL=0

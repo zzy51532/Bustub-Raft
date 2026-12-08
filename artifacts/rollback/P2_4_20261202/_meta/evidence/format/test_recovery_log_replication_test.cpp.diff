@@ -1,0 +1,81 @@
+--- /tmp/test_recovery_log_replication_test.cpp.before	2026-12-02 10:11:44.852925600 +0800
++++ test/recovery/log_replication_test.cpp	2026-12-02 10:18:10.794110100 +0800
+@@ -26,9 +26,9 @@
+ #include "common/exception.h"
+ #include "concurrency/transaction_manager.h"
+ #include "gtest/gtest.h"
++#include "legacy/replication/replicated_wal.h"
+ #include "recovery/log_manager.h"
+ #include "recovery/log_record.h"
+-#include "legacy/replication/replicated_wal.h"
+ #include "replication/tcp_transport.h"
+ #include "storage/disk/disk_manager.h"
+ #include "storage/table/tuple.h"
+@@ -64,7 +64,6 @@
+  */
+ // NOLINTNEXTLINE
+ TEST(LogReplicationTest, AppendsAreReplicatedToMajority) {
+-
+   std::vector<Column> cols;
+   cols.emplace_back("v", TypeId::INTEGER);
+   Schema schema{cols};
+@@ -94,7 +93,6 @@
+   EXPECT_EQ(wal.CommitIndex(0), 20);
+   EXPECT_EQ(wal.CommitIndex(1), 20);
+   EXPECT_EQ(wal.CommitIndex(2), 20);
+-
+ }
+ 
+ /**
+@@ -103,7 +101,6 @@
+  */
+ // NOLINTNEXTLINE
+ TEST(LogReplicationTest, LeaderFailoverKeepsCommittedLog) {
+-
+   std::vector<Column> cols;
+   cols.emplace_back("v", TypeId::INTEGER);
+   Schema schema{cols};
+@@ -162,7 +159,6 @@
+   ASSERT_NE(last_lsn, INVALID_LSN);
+   EXPECT_EQ(wal.LogSize(old_leader), wal.LogSize(new_leader));
+   EXPECT_EQ(wal.CommitIndex(old_leader), wal.LogSize(old_leader));
+-
+ }
+ 
+ /**
+@@ -171,7 +167,6 @@
+  */
+ // NOLINTNEXTLINE
+ TEST(LogReplicationTest, RestartedFollowerCatchesUp) {
+-
+   std::vector<Column> cols;
+   cols.emplace_back("v", TypeId::INTEGER);
+   Schema schema{cols};
+@@ -208,7 +203,6 @@
+   ASSERT_NE(last_lsn, INVALID_LSN);
+   EXPECT_EQ(wal.LogSize(victim), wal.LogSize(leader));
+   EXPECT_EQ(wal.CommitIndex(victim), wal.LogSize(victim));
+-
+ }
+ 
+ /**
+@@ -217,7 +211,6 @@
+  */
+ // NOLINTNEXTLINE
+ TEST(LogReplicationTest, NoMajorityMeansNoCommit) {
+-
+   std::vector<Column> cols;
+   cols.emplace_back("v", TypeId::INTEGER);
+   Schema schema{cols};
+@@ -488,7 +481,7 @@
+ }
+ 
+ }  // namespace bustub
+-
+-#if defined(__GNUC__)
+-#pragma GCC diagnostic pop
+-#endif
++
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif

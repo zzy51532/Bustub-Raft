@@ -1,0 +1,127 @@
+== 行数 ==
+   793 src/replication/tcp_transport.cpp
+   642 src/replication/replica_server.cpp
+   410 src/replication/replica_server_serve.cpp
+   876 src/replication/wire_codec.cpp
+   421 src/replication/raft_node.cpp
+   355 src/replication/raft_recovery.cpp
+   120 src/replication/raft_apply.cpp
+   511 src/replication/raft_election.cpp
+   550 src/replication/raft_replication.cpp
+   190 src/replication/raft_read.cpp
+   227 src/replication/raft_snapshot.cpp
+   104 src/replication/socket_posix.cpp
+   112 src/replication/socket_win32.cpp
+  5311 total
+
+== wire / socket ==
+src/replication/wire_codec.cpp:152:auto WriteFrame(Socket socket, MsgType type, const ByteWriter &body) -> bool {
+src/replication/wire_codec.cpp:167:auto ReadFrame(Socket socket, MsgType *type, std::vector<char> *body) -> bool {
+src/replication/socket_posix.cpp:20:void CloseSocket(Socket s) { close(s); }
+src/replication/socket_posix.cpp:37:auto SendAll(Socket s, const char *buffer, size_t length) -> bool {
+src/replication/socket_posix.cpp:99:auto WaitReadable(Socket s, int timeout_ms) -> bool {
+src/replication/socket_win32.cpp:21:void CloseSocket(Socket s) { closesocket(s); }
+src/replication/socket_win32.cpp:35:auto SendAll(Socket s, const char *buffer, size_t length) -> bool {
+src/replication/socket_win32.cpp:102:auto WaitReadable(Socket s, int timeout_ms) -> bool {
+
+== 客户端 TcpTransport ==
+140:TcpTransport::TcpTransport(std::vector<int> ports)
+151:TcpTransport::~TcpTransport() = default;
+153:TcpTransport::RpcScope::~RpcScope() {
+158:auto TcpTransport::RpcCalls(RpcKind kind) const -> std::uint64_t {
+163:auto TcpTransport::RpcErrors(RpcKind kind) const -> std::uint64_t {
+168:auto TcpTransport::RpcCallsCounter(RpcKind kind) -> const Counter * {
+173:auto TcpTransport::RpcErrorsCounter(RpcKind kind) -> const Counter * {
+178:auto TcpTransport::RpcLatency(RpcKind kind) -> Histogram * {
+183:void TcpTransport::RecordRpc(RpcKind kind, bool ok, double seconds) {
+196:void TcpTransport::SetNetworkFaults(int peer, const NetworkFaults &faults) {
+204:void TcpTransport::ClearNetworkFaults() {
+209:auto TcpTransport::ShouldDrop(int peer) -> bool {
+236:void TcpTransport::SetPeerAddress(int node, std::string host, int port) {
+244:auto TcpTransport::Connect(int follower) -> std::uintptr_t {
+289:auto TcpTransport::EnsureSqlProtocolVersion(int node, std::uintptr_t connection_value, SqlReply *reply)
+354:void TcpTransport::Warmup() {
+361:auto TcpTransport::Propose(int node, const std::string &payload, lsn_t lsn, ProposeReply *reply) -> bool {
+400:auto TcpTransport::Query(int node, const QueryRequest &request, QueryReply *reply) -> bool {
+436:auto TcpTransport::SetPeerFaults(int node, const PeerFaultsRequest &request, PeerFaultsReply *reply) -> bool {
+472:auto TcpTransport::InstallSnapshot(int follower, const SnapshotRequest &request, SnapshotReply *reply) -> bool {
+511:auto TcpTransport::InstallSnapshotChunk(int follower, const SnapshotChunkRequest &request, SnapshotChunkReply *reply)
+551:auto TcpTransport::RequestVote(int follower, const RequestVoteRequest &request, RequestVoteReply *reply) -> bool {
+589:auto TcpTransport::TakeSnapshot(int node, TakeSnapshotReply *reply) -> bool {
+623:auto TcpTransport::SqlQuery(int node, const SqlRequest &request, SqlReply *reply) -> bool {
+681:auto TcpTransport::QueryStats(int follower, ReplicaStats *stats) -> bool {
+715:auto TcpTransport::QueryStatus(int follower, int *log_size, int *commit_index) -> bool {
+729:auto TcpTransport::Probe(int port, int timeout_ms) -> bool {
+747:auto TcpTransport::SendAppendEntries(int follower, const AppendEntriesRequest &request, AppendEntriesReply *reply)
+
+== ReplicaServer（replica_server.cpp） ==
+136:auto ReplicaServer::Start() -> bool {
+189:void ReplicaServer::Stop() {
+267:auto ReplicaServer::RecoverFromWal(std::string *error) -> bool { return raft_node_.RecoverFromWal(error); }
+304:auto ReplicaServer::CompactWal(int upto_index) -> bool { return raft_node_.CompactWal(upto_index); }
+331:auto ReplicaServer::TakeSnapshot() -> int { return snapshot_service_->TakeSnapshot(); }
+333:auto ReplicaServer::HandleSql(const SqlRequest &request) -> SqlReply {
+378:auto ReplicaServer::InstallSnapshotChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply {
+395:auto ReplicaServer::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply {
+399:void ReplicaServer::SetMetrics(MetricsRegistry *metrics) {
+535:void ReplicaServer::StartRaft() { raft_node_.StartRaft(); }
+537:void ReplicaServer::StopRaft() { raft_node_.StopRaft(); }
+539:void ReplicaServer::Shutdown() {
+572:auto ReplicaServer::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
+576:auto ReplicaServer::Query(const QueryRequest &request) -> QueryReply { return raft_node_.Query(request); }
+583:auto ReplicaServer::Vote(const RequestVoteRequest &request) -> RequestVoteReply { return raft_node_.Vote(request); }
+601:auto ReplicaServer::Stats() -> ReplicaStats {
+
+== ServeConnection / ServeLoop（replica_server_serve.cpp） ==
+92:auto ReplicaServer::Apply(const AppendEntriesRequest &request) -> AppendEntriesReply {
+96:void ReplicaServer::ServeLoop() {
+143:void ReplicaServer::ServeConnection(std::uintptr_t connection_value) {
+
+== raft_election ==
+41:void RaftNode::ResetElectionDeadlineLocked() {
+61:void RaftNode::BecomeFollowerLocked(int leader_id) {
+73:auto RaftNode::StepDownLocked(int term, int leader_id, int voted_for) -> bool {
+110:auto RaftNode::BecomeCandidateLocked() -> bool {
+134:auto RaftNode::Vote(const RequestVoteRequest &request) -> RequestVoteReply {
+214:void RaftNode::StartRaft() {
+242:void RaftNode::StopRaft() {
+262:void RaftNode::RaftLoop() {
+313:auto RaftNode::StartElection() -> bool {
+
+== raft_replication / raft_read ==
+src/replication/raft_replication.cpp:42:auto RaftNode::MajorityIndexLocked() -> int {
+src/replication/raft_replication.cpp:51:void RaftNode::AdvanceCommitLocked() {
+src/replication/raft_replication.cpp:68:auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntriesReply {
+src/replication/raft_replication.cpp:275:void RaftNode::ReplicateOnce() {
+src/replication/raft_replication.cpp:394:auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
+src/replication/raft_read.cpp:36:auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
+
+== raft_apply / raft_recovery / raft_snapshot ==
+src/replication/raft_apply.cpp:37:auto RaftNode::ApplyCommitted() -> bool {
+src/replication/raft_recovery.cpp:44:auto RaftNode::PersistTermVoteLocked(int term, int voted_for) -> bool {
+src/replication/raft_recovery.cpp:66:auto RaftNode::PersistHardStateLocked() -> bool {
+src/replication/raft_recovery.cpp:89:auto RaftNode::CompactWal(int upto_index) -> bool {
+src/replication/raft_recovery.cpp:113:auto RaftNode::RecoverFromWal(std::string *error) -> bool {
+src/replication/raft_recovery.cpp:344:void RaftNode::FinishRecovery() {
+src/replication/raft_snapshot.cpp:42:auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply {
+
+== raft_node.cpp 保留入口抽样 ==
+53:auto RaftNode::State() -> RaftState & { return raft_state_; }
+55:auto RaftNode::State() const -> const RaftState & { return raft_state_; }
+171:void RaftNode::SetClusterPorts(std::vector<int> ports) {
+182:void RaftNode::SetHeartbeatMs(int ms) {
+227:auto RaftNode::LeaseValid() -> bool {
+291:auto RaftNode::NodeId() -> int {
+296:auto RaftNode::MonotonicNow() const -> std::chrono::steady_clock::time_point {
+310:auto RaftNode::Latch() -> std::mutex & { return latch_; }
+
+== 其余主表锚点 ==
+src/bustub_replica/sql_replica_service.cpp:67:auto SqlReplicaService::Handle(const replication::SqlRequest &request) -> replication::SqlReply {
+src/replication/wal_writer.cpp:116:auto WalWriter::Append(const WalEntry &entry, std::string *error) -> bool {
+src/replication/wal_log.cpp:458:auto WalLog::AppendBatch(const std::vector<WalEntry> &entries, std::string *error) -> bool {
+src/replication/state_machine_host.cpp:11:void StateMachineHost::ApplyBatch(const std::vector<WalEntry> &entries) {
+src/bustub_replica/sql_state_machine.cpp:357:void SqlCommandStateMachine::Apply(const replication::WalEntry &entry) {
+src/bustub_replica/bus_tub_storage_engine.cpp:86:auto BusTubStorageEngine::ExecuteInTxn(const std::string &txn_id, const std::string &sql) -> SqlExecResult {
+src/replication/snapshot_service.cpp:30:auto SnapshotService::TakeSnapshot() -> int {
+src/replication/snapshot_store.cpp:198:auto SnapshotStore::Save(int last_index, int last_term, const std::vector<char> &state, std::string *error) -> bool {
+src/replication/hard_state.cpp:65:auto HardState::Save(int term, int voted_for, std::string *error) -> bool {

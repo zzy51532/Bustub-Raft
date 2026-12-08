@@ -1,0 +1,985 @@
+===== src/include/replication/raft_node.h =====
+--- C:\Users\Administrator\AppData\Local\Temp\dir1_c4_backup\src\include\replication\raft_node.h	2026-11-29 01:25:01.594922200 +0800
++++ src/include/replication/raft_node.h	2026-11-29 02:34:23.633548600 +0800
+@@ -1,3 +187,43 @@
+   Counter *lease_reads_total{nullptr};
+   Counter *readindex_fallbacks_total{nullptr};
+   std::atomic<int> *persist_errors{nullptr};
++};
++
++/**
++ * 方向一 C4（恢复确定性，docs/整合/34 §8）：`RaftNode::RecoverFromWal` 的只读诊断。
++ *
++ * 恢复的失败语义是 **FENCE（拒绝启动）**：返回 false，且 `failure_reason` 非空；
++ * 成功路径把每一步"实际做了什么"留在这里，供测试断言"确实回退了上一代快照 / 确实截断了
++ * torn tail"以及运维排障。只在启动期（单线程、Start 之前）写，读侧拷贝。
++ */
++struct RecoveryDiagnostics {
++  bool attempted{false};        ///< 是否调用过 RecoverFromWal
++  bool succeeded{false};        ///< 是否成功
++  std::string failure_reason;   ///< 失败原因（FENCE 理由；成功时为空）
++
++  // ── 步骤 1：快照选择（最新完整代；损坏则回退上一代）──
++  bool snapshot_used{false};
++  int snapshot_index{0};
++  int snapshot_term{0};
++  std::size_t snapshot_generations_seen{0};
++  std::size_t snapshot_generations_rejected{0};
++  bool snapshot_fallback_used{false};  ///< 是否因最新代校验失败回退了更老一代
++
++  // ── 步骤 2：WAL 扫描（从 snapshot+1；torn tail 截断 / 缺段空洞校验）──
++  int wal_base_index{0};
++  std::size_t wal_records_recovered{0};  ///< 从 snapshot+1 扫出的尾部条数
++  std::uint64_t wal_truncated_bytes{0};  ///< WalLog 报告的尾部截断字节数（0 = 无截断）
++  bool wal_contiguous{true};             ///< 下标连续 / 无空洞（WAL 侧）
++
++  // ── 步骤 3：term 不回退校验（WAL 尾部 + HST1）──
++  bool terms_monotonic{true};
++  int last_log_term{0};
++
++  // ── 步骤 4：commit/applied + 加载 HST1 ──
++  int commit_index{0};
++  int last_applied{0};
++  bool hard_state_loaded{false};
++  int hard_state_term{0};
+@@ -388,6 +425,17 @@
+    *
+    * 必须在 Start()/StartRaft() 之前调用（现有调用点全在装配期）：会启动 deps_.wal_writer
+    * 的组提交 IO 线程，并在 latch_ 内一次性写回 base / commit / last_applied / persisted。
++   *
++   * 方向一 C4（恢复确定性，docs/整合/34 §8）：固定顺序 =「WAL/CURRENT（装配方已 Open）→
++   * 选最新**完整**快照代（MANIFEST+尺寸+CRC32，损坏回退上一代）→ 状态机 Restore →
++   * 从 snapshot+1 扫 WAL（尾部半记录截断；缺段/空洞 FENCE）→ 校验下标连续 / term 不回退 →
++   * 重放 → commit=last_applied=base → 加载 HST1（hard state）」。任一步失败都 fail-fast
++   * （拒绝启动），原因见 `RecoveryDiag().failure_reason`；成功路径的可观测结果见
++   * `RecoveryDiag()`（快照是否回退、WAL 截断字节数、HST1 term 等）。
+    */
+   auto RecoverFromWal(std::string *error) -> bool;
++  /** 方向一 C4：最近一次 RecoverFromWal 的诊断快照（启动期写、读侧拷贝）。 */
++  auto RecoveryDiag() -> RecoveryDiagnostics;
+   /** 从磁盘恢复 currentTerm / votedFor（原 ReplicaServer::LoadHardState）。 */
+@@ -558,7 +604,16 @@
+ 
+   /** lease 失效（调用方必须持有 latch_）：lease_term_ = -1，与 ReplicaServer 原实现同义。 */
+   void InvalidateLeaseLocked();
+-
++  /**
++   * 方向一 C4（恢复确定性）：恢复失败收口。
++   *
++   * 填 `recovery_diag_`（succeeded=false / failure_reason）+ `recovery_fence` 事件日志 +
++   * 返回 false。FENCE 语义 = **拒绝启动**：调用方（Builder / main）必须中止启动流程，
++   * 不允许带着"磁盘还没装完"的内存状态进入服务（docs/整合/34 §8）。
++   */
++  auto FailRecovery(const std::string &reason, std::string *error) -> bool;
++  /** 方向一 C4：恢复成功收口（填 succeeded + 事件日志）。 */
++  void FinishRecovery();
+   /**
+    * 方向一 C3/C4：进入"安装失败 fence"（**调用方不得持 latch_**；幂等，只记录第一次原因）。
+    *
+@@ -785,6 +840,13 @@
+   int node_id_{0};
+   /** LogStore 绑定：默认 = &log_（本类拥有）；借用构造 = 外部日志（不拥有）。 */
+   LogStore *bound_log_{nullptr};
++  /**
++   * 方向一 C4（恢复确定性）：最近一次 RecoverFromWal 的只读诊断。
++   *
++   * 恢复在启动期单线程执行（Start 之前），写入不需要加锁；`RecoveryDiag()` 拷贝时持 latch_
++   * 只是为了给"恢复之后再读"的调用方一个确定的 happens-before。
++   */
++  RecoveryDiagnostics recovery_diag_{};
+   /** 借来的依赖指针（非拥有）；生命周期见 RaftDeps 注释。 */
+   RaftDeps deps_;
+ };
+
+===== src/replication/raft_node.cpp =====
+--- C:\Users\Administrator\AppData\Local\Temp\dir1_c4_backup\src\replication\raft_node.cpp	2026-11-29 02:03:47.016498000 +0800
++++ src/replication/raft_node.cpp	2026-11-29 02:34:23.664224100 +0800
+@@ -1,3 +34,7 @@
+ #include "replication/snapshot_service.h"
+ #include "replication/snapshot_store.h"
+ #include "replication/state_machine_host.h"
++#include "replication/wal_log.h"
+@@ -355,68 +347,102 @@
+ }
+ 
+ auto RaftNode::RecoverFromWal(std::string *error) -> bool {
++  // 方向一 C4（恢复确定性，docs/整合/33 W4、docs/整合/34 §8）：启动恢复是磁盘 → 内存的
++  // **唯一**入口，必须确定性——同一份磁盘状态在任何一次重启里都必须装出同一份内存状态。
++  // 固定顺序（每步失败都 FENCE = 拒绝启动，绝不"带病服务"）：
++  //
++  //   步骤 0：WAL/CURRENT 已由装配方打开（`WalLog::Open` 校验段头 CRC + 段链，CURRENT
++  //           只提供 base；本函数不重复 Open，只信任已打开的存储）；
++  //   步骤 1：选最新**完整**快照代（MANIFEST 字段 + state.bin 尺寸 + CRC32；
++  //          最新代校验失败 → 回退上一代；没有任何完整代 → FENCE）；
++  //   步骤 2：状态机 Restore（流式优先，失败退回整份读入；状态机拒绝 = FENCE）；
++  //   步骤 3：从 snapshot base+1 扫 WAL 尾部（WalLog 负责尾部半记录/CRC 错截断 + 缺段/
++  //           空洞校验；截断到前一条并记录 `wal_torn_tail` 事件）；
++  //   步骤 4：校验 index 连续 / term 不回退 / 无空洞（任一失败 → FENCE）；
++  //   步骤 5：重放：内存日志 = base + 尾部；
++  //   步骤 6：设置 commit = last_applied = base（两者都不持久化；尾部不提前 apply）；
++  //   步骤 7：加载 HST1（hard state）并校验 term 不回退（HST1 term ≥ 快照/尾部最大 term）；
++  //   步骤 8：启动组提交 writer（基础设施，必须在恢复之后，避免与恢复并发访问同一文件）。
++  //
++  // 失败策略（docs/整合/34 §8）：快照 CRC/MANIFEST 错 → 回退上一代，仍无 → FENCE；
++  // WAL 缺段/空洞/中段损坏 → FENCE；WAL 记录 CRC 错（尾部）→ 截断到前一条并记录；
++  // term 回退（WAL 尾部或 HST1）→ FENCE。
++  recovery_diag_ = RecoveryDiagnostics{};
++  recovery_diag_.attempted = true;
+   if (deps_.wal_storage == nullptr) {
++    // 无持久化后端 = 纯内存语义（单测/嵌入式）；恢复退化为空操作（与旧行为一致）。
++    recovery_diag_.succeeded = true;
+     return true;
+   }
++
+   bool state_restored = false;
+   int base_index = 0;
+   int base_term = 0;
+   bool state_restored = false;
++  const bool has_state_machine =
++      deps_.state_machine_host != nullptr && deps_.state_machine_host->HasStateMachine();
+ 
++  // ── 步骤 1/2：选最新完整快照（CRC/MANIFEST 校验，损坏回退上一代）+ 状态机 restore ──
+   // 优先用 v2（状态机快照）；没有就退回 v1（单文件，内容是日志前缀）。
+-  if (deps_.snapshot_store != nullptr &&
+-      (deps_.state_machine_host != nullptr && deps_.state_machine_host->HasStateMachine()) &&
+-      deps_.snapshot_store->LatestIndex() > 0) {
+-    std::string state_path;
++  if (deps_.snapshot_store != nullptr && has_state_machine && deps_.snapshot_store->LatestIndex() > 0) {
++    SnapshotSelection selection;
++    std::string select_error;
++    if (!deps_.snapshot_store->SelectLatestValid(&selection, &select_error)) {
++      // 磁盘上有快照代、但没有一代通过校验：无法确定状态机该回到哪个点 → FENCE。
++      return FailRecovery("snapshot_fence: " + select_error, error);
++    }
++    base_index = selection.last_index;
++    base_term = selection.last_term;
++    recovery_diag_.snapshot_used = true;
++    recovery_diag_.snapshot_index = base_index;
++    recovery_diag_.snapshot_term = base_term;
++    recovery_diag_.snapshot_generations_seen = selection.generations_seen;
++    recovery_diag_.snapshot_generations_rejected = selection.generations_rejected;
++    recovery_diag_.snapshot_fallback_used = selection.generations_rejected > 0;
++    if (recovery_diag_.snapshot_fallback_used) {
++      // 回退是合法降级，但必须记录：最新代 CRC/MANIFEST 坏了（半截发布、磁盘位翻转…）。
++      Logger::Event(LogLevel::kWarn, "snapshot_recovery_fallback",
++                    {{"index", std::to_string(base_index)},
++                     {"term", std::to_string(base_term)},
++                     {"rejected", std::to_string(selection.generations_rejected)}});
++    }
++    const std::string &state_path = selection.state_path;
+     std::uint64_t state_size = 0;
+-    if (deps_.snapshot_store->LatestStatePath(&base_index, &base_term, &state_path, error)) {
+-      if (!deps_.state_machine_host->RestoreFromFile(state_path)) {
+-        std::ifstream fallback(state_path, std::ios::binary | std::ios::ate);
+-        if (!fallback) {
+-          if (error != nullptr) {
+-            *error = "cannot open snapshot state file";
+-          }
+-          return false;
+-        }
+-        state_size = static_cast<std::uint64_t>(fallback.tellg());
+-        fallback.seekg(0);
+-        std::vector<char> state(static_cast<std::size_t>(state_size));
+-        if (state_size != 0 && !fallback.read(state.data(), static_cast<std::streamsize>(state_size))) {
+-          if (error != nullptr) {
+-            *error = "cannot read snapshot state file";
+-          }
+-          return false;
+-        }
+-        if (!deps_.state_machine_host->Restore(state.data(), state.size())) {
+-          if (error != nullptr) {
+-            *error = "state machine rejected snapshot payload";
+-          }
+-          return false;
+-        }
+-      } else {
+-        std::error_code fs_error;
+-        state_size = static_cast<std::uint64_t>(std::filesystem::file_size(state_path, fs_error));
+-      }
++    if (deps_.state_machine_host->RestoreFromFile(state_path)) {
++      std::error_code fs_error;
++      state_size = static_cast<std::uint64_t>(std::filesystem::file_size(state_path, fs_error));
+     } else {
+-      std::vector<char> state;
+-      if (!deps_.snapshot_store->Load(&base_index, &base_term, &state, error)) {
+-        return false;
++      // 状态机不支持流式恢复（或流式失败）：整份读入，走 Restore(data,size) 兼容路径。
++      std::ifstream fallback(state_path, std::ios::binary | std::ios::ate);
++      if (!fallback) {
++        return FailRecovery("snapshot_restore_fence: cannot open snapshot state file", error);
++      }
++      state_size = static_cast<std::uint64_t>(fallback.tellg());
++      fallback.seekg(0);
++      std::vector<char> state(static_cast<std::size_t>(state_size));
++      if (state_size != 0 && !fallback.read(state.data(), static_cast<std::streamsize>(state_size))) {
++        return FailRecovery("snapshot_restore_fence: cannot read snapshot state file", error);
+       }
+       if (!deps_.state_machine_host->Restore(state.data(), state.size())) {
+-        if (error != nullptr) {
+-          *error = "state machine rejected snapshot payload";
+-        }
+-        return false;
++        return FailRecovery("snapshot_restore_fence: state machine rejected snapshot payload (index=" +
++                                std::to_string(base_index) + ")",
++                            error);
+       }
+-      state_size = state.size();
+     }
+     if (deps_.snapshot_service != nullptr) {
+       deps_.snapshot_service->SetPosition(base_index, state_size);
+     }
+     state_restored = true;
+   } else if (deps_.snapshot_file != nullptr && deps_.snapshot_file->Exists()) {
+-    if (!deps_.snapshot_file->Read(&base_index, &base_term, &snapshot_entries, error)) {
+-      return false;
++    std::string v1_error;
++    if (!deps_.snapshot_file->Read(&base_index, &base_term, &snapshot_entries, &v1_error)) {
++      return FailRecovery("snapshot_fence: " + v1_error, error);
+     }
+     if (static_cast<int>(snapshot_entries.size()) != base_index) {
+-      if (error != nullptr) {
+-        *error = "snapshot entry count does not match last_index";
+-      }
+-      return false;
++      return FailRecovery("snapshot_fence: snapshot entry count does not match last_index", error);
+     }
+     // v1 快照存的是日志前缀：挂状态机时用前缀重放一遍，把状态"补"出来。
+-    if ((deps_.state_machine_host != nullptr && deps_.state_machine_host->HasStateMachine())) {
++    if (has_state_machine) {
+       deps_.state_machine_host->Reset();
+       for (const auto &entry : snapshot_entries) {
+         deps_.state_machine_host->Apply(entry);
+@@ -429,13 +453,15 @@
+       }
+     }
+   }
++
++  // ── 步骤 3：从 snapshot+1 扫 WAL 尾部 ──
+   std::vector<WalEntry> tail;
+   // 分段 WAL 靠 base_index 跳过"已经进快照"的旧段；单文件实现忽略这一步。
+-  // 快照比日志的回收点还旧 = 中段日志已经没了，装出来的状态一定是错的。
++  // 快照比日志的回收点还旧 = 中段日志已经没了，装出来的状态一定是错的 → FENCE。
+   if (base_index < deps_.wal_storage->BaseIndex()) {
+-    if (error != nullptr) {
+-      *error = "snapshot is older than the compacted wal (snapshot=" + std::to_string(base_index) +
+-               ", wal=" + std::to_string(deps_.wal_storage->BaseIndex()) + ")";
+-    }
+-    return false;
++    return FailRecovery("snapshot_fence: snapshot is older than the compacted wal (snapshot=" +
++                            std::to_string(base_index) + ", wal=" + std::to_string(deps_.wal_storage->BaseIndex()) + ")",
++                        error);
+   }
+   deps_.wal_storage->SetBaseIndex(base_index);
+   // 方向一 C3/C4（doc34 I-4/I-5 恢复语义）：安装快照的 publish 与 install_base（WAL reset）
+@@ -450,22 +476,57 @@
+   // 这里保持旧行为（跳过修复），不因为基类默认 NextAppendIndex 触发拒绝启动。
+   const bool storage_tracks_base = deps_.wal_storage->BaseIndex() == base_index;
+   if (storage_tracks_base && deps_.wal_storage->NextAppendIndex() <= base_index) {
+-    if (!deps_.wal_storage->Reset(error)) {
+-      return false;
++    std::string rebase_error;
++    if (!deps_.wal_storage->Reset(&rebase_error)) {
++      return FailRecovery("wal_fence: cannot rebase wal to snapshot base: " + rebase_error, error);
+     }
+     if (deps_.wal_storage->NextAppendIndex() != base_index + 1) {
+-      if (error != nullptr) {
+-        *error = "wal reset did not converge to snapshot base (snapshot=" + std::to_string(base_index) +
+-                 ", next=" + std::to_string(deps_.wal_storage->NextAppendIndex()) + ")";
+-      }
+-      return false;
++      return FailRecovery("wal_fence: wal reset did not converge to snapshot base (snapshot=" +
++                              std::to_string(base_index) +
++                              ", next=" + std::to_string(deps_.wal_storage->NextAppendIndex()) + ")",
++                          error);
+     }
+     Logger::Event(LogLevel::kWarn, "wal_rebase_on_recovery",
+                   {{"base", std::to_string(base_index)},
+                    {"next", std::to_string(deps_.wal_storage->NextAppendIndex())}});
+   }
+-  if (!deps_.wal_storage->Recover(&tail, error)) {
+-    return false;
++  std::string wal_error;
++  if (!deps_.wal_storage->Recover(&tail, &wal_error)) {
++    // 分段 WAL 的缺段/空洞/中段损坏都在这里被拒绝（fail-fast，不静默跳过）。
++    if (auto *wal_log = dynamic_cast<WalLog *>(deps_.wal_storage); wal_log != nullptr) {
++      const auto wal_diag = wal_log->LastRecoveryDiagnostics();
++      recovery_diag_.wal_truncated_bytes = wal_diag.truncated_bytes;
++      recovery_diag_.wal_contiguous = wal_diag.contiguous;
++    }
++    return FailRecovery("wal_fence: " + wal_error, error);
++  }
++  if (auto *wal_log = dynamic_cast<WalLog *>(deps_.wal_storage); wal_log != nullptr) {
++    const auto wal_diag = wal_log->LastRecoveryDiagnostics();
++    recovery_diag_.wal_truncated_bytes = wal_diag.truncated_bytes;
++    recovery_diag_.wal_contiguous = wal_diag.contiguous;
++  }
++  recovery_diag_.wal_base_index = base_index;
++  recovery_diag_.wal_records_recovered = tail.size();
++
++  // ── 步骤 4：index 连续（WAL 层已校验）/ term 不回退 / 无空洞 ──
++  // 尾部 term 必须单调不减，且第一条尾部的 term 不得小于快照 base_term：这是 Raft 日志的
++  // 基本事实（后追加的条目 term 只会更大）。term 回退 = 日志被回滚/覆盖过的痕迹，
++  // 继续恢复可能得到"一个任期两个 leader"的错状态 → FENCE。
++  int last_log_term = base_term;
++  for (std::size_t i = 0; i < tail.size(); i++) {
++    if (tail[i].term < last_log_term) {
++      recovery_diag_.terms_monotonic = false;
++      return FailRecovery("term_fence: wal term regression at index " + std::to_string(base_index + 1 +
++                                                                                  static_cast<int>(i)) +
++                              " (term=" + std::to_string(tail[i].term) + " < previous=" +
++                              std::to_string(last_log_term) + ")",
++                          error);
++    }
++    last_log_term = tail[i].term;
+   }
++  recovery_diag_.last_log_term = last_log_term;
++
++  // ── 步骤 5/6：重放 + 设置 commit/applied ──
+   {
+     std::scoped_lock lock(latch_);
+@@ -480,9 +537,72 @@
+     commit_index_ = base_index;
+     // 尾部还没提交，所以状态机只到 base_index 为止。
+     last_applied_ = base_index;
++    recovery_diag_.commit_index = commit_index_;
++    recovery_diag_.last_applied = last_applied_;
+   }
+   (void)state_restored;
+   wal_base_index_ = base_index;
+-  // 恢复完成后再启动组提交线程，避免 writer 与恢复并发访问同一个文件。
+-  if (deps_.wal_writer != nullptr && !deps_.wal_writer->Start(error)) {
+-    return false;
++
++  // ── 步骤 7：加载 HST1（hard state），并校验 term 不回退 ──
++  if (deps_.hard_state != nullptr) {
++    std::string hard_state_error;
++    if (!deps_.hard_state->Load(&hard_state_error)) {
++      return FailRecovery("hard_state_fence: " + hard_state_error, error);
++    }
++    const int hard_state_term = deps_.hard_state->Term();
++    recovery_diag_.hard_state_loaded = true;
++    recovery_diag_.hard_state_term = hard_state_term;
++    // HST1 是 term/vote 的唯一持久真相：它必须 ≥ 日志里出现过的最大 term
++    // （快照 base_term 与 WAL 尾部 term 的较大者）。小于 = term 回退（磁盘上 hard state
++    // 比日志还旧），同一个 term 可能被投两票 → FENCE。
++    if (hard_state_term < last_log_term) {
++      recovery_diag_.terms_monotonic = false;
++      return FailRecovery("term_fence: hard state term " + std::to_string(hard_state_term) +
++                              " < log term " + std::to_string(last_log_term) + " (hard state rolled back)",
++                          error);
++    }
++    std::scoped_lock lock(latch_);
++    raft_state_.SetCurrentTerm(hard_state_term);
++    raft_state_.SetVotedFor(deps_.hard_state->VotedFor());
++  }
++
++  // ── 步骤 8：启动组提交 writer（恢复完成后再启动，避免 writer 与恢复并发访问同一文件）──
++  if (deps_.wal_writer != nullptr) {
++    std::string writer_error;
++    if (!deps_.wal_writer->Start(&writer_error)) {
++      return FailRecovery("wal_writer_fence: " + writer_error, error);
++    }
+   }
++  FinishRecovery();
+   return true;
++}
++
++auto RaftNode::RecoveryDiag() -> RecoveryDiagnostics {
++  std::scoped_lock lock(latch_);
++  return recovery_diag_;
++}
++
++auto RaftNode::FailRecovery(const std::string &reason, std::string *error) -> bool {
++  recovery_diag_.succeeded = false;
++  recovery_diag_.failure_reason = reason;
++  if (error != nullptr) {
++    *error = reason;
++  }
++  Logger::Event(LogLevel::kError, "recovery_fence", {{"reason", reason}});
++  return false;
++}
++
++void RaftNode::FinishRecovery() {
++  recovery_diag_.succeeded = true;
++  recovery_diag_.failure_reason.clear();
++  Logger::Event(LogLevel::kInfo, "recovered",
++                {{"snapshot", std::to_string(recovery_diag_.snapshot_index)},
++                 {"base", std::to_string(recovery_diag_.wal_base_index)},
++                 {"tail", std::to_string(recovery_diag_.wal_records_recovered)},
++                 {"truncated_bytes", std::to_string(recovery_diag_.wal_truncated_bytes)},
++                 {"last_term", std::to_string(recovery_diag_.last_log_term)}});
+ }
++
+
+===== src/include/replication/wal_log.h =====
+--- C:\Users\Administrator\AppData\Local\Temp\dir1_c4_backup\src\include\replication\wal_log.h	2026-11-29 01:24:20.318369200 +0800
++++ src/include/replication/wal_log.h	2026-11-29 02:30:16.319496200 +0800
+@@ -1,3 +37,25 @@
+   kResetSegmentsRemoved = 1,
+   kResetNewSegmentCreated = 2,
+   kTruncateSegmentsRemoved = 3,
++};
++
++/**
++ * 方向一 C4（恢复确定性）：WAL 侧恢复诊断。
++ *
++ * 恢复是"磁盘为真相"的确定性过程：同样的目录必须装出同样的内存日志。这里记录最近一次
++ * `Open()`/`Recover()` 实际做了什么，供测试断言与运维排障：
++ *   - `truncated_bytes > 0`：尾部不完整记录/CRC 错被截断到前一条（允许，已记录日志事件）；
++ *   - `contiguous == false`：段布局缺段/空洞，恢复必须 FENCE（拒绝启动）；
++ *   - `error`：最近一次拒绝原因（成功时为空）。
++ */
++struct WalRecoveryDiagnostics {
++  int base_index{0};                     ///< 本次恢复使用的逻辑 base（快照下标）
++  std::size_t segments{0};               ///< 目录里参与恢复的段数
++  std::size_t records_recovered{0};      ///< `Recover()` 返回的尾部记录数（base 之后）
++  std::uint64_t truncated_bytes{0};      ///< 尾部被截掉的不完整字节数（0 = 无截断）
++  std::size_t truncated_segments{0};     ///< 发生过尾部截断的段数
++  bool contiguous{true};                 ///< 段首下标连续、无空洞
++  std::string error;                     ///< 最近一次拒绝启动的原因（FENCE）
+@@ -83,6 +102,8 @@
+   auto SegmentCount() const -> std::size_t override { return tracked_segments_.load(std::memory_order_relaxed); }
+   auto SnapshotIndex() const -> int { return base_index_; }
+   auto LastSegmentStart() const -> int { return segments_.empty() ? 0 : segments_.back().start_index; }
++  /** 方向一 C4：最近一次恢复的诊断快照（启动期单线程写，读侧拷贝）。 */
++  auto LastRecoveryDiagnostics() const -> WalRecoveryDiagnostics { return recovery_diag_; }
+ 
+   // ---- WalStorage ----
+   auto Append(const WalEntry &entry, std::string *error) -> bool override;
+@@ -120,6 +141,22 @@
+   auto LoadManifest(std::string *error) -> bool;
+   auto SaveManifest(std::string *error) -> bool;
+   auto ScanDirectory(std::string *error) -> bool;
++  /**
++   * 方向一 C4：校验段链（相邻段"下一段起始 == 上一段起始 + 条数"，无空洞/重叠）。
++   *
++   * 与 base 无关的布局事实：Open() 就校验（缺中间段时立即拒绝启动）。
++   */
++  auto ValidateSegmentChain(std::string *error) const -> bool;
++  /**
++   * 方向一 C4：校验段布局**相对逻辑 base**（快照下标）。
++   *
++   * `base_index` 是恢复时使用的逻辑 base：第一段的起始下标必须 <= base+1
++   * （更老的记录已被快照覆盖，允许跳过），否则说明"base+1 所在的段没了"——缺段 → FENCE。
++   * 恢复只扫描、不改布局；任何不连续都返回 false 并填 error（绝不静默跳过缺失段）。
++   */
++  auto ValidateSegmentLayout(int base_index, std::string *error) const -> bool;
++  /** 方向一 C4：恢复失败收口——填诊断 + `wal_recover_reject` 事件 + 返回 false（FENCE）。 */
++  auto FailRecovery(const std::string &reason, std::string *error) -> bool;
+   auto CreateSegment(int start_index, std::string *error) -> bool;
+   auto Rotate(std::string *error) -> bool;
+   auto CloseActive() -> bool;
+@@ -147,6 +184,8 @@
+   std::atomic<std::uint64_t> tracked_bytes_{0};
+   std::atomic<std::size_t> tracked_segments_{0};
+   void (*test_reset_hook_)(WalLogTestStage){nullptr};  // 方向一 C4：I-5/S-5 探针
++  /** 方向一 C4：恢复诊断（Open/Recover 在启动期单线程写；访问器只拷贝）。 */
++  WalRecoveryDiagnostics recovery_diag_{};
+ };
+ 
+ }  // namespace bustub::replication
+
+===== src/replication/wal_log.cpp =====
+--- C:\Users\Administrator\AppData\Local\Temp\dir1_c4_backup\src\replication\wal_log.cpp	2026-11-29 01:24:31.788875400 +0800
++++ src/replication/wal_log.cpp	2026-11-29 02:41:44.225948200 +0800
+@@ -1,3 +23,7 @@
+ #include "replication/byte_order.h"
+ #include "replication/crc32.h"
+ #include "replication/file_util.h"
++#include "replication/log.h"
+@@ -59,6 +60,9 @@
+ }
+ 
+ auto WalLog::Open(std::string *error) -> bool {
++  // 方向一 C4：Open 是恢复过程的一部分（段头校验 + 尾部半记录截断都发生在这里），
++  // 诊断从干净状态开始记录。
++  recovery_diag_ = WalRecoveryDiagnostics{};
+   std::error_code fs_error;
+   std::filesystem::create_directories(dir_, fs_error);
+   if (fs_error) {
+@@ -74,6 +78,13 @@
+   }
+   if (!ScanDirectory(error)) {
+     return false;
++  }
++  // 方向一 C4：段链校验（相邻段下标连续、无空洞/重叠）。缺段属于磁盘事实不完整，
++  // 必须 fail-fast；不允许用"后面的段"把前面的空洞静默补上（那会错位整个日志）。
++  if (!ValidateSegmentChain(error)) {
++    // 保留具体原因（第一段/中间段/空洞位置），不要被泛化文案覆盖——排障需要精确证据。
++    const std::string reason = (error != nullptr && !error->empty()) ? *error : "wal layout invalid";
++    return FailRecovery(reason, error);
+   }
+ 
+   total_records_ = 0;
+@@ -93,6 +104,9 @@
+   }
+   tracked_bytes_ = tracked;
+   tracked_segments_ = segments_.size();
++  recovery_diag_.base_index = base_index_;
++  recovery_diag_.segments = segments_.size();
++  recovery_diag_.contiguous = true;
+   return SaveManifest(error);
+ }
+ 
+@@ -188,6 +202,14 @@
+     if (GetU32(header, 0) != kSegmentMagic || static_cast<uint8_t>(header[4]) != kSegmentVersion) {
+       if (error != nullptr) {
+         *error = "bad segment header: " + path;
++      }
++      return false;
++    }
++    // 方向一 C4：段头自带 CRC（前 16 字节）。段头损坏 = 段起始下标不可信，
++    // 不能猜，直接拒绝启动（缺段/空洞策略，见 docs/整合/34 §8）。
++    if (Crc32(header, 16) != GetU32(header, 16)) {
++      if (error != nullptr) {
++        *error = "segment header crc mismatch: " + path;
+       }
+       return false;
+     }
+@@ -201,6 +223,75 @@
+       return false;
+     }
+     segments_.push_back(segment);
++  }
++  return true;
++}
++
++auto WalLog::ValidateSegmentChain(std::string *error) const -> bool {
++  // 段链的几何事实（与逻辑 base 无关）：段内下标 = start_index + 记录序号，
++  // 所以相邻两段必须满足 next.start == prev.start + prev.records。任何偏差都意味着
++  // 中间有记录从磁盘上消失（缺段）或两段重叠（同一个下标两份记录）——两者都会让
++  // 恢复出的下标错位，必须 FENCE 而不是猜。
++  for (std::size_t i = 0; i < segments_.size(); i++) {
++    const auto &segment = segments_[i];
++    if (segment.start_index <= 0) {
++      if (error != nullptr) {
++        *error = "invalid wal segment start index " + std::to_string(segment.start_index) + ": " + segment.path;
++      }
++      return false;
++    }
++    if (i == 0) {
++      continue;
++    }
++    const auto &previous = segments_[i - 1];
++    if (previous.records == 0) {
++      if (error != nullptr) {
++        *error = "wal hole: empty segment " + previous.path + " before " + segment.path;
++      }
++      return false;
++    }
++    const int expected = previous.start_index + static_cast<int>(previous.records);
++    if (segment.start_index != expected) {
++      if (error != nullptr) {
++        *error = "wal hole: segment " + segment.path + " starts at " + std::to_string(segment.start_index) +
++                 ", expected " + std::to_string(expected) + " (previous segment " + previous.path + " ends at " +
++                 std::to_string(expected - 1) + ")";
++      }
++      return false;
++    }
++  }
++  return true;
++}
++
++auto WalLog::ValidateSegmentLayout(int base_index, std::string *error) const -> bool {
++  if (!ValidateSegmentChain(error)) {
++    return false;
++  }
++  if (segments_.empty()) {
++    return true;
++  }
++  // 相对逻辑 base：第一段必须覆盖到 base+1（start <= base+1），否则 base+1 所在的段
++  // 已经从磁盘消失 = 缺段，恢复出来的尾部会从中间开始，下标全部错位。
++  // start <= base 是合法的：更老的记录已经被快照覆盖，Recover 会按 base 跳过。
++  const auto &first = segments_.front();
++  if (first.start_index > base_index + 1) {
++    if (error != nullptr) {
++      *error = "wal hole: first segment starts at " + std::to_string(first.start_index) + " but recovery needs " +
++               std::to_string(base_index + 1) + " (base=" + std::to_string(base_index) + ", segment " + first.path + ")";
++    }
++    return false;
+   }
+   return true;
++}
++
++auto WalLog::FailRecovery(const std::string &reason, std::string *error) -> bool {
++  recovery_diag_.contiguous = false;
++  recovery_diag_.error = reason;
++  if (error != nullptr) {
++    *error = reason;
++  }
++  Logger::Event(LogLevel::kError, "wal_recover_reject", {{"reason", reason}});
++  return false;
+ }
+@@ -261,6 +350,22 @@
+       return false;
+     }
+     // 崩溃留下的半条记录：截掉，保证下次恢复从干净边界开始。
++    // 方向一 C4：这是恢复允许的**唯一**截断点（尾部）；记录被截掉多少字节必须可观测。
++    std::error_code size_error;
++    const auto old_size = std::filesystem::file_size(segment.path, size_error);
+     if (TruncateFile(file, offset)) {
+       std::fflush(file);
+       SyncFile(file);
++      if (!size_error && old_size > offset) {
++        const auto dropped = static_cast<std::uint64_t>(old_size - offset);
++        recovery_diag_.truncated_bytes += dropped;
++        recovery_diag_.truncated_segments++;
++        // "记录 CRC 错截断到前一条并记录"：合法路径也要留证据（不静默丢数据）。
++        Logger::Event(LogLevel::kWarn, "wal_torn_tail",
++                      {{"segment", segment.path},
++                       {"records", std::to_string(count)},
++                       {"dropped_bytes", std::to_string(dropped)}});
++      }
+@@ -406,6 +508,18 @@
+ auto WalLog::Recover(std::vector<WalEntry> *entries, std::string *error) -> bool {
+   entries->clear();
+   total_records_ = 0;
++  recovery_diag_.base_index = base_index_;
++  recovery_diag_.segments = segments_.size();
++  recovery_diag_.records_recovered = 0;
++  recovery_diag_.contiguous = true;
++  recovery_diag_.error.clear();
++  int expected_index = base_index_ + 1;
+   for (std::size_t i = 0; i < segments_.size(); ++i) {
+     auto &segment = segments_[i];
+     const bool is_last = (i + 1 == segments_.size());
+     std::vector<WalEntry> segment_entries;
+     if (!ScanSegmentFile(segment, &segment_entries, is_last, error)) {
++      recovery_diag_.error = error != nullptr ? *error : "cannot scan wal segment";
+@@ -422,7 +527,41 @@
+       const int index = segment.start_index + static_cast<int>(j);
+       if (index <= base_index_) {
+         continue;  // 已经被快照覆盖
++      }
++      // 方向一 C4：从 snapshot+1 开始扫描，采集到的每一条都必须是**紧接着**的上一条
++      // （第一条紧接 base）。这里用隐式下标显式重建期望序列：任何缺段/空洞/重叠都会
++      // 在这一步暴露，绝不静默把后面的记录接到前面（那会让整段日志错位）。
++      if (index != expected_index) {
++        recovery_diag_.contiguous = false;
++        recovery_diag_.error = "wal index hole: recovered index " + std::to_string(index) + " but expected " +
++                               std::to_string(expected_index) + " (base=" + std::to_string(base_index_) +
++                               ", segment " + segment.path + ")";
++        Logger::Event(LogLevel::kError, "wal_recover_reject", {{"reason", recovery_diag_.error}});
++        if (error != nullptr) {
++          *error = recovery_diag_.error;
++        }
++        return false;
+       entries->push_back(std::move(segment_entries[j]));
+       entries->push_back(std::move(segment_entries[j]));
++      expected_index++;
+     }
+   }
+-  return OpenActive(error);
++  // 尾部为空时上面的逐条检查不会触发：仍然要校验"第一段覆盖到 base+1"（缺段）与段链。
++  if (!ValidateSegmentLayout(base_index_, error)) {
++    recovery_diag_.contiguous = false;
++    recovery_diag_.error = error != nullptr ? *error : "wal layout invalid";
++    Logger::Event(LogLevel::kError, "wal_recover_reject",
++                  {{"reason", recovery_diag_.error}, {"base", std::to_string(base_index_)}});
++    return false;
++  }
++  // `Recover` 不解释 term（term 单调性由 RaftNode 的恢复流程校验，因为 base_term 只在
++  // 那一层可见）；这里保证 WAL 物理顺序 → 逻辑下标连续（无空洞/无重叠）。
++  recovery_diag_.records_recovered = entries->size();
++  if (!OpenActive(error)) {
++    recovery_diag_.error = error != nullptr ? *error : "cannot open active segment";
++    return false;
++  }
++  return true;
+ }
+ 
+ auto WalLog::RewindTo(std::size_t records, std::string *error) -> bool {
+
+===== src/include/replication/snapshot_store.h =====
+--- C:\Users\Administrator\AppData\Local\Temp\dir1_c4_backup\src\include\replication\snapshot_store.h	2026-11-29 01:22:18.566005100 +0800
++++ src/include/replication/snapshot_store.h	2026-11-29 02:28:49.043112700 +0800
+@@ -1,3 +50,23 @@
+   kStateWritten = 1,
+   kManifestWritten = 2,
+   kPublished = 3,
++};
++
++/**
++ * 方向一 C4（恢复确定性）：一次"选代"的结果。
++ *
++ * 恢复只信任**校验通过**的完整代：MANIFEST 字段（version/last_index/last_term/
++ * state_bytes/state_crc）与目录名一致、state.bin 尺寸匹配、CRC32 校验通过。
++ *
++ * `generations_rejected > 0` 表示最新若干代损坏、实际回退了更老一代——这是恢复
++ * 允许的降级（快照是优化，不是唯一真相），但必须记录（日志 + 诊断）而不是静默。
++ */
++struct SnapshotSelection {
++  int last_index{0};              ///< 选中代的 last_index（= 目录名里的数字）
++  int last_term{0};               ///< 选中代的 last_term
++  std::string state_path;         ///< 选中代的 state.bin 路径（交给状态机恢复）
++  std::size_t generations_seen{0};      ///< 磁盘上"形态完整"的代数（`Scan()` 结果）
++  std::size_t generations_rejected{0};  ///< 从新到旧被 MANIFEST/尺寸/CRC 校验拒绝的代数
+@@ -75,6 +92,22 @@
+ 
+   /** 文件快照：把已写好的 state 文件发布成一代，不把整份状态读进内存。 */
+   auto SaveFromFile(int last_index, int last_term, const std::string &state_path, std::string *error) -> bool;
++
++  /**
++   * 方向一 C4（恢复确定性，docs/整合/34 §8）：选最新**完整**快照代。
++   *
++   * 从新到旧逐代校验（`MANIFEST` 字段 + `state.bin` 尺寸 + 流式 CRC32）：
++   *   - 最新代校验失败 → **回退上一代**，直到找到完整代；
++   *   - 所有代都失败 / 没有代 → 返回 false 并填 error（调用方据此 FENCE，拒绝启动）。
++   *
++   * 为什么与 `Load` 分开：`Load` 的契约是"最新一代坏了就报错，绝不悄悄退回旧快照"
++   * （生成/发送路径不允许静默降级）；恢复路径必须能"CRC 错回退上一代"，否则一次
++   * 半截发布就会让整个节点永久拒绝启动。
++   *
++   * 校验是流式的（1 MiB 缓冲），不把整份 state 读进内存——大库恢复时内存占用不随
++   * 快照大小翻倍；选中代的实际装载由调用方（RestoreFromFile 或整份读入）完成。
++   */
++  auto SelectLatestValid(SnapshotSelection *selection, std::string *error) const -> bool;
+ 
+   /** 最新一代的 state 文件路径/大小；用于发送端按块读。 */
+   auto LatestStatePath(int *last_index, int *last_term, std::string *state_path, std::string *error) const -> bool;
+@@ -115,6 +148,21 @@
+   auto Scan() const -> std::vector<Generation>;
+   auto ReadGeneration(const Generation &generation, int *last_index, int *last_term, std::vector<char> *state,
+                       std::string *error) const -> bool;
++  /**
++   * 方向一 C4：解析一代的 MANIFEST 文本并校验"目录名 == last_index"。
++   *
++   * ReadGeneration（整份读入 + CRC 校验）与 SelectLatestValid（流式校验）共用本函数，
++   * 避免两处解析规则漂移。`expected_index` 是 Scan() 从目录名解析出的下标。
++   */
++  auto ParseManifest(const Generation &generation, int *last_index, int *last_term, std::uint64_t *state_bytes,
++                     std::uint32_t *state_crc, std::string *error) const -> bool;
++  /**
++   * 方向一 C4：流式校验一代快照（MANIFEST + state.bin 尺寸 + CRC32）。
++   *
++   * 只读不装载：用于恢复前判断"这一代能不能信"。返回 true 时填 index/term/state 路径。
++   */
++  auto ValidateGeneration(const Generation &generation, int *last_index, int *last_term, std::string *state_path,
++                          std::string *error) const -> bool;
+   void CleanupOlderThan(const std::vector<Generation> &generations);
+ 
+   /** S 类探针调用（默认 nullptr = 零行为变化）。 */
+
+===== src/replication/snapshot_store.cpp =====
+--- C:\Users\Administrator\AppData\Local\Temp\dir1_c4_backup\src\replication\snapshot_store.cpp	2026-11-29 01:41:26.703486300 +0800
++++ src/replication/snapshot_store.cpp	2026-11-29 02:39:03.987704900 +0800
+@@ -1,3 +18,7 @@
+ #include <cstring>
+ #include <filesystem>
+ #include <fstream>
++#include <iterator>
+@@ -273,8 +274,9 @@
+   return true;
+ }
+ 
+-auto SnapshotStore::ReadGeneration(const Generation &generation, int *last_index, int *last_term,
+-                                   std::vector<char> *state, std::string *error) const -> bool {
++auto SnapshotStore::ParseManifest(const Generation &generation, int *last_index, int *last_term,
++                                  std::uint64_t *state_bytes, std::uint32_t *state_crc, std::string *error) const
++    -> bool {
+   const auto manifest_path = (std::filesystem::path(generation.path) / "MANIFEST").string();
+   std::ifstream input(manifest_path);
+   if (!input) {
+@@ -286,8 +288,8 @@
+   int version = 0;
+   int index = 0;
+   int term = 0;
+-  std::uint64_t state_bytes = 0;
+-  uint32_t expected_crc = 0;
++  std::uint64_t bytes = 0;
++  uint32_t crc = 0;
+   bool have_crc = false;
+   std::string line;
+   while (std::getline(input, line)) {
+@@ -304,9 +306,9 @@
+     } else if (key == "last_term") {
+       term = std::atoi(value.c_str());
+     } else if (key == "state_bytes") {
+-      state_bytes = std::strtoull(value.c_str(), nullptr, 10);
++      bytes = std::strtoull(value.c_str(), nullptr, 10);
+     } else if (key == "state_crc") {
+-      expected_crc = static_cast<uint32_t>(std::strtoul(value.c_str(), nullptr, 16));
++      crc = static_cast<uint32_t>(std::strtoul(value.c_str(), nullptr, 16));
+       have_crc = true;
+     }
+   }
+@@ -326,6 +328,30 @@
+     if (error != nullptr) {
+       *error = "MANIFEST has no state_crc";
+     }
++    return false;
++  }
++  if (last_index != nullptr) {
++    *last_index = index;
++  }
++  if (last_term != nullptr) {
++    *last_term = term;
++  }
++  if (state_bytes != nullptr) {
++    *state_bytes = bytes;
++  }
++  if (state_crc != nullptr) {
++    *state_crc = crc;
++  }
++  return true;
++}
++
++auto SnapshotStore::ReadGeneration(const Generation &generation, int *last_index, int *last_term,
++                                   std::vector<char> *state, std::string *error) const -> bool {
++  int index = 0;
++  int term = 0;
++  std::uint64_t state_bytes = 0;
++  uint32_t expected_crc = 0;
++  if (!ParseManifest(generation, &index, &term, &state_bytes, &expected_crc, error)) {
+     return false;
+   }
+ 
+@@ -361,6 +387,69 @@
+   *last_index = index;
+   *last_term = term;
+   state->swap(buffer);
++  return true;
++}
++
++auto SnapshotStore::ValidateGeneration(const Generation &generation, int *last_index, int *last_term,
++                                       std::string *state_path, std::string *error) const -> bool {
++  // 方向一 C4：与 ReadGeneration 同一套校验规则，但 state.bin 只是**流式**过一遍 CRC，
++  // 不整份读进内存（大库恢复时内存占用不随快照大小翻倍）。
++  int index = 0;
++  int term = 0;
++  std::uint64_t state_bytes = 0;
++  uint32_t expected_crc = 0;
++  if (!ParseManifest(generation, &index, &term, &state_bytes, &expected_crc, error)) {
++    return false;
++  }
++  const auto path = (std::filesystem::path(generation.path) / "state.bin").string();
++  if (FileSize(path) != state_bytes) {
++    if (error != nullptr) {
++      *error = "state.bin size does not match MANIFEST";
++    }
++    return false;
++  }
++  std::FILE *file = std::fopen(path.c_str(), "rb");
++  if (file == nullptr) {
++    if (error != nullptr) {
++      *error = "cannot open state.bin";
++    }
++    return false;
++  }
++  uint32_t crc = Crc32Init();
++  std::vector<char> buffer(1U << 20U);
++  std::uint64_t remaining = state_bytes;
++  bool read_ok = true;
++  while (remaining > 0) {
++    const auto want = static_cast<std::size_t>(std::min<std::uint64_t>(buffer.size(), remaining));
++    if (std::fread(buffer.data(), 1, want, file) != want) {
++      read_ok = false;
++      break;
++    }
++    crc = Crc32Update(crc, buffer.data(), want);
++    remaining -= want;
++  }
++  std::fclose(file);
++  if (!read_ok) {
++    if (error != nullptr) {
++      *error = "short read on state.bin";
++    }
++    return false;
++  }
++  if (Crc32Final(crc) != expected_crc) {
++    if (error != nullptr) {
++      *error = "state.bin crc mismatch";
++    }
++    return false;
++  }
++  if (last_index != nullptr) {
++    *last_index = index;
++  }
++  if (last_term != nullptr) {
++    *last_term = term;
++  }
++  if (state_path != nullptr) {
++    *state_path = path;
++  }
+   return true;
+ }
+ 
+@@ -558,6 +647,46 @@
+   }
+   // 只认最新一代：最新一代坏了就报错，绝不悄悄退回旧快照（那会重放已经压缩掉的日志）。
+   return ReadGeneration(generations.back(), last_index, last_term, state, error);
++}
++
++auto SnapshotStore::SelectLatestValid(SnapshotSelection *selection, std::string *error) const -> bool {
++  std::scoped_lock lock(latch_);
++  const auto generations = Scan();
++  if (generations.empty()) {
++    if (error != nullptr) {
++      *error = "no snapshot generation in " + dir_;
++    }
++    return false;
++  }
++  // 方向一 C4（恢复确定性）：从新到旧校验，**最新完整代**胜出；损坏的代逐个回退。
++  std::string last_error;
++  for (auto it = generations.rbegin(); it != generations.rend(); ++it) {
++    int index = 0;
++    int term = 0;
++    std::string state_path;
++    std::string generation_error;
++    if (ValidateGeneration(*it, &index, &term, &state_path, &generation_error)) {
++      if (selection != nullptr) {
++        selection->last_index = index;
++        selection->last_term = term;
++        selection->state_path = std::move(state_path);
++        selection->generations_seen = generations.size();
++        selection->generations_rejected = static_cast<std::size_t>(std::distance(generations.rbegin(), it));
++      }
++      return true;
++    }
++    last_error = "rejected snapshot generation snap-" + std::to_string(it->index) + ": " + generation_error;
++  }
++  if (error != nullptr) {
++    *error = "no complete snapshot generation in " + dir_ + " (" + std::to_string(generations.size()) +
++             " checked, last: " + last_error + ")";
++  }
++  if (selection != nullptr) {
++    // 失败时也回填计数：调用方要把"检查了几代、全部被拒"写进恢复诊断（FENCE 证据）。
++    selection->generations_seen = generations.size();
++    selection->generations_rejected = generations.size();
++  }
++  return false;
+ }
+ 
+ auto SnapshotStore::LatestIndex() const -> int {
+
+===== src/bustub_replica/replica_builder.cpp =====
+--- C:\Users\Administrator\AppData\Local\Temp\dir1_c4_backup\src\bustub_replica\replica_builder.cpp	2026-11-28 18:31:30.093487400 +0800
++++ src/bustub_replica/replica_builder.cpp	2026-11-29 02:44:44.905626700 +0800
+@@ -425,7 +425,14 @@
+   deps_.storage_engine->SetTimelineOptions(MakeWalTimelineOptions(config, wal_timeline));
+   server->SetWalStorage(deps_.storage_engine);  // B7-11
+   // 3b) S6：持久化恢复输入 + 恢复。顺序遵循 C15-8 推荐：
+-  //     Set* → RecoverFromWal（顺带启动 WalWriter）→ LoadHardState → 集群/时序 → Start。
++  //     Set* → RecoverFromWal（内含统一恢复顺序 + 顺带启动 WalWriter）→ LoadHardState →
++  //     集群/时序 → Start。
++  //     方向一 C4（恢复确定性）：`RecoverFromWal` 内部已固定为「WAL/CURRENT（已由
++  //     Builder Open）→ 最新完整快照（CRC/MANIFEST，损坏回退上一代）→ 状态机 Restore →
++  //     从 snapshot+1 扫 WAL（torn tail 截断；缺段/空洞 FENCE）→ 下标连续/term 不回退校验 →
++  //     重放 → commit=applied=base → 加载 HST1」，任一步失败都 fail-fast（kRecovery）。
++  //     这里随后的 `LoadHardState` 是**幂等重读**（兼容 S3/S4 调用方语义）：HST1 已在恢复
++  //     末尾加载并做过 term 不回退校验，重复加载只是把同一份磁盘值再写回一次。
+   //     只有显式 `WithRecovery()` 才执行恢复（默认保持 S3/S4 "调用方自己恢复"语义）。
+   if (deps_.snapshot_store != nullptr) {
+     server->SetSnapshotStore(deps_.snapshot_store);
+@@ -589,6 +596,10 @@
+   server->SetHardState(hard_state.get());
+   // B7-13/B7-14：恢复（旧 main 次序：先 RecoverFromWal、再 LoadHardState；均在
+   // SetClusterPorts/SetTransport 之前，与 items 重建 per-peer 容器前的恢复一致）。
++  // 方向一 C4：`RecoverFromWal` 已按统一顺序完成「快照（CRC 校验/回退）→ WAL 尾部（torn
++  // tail 截断、缺段/空洞 FENCE）→ 下标连续/term 不回退 → commit/applied=base → HST1」；
++  // 失败即 kRecovery（FENCE，拒绝启动）。第二个 LoadHardState 是对同一份磁盘 HST1 的
++  // 幂等重读（保持旧 main 的显式语义；不会改变已校验过的 term/vote）。
+   if (!server->RecoverFromWal(&component_error)) {
+     return Fail(error, ReplicaBuildFailure::kRecovery, "recover: " + component_error);
+   }
+

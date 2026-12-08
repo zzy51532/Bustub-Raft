@@ -1,0 +1,12 @@
+before: artifacts/rollback/P1_S0_20261202/files/src/replication/tcp_transport.cpp
+after : src/replication/tcp_transport.cpp
+tokens before/after: 18947 / 18947
+char-stream (comments/whitespace stripped): EQUAL (len 70530 / 70530)
+PASS: token stream identical (formatting-only change)
+token_equiv_identity rc=0
+before: artifacts/rollback/P1_S0_20261202/files/src/replication/raft_node.cpp
+after : src/replication/raft_node.cpp
+tokens before/after: 12418 / 12418
+char-stream (comments/whitespace stripped): EQUAL (len 48360 / 48360)
+PASS: token stream identical (formatting-only change)
+token_equiv_identity(raft) rc=0

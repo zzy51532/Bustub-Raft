@@ -1,0 +1,1 @@
+[c1] ok：src 下 442 个文件，0 处 C1 违规（不 include crash_point.h / 不引用 crash_point 测试符号）

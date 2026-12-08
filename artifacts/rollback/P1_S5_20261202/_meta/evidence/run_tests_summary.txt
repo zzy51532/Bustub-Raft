@@ -1,0 +1,23 @@
+term_vote_lease_safety_test  RC=0  PASS  
+    [  PASSED  ] 14 tests.
+replication_protocol_test  RC=0  PASS  
+    [  PASSED  ] 10 tests.
+crash_points_test  RC=0  PASS  
+    [  PASSED  ] 1 test.
+    [  PASSED  ] 33 tests.
+    [  SKIPPED ] 1 test.
+multi_node_test  RC=0  PASS  
+    [  PASSED  ] 8 tests.
+cluster_faults_test  RC=0  PASS  
+    [  PASSED  ] 1 test.
+election_test  RC=0  PASS  
+    [  PASSED  ] 4 tests.
+prevote_test  RC=0  PASS  
+    [  PASSED  ] 2 tests.
+partition_test  RC=0  PASS  
+    [  PASSED  ] 3 tests.
+symmetric_raft_test  RC=0  PASS  
+    [  PASSED  ] 1 test.
+s4_lifecycle_regression_test  RC=0  PASS  
+    [  PASSED  ] 7 tests.
+TESTS_RC=0

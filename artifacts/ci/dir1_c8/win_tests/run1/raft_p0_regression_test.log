@@ -1,0 +1,6 @@
+Running main() from gmock_main.cc
+2026-11-28T21:40:22.287Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-11-28T21:40:41.565Z error node=0 event=persist_fail op=propose index=2
+[==========] 10 tests from 1 test suite ran. (19724 ms total)
+[  PASSED  ] 10 tests.
+[snapshot_store] rename failed (attempt 1/4) path=C:\Users\Administrator\AppData\Local\Temp\dir1_c8_win\run1\raft_p0_regression_test\bustub_t09_t05\snap\snap-2.tmp -> C:\Users\Administrator\AppData\Local\Temp\dir1_c8_win\run1\raft_p0_regression_test\bustub_t09_t05\snap\snap-2: Permission denied (os error 13)

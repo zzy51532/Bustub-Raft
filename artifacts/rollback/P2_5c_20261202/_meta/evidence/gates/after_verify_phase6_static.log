@@ -1,0 +1,11 @@
+== 0. static gate（文件 / disk 25 / 61 API / S3 契约 / CI 接线） ==
+[p6] PASS  S1 Phase 6 文件存在（20 个）
+[p6] PASS  C1 disk 25 不变（25 个 WAL/Snapshot/HardState/SqlCommand/SQP5 文件 sha256）  [files=25]
+[p6] PASS  A2 ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+[p6] PASS  A3 公有声明逐字等于 public_api_61.txt 基线（U3：不新增/不删/不改签名；忽略 [[deprecated]] 属性）  [65 vs 65]
+[p6] PASS  S2 disk 25 + 61 API 不变量
+[p6] PASS  S4 S3 可选适配静态契约（默认 OFF / 明确 unsupported / 无 SDK 依赖）
+[p6] PASS  S5 CI 接线（4 个新测试 + p6 静态门禁 + PITR e2e）
+[p6] static gate PASS
+[p6] PASS (static only; 4 checks)
+rc=0

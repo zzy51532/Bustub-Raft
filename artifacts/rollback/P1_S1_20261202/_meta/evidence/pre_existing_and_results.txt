@@ -1,0 +1,30 @@
+== P1-S1 既有失败辨析 @ 2026-12-02T00:55:52+0800
+
+== 1) verify_dir1 / verify_phase6 静态门禁唯一 FAIL：disk 25 中的 sql_state_machine.cpp
+  基线 artifacts/ci/p5_s1_baseline/disk_format.sha256: 352c7c167441d85b7fd216a68ad3e33366ceaaa5195e6ef09d90f283793812bf
+  当前 src/bustub_replica/sql_state_machine.cpp       : cdb6bb4dac9a6ddd7785a955709e788f8ab7a3d07cb70166c7c37f5b1b2c09d3
+  mtime: 2026-12-01 23:59:57+0800（早于 P1-S1 会话开始 2026-12-02 00:32，也早于 P1-S0 00:17）
+  结论：P1-S1 未触碰该文件（本次改动面只有 5 个文件，见 state.txt 末节）；
+        该行漂移来自并行 P0（49a）：docs/整合/49_代码可读性重构计划.md §1.1 P0-3
+        “sql_state_machine.cpp 只加 8 条 WHY/CONTRACT 注释（diff 只有 +//）”，
+        但 artifacts/ci/p5_s1_baseline/disk_format.sha256 未同步 rebaseline。
+  P1-S1 动作：不回滚他人改动、不改 disk 基线；仅报告为既有失败（49a 后续 rebaseline 或 P1 后续步骤处理）。
+
+== 2) format ratchet：S0b 终态红名单 vs P1-S1 后红名单
+  S0b 终态红文件数: 14
+  P1-S1 后红文件数 : 14
+  新增红: 无
+  减少红: 无
+  本次改动文件是否在红名单: 不在（均 clean）
+  说明：format_check 全量 ratchet 失败是 14 个既有红（12 changed-debt + 2 clean-drift），
+        与 S0b 报告 §7.2 的既有红名单一致；`--files` 指定本次 3 个 .cpp 为 rc=0 clean。
+
+== 3) 构建 / 运行汇总（详细日志见 evidence/*.log）
+  Linux 构建 4 target                          OK  [build_linux.log]
+  Linux replication_protocol_test            OK  [run_replication_protocol_test_linux.log]
+  Linux tcp_robustness_test                  OK  [run_tcp_robustness_test_linux.log]
+  Linux log_replication_test                 OK  [run_log_replication_test_linux.log]
+  Windows 构建 bustub_replication+4 target     OK  [build_windows.log]
+  Windows replication_protocol_test          OK  [run_replication_protocol_test_windows.log]
+  Windows tcp_robustness_test                OK  [run_tcp_robustness_test_windows.log]
+  Windows log_replication_test               OK  [run_log_replication_test_windows.log]

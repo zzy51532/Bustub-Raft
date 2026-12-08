@@ -1,0 +1,36 @@
+[build] start 2026-12-02 08:44:40
+[build] nproc=16 targets=replicationd raftctl bustub-replica term_vote_lease_safety_test crash_points_test recovery_determinism_test query_read_index_test replication_protocol_test
+[1/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_read.cpp.o
+[2/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/readiness.cpp.o
+[3/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_apply.cpp.o
+[4/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_snapshot.cpp.o
+[5/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_replication.cpp.o
+[6/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_election.cpp.o
+[7/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replica_server_serve.cpp.o
+[8/30] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_readiness.cpp.o
+[9/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_recovery.cpp.o
+[10/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.o
+[11/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replica_server.cpp.o
+[12/30] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[13/30] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_app.cpp.o
+[14/30] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/replica_builder.cpp.o
+[15/30] Building CXX object tools/raftctl/CMakeFiles/raftctl.dir/raftctl.cpp.o
+[16/30] Building CXX object tools/replicationd/CMakeFiles/replicationd.dir/replicationd.cpp.o
+[17/30] Building CXX object test/CMakeFiles/recovery_determinism_test.dir/recovery/recovery_determinism_test.cpp.o
+[18/30] Building CXX object test/CMakeFiles/term_vote_lease_safety_test.dir/replica/term_vote_lease_safety_test.cpp.o
+[19/30] Building CXX object test/CMakeFiles/query_read_index_test.dir/replica/query_read_index_test.cpp.o
+[20/30] Building CXX object test/CMakeFiles/replication_protocol_test.dir/recovery/replication_protocol_test.cpp.o
+[21/30] Building CXX object test/CMakeFiles/crash_points_test.dir/recovery/crash_points_test.cpp.o
+[22/30] Linking CXX static library lib/libbustub.a
+[23/30] Linking CXX executable bin/raftctl
+[24/30] Linking CXX executable test/recovery_determinism_test
+[25/30] Linking CXX executable test/crash_points_test
+[26/30] Linking CXX executable test/term_vote_lease_safety_test
+[27/30] Linking CXX executable bin/bustub-replica
+[28/30] Linking CXX executable bin/replicationd
+[29/30] Linking CXX executable test/query_read_index_test
+[30/30] Linking CXX executable test/replication_protocol_test
+
+real	1m56.768s
+user	1m9.632s
+sys	0m24.653s

@@ -1,0 +1,165 @@
+================================================================================
+T11 / S5b：ReplicaServer 持久化 / commit / apply / 日志 GC / v1 安装 / 启动恢复
+            方法体迁移到 RaftNode —— 验证记录
+生成：2026-11-27 17:05 CST（Asia/Shanghai）
+环境：WSL2 Ubuntu（Linux 6.18.40.1-microsoft-standard-WSL2，16 vCPU），g++ 15.2.0，
+      CMake 4.2.3 + Ninja 1.13.2，build-linux / RelWithDebInfo
+基线：R5b_before = 当前 S5a 完成树（4 个文件 SHA256 与 artifacts/ci/t10_s5a/after.sha256
+      逐字节一致）；备份在 %TEMP%\t11_backup\（C:\Users\Administrator\AppData\Local\Temp\t11_backup）
+================================================================================
+
+## 0. 结果（一句话）
+
+build-linux 指定 target 及其依赖全量编译通过（BUILD_EXIT=0，0 warning）；指定 8 个 target 共
+48 个用例全绿（OVERALL_FAIL=0）；附加回归 10 个 target 共 71 个用例全绿 + multi_node_test ×10
+全绿 + check_layers.sh OK；**未触发回滚**。只改了 4 个文件：raft_node.h/.cpp（方法体迁入）+
+tcp_transport.h/.cpp（同名一行转发 + 装配 setter 同步借用指针）。不迁 RaftLoop / Vote /
+Apply / Propose / Query / chunked install / wire / disk / CMake，未触碰 build/、snapshot_service。
+
+## 1. 改动文件与哈希（before = S5a 完成树）
+
+| 文件 | before SHA256[:12] / 行数 | after SHA256[:12] / 行数 | diff |
+|---|---|---|---|
+| src/include/replication/tcp_transport.h | 655e239349e4 / 671 | a577799fbd1a / 688 | +26 / -9 |
+| src/include/replication/raft_node.h        | 9fa64f9bfb2c / 350 | 769bb850f652 / 434 | +87 / -3 |
+| src/replication/raft_node.cpp              | e654f8216158 / 241 | 599a0df7a4c6 / 568 | +328 / -1 |
+| src/replication/tcp_transport.cpp          | 8c44a7ec345a / 3557 | b1831f0e1429 / 3321 | +40 / -276 |
+
+- before 4 个哈希 = T10/S5a 完成树 after 哈希（证明基线就是 S5a 完成树）：
+  artifacts/ci/t11_s5b/before/SHA256SUMS.txt；after 完整哈希见 after.sha256。
+- `find src test tools -newermt "2026-11-27 16:49:00" -type f` 只有上面 4 个文件（见 §5）。
+- `raft_core_` 行数：tcp_transport.cpp 377 → 323（-54），说明方法体确实离开了 Facade。
+
+## 2. 迁移明细
+
+### 2.1 方法体迁到 RaftNode（src/replication/raft_node.cpp，行号为 after 树）
+
+   206  RaftNode::SetNodeId                    （新增：节点 id 装配；Majority/ResetDeadline 需要）
+   211  RaftNode::NodeId                      （新增观测）
+   216  RaftNode::PersistHardStateLocked      （原 ReplicaServer::PersistHardStateLocked，
+                                                锁内 fsync 的 E1 历史例外原样保留）
+   232  RaftNode::LoadHardState               （原 ReplicaServer::LoadHardState）
+   245  RaftNode::CompactWal                  （原 ReplicaServer::CompactWal；不持 latch_，只做 WAL IO）
+   265  RaftNode::WalFsyncCount               （原 ReplicaServer::WalFsyncCount）
+   269  RaftNode::RecoverFromWal              （原 ReplicaServer::RecoverFromWal 整个方法体：
+                                                v2 状态机快照优先 / v1 快照前缀重放 / 分段 WAL base 校验 /
+                                                锁内写回 base+commit+last_applied+persisted / 最后启动 WalWriter）
+   385  RaftNode::ApplyCommitted              （原 ReplicaServer::ApplyCommitted；apply_mutex_ 串行化 +
+                                                "锁内取区间 → 锁外 ApplyBatch → 锁内写回 last_applied_" 逐字保留）
+   425  RaftNode::InstallSnapshot             （原 ReplicaServer::InstallSnapshot v1 全量安装；全程持
+                                                core_.apply_latch_，与 Apply()/InstallChunk 串行）
+   487  RaftNode::ResetElectionDeadlineLocked （原 ReplicaServer::ResetElectionDeadlineLocked）
+   494  RaftNode::MajorityIndexLocked         （原 ReplicaServer::MajorityIndexLocked）
+   501  RaftNode::AdvanceCommitLocked         （原 ReplicaServer::AdvanceCommitLocked）
+
+状态访问前缀 raft_core_ → core_；ReplicaServer 成员依赖 → deps_（RaftDeps）里借来的指针：
+新增 wal_writer / snapshot_file / snapshot_store / snapshot_service / install_snapshots_total
+五个借用字段（对象仍由 ReplicaServer 拥有，生命周期不变）。
+
+### 2.2 ReplicaServer 保留同名一行转发（src/replication/tcp_transport.cpp）
+
+  1377  auto ReplicaServer::RecoverFromWal(std::string *error) -> bool { return raft_node_.RecoverFromWal(error); }
+  1380  auto ReplicaServer::LoadHardState(std::string *error) -> bool { return raft_node_.LoadHardState(error); }
+  1398  auto ReplicaServer::CompactWal(int upto_index) -> bool { return raft_node_.CompactWal(upto_index); }
+  1401  auto ReplicaServer::WalFsyncCount() const -> std::uint64_t { return raft_node_.WalFsyncCount(); }
+  1405  void ReplicaServer::ApplyCommitted() { raft_node_.ApplyCommitted(); }
+  1483  ReplicaServer::InstallSnapshot(const SnapshotRequest &request) → return raft_node_.InstallSnapshot(request);
+  1694  void ReplicaServer::ResetElectionDeadlineLocked() { raft_node_.ResetElectionDeadlineLocked(); }
+  1696  auto ReplicaServer::MajorityIndexLocked() -> int { return raft_node_.MajorityIndexLocked(); }
+  1698  void ReplicaServer::AdvanceCommitLocked() { raft_node_.AdvanceCommitLocked(); }
+  2271  auto ReplicaServer::PersistHardStateLocked() -> bool { return raft_node_.PersistHardStateLocked(); }
+
+### 2.3 装配 setter 同步借用指针（唯一双写入口；对象仍是同一份）
+
+  - ReplicaServer 构造：raft_node_.SetNodeId(id)；deps_.snapshot_service = snapshot_service_.get()；
+    deps_.install_snapshots_total = &install_snapshots_total_。
+  - SetWalStorage：deps_.wal_storage = wal_storage_；deps_.wal_writer = wal_writer_.get()。
+  - SetStateMachine：deps_.state_machine_host = state_machine_host_.get()。
+  - SetSnapshotStore：deps_.snapshot_store = snapshot_store_。
+  - SetSnapshotFile / SetHardState（头文件内联）：同步 deps_.snapshot_file / deps_.hard_state。
+
+### 2.4 锁 / 线程红线（逐条保持，无锁变化）
+
+- C15-1：全仓仍只有一把保护 RaftState 的锁（core_.latch_ = raft_core_.latch_ 同一 mutex 对象），
+  本次没有新增锁、没有删除锁。
+- ApplyCommitted 的"锁内取区间 → 锁外 ApplyBatch → 锁内推进 last_applied_"结构逐字保留
+  （C15-4 第 1 条 / R-INV-08）；未取 apply_latch_（F1）。
+- PersistHardStateLocked 仍在核心锁内做 hard-state fsync（C15-3 例外 E1），未挪到锁外。
+- v1 InstallSnapshot 仍走 apply_latch_（C15-4 第 4 条），与 InstallSnapshotChunk 的
+  snapshot_stage_latch_ 是两套互斥，本步未合并（doc12 §6.1 / R13）。
+- RecoverFromWal / CompactWal 的锁外 WAL IO 与文件 IO 位置不变；RestoreFromWal 仍只能在
+  Start()/StartRaft() 前调用（现有调用点全在装配期）。
+- 未改 RaftLoop / Vote / Apply / Propose / Query / InstallSnapshotChunk / wire / disk /
+  snapshot_service / CMake（diff hunk 只落在上面 10 个方法与 6 处装配点）。
+
+## 3. 构建与测试
+
+构建（artifacts/ci/t11_s5b/logs/build.log）：BUILD_EXIT=0，0 warning，19 步增量编译链接
+（含 raft_node.cpp / tcp_transport.cpp），最终验收构建 `ninja: no work to do`。
+
+指定 8 个 target（artifacts/ci/t11_s5b/run_tests.sh，OVERALL_FAIL=0）：
+
+| target | 用例数 | 结果 | 日志 |
+|---|---|---|---|
+| election_test         | 4  | PASSED | logs/election_test.log |
+| multi_node_test       | 6  | PASSED | logs/multi_node_test.log |
+| partition_test        | 3  | PASSED | logs/partition_test.log |
+| chunked_snapshot_test | 9  | PASSED | logs/chunked_snapshot_test.log |
+| log_replication_test  | 9  | PASSED | logs/log_replication_test.log |
+| snapshot_test         | 1  | PASSED | logs/snapshot_test.log（v1 InstallSnapshot 路径） |
+| snapshot_state_test   | 10 | PASSED | logs/snapshot_state_test.log（v2 快照 + RecoverFromWal） |
+| durability_test       | 6  | PASSED | logs/durability_test.log（WAL/hard-state 重启恢复） |
+
+合计 8 个指定 target = 48 个用例全绿。
+
+附加回归（artifacts/ci/t11_s5b/run_extra.sh，EXTRA_EXIT=0；覆盖 S5b 其余验收 target）：
+
+| target | 用例数 | 结果 |
+|---|---|---|
+| compaction_test            | 4  | PASSED（CompactWal 转发） |
+| append_batch_test          | 2  | PASSED（WAL 组提交 + 恢复） |
+| linearizability_test       | 7  | PASSED |
+| crash_matrix_test          | 4  | PASSED |
+| log_recovery_test          | 1  | PASSED |
+| fault_injection_test       | 5  | PASSED（含 RecoverFromWal 失败路径） |
+| wal_log_test               | 15 | PASSED（v1 快照/WAL 恢复） |
+| metrics_test               | 3  | PASSED（WalFsyncCount / install 计数 gauge） |
+| raft_node_test             | 23 | PASSED（RaftDeps 扩展后默认全空） |
+| s4_lifecycle_regression_test | 7 | PASSED |
+
+附加：multi_node_test 连续 10 次全绿（logs/multi_node_repeat/，10 PASS / 0 FAIL）；
+`bash scripts/linux/check_layers.sh` → `[layers] ok：core 不依赖 test harness`（exit 0）。
+装配路径集成编译：`bustub-replica / replicationd / replication-demo / raft-cluster-demo / raftctl`
+五个 target 全部 BUILD_EXIT=0（logs/extra/build_tools.log），覆盖 main.cpp 里
+SetSnapshotFile / SetWalStorage / RecoverFromWal / SetHardState / LoadHardState 的真实装配顺序。
+合计附加 = 71 个用例全绿；本次共 48 + 71 = 119 个用例通过。
+
+## 4. 备份与回滚
+
+- 用户指定备份目录：`%TEMP%\t11_backup`（= C:\Users\Administrator\AppData\Local\Temp\t11_backup）
+  含 tcp_transport.h / tcp_transport.cpp / raft_node.h / raft_node.cpp 的 before 副本
+  （SHA256 见该目录 before.sha256；与 artifacts/ci/t11_s5b/before/SHA256SUMS.txt 一致）。
+- 回滚方式（若需）：把 4 个 before 文件复制回 src，即回到 R5b_before = S5a 完成树；
+  `%TEMP%\t11_backup\after.sha256` 记录本次落地后的哈希，便于双向核对。
+- artifacts/ci/t11_s5b/tcp_transport.cpp.diff 保留 Facade 侧完整 diff，便于审计"只删方法体"。
+
+## 5. 范围核对（未触碰清单）
+
+- `find src test tools -newermt "2026-11-27 16:49:00" -type f` → 只有上述 4 个文件。
+- 未触碰：build/（未构建/未修改 Windows build）、build-linux/（仅 CMake/Ninja 产物）、
+  src/replication/snapshot_service.cpp/.h、wire 编解码、disk/WAL 格式、CMakeLists.txt、test/ 下任何文件。
+- 编译零 warning；cpplint（工程同参数）：before 27 项（含 2 项因 before 副本位于 artifacts/
+  路径产生的 build/include 误报）/ after 21 项；line_length 20 → 18，其余类别与 before 相同，
+  即本次没有引入新的静态检查告警。
+- 备份完整性：`%TEMP%\t11_backup` 的 4 个副本与 artifacts/ci/t11_s5b/before 及记录的
+  before SHA256 三方一致（4/4 OK）；after.sha256 与当前 4 个源文件一致（4/4 OK）。
+
+## 6. 证据文件清单（artifacts/ci/t11_s5b/）
+
+  before/（4 个 before 文件 + SHA256SUMS.txt）
+  after.sha256、env.txt
+  logs/build.log、logs/*.log（8 个指定 target）
+  logs/extra/build.log、logs/extra/*.log（10 个附加 target + cpplint + check_layers + build_tools）
+  logs/multi_node_repeat/run01..10.log
+  logs/binaries.sha256（8 个测试二进制）
+  run_tests.sh、run_extra.sh、tcp_transport.cpp.diff

@@ -1,0 +1,19 @@
+[1/19] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replicated_wal.cpp.o
+[2/19] Building CXX object test/CMakeFiles/election_test.dir/recovery/election_test.cpp.o
+[3/19] Building CXX object test/CMakeFiles/snapshot_test.dir/recovery/snapshot_test.cpp.o
+[4/19] Building CXX object test/CMakeFiles/partition_test.dir/recovery/partition_test.cpp.o
+[5/19] Building CXX object test/CMakeFiles/durability_test.dir/recovery/durability_test.cpp.o
+[6/19] Building CXX object test/CMakeFiles/multi_node_test.dir/recovery/multi_node_test.cpp.o
+[7/19] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[8/19] Building CXX object test/CMakeFiles/chunked_snapshot_test.dir/recovery/chunked_snapshot_test.cpp.o
+[9/19] Building CXX object test/CMakeFiles/snapshot_state_test.dir/recovery/snapshot_state_test.cpp.o
+[10/19] Building CXX object test/CMakeFiles/log_replication_test.dir/recovery/log_replication_test.cpp.o
+[11/19] Linking CXX static library lib/libbustub.a
+[12/19] Linking CXX executable test/election_test
+[13/19] Linking CXX executable test/snapshot_test
+[14/19] Linking CXX executable test/durability_test
+[15/19] Linking CXX executable test/multi_node_test
+[16/19] Linking CXX executable test/partition_test
+[17/19] Linking CXX executable test/chunked_snapshot_test
+[18/19] Linking CXX executable test/snapshot_state_test
+[19/19] Linking CXX executable test/log_replication_test

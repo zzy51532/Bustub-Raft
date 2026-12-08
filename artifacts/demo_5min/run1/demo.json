@@ -1,0 +1,443 @@
+{
+  "schema": "bustub-demo/1",
+  "scenario": "all",
+  "result": "PASS",
+  "exit_code": 0,
+  "started_at": "2026-12-01T16:54:27+08:00",
+  "duration_ms": 11215,
+  "platform": {
+    "os": "Linux",
+    "kernel": "6.18.40.1-microsoft-standard-WSL2",
+    "arch": "x86_64"
+  },
+  "assertions_total": 83,
+  "assertions_passed": 83,
+  "steps": [
+    {
+      "id": 1,
+      "name": "start_cluster",
+      "ok": true,
+      "duration_ms": 970,
+      "observations": {
+        "leader": "node0 term=2 commit=1",
+        "node0_readyz": "ready (HTTP 200)",
+        "node1_readyz": "ready (HTTP 200)",
+        "node2_readyz": "ready (HTTP 200)",
+        "node_pids": "node0=508 node1=510 node2=512"
+      },
+      "evidence": "node_pids=node0=508 node1=510 node2=512; node0_readyz=ready (HTTP 200); node1_readyz=ready (HTTP 200); node2_readyz=ready (HTTP 200); leader=node0 term=2 commit=1; ",
+      "assertions": [
+        {
+          "name": "readyz_3_of_3",
+          "ok": true
+        },
+        {
+          "name": "leader_elected",
+          "ok": true
+        },
+        {
+          "name": "leader_port_in_cluster",
+          "ok": true
+        },
+        {
+          "name": "leader_commit_index_ge_1",
+          "ok": true
+        },
+        {
+          "name": "single_leader",
+          "ok": true
+        },
+        {
+          "name": "followers_2",
+          "ok": true
+        },
+        {
+          "name": "processes_3_alive",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "sql_write",
+      "ok": true,
+      "duration_ms": 317,
+      "observations": {
+        "leader_metrics": "commit=12 applied=12 apply_lag=0",
+        "rows": "COUNT(*)=10 SUM(v)=45",
+        "wait_log": "ok log>=12"
+      },
+      "evidence": "rows=COUNT(*)=10 SUM(v)=45; wait_log=ok log>=12; leader_metrics=commit=12 applied=12 apply_lag=0; ",
+      "assertions": [
+        {
+          "name": "create_table_rc",
+          "ok": true
+        },
+        {
+          "name": "create_table_ok",
+          "ok": true
+        },
+        {
+          "name": "inserts_10_ok",
+          "ok": true
+        },
+        {
+          "name": "count_10",
+          "ok": true
+        },
+        {
+          "name": "sum_45",
+          "ok": true
+        },
+        {
+          "name": "all_nodes_log_ge_12",
+          "ok": true
+        },
+        {
+          "name": "commit_eq_applied",
+          "ok": true
+        },
+        {
+          "name": "apply_lag_0",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "failover",
+      "ok": true,
+      "duration_ms": 1712,
+      "observations": {
+        "act_duration": "1700ms",
+        "failover": "new_leader=node1 term=3 failover=635ms",
+        "follower_catchup": "ok log>=17",
+        "follower_restart_readyz": "ready (HTTP 200)",
+        "leader_before": "node0 follower=node1 term=2",
+        "old_leader_catchup": "ok log>=18",
+        "old_leader_restart_readyz": "ready (HTTP 200)",
+        "status_after": "47285 role=0 leader=1 term=3 log=18 commit=18;43931 role=2 leader=1 term=3 log=18 commit=18;57593 role=0 leader=1 term=3 log=18 commit=18"
+      },
+      "evidence": "leader_before=node0 follower=node1 term=2; follower_restart_readyz=ready (HTTP 200); follower_catchup=ok log>=17; failover=new_leader=node1 term=3 failover=635ms; old_leader_restart_readyz=ready (HTTP 200); old_leader_catchup=ok log>=18; status_after=47285 role=0 leader=1 term=3 log=18 commit=18;43931 role=2 leader=1 term=3 log=18 commit=18;57593 role=0 leader=1 term=3 log=18 commit=18; act_duration=1700ms; ",
+      "assertions": [
+        {
+          "name": "alive_after_follower_kill",
+          "ok": true
+        },
+        {
+          "name": "quorum_writes_5_ok",
+          "ok": true
+        },
+        {
+          "name": "count_15_with_2_of_3",
+          "ok": true
+        },
+        {
+          "name": "follower_restart_readyz",
+          "ok": true
+        },
+        {
+          "name": "follower_catchup_log_ge_17",
+          "ok": true
+        },
+        {
+          "name": "new_leader_within_5s",
+          "ok": true
+        },
+        {
+          "name": "new_leader_differs_from_old",
+          "ok": true
+        },
+        {
+          "name": "term_increased",
+          "ok": true
+        },
+        {
+          "name": "count_15_after_failover",
+          "ok": true
+        },
+        {
+          "name": "old_leader_restart_readyz",
+          "ok": true
+        },
+        {
+          "name": "old_leader_catchup_log_ge_18",
+          "ok": true
+        },
+        {
+          "name": "processes_3_alive_after_recovery",
+          "ok": true
+        },
+        {
+          "name": "act_duration_le_5s",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "snapshot_pitr",
+      "ok": true,
+      "duration_ms": 6648,
+      "observations": {
+        "act_duration": "6636ms",
+        "after_post_writes": "COUNT=20 SUM=190",
+        "archive_meta": "index=18 term=3 bytes=139614 crc=7284e0fd",
+        "before_snapshot": "COUNT=15 SUM=105 leader=node1",
+        "objects_wal": "segments=1 last_index=23",
+        "pitr": "target=21 rc=0",
+        "pitr_info": "snapshot=18 target=21 records_replayed=3 hard_state_term=3",
+        "restored": "COUNT=18 SUM=153 rows=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17",
+        "restored_readyz": "ready (HTTP 200)",
+        "snapshot": "index=18 term=3 bytes=139614",
+        "wal_seed": "segments=1"
+      },
+      "evidence": "before_snapshot=COUNT=15 SUM=105 leader=node1; snapshot=index=18 term=3 bytes=139614; archive_meta=index=18 term=3 bytes=139614 crc=7284e0fd; after_post_writes=COUNT=20 SUM=190; wal_seed=segments=1; objects_wal=segments=1 last_index=23; pitr=target=21 rc=0; pitr_info=snapshot=18 target=21 records_replayed=3 hard_state_term=3; restored_readyz=ready (HTTP 200); restored=COUNT=18 SUM=153 rows=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17; act_duration=6636ms; ",
+      "assertions": [
+        {
+          "name": "snapshot_rc",
+          "ok": true
+        },
+        {
+          "name": "snapshot_output",
+          "ok": true
+        },
+        {
+          "name": "snapshot_index_positive",
+          "ok": true
+        },
+        {
+          "name": "snapshot_manifest_exists",
+          "ok": true
+        },
+        {
+          "name": "snapshot_state_exists",
+          "ok": true
+        },
+        {
+          "name": "snapshot_manifest_last_index",
+          "ok": true
+        },
+        {
+          "name": "snapshot_archived_within_8s",
+          "ok": true
+        },
+        {
+          "name": "archive_meta_consistent",
+          "ok": true
+        },
+        {
+          "name": "post_snapshot_inserts_5_ok",
+          "ok": true
+        },
+        {
+          "name": "count_after_post_writes",
+          "ok": true
+        },
+        {
+          "name": "sum_after_post_writes",
+          "ok": true
+        },
+        {
+          "name": "cluster_stopped_no_process",
+          "ok": true
+        },
+        {
+          "name": "wal_segments_seeded",
+          "ok": true
+        },
+        {
+          "name": "archive_now_rc0",
+          "ok": true
+        },
+        {
+          "name": "object_wal_manifest",
+          "ok": true
+        },
+        {
+          "name": "object_wal_timeline",
+          "ok": true
+        },
+        {
+          "name": "object_wal_segments_ge_1",
+          "ok": true
+        },
+        {
+          "name": "wal_manifest_last_index_gt_snapshot",
+          "ok": true
+        },
+        {
+          "name": "pitr_restore_rc0",
+          "ok": true
+        },
+        {
+          "name": "pitr_info_snapshot_index",
+          "ok": true
+        },
+        {
+          "name": "pitr_info_target_index",
+          "ok": true
+        },
+        {
+          "name": "pitr_info_last_wal_index",
+          "ok": true
+        },
+        {
+          "name": "pitr_info_records_replayed",
+          "ok": true
+        },
+        {
+          "name": "pitr_info_restore_mode",
+          "ok": true
+        },
+        {
+          "name": "pitr_hard_state_term_floor",
+          "ok": true
+        },
+        {
+          "name": "pitr_voted_for_minus_one",
+          "ok": true
+        },
+        {
+          "name": "hst_term_hard_state.bin",
+          "ok": true
+        },
+        {
+          "name": "hst_voted_for_hard_state.bin",
+          "ok": true
+        },
+        {
+          "name": "hst_term_raft_hard_state.bin",
+          "ok": true
+        },
+        {
+          "name": "hst_voted_for_raft_hard_state.bin",
+          "ok": true
+        },
+        {
+          "name": "restored_readyz",
+          "ok": true
+        },
+        {
+          "name": "restored_no_fence_log",
+          "ok": true
+        },
+        {
+          "name": "restored_raft_term_floor",
+          "ok": true
+        },
+        {
+          "name": "restored_count_18",
+          "ok": true
+        },
+        {
+          "name": "restored_sum_153",
+          "ok": true
+        },
+        {
+          "name": "restored_rows_exact",
+          "ok": true
+        },
+        {
+          "name": "act_duration_le_30s",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "metrics_boundary",
+      "ok": true,
+      "duration_ms": 1347,
+      "observations": {
+        "archive": "last_snapshot_index=18 lag_seconds=0 failures=0",
+        "fence": "rc=2 readyz_ever=0 log=fence_missing_hst.node.log",
+        "residual": "processes=0 listening_ports=0",
+        "restored_readyz": "readyz=ready /healthz=ok (HTTP 200) raft_snapshot_index=18"
+      },
+      "evidence": "restored_readyz=readyz=ready /healthz=ok (HTTP 200) raft_snapshot_index=18; archive=last_snapshot_index=18 lag_seconds=0 failures=0; fence=rc=2 readyz_ever=0 log=fence_missing_hst.node.log; residual=processes=0 listening_ports=0; ",
+      "assertions": [
+        {
+          "name": "restored_readyz_200",
+          "ok": true
+        },
+        {
+          "name": "restored_readyz_body",
+          "ok": true
+        },
+        {
+          "name": "restored_healthz_200",
+          "ok": true
+        },
+        {
+          "name": "restored_healthz_body",
+          "ok": true
+        },
+        {
+          "name": "restored_snapshot_index",
+          "ok": true
+        },
+        {
+          "name": "restored_apply_lag_0",
+          "ok": true
+        },
+        {
+          "name": "all_nodes_apply_lag_0",
+          "ok": true
+        },
+        {
+          "name": "all_nodes_persist_errors_0",
+          "ok": true
+        },
+        {
+          "name": "all_nodes_propose_failures_0",
+          "ok": true
+        },
+        {
+          "name": "all_nodes_archive_failures_0",
+          "ok": true
+        },
+        {
+          "name": "leader_archive_last_snapshot_index",
+          "ok": true
+        },
+        {
+          "name": "leader_archive_lag_seconds_lt_10",
+          "ok": true
+        },
+        {
+          "name": "leader_raft_snapshot_index",
+          "ok": true
+        },
+        {
+          "name": "fence_rejected_rc_nonzero",
+          "ok": true
+        },
+        {
+          "name": "fence_never_readyz_200",
+          "ok": true
+        },
+        {
+          "name": "fence_log_term_fence",
+          "ok": true
+        },
+        {
+          "name": "no_residual_processes",
+          "ok": true
+        },
+        {
+          "name": "no_residual_listening_ports",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "artifacts": {
+    "dir": "/tmp/bustub-demo-XNPx1NmD",
+    "keep": false,
+    "scene_kept": false,
+    "json": "demo.json"
+  },
+  "inject_fail": "none",
+  "failures": []
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="11" failures="0" disabled="0" errors="0" time="0.031" timestamp="2026-11-28T01:58:33.534" name="AllTests">
+  <testsuite name="StartupTest" tests="11" failures="0" disabled="0" skipped="0" errors="0" time="0.031" timestamp="2026-11-28T01:58:33.534">
+    <testcase name="AcceptsAValidConfigAndCreatesDirectories" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="63" status="run" result="completed" time="0.002" timestamp="2026-11-28T01:58:33.534" classname="StartupTest" />
+    <testcase name="RejectsMonitoringOnTheRaftPort" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="72" status="run" result="completed" time="0.002" timestamp="2026-11-28T01:58:33.537" classname="StartupTest" />
+    <testcase name="RejectsUnknownStateMachineAndMissingSnapshotDir" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="80" status="run" result="completed" time="0.003" timestamp="2026-11-28T01:58:33.539" classname="StartupTest" />
+    <testcase name="RejectsDuplicatePeerPortsAndOutOfRangeNode" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="92" status="run" result="completed" time="0.004" timestamp="2026-11-28T01:58:33.543" classname="StartupTest" />
+    <testcase name="WarnsWhenElectionTimeoutIsTooCloseToHeartbeat" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="103" status="run" result="completed" time="0.002" timestamp="2026-11-28T01:58:33.547" classname="StartupTest" />
+    <testcase name="ProbeRejectsAPathThatIsAFile" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="113" status="run" result="completed" time="0." timestamp="2026-11-28T01:58:33.550" classname="StartupTest" />
+    <testcase name="AcceptsPhase5NetworkFieldsAndCreatesArchiveDbDirs" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="127" status="run" result="completed" time="0.002" timestamp="2026-11-28T01:58:33.550" classname="StartupTest" />
+    <testcase name="RejectsPhase5NetworkFieldViolations" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="142" status="run" result="completed" time="0.004" timestamp="2026-11-28T01:58:33.553" classname="StartupTest" />
+    <testcase name="RejectsPhase5SqlAndPhase6ReservedFields" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="164" status="run" result="completed" time="0.004" timestamp="2026-11-28T01:58:33.557" classname="StartupTest" />
+    <testcase name="RejectsPhase5UnsafeLeaseConfig" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="190" status="run" result="completed" time="0.002" timestamp="2026-11-28T01:58:33.562" classname="StartupTest" />
+    <testcase name="NewWarningsDoNotBlockDaemonStartup" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="205" status="run" result="completed" time="0.001" timestamp="2026-11-28T01:58:33.564" classname="StartupTest" />
+  </testsuite>
+</testsuites>

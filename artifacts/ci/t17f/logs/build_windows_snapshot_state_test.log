@@ -1,0 +1,4 @@
+[1/4] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_store.cpp.obj
+[2/4] Linking CXX static library lib\libbustub.a
+[3/4] Building CXX object test/CMakeFiles/snapshot_state_test.dir/recovery/snapshot_state_test.cpp.obj
+[4/4] Linking CXX executable test\snapshot_state_test.exe

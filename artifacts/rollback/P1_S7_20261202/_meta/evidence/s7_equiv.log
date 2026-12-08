@@ -1,0 +1,146 @@
+PASS  E1a before 副本 == P1-S6 after 基线（raft_node.cpp sha256）
+PASS  E1b before CMakeLists.txt == P1-S6 after 基线
+PASS  E1c raft_node.h 零 diff（sha256 与冻结基线相同）
+PASS  E1d raft_snapshot.cpp 存在（S7 新增）
+PASS  E1e 冻结文件未改：scripts/linux/verify_dir1.sh
+PASS  E1e 冻结文件未改：src/replication/tcp_transport.cpp
+PASS  E1e 冻结文件未改：src/replication/wire_codec.cpp
+PASS  E1e 冻结文件未改：src/replication/wire_codec_internal.h
+PASS  E1e 冻结文件未改：src/replication/socket_internal.h
+PASS  E1e 冻结文件未改：src/replication/socket_posix.cpp
+PASS  E1e 冻结文件未改：src/replication/replica_server.cpp
+PASS  E1e 冻结文件未改：src/replication/replica_server_serve.cpp
+PASS  E1e 冻结文件未改：src/replication/replica_server_internal.h
+PASS  E1e 冻结文件未改：src/replication/raft_recovery.cpp
+PASS  E1e 冻结文件未改：src/replication/raft_apply.cpp
+PASS  E1e 冻结文件未改：src/replication/raft_election.cpp
+PASS  E1e 冻结文件未改：src/replication/raft_node_internal.h
+PASS  E1e 冻结文件未改：src/replication/raft_replication.cpp
+PASS  E1e 冻结文件未改：src/replication/raft_read.cpp
+PASS  E2a 3 个删除段行数合计 = 185
+PASS  E2b 3 个删除段均以换行结束（按行边界删除）
+PASS  E2c after + 3 个被删段按原位插回 == before（逐字节还原；0 行改写）
+PASS  E2d 行数账：610 − 425 = 185
+PASS  E2e 行数 610 → 425（−185）
+PASS  E2f after == before − {308-386, 399-414, 420-509}（3 段直接删除）
+PASS  E2g diff 只有 3 处 delete（0 处 replace/insert；实际 ['delete', 'delete', 'delete']）
+PASS  E2h 删除行合计 = 185
+PASS  E3[InstallSnapshot] before 行号 = 登记值 308-385（实际 308-385）
+PASS  E3[InstallSnapshot] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[InstallSnapshot] 函数体逐字节 + 逐 token + 锁 token 相等（78 行 / 472 tokens）
+PASS  E3[SnapshotTermAt] before 行号 = 登记值 399-403（实际 399-403）
+PASS  E3[SnapshotTermAt] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[SnapshotTermAt] 函数体逐字节 + 逐 token + 锁 token 相等（5 行 / 38 tokens）
+PASS  E3[SnapshotBaseIndex] before 行号 = 登记值 405-408（实际 405-408）
+PASS  E3[SnapshotBaseIndex] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[SnapshotBaseIndex] 函数体逐字节 + 逐 token + 锁 token 相等（4 行 / 25 tokens）
+PASS  E3[CompactRaftLog] before 行号 = 登记值 410-413（实际 410-413）
+PASS  E3[CompactRaftLog] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[CompactRaftLog] 函数体逐字节 + 逐 token + 锁 token 相等（4 行 / 25 tokens）
+PASS  E3[OnHigherTerm] before 行号 = 登记值 420-429（实际 420-429）
+PASS  E3[OnHigherTerm] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[OnHigherTerm] 函数体逐字节 + 逐 token + 锁 token 相等（10 行 / 44 tokens）
+PASS  E3[OnSnapshotSent] before 行号 = 登记值 431-438（实际 431-438）
+PASS  E3[OnSnapshotSent] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[OnSnapshotSent] 函数体逐字节 + 逐 token + 锁 token 相等（8 行 / 88 tokens）
+PASS  E3[AdoptLeader] before 行号 = 登记值 440-456（实际 440-456）
+PASS  E3[AdoptLeader] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[AdoptLeader] 函数体逐字节 + 逐 token + 锁 token 相等（17 行 / 68 tokens）
+PASS  E3[InstallBase] before 行号 = 登记值 458-486（实际 458-486）
+PASS  E3[InstallBase] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[InstallBase] 函数体逐字节 + 逐 token + 锁 token 相等（29 行 / 156 tokens）
+PASS  E3[FenceInstall] before 行号 = 登记值 488-501（实际 488-501）
+PASS  E3[FenceInstall] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[FenceInstall] 函数体逐字节 + 逐 token + 锁 token 相等（14 行 / 72 tokens）
+PASS  E3[InstallFenced] before 行号 = 登记值 503-503（实际 503-503）
+PASS  E3[InstallFenced] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[InstallFenced] 函数体逐字节 + 逐 token + 锁 token 相等（1 行 / 21 tokens）
+PASS  E3[InstallFenceReason] before 行号 = 登记值 505-508（实际 505-508）
+PASS  E3[InstallFenceReason] 定义恰好 1 处且只在 raft_snapshot.cpp
+PASS  E3[InstallFenceReason] 函数体逐字节 + 逐 token + 锁 token 相等（4 行 / 23 tokens）
+PASS  E3z 11/11 定义全部等价
+PASS  E4[InstallSnapshot] token 出现次数守恒（before 1 == after 1）
+PASS  E4[SnapshotTermAt] token 出现次数守恒（before 1 == after 1）
+PASS  E4[SnapshotBaseIndex] token 出现次数守恒（before 1 == after 1）
+PASS  E4[CompactRaftLog] token 出现次数守恒（before 1 == after 1）
+PASS  E4[OnHigherTerm] token 出现次数守恒（before 1 == after 1）
+PASS  E4[OnSnapshotSent] token 出现次数守恒（before 1 == after 1）
+PASS  E4[AdoptLeader] token 出现次数守恒（before 1 == after 1）
+PASS  E4[InstallBase] token 出现次数守恒（before 1 == after 1）
+PASS  E4[FenceInstall] token 出现次数守恒（before 3 == after 3）
+PASS  E4[InstallFenced] token 出现次数守恒（before 1 == after 1）
+PASS  E4[InstallFenceReason] token 出现次数守恒（before 1 == after 1）
+PASS  E4[StepDownLocked] token 出现次数守恒（before 2 == after 2）
+PASS  E4[BecomeFollowerLocked] token 出现次数守恒（before 1 == after 1）
+PASS  E4[PersistHardStateLocked] token 出现次数守恒（before 1 == after 1）
+PASS  E4[ApplyCommitted] token 出现次数守恒（before 0 == after 0）
+PASS  E4[MonotonicNow] token 出现次数守恒（before 6 == after 6）
+PASS  E4[install_fenced_] token 出现次数守恒（before 3 == after 3）
+PASS  E4[install_fence_reason_] token 出现次数守恒（before 2 == after 2）
+PASS  E4[persist_errors_] token 出现次数守恒（before 5 == after 5）
+PASS  E4z 锁 token 全集守恒（before scoped_lock=38, latch_=38, apply_latch_=2, apply_mutex_=1 == after scoped_lock=38, latch_=38, apply_latch_=2, apply_mutex_=1）
+PASS  E4y raft_node.cpp 锁 token 减少量 == 被删段锁 token 量（剩余 scoped_lock=23, latch_=24, apply_latch_=1, apply_mutex_=1）
+PASS  E4x 快照文件锁 token ⊇ 被搬函数锁 token（scoped_lock=15, latch_=14, apply_latch_=1）
+PASS  E5a CMakeLists.txt 行数 +3（123 − 120）
+PASS  E5b CMake 新增行 = 2 注释 + raft_snapshot.cpp
+PASS  E5c bustub_replication 源列表含 raft_snapshot.cpp
+PASS  E5d CMake 只插入 3 行（删除新增行后逐字节还原 before）
+PASS  E6a[InstallSnapshot] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6a[SnapshotTermAt] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6a[SnapshotBaseIndex] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6a[CompactRaftLog] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6a[OnHigherTerm] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6a[OnSnapshotSent] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6a[AdoptLeader] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6a[InstallBase] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6a[FenceInstall] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6a[InstallFenced] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6a[InstallFenceReason] 在 raft_snapshot.cpp、不在 raft_node.cpp
+PASS  E6c[Latch] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[ApplyLatch] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[ApplyMutex] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[ClusterSize] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[PersistErrors] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[ApplyErrors] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[WalBaseIndex] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[LeaseReads] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[LeaseFallbacks] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[MetricRefs] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[ClusterPorts] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[FollowerLagEntries] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[Transport] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[SetTransportLocked] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[LeaseConfigSafeLocked] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[RevalidateLeaseLocked] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[InvalidateLeaseLocked] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[LeaseValidLocked] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[MajorityIndex] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[AdvanceCommitIndex] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6c[ResetElectionDeadline] S5e 访问器 / 观测 / 配置 / 纯函数仍留在 raft_node.cpp
+PASS  E6f 崩溃点钩子 on_install_stage 调用点守恒（before 3 == snapshot 3，doc34 I-7 三阶段）
+PASS  E6g InvokeTestHook 调用点账：raft_node.cpp 3 → raft_snapshot.cpp 3
+PASS  E6h 全树 InvokeTestHook 调用点 14 = snapshot 3 + replication 9 + apply 2（不丢不重）
+PASS  E7a token 账：before 3496 == raft_node 2464 + 被删段 1032
+PASS  E7b 被删段 tokens == 11 个函数体 tokens（1032；段内只有定义 + 空行）
+PASS  E7c snapshot tokens 1087 = 被搬 1032 + 脚手架 55
+PASS  E7d 行数账：610 = 425 + 185
+PASS  E7e S7 后 raft_node.cpp 425 行 / raft_snapshot.cpp 227 行，均 ≤550
+PASS  E8[MajorityIndexLocked] 定义仍在 raft_replication.cpp（S6 不回退）
+PASS  E8[AdvanceCommitLocked] 定义仍在 raft_replication.cpp（S6 不回退）
+PASS  E8[AppendEntries] 定义仍在 raft_replication.cpp（S6 不回退）
+PASS  E8[ReplicateOnce] 定义仍在 raft_replication.cpp（S6 不回退）
+PASS  E8[Propose] 定义仍在 raft_replication.cpp（S6 不回退）
+PASS  E8[Query] 定义仍在 raft_read.cpp（S6 不回退）
+PASS  E9[ResetElectionDeadlineLocked] 定义仍在 raft_election.cpp（S5 不回退）
+PASS  E9[BecomeFollowerLocked] 定义仍在 raft_election.cpp（S5 不回退）
+PASS  E9[StepDownLocked] 定义仍在 raft_election.cpp（S5 不回退）
+PASS  E9[BecomeCandidateLocked] 定义仍在 raft_election.cpp（S5 不回退）
+PASS  E9[Vote] 定义仍在 raft_election.cpp（S5 不回退）
+PASS  E9[StartRaft] 定义仍在 raft_election.cpp（S5 不回退）
+PASS  E9[RaftStarted] 定义仍在 raft_election.cpp（S5 不回退）
+PASS  E9[StopRaft] 定义仍在 raft_election.cpp（S5 不回退）
+PASS  E9[RaftLoop] 定义仍在 raft_election.cpp（S5 不回退）
+PASS  E9[StartElection] 定义仍在 raft_election.cpp（S5 不回退）
+PASS  E10 定义守恒：before 70 == raft_node 59 + snapshot 11
+
+checks: PASS=144 FAIL=0

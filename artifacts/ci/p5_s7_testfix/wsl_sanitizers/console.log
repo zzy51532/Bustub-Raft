@@ -1,0 +1,13 @@
+build cfg=asan rc=0 sec=20 warnings=0
+cfg=asan round=1 rc=0 sec=0s sanitizer_err=0 [  PASSED  ] 2 tests.
+cfg=asan round=2 rc=0 sec=1s sanitizer_err=0 [  PASSED  ] 2 tests.
+cfg=asan round=3 rc=0 sec=0s sanitizer_err=0 [  PASSED  ] 2 tests.
+build cfg=tsan rc=0 sec=19 warnings=0
+cfg=tsan round=1 rc=0 sec=0s sanitizer_err=0 [  PASSED  ] 2 tests.
+cfg=tsan round=2 rc=0 sec=1s sanitizer_err=0 [  PASSED  ] 2 tests.
+cfg=tsan round=3 rc=0 sec=0s sanitizer_err=0 [  PASSED  ] 2 tests.
+build cfg=ubsan rc=0 sec=18 warnings=0
+cfg=ubsan round=1 rc=0 sec=0s sanitizer_err=0 [  PASSED  ] 2 tests.
+cfg=ubsan round=2 rc=0 sec=1s sanitizer_err=0 [  PASSED  ] 2 tests.
+cfg=ubsan round=3 rc=0 sec=0s sanitizer_err=0 [  PASSED  ] 2 tests.
+== sanitizer check done 2026-11-28 02:16:36 ==

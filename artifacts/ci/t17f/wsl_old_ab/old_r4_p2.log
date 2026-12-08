@@ -1,0 +1,42 @@
+Running main() from gmock_main.cc
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:133: Failure
+Value of: store.Save(7, 3, state, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.SaveAndLoadRoundTrip (13 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:152: Failure
+Value of: store.Save(i, 1, std::vector<char>{static_cast<char>('0' + i)}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.KeepsOnlyLatestGenerations (11 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:171: Failure
+Value of: store.Save(3, 1, std::vector<char>{'a', 'b', 'c'}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.RejectsCorruptState (12 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:192: Failure
+Value of: store.Save(4, 2, std::vector<char>{'x'}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+
+[  FAILED  ] SnapshotStoreTest.RejectsMissingManifestAndIncompleteTmp (15 ms)
+unknown file: Failure
+C++ exception with description "filesystem error: cannot rename: No such file or directory [/home/administrator/t17f_shared_old/bustub_snapshot_state_test/index-mismatch/snap-6] [/home/administrator/t17f_shared_old/bustub_snapshot_state_test/index-mismatch/snap-9]" thrown in the test body.
+
+[  FAILED  ] SnapshotStoreTest.RejectsManifestIndexMismatch (14 ms)
+/home/administrator/t17-src/test/recovery/snapshot_state_test.cpp:242: Failure
+Value of: v1.Write(4, 2, entries, &error)
+  Actual: false
+Expected: true
+write/fsync/rename failed: /home/administrator/t17f_shared_old/bustub_snapshot_state_test/migrate-v1/legacy.snapshot
+
+[  FAILED  ] SnapshotStoreTest.V1SnapshotCanBeMigratedToV2Generation (4 ms)
+[==========] 6 tests from 1 test suite ran. (73 ms total)
+[  PASSED  ] 0 tests.

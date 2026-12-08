@@ -1,0 +1,54 @@
+--- artifacts/rollback/P2_1a_20261202/files/test/replica/term_vote_lease_safety_test.cpp	2026-12-02 08:20:28.022450200 +0800
++++ test/replica/term_vote_lease_safety_test.cpp	2026-12-02 08:43:17.535487700 +0800
+@@ -23,8 +23,9 @@
+ // 装配说明（不依赖端口 / 真实 socket / WAL / SQL）：
+ //   - 直接构造 `RaftNode`（借用 LogStore + InMemoryRaftTransport + 真实临时 HST1 文件）；
+ //   - 线程只开 RaftLoop（StartRaft/StopRaft），fake peer 由 transport handler 提供；
+-//   - 单调钟用 test/support/faulty_clock.h 注入（`RaftDeps::monotonic_now`），
+-//     测试手动推进时间，因此 lease 边界/时钟跳变是**确定性**的、不 sleep 等过期；
++//   - 单调钟用 test/support/faulty_clock.h 注入（`RaftTestHooks::monotonic_now` 的
++//     raw fn+ctx），测试手动推进时间，因此 lease 边界/时钟跳变是**确定性**的、不 sleep
++//     等过期；
+ //   - 崩溃点探针 / 落盘失败注入都走 `RaftTestHooks`（生产默认 nullptr，零行为变化）。
+ //
+ //===----------------------------------------------------------------------===//
+@@ -203,10 +204,9 @@
+     deps_.fill_append_entries = &FillAppendEntriesForTest;
+     // 方向一 C5：HST1 落盘失败的软故障注入（默认开关关闭 → 行为与生产一致）。
+     deps_.test_hooks.hard_state_save_fail = &HookHardStateSaveFail;
+-    deps_.monotonic_now = [this]() {
+-      std::scoped_lock lock(clock_mutex_);
+-      return clock_.SteadyNow();
+-    };
++    // 方向一 C5（P2-1a）：单调钟注入走 RaftTestHooks 的 raw fn+ctx（static thunk + this）。
++    deps_.test_hooks.monotonic_now = &NodeHarness::ClockThunk;
++    deps_.test_hooks.monotonic_now_ctx = this;
+     ConfigurePeers();
+ 
+     // 默认构造（RaftNode 拥有内部 log_），依赖在 StartRaft 之前经 Deps() 装配。
+@@ -276,6 +276,16 @@
+   auto ReadDisk() -> DiskHardState { return ReadDiskHardState(DiskPath()); }
+ 
+  private:
++  /**
++   * RaftTestHooks::monotonic_now 的 static thunk：ctx = this，锁内读 FaultyClock
++   * （与改造前的 lambda 语义逐字等价：同一把 clock_mutex_、同一个 SteadyNow()）。
++   */
++  static auto ClockThunk(void *ctx) -> std::chrono::steady_clock::time_point {
++    auto *self = static_cast<NodeHarness *>(ctx);
++    std::scoped_lock lock(self->clock_mutex_);
++    return self->clock_.SteadyNow();
++  }
++
+   void ConfigurePeers() {
+     transport_.vote_handler = [this](int /*peer*/, const RequestVoteRequest &request, RequestVoteReply *reply) {
+       if (!peers_online_.load() || reply == nullptr) {
+@@ -306,6 +316,8 @@
+   StateMachineHost host_{&machine_};
+   std::unique_ptr<HardState> hard_state_;
+   RaftDeps deps_;
++  // 声明顺序保证 ctx 不悬空：node_ 声明在 clock_/clock_mutex_ 之后，逆序析构时先于
++  // clock_ 销毁；deps_ 只借用 ctx，不拥有。
+   std::unique_ptr<RaftNode> node_;
+ };
+ 

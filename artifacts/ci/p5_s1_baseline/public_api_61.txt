@@ -1,0 +1,65 @@
+ 1. ReplicaServer(int id, int port);
+ 2. ~ReplicaServer();
+ 3. ReplicaServer(const ReplicaServer &) = delete;
+ 4. auto operator=(const ReplicaServer &) -> ReplicaServer & = delete;
+ 5. auto Start() -> bool;
+ 6. void Stop();
+ 7. auto LogSize() -> int;
+ 8. auto CommitIndex() -> int;
+ 9. auto Term() -> int;
+10. auto Id() const -> int { return id_; }
+11. auto Port() const -> int { return port_; }
+12. auto ConnectionCount() -> size_t;
+13. auto InMemoryLogSize() -> std::size_t;
+14. void SetMaxConnections(std::size_t max_connections) { max_connections_ = max_connections; }
+15. auto MaxConnections() const -> std::size_t { return max_connections_; }
+16. auto RejectedCount() const -> std::uint64_t { return rejected_.load(); }
+17. auto RequestCount() const -> std::uint64_t { return requests_.load(); }
+18. auto Stats() -> ReplicaStats;
+19. void SetWalStorage(WalStorage *wal_storage);
+20. void SetWalFile(WalFile *wal_file);
+21. auto RecoverFromWal(std::string *error) -> bool;
+22. auto CompactWal(int upto_index) -> bool;
+23. void SetSnapshotFile(SnapshotFile *snapshot_file) { snapshot_file_ = snapshot_file; raft_node_.Deps().snapshot_file = snapshot_file; }
+24. void SetSqlHandler(SqlHandler handler) { sql_handler_ = std::move(handler); }
+25. void SetStateMachine(StateMachine *state_machine);
+26. void SetSnapshotStore(SnapshotStore *snapshot_store);
+27. auto TakeSnapshot() -> int;
+28. auto LastApplied() -> int;
+29. auto CurrentTermCommitted() -> bool;
+30. auto SnapshotIndex() -> int;
+31. auto SnapshotBytes() -> std::uint64_t;
+32. void SetSnapshotChunkBudget(int chunks) { snapshot_service_->SetChunkBudget(chunks); }
+33. auto PersistErrors() const -> int { return raft_node_.PersistErrors(); }
+34. auto WalFsyncCount() const -> std::uint64_t;
+35. void SetHardState(HardState *hard_state) { hard_state_ = hard_state; raft_node_.Deps().hard_state = hard_state; }
+36. auto LoadHardState(std::string *error) -> bool;
+37. auto Vote(const RequestVoteRequest &request) -> RequestVoteReply;
+38. auto InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply;
+39. auto InstallSnapshotChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply;
+40. void SetClusterPorts(std::vector<int> ports);
+41. void SetTransport(RaftTransport *transport);
+42. void SetAuthToken(std::string token);
+43. void SetFaultInjectionEnabled(bool enabled) { fault_injection_enabled_ = enabled; }
+44. void SetLeaseReadEnabled(bool enabled);
+45. void SetLeaseDurationMs(int ms);
+46. void SetMaxClockDriftMs(int ms);
+47. auto LeaseValid() -> bool;
+48. auto LeaseReads() -> std::uint64_t { return raft_node_.LeaseReads(); }
+49. auto LeaseFallbacks() -> std::uint64_t { return raft_node_.LeaseFallbacks(); }
+50. void SetBindAddress(std::string address) { bind_address_ = std::move(address); }
+51. void StartRaft();
+52. void SetMetrics(MetricsRegistry *metrics);
+53. void SetHeartbeatMs(int ms) { raft_node_.SetHeartbeatMs(ms); }
+54. void SetElectionTimeoutMs(int ms) { raft_node_.SetElectionTimeoutMs(ms); }
+55. auto PeerMatchIndex(int peer) -> int;
+56. auto PeerNextIndex(int peer) -> int;
+57. auto PeerLastAckSeconds(int peer) -> double;
+58. void StopRaft();
+59. void Shutdown();
+60. auto GetRole() -> Role;
+61. auto LeaderId() -> int;
+62. auto Propose(const std::string &payload, lsn_t lsn) -> ProposeReply;
+63. auto Query(const QueryRequest &request) -> QueryReply;
+64. auto HandleSql(const SqlRequest &request) -> SqlReply;
+65. auto SetPeerFaults(const PeerFaultsRequest &request) -> PeerFaultsReply;

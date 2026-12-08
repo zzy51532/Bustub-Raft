@@ -1,0 +1,9 @@
+Running main() from gmock_main.cc
+LEADER id=0 port=34300
+OK
+Table created with id = 0	
+LEADER id=0 port=34300
+OK
+7	
+[==========] 3 tests from 1 test suite ran. (1062 ms total)
+[  PASSED  ] 3 tests.

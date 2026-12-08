@@ -1,0 +1,17 @@
+===== replication_concurrency_test (skipped=1) =====
+      case: StatusQueryNotBlockedBySlowFollower
+    reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/replication_concurrency_test.cpp:73&#x0A;POSIX-only test&#x0A;
+===== replication_protocol_test (skipped=1) =====
+      case: PosixOnly
+    reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/replication_protocol_test.cpp:490&#x0A;raw socket 测试只在 POSIX 上跑&#x0A;
+===== wal_file_test (skipped=1) =====
+      case: KillNineLeavesRecoverablePrefix
+    reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp:176&#x0A;fork/kill 只在 POSIX 上可用&#x0A;
+===== symmetric_raft_test (skipped=1) =====
+      case: ThreeNodesElectReplicateAndFailover
+    reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/symmetric_raft_test.cpp:75&#x0A;对称 Raft 目前只在 Linux 上验证（Windows 走 ReplicatedWal 那条路径）&#x0A;
+===== s4_lifecycle_regression_test (skipped=2) =====
+      case: Tlk01SetMetricsWhileHttpScrapeNoDeadlock
+    reason: C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:294&#x0A;HTTP scrape 用例只在 POSIX 上跑（与 metrics_test 一致）&#x0A;
+      case: T11ShutdownWithInflightProposeUnder2s
+    reason: C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:396&#x0A;集群用例只在 POSIX 上跑（与 multi_node_test 一致）&#x0A;

@@ -1,0 +1,191 @@
+--- a/src/include/replication/tcp_transport.h
++++ b/src/include/replication/tcp_transport.h
+@@ -1,3 +177,95 @@
+   int leader_id{-1};
+   int role{-1};  // 0 follower / 1 candidate / 2 leader
+ };
++
++//===----------------------------------------------------------------------===//
++// B6 生命周期契约 + C15 锁序契约（T05 落地；原文 docs/整合/15_Raft锁序与线程契约.md）
++//
++// 本文件目前仍把 Raft 状态、网络服务、线程生命周期放在同一个 Facade 里；S4a/S4b
++// 会把这些字段/线程搬进 RaftNode，但下面几条契约在搬运时必须逐条保持（doc15 §7）。
++//
++// ── C15-1 唯一 Raft 锁对象 ────────────────────────────────────────────────
++// 全仓只有一把保护 RaftState 的锁（latch_，69 处获取）；字段与锁必须"同一 commit
++// 原子搬迁"，禁止"先加新锁、再删旧锁"的双锁窗口（S4a 只做聚合 + 引用别名）。
++//
++// ── C15-2 锁偏序：4 条有序边 + 7 条禁止反向边 ────────────────────────────
++// 合法边（只能按这个方向嵌套）：
++//   1) apply_latch_       → latch_     （follower AppendEntries / v1 InstallSnapshot）
++//   2) log_append_latch_  → latch_     （leader Propose / StartElection 写日志）
++//   3) SnapshotService 三把锁（take_latch_ / snapshot_stage_latch_ / send_latch_）→ latch_
++//      只能经 SnapshotContext 的 13 个回调进入（doc15 §3.4）；send_latch_ 是叶子
++//   4) 持 latch_ 时只允许再取 Logger::sink_latch_（B1 修完后 registry 边也禁止）
++// 禁止的反向边（全部是自锁或 ABBA）：
++//   F1 latch_ → apply_latch_              F2 latch_ → log_append_latch_
++//   F3 latch_ → snapshot service 锁        F4 latch_ → StateMachineHost 锁
++//   F5 latch_ → TcpTransport locks_[i]     F6 service 锁 → 另一把 service 锁
++//   F7 两把 locks_[i] 嵌套（禁止双持，批量发送必须逐 peer 加解锁）
++//
++// ── C15-3 latch_ 临界区禁止清单（2 条历史例外）────────────────────────────
++// 持 latch_ 时禁止：任何 RPC/transport_ 调用、snapshot_service_ 公有方法、
++// state_machine_host_ 方法（inline HasStateMachine() 只读布尔除外）、WAL 写入、
++// 文件 IO、std::this_thread::sleep。
++// 例外（性能取舍，S4/S5 必须原样保留，不得撤锁）：
++//   E1 PersistHardStateLocked() 的 hard-state fsync（Vote/StepDown/选举路径在锁内调用）；
++//   E2 Propose/StartElection 在 log_append_latch_（注意：不是 latch_）内等 WAL 组提交。
++//
++// ── C15-4 "释放后重取"结构（9 条路径，禁止合并临界区）─────────────────────
++//  1 ApplyCommitted：latch_ 取区间 → 锁外 host ApplyBatch → latch_ 写回 last_applied_
++//  2 ReplicateOnce：latch_ 组包 → 锁外逐 peer RPC / SendSnapshotToPeer → 每回包重取 latch_
++//  3 Apply：apply_latch_ 全程；latch_ 只包日志状态 → 锁外 WAL 组提交 → 重取 latch_ 回 ACK
++//  4 v1 InstallSnapshot：latch_ 校验/ResetToBase → 锁外文件+WAL → 重取 latch_ → 锁外 host 重建
++//  5 Query：latch_ 读快照 → 锁外 ReadIndex 心跳 → 每回包重取 latch_
++//  6 Propose：log_append_latch_ → latch_ append/index → 锁外 WAL fsync（仍持
++//    log_append_latch_）→ 等待循环每 1ms 重取 latch_
++//  7 StartElection：4 段 latch_ + 2 段锁外 RPC + no-op 的 log_append_latch_→WAL
++//  8 TakeSnapshot：take_latch_ 全程，回调各自短取 latch_/host/store/WAL
++//  9 SendToPeer：send_latch_ 只包纯内存短段；RPC/回调/文件读全部锁外
++//
++// ── C15-5 两把外层日志锁分工 ─────────────────────────────────────────────
++// apply_latch_（follower AE/install）与 log_append_latch_（leader 写日志）互不嵌套、
++// 禁止合并成一把"日志大锁"；ApplyCommitted 不得取 apply_latch_（F1，Apply 已持有）。
++//
++// ── C15-6 线程所有权与生命周期（B6/T05 已落地）───────────────────────────
++// 线程：thread_ = accept（ServeLoop）、workers_ = 每连接 worker、raft_thread_ =
++// RaftLoop、WalWriter::thread_ = 组提交 IO、HttpServer::thread_ = HTTP。
++// 网络侧状态机（生命周期见文件末尾 Lifecycle；lifecycle_latch_ 串行化迁移）：
++//   kStopped --Start()--> kStarting --成功--> kRunning --Stop()--> kStopping --> kTerminated
++//   * Start() 只允许一次：运行中/重复 Start 返回 false + 告警，绝不 terminate；
++//     Start 失败（端口占用）回到 kStopped 允许重试；Stop() 之后不可再 Start。
++//   * Stop() 幂等；旧实现 stop_ 不复位，二次 Start 会"假启动"（线程立刻退出）。
++//   * StartRaft() 幂等，允许 StartRaft/StopRaft 反复（测试依赖：StopRaft 冻住后台
++//     循环后再断言；worker 内不得调用）；Stop/Shutdown 之后调用被拒绝并记录。
++//   * Shutdown() 幂等，且被 shutdown_latch_ 串行化：并发第二个调用等第一个跑完直接返回，
++//     不会 double join / double close。
++//   * 以上 5 个入口禁止在本 server 自己的线程（accept/worker/raft）内调用：用 thread_local
++//     归属标记检测，记录 kError 后拒绝，绝不 join 自己（doc15 LK15-12 / doc13 R-TH-01/02）。
++//   * 停机顺序固定：外部写线程先停 → HTTP 停 → StopRaft（不再选举/心跳）→ Stop（join
++//     accept/worker）→ WalWriter::Stop（排空队列 + join IO 线程）。依赖对象
++//     （transport/hard_state/wal/snapshot store/host）必须比 server 的全部线程活得久
++//     （R-TH-07；bustub-replica main 的启动失败早退路径已在 T05 显式 Shutdown）。
++//   * Shutdown/Stop 一进来就置 stopping_：Propose/Query/ReplicateOnce/Apply 入口快速失败，
++//     不再发 RPC、不再写 WAL，不会把停机拖到 Propose 10s / Query 2s 超时（LK15-15/R-TH-03）。
++//
++// ── C15-7/9 回调与指标 ───────────────────────────────────────────────────
++// SnapshotContext 的 13 个回调只做"短临界区读写 latch_"，不得回调 service 公有方法、
++// 发 RPC、做与下标无关的文件 IO、sleep（详见 snapshot_service.h / doc15 §3.4）；
++// SetMetrics 必须在 latch_ 外 Register*（B1），HTTP 必须先 Stop 再 Shutdown server，
++// registry 生命周期包住 server（C15-9）。
++//
++// ── C15-8 配置冻结（setter 只允许启动前调用）──────────────────────────────
++// 推荐顺序：装配 Set* → RecoverFromWal（顺带启动 WalWriter）→ LoadHardState →
++//   SetClusterPorts/SetTransport/超时参数 → Start() → StartRaft() → SetMetrics() → HTTP::Start()。
++// 运行期 setter 目前只做"兼容 + 告警"（不做 assert-only：chunked_snapshot_test 有
++// Start 后 SetTransport 的既有用法），S4b 改为构造注入后 S6 再收紧。
++//
++// ── C15-10 时序常量（迁移时不得逐字改）───────────────────────────────────
++// accept 轮询 20ms；socket 默认 3000ms；connect 500ms；vote 200ms；AE 500ms；
++// heartbeat 50ms / election 300ms；lease 150ms / drift 20ms；RaftLoop 10ms；
++// Propose deadline 10s；Query ReadIndex 2s；快照 64KiB/块、8 块/轮、500ms 节流；
++// CheckQuorum 宽限 3×election_timeout；Stop 的 accept/worker join 以这些超时为上限。
++//
++// 迁移动作：S4a/S4b 只允许改前缀（raft_node_->），不得合并相邻临界区、不得改常量。
++//===----------------------------------------------------------------------===//
+@@ -196,7 +285,23 @@
+   ReplicaServer(const ReplicaServer &) = delete;
+   auto operator=(const ReplicaServer &) -> ReplicaServer & = delete;
+ 
+-  /** Bind + listen + start the serve thread. Returns false if the port cannot be bound. */
++  /**
++   * Bind + listen + start the serve thread. Returns false if the port cannot be bound.
++   *
++   * B6/T05 生命周期契约：只允许成功调用一次。
++   *   - 重复 Start（kStarting/kRunning）返回 false + 告警，不会 terminate（旧实现靠
++   *     bind 失败"碰巧"不崩，但没有任何状态保护）；
++   *   - Start 失败（端口占用等）回到 kStopped，允许换配置后重试；
++   *   - Stop() 之后不可再 Start（stop_/stopped_ 不复位，旧实现会"假启动"）。
++   */
+   auto Start() -> bool;
++
++  /**
++   * 关闭监听 + join accept/worker 线程；幂等（重复/并发调用安全）。
++   *
++   * B6/T05 契约：Stop() 一进来就置 stopping_（Propose/Query/Apply 快速失败），之后
++   * 状态迁移到 kTerminated，不可再 Start。禁止在本 server 自己的线程内调用（检测日志）。
++   */
+   void Stop();
+ 
+@@ -331,7 +435,13 @@
+    * 跨机部署时改成 0.0.0.0 或节点自己的内网地址；必须在 Start() 之前调用。
+    */
+   void SetBindAddress(std::string address) { bind_address_ = std::move(address); }
+-  /** 启动选举/心跳定时器（所有节点都跑，没有"只当 leader"的特殊进程）。 */
++  /**
++   * 启动选举/心跳定时器（所有节点都跑，没有"只当 leader"的特殊进程）。
++   *
++   * B6/T05 契约：幂等（已在运行则 no-op），允许 StartRaft/StopRaft 反复用于
++   * "冻住后台循环再断言"的测试；与 Start/Stop/Shutdown 通过 lifecycle_latch_ 互斥。
++   * Stop/Shutdown 之后调用会被拒绝并记录；禁止在 raft 线程内自调用。
++   */
+   void StartRaft();
+ 
+   /** 注册 Prometheus 指标（在 SetClusterPorts 之后调用，peer 标签才齐）。 */
+@@ -348,7 +454,17 @@
+   auto PeerMatchIndex(int peer) -> int;
+   auto PeerNextIndex(int peer) -> int;
+   auto PeerLastAckSeconds(int peer) -> double;
++  /** 停止选举/心跳定时器并 join raft 线程；幂等，可与 StartRaft 反复配对调用。 */
+ 
+   /**
+    * 优雅停机：停选举/心跳 → 关监听与连接 → 排空并停组提交线程。
+-   * 幂等；返回后不会再有任何后台线程碰 WAL。
+    * 优雅停机：停选举/心跳 → 关监听与连接 → 排空并停组提交线程。
++   *
++   * B6/T05：幂等且被 shutdown_latch_ 串行化（并发第二次等第一次完成后直接返回）。
++   * 顺序固定：StopRaft → Stop → WalWriter::Stop，保证返回后不会再有任何后台线程碰
++   * WAL / hard state / snapshot store（C15-6）。入口先置 stopping_，停机中的
++   * Propose/Query/ReplicateOnce/Apply 立即失败返回而不是等满 10s/2s 超时。
++   * 禁止在本 server 自己的线程内调用（检测到会记录 kError 并拒绝）。
+    */
+   void Shutdown();
+ 
+@@ -493,7 +606,36 @@
+   auto StepDownLocked(int term, int leader_id) -> bool;
+ 
+   auto PersistHardStateLocked() -> bool;
++
++  // ---- B6/T05：生命周期状态机（契约见文件头 C15-6）----
++  /**
++   * 网络侧（Start/Stop）生命周期。只允许由持有 lifecycle_latch_ 的线程迁移：
++   *   kStopped --Start()--> kStarting --成功--> kRunning --Stop()--> kStopping --> kTerminated
++   * Start 失败从 kStarting 回到 kStopped（可重试）；kTerminated 之后 Start 一律拒绝。
++   */
++  enum class Lifecycle : std::uint8_t {
++    kStopped = 0,  // 从未成功 Start（或 Start 失败，可重试）
++    kStarting,     // Start() 正在 bind/listen
++    kRunning,      // accept 线程在跑
++    kStopping,     // Stop() 正在 join 线程
++    kTerminated,   // Stop/Shutdown 已完成；不可再 Start
++  };
++  /** 串行化 Start/Stop/StartRaft/StopRaft 的状态迁移（范围严格限定为状态读写，不跨 join 逻辑以外的业务锁）。 */
++  std::mutex lifecycle_latch_;
++  Lifecycle lifecycle_{Lifecycle::kStopped};
++  /** 串行化并发 Shutdown：第二个调用等第一个跑完后直接返回，不会 double join/double close。 */
++  std::mutex shutdown_latch_;
++  /** Shutdown 已经完整跑完；析构里再次调用时直接返回，不再碰（可能已析构的）依赖对象。 */
++  bool shutdown_done_{false};
++  /**
++   * 停机标志：Shutdown()/Stop() 一开始就置位。Propose/Query/ReplicateOnce/Apply 在入口
++   * 快速失败，避免停机期间继续发 RPC / 写 WAL / 等满 10s 超时（C15-6 / LK15-15）。
++   */
++  std::atomic<bool> stopping_{false};
+ 
+   std::thread thread_;
+   std::atomic<bool> stop_{false};
+-  std::mutex stop_latch_;
++  /** Stop 已完成（受 lifecycle_latch_ 保护；供幂等判断）。 */
+   bool stopped_{false};
+   std::chrono::steady_clock::time_point started_at_{};
+   std::atomic<std::size_t> max_connections_{128};

@@ -1,0 +1,9 @@
+kProtocolHello/kProtocolReply enum: 329:  kProtocolHello = 23,
+server hello 处理: 1898:    if (type == MsgType::kProtocolHello) {
+server SQL 版本判定: 2060:        write_sql_error("sql rpc protocol version mismatch: request declares v" +
+2066:        write_sql_error("sql rpc protocol version mismatch: negotiated v" + std::to_string(sql_session_version) +
+2655:    reply->error = "sql rpc protocol version mismatch: connection negotiated v" + std::to_string(negotiated) +
+client 协商: 2273:auto TcpTransport::EnsureSqlProtocolVersion(int node, std::uintptr_t connection_value, SqlReply *reply)
+client 回退点: 2308:      return fail_with("protocol negotiation failed: legacy fallback reconnect failed");
+client SqlQuery 校验: 2656:                   " but reply declares v" + std::to_string(reply->protocol_version);
+SqlRequest 可选尾解码: 972:  // C6：体尾可选 protocol_version；缺失 = 1（兼容旧 client / legacy 请求）。

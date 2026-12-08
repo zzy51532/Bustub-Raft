@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="34" failures="0" disabled="0" errors="0" time="0.064" timestamp="2026-12-02T03:55:36.440" name="AllTests">
+  <testsuite name="CrashPointsTest" tests="34" failures="0" disabled="0" skipped="30" errors="0" time="0.064" timestamp="2026-12-02T03:55:36.441">
+    <testcase name="ChildCrashWorkload" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="685" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.441" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:688&#x0A;child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashPointsTest.ChildCrashWorkload 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:688
+child-only：本用例只由 CrashHarness 以 --gtest_filter=CrashPointsTest.ChildCrashWorkload 调度（含 CTest/gtest_discover_tests 的常规运行）；直接跑时跳过
+]]></skipped>
+    </testcase>
+    <testcase name="P1_CrashProposeBeforeWalAppendLosesOnlyThatRecord" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="972" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.441" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:975&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:975
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="P2_CrashProposeMidGroupCommitKeepsPriorRecords" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="991" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.441" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:994&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:994
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="P3_CrashProposeAfterFsyncBeforePersistedIndexKeepsRecord" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1009" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1012&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1012
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="P4_CrashProposeDuringReplicationDoesNotViolateLeaderCompleteness" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1033" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1036&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1036
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="P5_CrashLeaderAfterCommitBeforeApplyRecoversViaNewTerm" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1059" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1062&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1062
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="P6_CrashAfterApplyBeforeAckIsIdempotentOnRetry" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1082" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1085&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1085
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="F1_CrashFollowerBeforeWalAppendDoesNotAck" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1110" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1113&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1113
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="F2_CrashFollowerMidRewindKeepsCommittedPrefix" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1132" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1135&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1135
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="F3_CrashFollowerAfterFsyncBeforeAckIsIdempotent" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1155" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1158&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1158
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="F4_CrashFollowerAfterAckLostDoesNotDuplicate" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1180" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1183&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1183
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="F5_CrashFollowerAfterLeaderCommitBeforeApplyRecovers" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1205" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1208&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1208
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="F6_CrashAfterSameTermStepDownKeepsFollowerDefaults" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1228" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1231&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1231
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="S1_CrashDuringSnapshotSerializeKeepsOldGenerationUsable" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1251" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1254&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1254
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="S2_CrashDuringSnapshotPublishIgnoresHalfGeneration" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1271" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1274&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1274
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="S3_CrashAfterPublishBeforeGcUsesNewGeneration" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1300" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1303&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1303
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="S4_CrashBetweenSnapshotPublishAndWalCompaction" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1326" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1329&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1329
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="S5_CrashMidWalTruncationEitherRecoversOrRefuses" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1355" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.442" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1358&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1358
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="I1_CrashDuringStagingLeavesLocalLogIntact" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1391" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1394&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1394
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="I2_CrashAfterStagingCompleteBeforeRestoreKeepsLocalLog" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1410" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1413&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1413
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="I3_CrashAfterRestoreBeforePublishDiscardsInMemoryState" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1429" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1432&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1432
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="I4_CrashAfterPublishBeforeInstallBaseRecoversConsistently" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1450" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1453&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1453
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="I5_CrashMidWalResetDuringInstallBaseRecoversConsistently" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1479" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1482&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1482
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="I6_CrashAfterInstallBaseBeforeReplyIsIdempotent" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1509" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1512&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1512
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="I7_CrashV1InstallAfterResetBeforeWalReset" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1533" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1536&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1536
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="A1_CrashMidApplyBatchConvergesToExactlyOnce" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1560" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1563&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1563
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="A2_CrashAfterApplyBeforeLastAppliedKeepsExactlyOnce" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1588" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1591&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1591
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="A3_CrashAfterApplyBeforeAckIsIdempotentOnRetry" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1613" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1616&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1616
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="A4_ClusterKeepsAllAckedWritesAcrossPointCrashes" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1641" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1644&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1644
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="MatrixCoversAll28PointsWithExplicitStatus" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1717" status="run" result="completed" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest" />
+    <testcase name="RejectsInvalidCrashPointAndActionConfiguration" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1761" status="run" result="completed" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest" />
+    <testcase name="CrashHarnessRejectsChildThatDidNotCrash" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1781" status="run" result="skipped" time="0." timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1784&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp:1784
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）
+]]></skipped>
+    </testcase>
+    <testcase name="RecoveryFencesOnWalSegmentGap" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1805" status="run" result="completed" time="0.041" timestamp="2026-12-02T03:55:36.443" classname="CrashPointsTest" />
+    <testcase name="RecoveryFencesOnWalTermRegression" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/crash_points_test.cpp" line="1831" status="run" result="completed" time="0.02" timestamp="2026-12-02T03:55:36.485" classname="CrashPointsTest" />
+  </testsuite>
+</testsuites>

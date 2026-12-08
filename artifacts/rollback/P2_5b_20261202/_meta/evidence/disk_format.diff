@@ -1,0 +1,117 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_5b_20261202/_meta/disk_format.sha256.before	2026-12-02 09:45:07.502573100 +0800
++++ artifacts/ci/p5_s1_baseline/disk_format.sha256	2026-12-02 09:45:07.524701800 +0800
+@@ -1,55 +1,59 @@
+-# P2-0 format rebaseline（2026-12-02，P2-0 / 49c §1.6）：`snapshot_store.h` / `snapshot_store.cpp` 仅做
+-# clang-format 19.1.5 纯格式化（代码 token 流逐 token 相等、落盘格式常量/布局未动；
+-# 见 artifacts/rollback/P2_B0_20261202/REPORT.md 与 _meta/evidence/pure_format_proof.txt），
+-# 文件字节变化故只重基线这 2 条哈希；其余 23 个文件哈希未变。
+-# 2026-11-30 comment-only rebaseline: 4 files (wal_log.h/wal_writer.h/wal_log.cpp/snapshot_store.h) changed comments only; see artifacts/ci/comment_refactor_20261130/REPORT.md
+-# Phase 7 P2a rebaseline（P4c 2026-11-28 记录）：wal_log.h / wal_storage.h / wal_writer.h /
+-# wal_writer.cpp 在 Phase 7 P2a 追加了 WAL timeline sidecar 的纯旁路实现，不改变任何
+-# WAL/snapshot 落盘字节格式；原始 Phase 5 哈希见
+-# artifacts/ci/p7_p4c/disk_format_rebaseline.md。其余 21 个文件哈希未变。
+-# 方向一 C2 rebaseline（2026-11-29）：wal_writer.h / wal_writer.cpp 新增「默认 nullptr 的
+-# 测试 IO 钩子（P-2 崩溃探针）+ Loop 异常兜底 + Append 契约注释」，不改变任何
+-# WAL/snapshot 落盘字节格式；旧/新哈希与逐行 diff 见
+-# artifacts/ci/dir1_c2/frozen_header_diffs.md。其余 23 个文件哈希未变。
+-# 方向一 C3/C4 rebaseline（2026-11-29）：wal_log.h / wal_log.cpp 新增「默认 nullptr 的
+-# 测试重置/回收中途探针（I-5/S-5 崩溃点）+ 不改任何 WAL 段字节布局」；snapshot_store.h /
+-# snapshot_store.cpp 硬化「tmp→state.bin→MANIFEST→fsync(tmp)→rename→fsync(父目录)→清理旧代」
+-# 的发布顺序、同 index 换代 retired 过渡、半截形态 Scan 过滤/CleanupBroken 清理，并新增
+-# 「默认 nullptr 的发布阶段探针（S-2/S-3）」。两者都不改变任何落盘字节格式；旧/新哈希与
+-# 逐行 diff 见 artifacts/ci/dir1_c3/frozen_header_diffs.md。其余 21 个文件哈希未变。
+-# 方向一 C4 恢复确定性 rebaseline（2026-11-29）：wal_log.h / wal_log.cpp 新增「段头 CRC 校验 +
+-# 段链/空洞校验（缺段 FENCE）+ 尾部 torn-tail 截断诊断（WalRecoveryDiagnostics）」；
+-# snapshot_store.h / snapshot_store.cpp 新增「SelectLatestValid：恢复时选最新完整代
+-# （MANIFEST+尺寸+流式 CRC32），损坏回退上一代」（Load 语义不变：生成/发送路径不降级）。
+-# 四者均不改变任何落盘字节格式（段文件/记录/MANIFEST/state.bin 布局逐字节不变）；
+-# 旧/新哈希与逐行 diff 见 artifacts/ci/dir1_c4/frozen_header_diffs.md。其余 21 个文件哈希未变。
+-# P0-1（docs/整合/37 §2 / doc35 R35-14）rebaseline（2026-11-29）：wal_log.h / wal_log.cpp 把
+-# Reset/TruncateBefore/RewindTo 的「删旧段失败被静默忽略」改为 filesystem_retry 有限重试后
+-# 返回 false（调用方 FENCE / 拒绝安装），并新增默认 nullptr 的「删除失败注入」测试探针；
+-# 只改错误处理与内存状态收口，不改任何 WAL 段/记录/CURRENT manifest 的字节布局；
+-# 旧/新哈希与逐行 diff 见 artifacts/ci/p0_1/frozen_header_diffs.md。其余 23 个文件哈希未变。
+-42e2cdeb44fd5312999f576290b1d6bbb75114fa3733cb1b47d0b04ebdbdca1e  src/include/replication/wal_entry.h
+-64daf0e1b810a9d64cdd73813c5757b7b4a3c784fb08512c3e6d90230534670e  src/include/replication/wal_file.h
+-9ac8698dce661447e10839bc29cff72408ab51853049098271cbe7d0898a73a2  src/include/replication/wal_log.h
+-b9c63bd0c455b950fadd78a5b8854204a26be557a40461a64c4bb192deddce2a  src/include/replication/wal_record.h
+-5d424c93b0f5fddc7cfce4243f1602f713a9707ad6d337368483cbc8cc5ea111  src/include/replication/wal_storage.h
+-5f8119e20a605893e407eb77269453107457e32728461cd5e40de8af17689752  src/include/replication/wal_writer.h
+-82e867533d20446377693d29871029054a5dfefd66b5acda6b0cb5803cca3b9a  src/replication/wal_file.cpp
+-18833b18d0ead1675ce0538d777651f1fb97635993e64672d7e1d77890d778e7  src/replication/wal_log.cpp
+-fc63ff4136ee394b2d4644c9cdc97012109f0e6f6ac811111cca1ea6ea54e90c  src/replication/wal_record.cpp
+-7fe296bba8caa6178a7f10ff981c0bdb42ad47d4a9fb2ee1b055dbbed34f2b4b  src/replication/wal_writer.cpp
+-5070ec24124a3282d43ff30de54c90cd82147b55975bcf2cd236979a149c98f4  src/include/replication/log.h
+-1f173c267ccc1431130b6cd37d536a4e8c72b6cf7ede8ead41158dc4499df150  src/include/replication/log_store.h
+-969b841ef97a536c77445683c5c720679a044cfb3234cfc8f4a23b82ff14d72f  src/replication/log.cpp
+-fad448a8afc37a9aa2fa318e4bc9545eff29cb88f2d46e5ef9faaa67186affde  src/include/replication/snapshot_store.h
+-76b058afbe7b1480266889d676b5fb094b7facc91ed73bd9646467d0b037d5bd  src/replication/snapshot_store.cpp
+-aec219f17c5f68a9cbaa2b2c582397ef68e70a633ebf68b3662e8dff707233a0  src/include/replication/snapshot_file.h
+-90f646d88ba18debaff35bad74154ef6d8f044cf204374563aa2f47ceece1d33  src/replication/snapshot_file.cpp
+-d62cd088b47ab2612ff596ef21c4db1290e571da9a00ea15f65cbf17645be7d9  src/include/replication/hard_state.h
+-0b2533b461cb1a7bebecf5a4c3fa41f58b1b9215a954ca7b16ee267a2e46beff  src/replication/hard_state.cpp
+-33c0b463ed4af7a6ee6a33e511d442f5a0c27f68b9a42cb47866dca39fa9b8b1  src/include/replication/state_machine_host.h
+-22eae658f0891f68d7049dcc019d5240fea06f4c46d6332e723b456a7651c818  src/replication/state_machine_host.cpp
+-b89e8f962addd991de090a0cd479e241061a6173ab958a81716d22ff68ddb690  src/include/bustub_replica/sql_command.h
+-de354b409b708897b1fb0fe22c8ba74041eb73afb566ad01376b8546a4b38b7a  src/bustub_replica/sql_command.cpp
+-c67b29423ecb82e3ce9e497acd7bacbb084209574d4b5572d269e6e5e6fd388f  src/include/bustub_replica/sql_state_machine.h
+-cdb6bb4dac9a6ddd7785a955709e788f8ab7a3d07cb70166c7c37f5b1b2c09d3  src/bustub_replica/sql_state_machine.cpp
++# P2-5b format rebaseline（2026-12-02，P2-5b / P2_B0 REPORT §8）：`wal_log.h` / `wal_log.cpp`
++# 仅做 clang-format 19.1.5 纯格式化（代码 token 流逐 token 相等、落盘格式常量/布局未动；
++# 见 artifacts/rollback/P2_5b_20261202/REPORT.md 与 _meta/evidence/pure_format_proof.txt），
++# 文件字节变化故只重基线这 2 条哈希；其余 23 个文件哈希未变。
++# P2-0 format rebaseline（2026-12-02，P2-0 / 49c §1.6）：`snapshot_store.h` / `snapshot_store.cpp` 仅做
++# clang-format 19.1.5 纯格式化（代码 token 流逐 token 相等、落盘格式常量/布局未动；
++# 见 artifacts/rollback/P2_B0_20261202/REPORT.md 与 _meta/evidence/pure_format_proof.txt），
++# 文件字节变化故只重基线这 2 条哈希；其余 23 个文件哈希未变。
++# 2026-11-30 comment-only rebaseline: 4 files (wal_log.h/wal_writer.h/wal_log.cpp/snapshot_store.h) changed comments only; see artifacts/ci/comment_refactor_20261130/REPORT.md
++# Phase 7 P2a rebaseline（P4c 2026-11-28 记录）：wal_log.h / wal_storage.h / wal_writer.h /
++# wal_writer.cpp 在 Phase 7 P2a 追加了 WAL timeline sidecar 的纯旁路实现，不改变任何
++# WAL/snapshot 落盘字节格式；原始 Phase 5 哈希见
++# artifacts/ci/p7_p4c/disk_format_rebaseline.md。其余 21 个文件哈希未变。
++# 方向一 C2 rebaseline（2026-11-29）：wal_writer.h / wal_writer.cpp 新增「默认 nullptr 的
++# 测试 IO 钩子（P-2 崩溃探针）+ Loop 异常兜底 + Append 契约注释」，不改变任何
++# WAL/snapshot 落盘字节格式；旧/新哈希与逐行 diff 见
++# artifacts/ci/dir1_c2/frozen_header_diffs.md。其余 23 个文件哈希未变。
++# 方向一 C3/C4 rebaseline（2026-11-29）：wal_log.h / wal_log.cpp 新增「默认 nullptr 的
++# 测试重置/回收中途探针（I-5/S-5 崩溃点）+ 不改任何 WAL 段字节布局」；snapshot_store.h /
++# snapshot_store.cpp 硬化「tmp→state.bin→MANIFEST→fsync(tmp)→rename→fsync(父目录)→清理旧代」
++# 的发布顺序、同 index 换代 retired 过渡、半截形态 Scan 过滤/CleanupBroken 清理，并新增
++# 「默认 nullptr 的发布阶段探针（S-2/S-3）」。两者都不改变任何落盘字节格式；旧/新哈希与
++# 逐行 diff 见 artifacts/ci/dir1_c3/frozen_header_diffs.md。其余 21 个文件哈希未变。
++# 方向一 C4 恢复确定性 rebaseline（2026-11-29）：wal_log.h / wal_log.cpp 新增「段头 CRC 校验 +
++# 段链/空洞校验（缺段 FENCE）+ 尾部 torn-tail 截断诊断（WalRecoveryDiagnostics）」；
++# snapshot_store.h / snapshot_store.cpp 新增「SelectLatestValid：恢复时选最新完整代
++# （MANIFEST+尺寸+流式 CRC32），损坏回退上一代」（Load 语义不变：生成/发送路径不降级）。
++# 四者均不改变任何落盘字节格式（段文件/记录/MANIFEST/state.bin 布局逐字节不变）；
++# 旧/新哈希与逐行 diff 见 artifacts/ci/dir1_c4/frozen_header_diffs.md。其余 21 个文件哈希未变。
++# P0-1（docs/整合/37 §2 / doc35 R35-14）rebaseline（2026-11-29）：wal_log.h / wal_log.cpp 把
++# Reset/TruncateBefore/RewindTo 的「删旧段失败被静默忽略」改为 filesystem_retry 有限重试后
++# 返回 false（调用方 FENCE / 拒绝安装），并新增默认 nullptr 的「删除失败注入」测试探针；
++# 只改错误处理与内存状态收口，不改任何 WAL 段/记录/CURRENT manifest 的字节布局；
++# 旧/新哈希与逐行 diff 见 artifacts/ci/p0_1/frozen_header_diffs.md。其余 23 个文件哈希未变。
++42e2cdeb44fd5312999f576290b1d6bbb75114fa3733cb1b47d0b04ebdbdca1e  src/include/replication/wal_entry.h
++64daf0e1b810a9d64cdd73813c5757b7b4a3c784fb08512c3e6d90230534670e  src/include/replication/wal_file.h
++fd576e96ced700ee52e1db1adf3816e571ea35e04c48364504ff9561d2c64c61  src/include/replication/wal_log.h
++b9c63bd0c455b950fadd78a5b8854204a26be557a40461a64c4bb192deddce2a  src/include/replication/wal_record.h
++5d424c93b0f5fddc7cfce4243f1602f713a9707ad6d337368483cbc8cc5ea111  src/include/replication/wal_storage.h
++5f8119e20a605893e407eb77269453107457e32728461cd5e40de8af17689752  src/include/replication/wal_writer.h
++82e867533d20446377693d29871029054a5dfefd66b5acda6b0cb5803cca3b9a  src/replication/wal_file.cpp
++946be2b3a2d911f8a87d37926024e5272daf571564d6a171523908884d7c2e81  src/replication/wal_log.cpp
++fc63ff4136ee394b2d4644c9cdc97012109f0e6f6ac811111cca1ea6ea54e90c  src/replication/wal_record.cpp
++7fe296bba8caa6178a7f10ff981c0bdb42ad47d4a9fb2ee1b055dbbed34f2b4b  src/replication/wal_writer.cpp
++5070ec24124a3282d43ff30de54c90cd82147b55975bcf2cd236979a149c98f4  src/include/replication/log.h
++1f173c267ccc1431130b6cd37d536a4e8c72b6cf7ede8ead41158dc4499df150  src/include/replication/log_store.h
++969b841ef97a536c77445683c5c720679a044cfb3234cfc8f4a23b82ff14d72f  src/replication/log.cpp
++fad448a8afc37a9aa2fa318e4bc9545eff29cb88f2d46e5ef9faaa67186affde  src/include/replication/snapshot_store.h
++76b058afbe7b1480266889d676b5fb094b7facc91ed73bd9646467d0b037d5bd  src/replication/snapshot_store.cpp
++aec219f17c5f68a9cbaa2b2c582397ef68e70a633ebf68b3662e8dff707233a0  src/include/replication/snapshot_file.h
++90f646d88ba18debaff35bad74154ef6d8f044cf204374563aa2f47ceece1d33  src/replication/snapshot_file.cpp
++d62cd088b47ab2612ff596ef21c4db1290e571da9a00ea15f65cbf17645be7d9  src/include/replication/hard_state.h
++0b2533b461cb1a7bebecf5a4c3fa41f58b1b9215a954ca7b16ee267a2e46beff  src/replication/hard_state.cpp
++33c0b463ed4af7a6ee6a33e511d442f5a0c27f68b9a42cb47866dca39fa9b8b1  src/include/replication/state_machine_host.h
++22eae658f0891f68d7049dcc019d5240fea06f4c46d6332e723b456a7651c818  src/replication/state_machine_host.cpp
++b89e8f962addd991de090a0cd479e241061a6173ab958a81716d22ff68ddb690  src/include/bustub_replica/sql_command.h
++de354b409b708897b1fb0fe22c8ba74041eb73afb566ad01376b8546a4b38b7a  src/bustub_replica/sql_command.cpp
++c67b29423ecb82e3ce9e497acd7bacbb084209574d4b5572d269e6e5e6fd388f  src/include/bustub_replica/sql_state_machine.h
++cdb6bb4dac9a6ddd7785a955709e788f8ab7a3d07cb70166c7c37f5b1b2c09d3  src/bustub_replica/sql_state_machine.cpp

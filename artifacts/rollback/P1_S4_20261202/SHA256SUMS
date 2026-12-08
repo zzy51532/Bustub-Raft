@@ -1,0 +1,3 @@
+48f83422ca3593e20f7ea7ae816a689eb1fdf0c5bf88ef736b03af2bbb020303  files/src/replication/raft_node.cpp
+f555952fc3ece4b14c2c1d52dc615e9fd82337cdd29220ee2ca3d3459927727f  files/src/replication/CMakeLists.txt
+5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e  files/src/include/replication/raft_node.h

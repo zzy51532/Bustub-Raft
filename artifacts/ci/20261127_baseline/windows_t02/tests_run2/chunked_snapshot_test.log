@@ -1,0 +1,27 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp:164: Failure
+Value of: SendChunks(node.transport.get(), state, 3, 2, 16, &reply)
+  Actual: false
+Expected: true
+
+[  FAILED  ] ChunkedSnapshotTest.InstallsInChunksAndResetsLog (81 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp:205: Failure
+Value of: SendChunks(node.transport.get(), state, 2, 1, 8, &reply)
+  Actual: false
+Expected: true
+
+[  FAILED  ] ChunkedSnapshotTest.OutOfOrderChunkGetsResumeOffset (46 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp:247: Failure
+Value of: SendChunks(node.transport.get(), state, 1, 1, 8, &first)
+  Actual: false
+Expected: true
+
+[  FAILED  ] ChunkedSnapshotTest.ReinstallWhenAlreadyCaughtUpIsIdempotent (46 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/chunked_snapshot_test.cpp:269: Failure
+Value of: SendChunks(node.transport.get(), state, 2, 1, 8, &reply)
+  Actual: false
+Expected: true
+
+[  FAILED  ] ChunkedSnapshotTest.ContinuesAppendingAfterInstallAndSurvivesRestart (78 ms)
+[==========] 5 tests from 1 test suite ran. (301 ms total)
+[  PASSED  ] 1 test.

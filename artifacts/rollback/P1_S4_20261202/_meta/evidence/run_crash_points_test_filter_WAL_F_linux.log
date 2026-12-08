@@ -1,0 +1,5 @@
+Running main() from gmock_main.cc
+2026-12-01T18:04:09.644Z error node=0 event=wal_recover_reject reason=wal hole: segment /tmp/bustub_crash_points/wal_gap/wal/wal-000000005.log starts at 5, expected 3 (previous segment /tmp/bustub_crash_points/wal_gap/wal/wal-000000001.log ends at 2)
+2026-12-01T18:04:09.645Z error node=0 event=recovery_fence reason=term_fence: wal term regression at index 3 (term=2 < previous=3)
+[==========] 9 tests from 1 test suite ran. (216 ms total)
+[  PASSED  ] 9 tests.

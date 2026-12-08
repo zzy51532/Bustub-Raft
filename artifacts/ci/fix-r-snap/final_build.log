@@ -1,0 +1,15 @@
+[1/15] Building CXX object src/bustub_replica/CMakeFiles/bustub_sql_replica.dir/sql_replica_service.cpp.o
+[2/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/snapshot_service.cpp.o
+[3/15] Building CXX object test/CMakeFiles/snapshot_test.dir/recovery/snapshot_test.cpp.o
+[4/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replicated_wal.cpp.o
+[5/15] Building CXX object test/CMakeFiles/fault_injection_test.dir/recovery/fault_injection_test.cpp.o
+[6/15] Building CXX object test/CMakeFiles/snapshot_state_test.dir/recovery/snapshot_state_test.cpp.o
+[7/15] Building CXX object test/CMakeFiles/log_replication_test.dir/recovery/log_replication_test.cpp.o
+[8/15] Building CXX object test/CMakeFiles/chunked_snapshot_test.dir/recovery/chunked_snapshot_test.cpp.o
+[9/15] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[10/15] Linking CXX static library lib/libbustub.a
+[11/15] Linking CXX executable test/snapshot_test
+[12/15] Linking CXX executable test/fault_injection_test
+[13/15] Linking CXX executable test/chunked_snapshot_test
+[14/15] Linking CXX executable test/snapshot_state_test
+[15/15] Linking CXX executable test/log_replication_test

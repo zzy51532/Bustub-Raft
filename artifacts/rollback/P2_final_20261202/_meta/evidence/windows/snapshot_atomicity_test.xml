@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="11" failures="0" disabled="0" errors="0" time="0.205" timestamp="2026-12-02T12:35:44.025" name="AllTests">
+  <testsuite name="SnapshotAtomicityTest" tests="11" failures="0" disabled="0" skipped="6" errors="0" time="0.205" timestamp="2026-12-02T12:35:44.025">
+    <testcase name="ChildCrashWorkload" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="344" status="run" result="skipped" time="0." timestamp="2026-12-02T12:35:44.025" classname="SnapshotAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:347&#x0A;child-only：本用例只由 CrashHarness 以 --gtest_filter=SnapshotAtomicityTest.ChildCrashWorkload 调度&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:347
+child-only：本用例只由 CrashHarness 以 --gtest_filter=SnapshotAtomicityTest.ChildCrashWorkload 调度
+]]></skipped>
+    </testcase>
+    <testcase name="PublishOrderIsStateManifestThenRename" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="418" status="run" result="completed" time="0.06" timestamp="2026-12-02T12:35:44.025" classname="SnapshotAtomicityTest" />
+    <testcase name="SaveFailureDoesNotCompactOrLoseLatestGeneration" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="444" status="run" result="completed" time="0.108" timestamp="2026-12-02T12:35:44.085" classname="SnapshotAtomicityTest" />
+    <testcase name="SaveFromFileFailureLeavesOldGenerationOnly" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="483" status="run" result="completed" time="0.009" timestamp="2026-12-02T12:35:44.194" classname="SnapshotAtomicityTest" />
+    <testcase name="ReplaceSameIndexGenerationKeepsOneValidGeneration" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="513" status="run" result="completed" time="0.015" timestamp="2026-12-02T12:35:44.203" classname="SnapshotAtomicityTest" />
+    <testcase name="HalfWrittenFormsAreIgnoredAndCleaned" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="542" status="run" result="completed" time="0.01" timestamp="2026-12-02T12:35:44.219" classname="SnapshotAtomicityTest" />
+    <testcase name="CrashDuringSnapshotSerializeKeepsOldGenerationUsable" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="591" status="run" result="skipped" time="0." timestamp="2026-12-02T12:35:44.230" classname="SnapshotAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:594&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:594
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义
+]]></skipped>
+    </testcase>
+    <testcase name="CrashDuringSnapshotPublishIgnoresHalfGeneration" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="621" status="run" result="skipped" time="0." timestamp="2026-12-02T12:35:44.230" classname="SnapshotAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:624&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:624
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义
+]]></skipped>
+    </testcase>
+    <testcase name="CrashAfterPublishBeforeGcUsesNewGeneration" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="659" status="run" result="skipped" time="0." timestamp="2026-12-02T12:35:44.230" classname="SnapshotAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:662&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:662
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义
+]]></skipped>
+    </testcase>
+    <testcase name="CrashBetweenSnapshotPublishAndWalCompaction" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="695" status="run" result="skipped" time="0." timestamp="2026-12-02T12:35:44.230" classname="SnapshotAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:698&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:698
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义
+]]></skipped>
+    </testcase>
+    <testcase name="CrashMidWalTruncationEitherRecoversOrRefuses" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp" line="735" status="run" result="skipped" time="0." timestamp="2026-12-02T12:35:44.230" classname="SnapshotAtomicityTest">
+      <skipped message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:738&#x0A;Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义&#x0A;"><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_atomicity_test.cpp:738
+Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义
+]]></skipped>
+    </testcase>
+  </testsuite>
+</testsuites>

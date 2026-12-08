@@ -1,0 +1,10 @@
+Running main() from gmock_main.cc
+[BENCH-TCP] 200 records: sync=41.415 ms / 800 socket round-trips, async=124.96 ms / 2 socket round-trips (speedup 0.331426x)
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/log_replication_test.cpp:471: Failure
+Expected: (async_ms) < (sync_ms * 2.0), actual: 124.95999999999999 vs 82.829999999999998
+async should not be an order of magnitude slower
+
+[BENCH-TCP] note: wall time not reduced this run (scheduling noise); the round-trip count is the deterministic metric
+[  FAILED  ] LogReplicationTest.TcpAsyncBatchingBeatsSync (379 ms)
+[==========] 1 test from 1 test suite ran. (379 ms total)
+[  PASSED  ] 0 tests.

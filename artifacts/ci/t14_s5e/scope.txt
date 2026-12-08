@@ -1,0 +1,15 @@
+=== files newer than 2026-11-27 17:50 under src test tools CMakeLists.txt test/CMakeLists.txt ===
+src/include/replication/raft_node.h
+src/include/replication/tcp_transport.h
+src/replication/raft_node.cpp
+src/replication/tcp_transport.cpp
+
+=== protected: build/ files newer than 2026-11-27 17:50 (期望为空) ===
+
+=== protected: snapshot_service.* mtime (期望仍是 09:57/11:00 量级，未在本步改动) ===
+-rwxrwxrwx 1 Administrators None     6214 2026-11-27 09:57:41.980849500 +0800 src/include/replication/snapshot_service.h
+-rwxrwxrwx 1 Administrators None    18128 2026-11-27 11:00:06.528576700 +0800 src/replication/snapshot_service.cpp
+
+=== CMakeLists mtime (期望未改) ===
+-rwxrwxrwx 1 Administrators None    17225 2026-04-02 06:46:00.000000000 +0800 CMakeLists.txt
+-rwxrwxrwx 1 Administrators None     5011 2026-11-02 17:21:46.830508800 +0800 test/CMakeLists.txt

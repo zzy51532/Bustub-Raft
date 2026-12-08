@@ -1,0 +1,8 @@
+== flake observation（登记，不删用例/不弱断言）
+时间：2026-11-29T02:14Z 左右（第一次 run_c3_tests.sh --regression 连跑）
+target: replica_no_setter_after_start_test
+现象：watchdog timeout: 运行期 setter + App 停机 (stage=before propose)，120s 后 abort（exit=134）
+随后：单独复跑 30/30 PASS；完整 run_c3_tests.sh --regression 重跑 PASS（见 repro_full_pass.log）
+判定：既有时序 flake（该用例依赖运行期 setter 与 RaftLoop/apply 的时序；非本轮改动路径：
+      未触发 install fence / 快照发布 / RecoverFromWal rebase；stage 落在 Propose 等待）。
+处置：不删除用例；按 doc33 R-D1-03 口径登记，失败时重复跑 ≥3 次再判。

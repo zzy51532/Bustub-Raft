@@ -1,0 +1,19 @@
+Running main() from gmock_main.cc
+[==========] Running 5 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 5 tests from SqlCommandTest
+[ RUN      ] SqlCommandTest.RoundTrip
+[       OK ] SqlCommandTest.RoundTrip (0 ms)
+[ RUN      ] SqlCommandTest.DecodesV2LegacyCommand
+[       OK ] SqlCommandTest.DecodesV2LegacyCommand (0 ms)
+[ RUN      ] SqlCommandTest.RejectsCorruption
+[       OK ] SqlCommandTest.RejectsCorruption (0 ms)
+[ RUN      ] SqlCommandTest.RejectsTruncated
+[       OK ] SqlCommandTest.RejectsTruncated (0 ms)
+[ RUN      ] SqlCommandTest.ReadOnlyDetection
+[       OK ] SqlCommandTest.ReadOnlyDetection (0 ms)
+[----------] 5 tests from SqlCommandTest (3 ms total)
+
+[----------] Global test environment tear-down
+[==========] 5 tests from 1 test suite ran. (4 ms total)
+[  PASSED  ] 5 tests.

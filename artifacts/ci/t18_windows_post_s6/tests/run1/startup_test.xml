@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="6" failures="0" disabled="0" errors="0" time="0.011" timestamp="2026-11-27T20:32:26.250" name="AllTests">
+  <testsuite name="StartupTest" tests="6" failures="0" disabled="0" skipped="0" errors="0" time="0.011" timestamp="2026-11-27T20:32:26.250">
+    <testcase name="AcceptsAValidConfigAndCreatesDirectories" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="45" status="run" result="completed" time="0.002" timestamp="2026-11-27T20:32:26.250" classname="StartupTest" />
+    <testcase name="RejectsMonitoringOnTheRaftPort" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="54" status="run" result="completed" time="0.001" timestamp="2026-11-27T20:32:26.252" classname="StartupTest" />
+    <testcase name="RejectsUnknownStateMachineAndMissingSnapshotDir" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="62" status="run" result="completed" time="0.002" timestamp="2026-11-27T20:32:26.253" classname="StartupTest" />
+    <testcase name="RejectsDuplicatePeerPortsAndOutOfRangeNode" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="74" status="run" result="completed" time="0.003" timestamp="2026-11-27T20:32:26.256" classname="StartupTest" />
+    <testcase name="WarnsWhenElectionTimeoutIsTooCloseToHeartbeat" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="85" status="run" result="completed" time="0.002" timestamp="2026-11-27T20:32:26.259" classname="StartupTest" />
+    <testcase name="ProbeRejectsAPathThatIsAFile" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/startup_test.cpp" line="95" status="run" result="completed" time="0." timestamp="2026-11-27T20:32:26.261" classname="StartupTest" />
+  </testsuite>
+</testsuites>

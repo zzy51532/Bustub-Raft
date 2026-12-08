@@ -1,0 +1,13 @@
+src/include/replication	36	137064	复制层头文件：TCP 传输 / Raft 节点与状态 / 快照 / WAL / RPC / 端口抽象
+src/replication	20	276269	复制层实现：tcp_transport.cpp / raft_node.cpp / snapshot_* / wal_* 等 + CMakeLists
+src/bustub_replica	5	65456	SQL 复制服务与存储引擎适配：sql_replica_service / bus_tub_storage_engine / sql_command
+src/include/bustub_replica	6	14636	SQL 复制服务头文件：Port、StorageEngine、SqlReplicaService、SqlStateMachine
+tools	47	300760	全部工具源码与 CMakeLists：bustub-replica / bustub-sql-client / raftctl / replicationd / replication-demo 等
+test/replica	7	62122	Phase 4 P0 回归、Raft 节点/状态、SQL 命令/状态机、端口测试（7 个 cpp）
+test/recovery	34	276126	快照 / 恢复 / PITR / 故障注入 / durability / crash matrix 等（34 个文件）
+src/catalog	5	20866	catalog / schema / column / table_generator
+src/storage/table	4	18164	table heap / table iterator / tuple
+src/storage/index	6	44524	B+Tree index / hash index / index iterator
+src/concurrency	5	48826	lock manager / transaction manager / watermark
+scripts/linux	33	100476	Linux 构建、CI、备份/恢复、诊断、lint 文档、labs 等脚本
+docs/整合	18	1018949	00–17 整合文档（含 doc16 修改清单与 doc17 执行计划等决策依据）

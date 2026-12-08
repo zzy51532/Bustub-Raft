@@ -1,0 +1,4 @@
+full_ci_phase_steps=18
+full_ci_result=RESULT: PASS
+quick_ci_phase_steps=10
+quick_ci_result=RESULT: PASS

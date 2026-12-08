@@ -1,0 +1,16 @@
+===== replication_concurrency_test (skipped=1) =====
+      case: StatusQueryNotBlockedBySlowFollower
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/replication_concurrency_test.cpp:73 | POSIX-only test | 
+
+===== replication_protocol_test (skipped=1) =====
+      case: PosixOnly
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/replication_protocol_test.cpp:490 | raw socket 测试只在 POSIX 上跑 | 
+
+===== symmetric_raft_test (skipped=1) =====
+      case: ThreeNodesElectReplicateAndFailover
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/symmetric_raft_test.cpp:75 | 对称 Raft 目前只在 Linux 上验证（Windows 走 ReplicatedWal 那条路径） | 
+
+===== wal_file_test (skipped=1) =====
+      case: KillNineLeavesRecoverablePrefix
+  reason: C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp:176 | fork/kill 只在 POSIX 上可用 | 
+

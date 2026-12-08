@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="5" failures="0" disabled="0" errors="0" time="0.309" timestamp="2026-11-29T05:40:06.205" name="AllTests">
+  <testsuite name="FaultInjectionTest" tests="5" failures="0" disabled="0" skipped="0" errors="0" time="0.309" timestamp="2026-11-29T05:40:06.205">
+    <testcase name="AppendFailureIsNotAcknowledgedAndNotPersisted" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/fault_injection_test.cpp" line="84" status="run" result="completed" time="0.07" timestamp="2026-11-29T05:40:06.205" classname="FaultInjectionTest" />
+    <testcase name="RecoverFailureRefusesToStart" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/fault_injection_test.cpp" line="123" status="run" result="completed" time="0.011" timestamp="2026-11-29T05:40:06.276" classname="FaultInjectionTest" />
+    <testcase name="SnapshotSaveFailureDoesNotCompactWalOrAdvanceIndex" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/fault_injection_test.cpp" line="143" status="run" result="completed" time="0.09" timestamp="2026-11-29T05:40:06.287" classname="FaultInjectionTest" />
+    <testcase name="InstallChunkSaveFailureKeepsLocalLogIntact" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/fault_injection_test.cpp" line="182" status="run" result="completed" time="0.063" timestamp="2026-11-29T05:40:06.377" classname="FaultInjectionTest" />
+    <testcase name="InstallChunkWalResetFailureIsReportedAndSurvivesRestart" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/fault_injection_test.cpp" line="235" status="run" result="completed" time="0.074" timestamp="2026-11-29T05:40:06.440" classname="FaultInjectionTest" />
+  </testsuite>
+</testsuites>

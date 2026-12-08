@@ -1,0 +1,6 @@
+R0b_to_R3.full.patch: OK
+b9.patch: OK
+t17f/snapshot_store_windows_retry.patch: OK
+t17f/snapshot_state_test_per_process_tmpdir.patch: OK
+t02w_fix.diff: OK
+T05T_on_R3_after.diff: OK

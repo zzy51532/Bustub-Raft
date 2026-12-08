@@ -1,0 +1,5 @@
+== g++ --version: c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+== src/replication/tcp_transport.cpp
+SYNTAX_OK src/replication/tcp_transport.cpp
+== src/replication/raft_node.cpp
+SYNTAX_OK src/replication/raft_node.cpp

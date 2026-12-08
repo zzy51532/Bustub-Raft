@@ -1,0 +1,51 @@
+start 2026-12-02 11:09:22 +0800
+
+== build (RelWithDebInfo) ==
+
+== legacy decoupling (default OFF) ==
+
+== unit tests ==
+
+== layer check ==
+[layers] ok：core 不依赖 legacy harness（新路径 src/legacy/replication）；下层不依赖 bustub_replica/*
+
+== docs check ==
+[docs-lint] ok：93 个文件，链接/围栏/符号引用通过
+
+== format check ==
+  [format] ok：检查 118 个文件（clean=118 changed=0 new=0）；豁免历史欠账 69 个未改动文件（基线共 187 条）— clang-format version 19.1.5
+
+== code shape gate ==
+  [c1] ok：src 下 442 个文件，0 处 C1 违规（不 include crash_point.h / 不引用 crash_point 测试符号）
+
+== p6 static gate ==
+
+== dir1 static gate ==
+
+== crash matrix gate ==
+
+== online backup ==
+
+== p6 pitr e2e ==
+
+== stress (repeat + shuffle) ==
+
+===== CI summary =====
+build (pitr cli)       ok
+build                  ok
+legacy decoupling      ok (OFF + no legacy target/symbol)
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok (real, clang-format 19.1.5)
+code shape gate        ok (shape + naming + C1)
+p6 static gate         ok
+dir1 static gate       ok
+crash matrix gate      ok (28 pts: 25 real + 3 eq)
+online backup          ok
+p6 pitr e2e            ok
+stress x10             ok
+
+RESULT: PASS
+end 2026-12-02 11:10:33 +0800
+CI_RC=0

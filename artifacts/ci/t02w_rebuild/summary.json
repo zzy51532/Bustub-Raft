@@ -1,0 +1,13 @@
+{
+  "task": "t02w-rebuild",
+  "snapshot": {"files": 538, "manifest_sha256": "e739978e6a1452b8ad544c2e0ec1a53c8388da1032ff1411cb341d0f48af3c16", "tree": "T04+T05+T17+T17F+t02w (pre-T06)"},
+  "build": {"generator": "Ninja", "build_type": "RelWithDebInfo", "all_steps": 24, "all_exit": 0, "test_targets": 39, "test_steps": 64, "test_exit": 0, "warnings": 0, "errors": 0},
+  "runs": [
+    {"run":"run1","targets":39,"executed":181,"passed":177,"failed":0,"skipped":4},
+    {"run":"run2","targets":39,"executed":181,"passed":177,"failed":0,"skipped":4},
+    {"run":"run3","targets":39,"executed":181,"passed":177,"failed":0,"skipped":4}
+  ],
+  "linux_ref_cases": 214,
+  "linux_only_excluded": 34,
+  "windows_only_stub": 1
+}

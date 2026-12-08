@@ -1,0 +1,10 @@
+Running main() from gmock_main.cc
+/home/administrator/t17-src/test/recovery/chunked_snapshot_test.cpp:382: Failure
+Value of: reply.success
+  Actual: false
+Expected: true
+propose 1 failed
+
+[  FAILED  ] ChunkedSnapshotClusterTest.LeaderSendsSnapshotToLaggingFollower (782 ms)
+[==========] 1 test from 1 test suite ran. (783 ms total)
+[  PASSED  ] 0 tests.

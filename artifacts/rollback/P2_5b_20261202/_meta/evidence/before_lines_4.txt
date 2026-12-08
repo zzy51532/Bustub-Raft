@@ -1,0 +1,5 @@
+  319 src/include/bustub_replica/archive_coordinator.h
+  406 src/include/bustub_replica/replica_app.h
+  150 src/include/bustub_replica/replica_archive_service.h
+  218 src/include/bustub_replica/replica_builder.h
+ 1093 total

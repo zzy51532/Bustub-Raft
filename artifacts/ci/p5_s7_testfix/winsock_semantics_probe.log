@@ -1,0 +1,6 @@
+WSAStartup=0
+bind port=28451 exclusive=1 reuse=0 -> OK
+bind port=28451 exclusive=0 reuse=1 -> FAIL err=10013
+=== holder=324 reuse_binder=-1 (期望 holder>=0, reuse_binder<0)
+bind port=28451 exclusive=0 reuse=1 -> OK
+=== after close, reuse bind=324 (期望 >=0)

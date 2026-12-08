@@ -1,0 +1,37 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:561: Skipped
+cannot create directory symlink: Function not implemented
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:910: Failure
+Value of: IsObjectNotFound(error)
+  Actual: true
+Expected: false
+not found: a
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:912: Failure
+Value of: store.Exists("a", &exists, &error)
+  Actual: true
+Expected: false
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:913: Failure
+Value of: store.Delete("a", &error)
+  Actual: true
+Expected: false
+
+[  FAILED  ] ObjectStoreTest.LocalStoreRejectsUnusableRoot (2 ms)
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:1169: Failure
+Expected equality of these values:
+  MakeObjectStore("file:///C:/Users/x", &error)
+    Which is: (ptr = 0x1c812f8, value = 4-byte object <44-0A 16-01>)
+  nullptr
+    Which is: (nullptr)
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/object_store_test.cpp:1170: Failure
+Value of: error.empty()
+  Actual: true
+Expected: false
+
+[  FAILED  ] ObjectStoreTest.ParseRejectsUnsafeUriShapes (0 ms)
+[==========] 31 tests from 1 test suite ran. (321 ms total)
+[  PASSED  ] 28 tests.
+[  SKIPPED ] 1 test.

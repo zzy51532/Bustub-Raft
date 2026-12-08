@@ -1,0 +1,8 @@
+[1/7] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/socket_posix.cpp.o
+[2/7] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[3/7] Linking CXX static library lib/libbustub.a
+[4/7] Linking CXX executable bin/raftctl
+[5/7] Linking CXX executable bin/replicationd
+[6/7] Linking CXX executable bin/bustub-replica
+[7/7] Linking CXX executable test/replication_protocol_test
+BUILD_RC=0

@@ -1,0 +1,21 @@
+Running main() from gmock_main.cc
+2026-11-28T21:34:08.711Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:08.711Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:08.711Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:09.488Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:09.488Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-28T21:34:09.488Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-28T21:34:10.043Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-28T21:34:10.043Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:10.043Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+2026-11-28T21:34:10.397Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:10.397Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:10.772Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:10.772Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:10.773Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+2026-11-28T21:34:11.569Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:11.569Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:11.569Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T21:34:11.830Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=400 max_clock_drift_ms=20 heartbeat_ms=5 election_timeout_ms=300
+[==========] 8 tests from 1 test suite ran. (3592 ms total)
+[  PASSED  ] 8 tests.

@@ -1,0 +1,19 @@
+== 场景 A：基线内文件 sha 未变（豁免）==
+[naming] 检查 1 个文件（基线：scripts/readability/naming_baseline.json；豁免 1 / ratchet 0 / 全新 0）
+[naming] WARN：基线中有 12 个文件已删除（下次 --update-baseline 清理）
+[naming] ok：0 处新增命名违规（存量债按基线豁免；不追历史债）
+rc=0
+
+== 场景 B：同一文件改动（sha 变）但只加注释；旧符号 FOLLOWER/CANDIDATE/LEADER 应继续豁免 ==
+[naming] 检查 1 个文件（基线：scripts/readability/naming_baseline.json；豁免 0 / ratchet 1 / 全新 0）
+[naming] WARN：基线中有 12 个文件已删除（下次 --update-baseline 清理）
+[naming] ok：0 处新增命名违规（存量债按基线豁免；不追历史债）
+rc=0
+
+== 场景 C：同一改动文件新增违规枚举值 UNKNOWN -> 应红 ==
+[naming] 检查 1 个文件（基线：scripts/readability/naming_baseline.json；豁免 0 / ratchet 1 / 全新 0）
+[naming] WARN：基线中有 12 个文件已删除（下次 --update-baseline 清理）
+[naming] FAILED：1 处命名违规（只卡新增文件/新增符号；存量债见 naming_baseline.json）
+  FAIL src/include/replication/raft_types.h:22: enum_value: 枚举值 'UNKNOWN' 应为 kCamel（如 kReady；旧枚举值加基线豁免，49c §6.5）
+[naming] 修复：类型 PascalCase / 常量与枚举值 kCamel / 函数 PascalCase / 变量 snake_case / 命名空间 lower_snake / 文件名 snake_case（49c §6.5）
+rc=1

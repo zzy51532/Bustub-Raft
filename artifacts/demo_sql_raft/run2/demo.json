@@ -1,0 +1,171 @@
+{
+  "schema": "bustub-demo/1",
+  "scenario": "sql_checks",
+  "result": "PASS",
+  "exit_code": 0,
+  "started_at": "2026-12-08T19:45:43+08:00",
+  "duration_ms": 4967,
+  "platform": {
+    "os": "Linux",
+    "kernel": "6.18.40.1-microsoft-standard-WSL2",
+    "arch": "x86_64"
+  },
+  "assertions_total": 27,
+  "assertions_passed": 27,
+  "steps": [
+    {
+      "id": 1,
+      "name": "start_cluster",
+      "ok": true,
+      "duration_ms": 898,
+      "observations": {
+        "leader": "node0 term=2 commit=1"
+      },
+      "evidence": "leader=node0 term=2 commit=1; ",
+      "assertions": [
+        {
+          "name": "readyz_3_of_3",
+          "ok": true
+        },
+        {
+          "name": "leader_elected",
+          "ok": true
+        },
+        {
+          "name": "leader_commit_ge_1",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "sql_txn_read",
+      "ok": true,
+      "duration_ms": 415,
+      "observations": {
+        "apply_lag": "all_nodes=1",
+        "rows": "COUNT=3 SUM=201 follower=3"
+      },
+      "evidence": "rows=COUNT=3 SUM=201 follower=3; apply_lag=all_nodes=1; ",
+      "assertions": [
+        {
+          "name": "create_table_rc",
+          "ok": true
+        },
+        {
+          "name": "create_table_ok",
+          "ok": true
+        },
+        {
+          "name": "txn_commit_rc",
+          "ok": true
+        },
+        {
+          "name": "txn_commit_ok",
+          "ok": true
+        },
+        {
+          "name": "txn_count_2",
+          "ok": true
+        },
+        {
+          "name": "txn_sum_201",
+          "ok": true
+        },
+        {
+          "name": "txn_abort_rc",
+          "ok": true
+        },
+        {
+          "name": "txn_abort_no_extra",
+          "ok": true
+        },
+        {
+          "name": "ryw_insert_rc",
+          "ok": true
+        },
+        {
+          "name": "ryw_count_3",
+          "ok": true
+        },
+        {
+          "name": "follower_read_count_3",
+          "ok": true
+        },
+        {
+          "name": "all_nodes_apply_lag_0",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "failover",
+      "ok": true,
+      "duration_ms": 2948,
+      "observations": {
+        "apply_lag": "all_nodes=1",
+        "failover": "new_leader=node1 term=3 count=8"
+      },
+      "evidence": "failover=new_leader=node1 term=3 count=8; apply_lag=all_nodes=1; ",
+      "assertions": [
+        {
+          "name": "alive_2_of_3",
+          "ok": true
+        },
+        {
+          "name": "quorum_write_count_8",
+          "ok": true
+        },
+        {
+          "name": "follower_readyz",
+          "ok": true
+        },
+        {
+          "name": "follower_catchup",
+          "ok": true
+        },
+        {
+          "name": "new_leader",
+          "ok": true
+        },
+        {
+          "name": "new_leader_differs",
+          "ok": true
+        },
+        {
+          "name": "term_increased",
+          "ok": true
+        },
+        {
+          "name": "count_after_failover_8",
+          "ok": true
+        },
+        {
+          "name": "old_leader_readyz",
+          "ok": true
+        },
+        {
+          "name": "old_leader_catchup",
+          "ok": true
+        },
+        {
+          "name": "all_nodes_apply_lag_0",
+          "ok": true
+        },
+        {
+          "name": "no_residual_processes",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "artifacts": {
+    "dir": "/tmp/bustub-demo-Y5w24XcT",
+    "keep": false,
+    "scene_kept": false,
+    "json": "demo.json"
+  },
+  "inject_fail": "none",
+  "failures": []
+}

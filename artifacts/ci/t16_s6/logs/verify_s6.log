@@ -1,0 +1,29 @@
+PASS  RaftCore 全仓（4 文件）0 次
+PASS  core_ 全仓（4 文件）0 次
+PASS  raft_core_ 全仓（4 文件）0 次
+PASS  friend class ReplicaServer 已删除
+PASS  struct RaftCore 已删除
+PASS  RaftNode 直接成员包含 log_ / latch_ / apply_latch_
+PASS  ReplicaServer 私有转发声明已删除（10 个）
+PASS  ReplicaServer 私有转发定义已删除（10 个）
+PASS  ReplicaServer 公有方法声明逐字不变（65 条含 ctor/dtor/copy-assign）  [65 -> 65]
+PASS  ReplicaServer 兼容公有 API = 61
+PASS  ReplicaServer 公有段（去注释）逐字不变
+PASS  非注释代码行差异 = 已知结构/改名（raft_node.h）  [removed=['};', 'structRaftCore{', 'friendclassReplicaServer;', 'RaftCorecore_;', 'LogStore*log_{nullptr};'] added=['LogStore*bound_log_{nullptr};']]
+PASS  非注释代码行差异 = 已知结构/改名（raft_node.cpp）  [removed=['RaftNode::RaftNode():log_(&log_){}', 'RaftNode::RaftNode(LogStore&log,RaftDepsdeps):log_(&log),deps_(deps){}', 'autoRaftNode::Log()->LogStore&{return*log_;}', 'autoRaftNode::Log()const->constLogStore&{return*log_;}'] added=['RaftNode::RaftNode():bound_log_(&log_){}', 'RaftNode::RaftNode(LogStore&log,RaftDepsdeps):bound_log_(&log),deps_(deps){}', 'autoRaftNode::Log()->LogStore&{return*bound_log_;}', 'autoRaftNode::Log()const->constLogStore&{return*bound_log_;}']]
+PASS  非注释代码行无新增（tcp_transport.h）
+PASS  被删代码行 = 预期死转发（tcp_transport.h）
+PASS  非注释代码行无新增（tcp_transport.cpp）
+PASS  被删代码行 = 预期死转发（tcp_transport.cpp）
+PASS  4 文件均为 LF 换行（未引入 CRLF）
+PASS  4 文件均为合法 UTF-8
+PASS  RaftNode::Latch() 返回本类 latch_
+PASS  RaftNode::ApplyLatch() 返回本类 apply_latch_
+PASS  默认构造绑定自有 log_
+PASS  Log() 走 bound_log_
+PASS  行数（raft_node.h）  [599 行]
+PASS  行数（raft_node.cpp）  [1557 行]
+PASS  行数（tcp_transport.h）  [660 行]
+PASS  行数（tcp_transport.cpp）  [2463 行]
+
+===== verify_s6: 27/27 PASS =====

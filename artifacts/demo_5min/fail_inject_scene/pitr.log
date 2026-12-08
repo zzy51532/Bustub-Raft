@@ -1,0 +1,1 @@
+bustub-pitr: target=18 must be > snapshot index=18 (restore to the snapshot point is not a PITR replay; use --snapshot-index 18 for a snapshot-only restore) (exit 4: target-not-after-snapshot)

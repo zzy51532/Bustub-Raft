@@ -1,0 +1,27 @@
+log                                                         iters tsan_w failed passed
+---                                                         ----- ------ ------ ------
+pre_1.log                                                       1      1      1      1
+pre_2.log                                                       1      0      0      1
+pre_3.log                                                       1      0      0      1
+pre_4.log                                                       1      1      0      1
+pre_5.log                                                       1      0      0      1
+pre_6.log                                                       1      1      1      1
+pre_7.log                                                       1      0      0      1
+pre_8.log                                                       1      1      1      1
+pre_9.log                                                       1      1      1      1
+pre_10.log                                                      1      1      1      1
+pre_11.log                                                      1      0      0      1
+pre_12.log                                                      1      0      0      1
+after_tsan_raft_p0_regression_test_repeat20.log                20      0      0     20
+after_tsan_replication_concurrency_test_repeat20.log           20      0      0     20
+after_tsan2_raft_p0_regression_test_repeat20.log               20      0      0     20
+after_tsan2_replication_concurrency_test_repeat20.log          20      0      0     20
+base_linux_raft_p0_regression_test_repeat20.log                20      0      0     20
+base_linux_replication_concurrency_test_repeat20.log           20      0      0     20
+after_asan_raft_p0_regression_test_repeat20.log                20      0      0     20
+
+== after-fix 日志中是否还引用 in_memory_raft_transport.h（旧 race 位置）==
+none
+
+== after-fix 日志中是否出现 'data race' ==
+none

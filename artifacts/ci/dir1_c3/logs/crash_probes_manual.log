@@ -1,0 +1,13 @@
+== crash probe manual evidence（每个 S/I 点：子进程必须 exit=9 且 stderr 有 hit <POINT>）
+OK S-1 (snapshot_s1) exit=9 [crash-point] hit S-1 action=exit
+OK S-2 (snapshot_s2) exit=9 [crash-point] hit S-2 action=exit
+OK S-3 (snapshot_s3) exit=9 [crash-point] hit S-3 action=exit
+OK S-4 (snapshot_s4) exit=9 [crash-point] hit S-4 action=exit
+OK S-5 (snapshot_s5) exit=9 [crash-point] hit S-5 action=exit
+OK I-1 (install_i1) exit=9 [crash-point] hit I-1 action=exit
+OK I-2 (install_i2) exit=9 [crash-point] hit I-2 action=exit
+OK I-3 (install_i3) exit=9 [crash-point] hit I-3 action=exit
+OK I-4 (install_i4) exit=9 [crash-point] hit I-4 action=exit
+OK I-5 (install_i5) exit=9 [crash-point] hit I-5 action=exit
+OK I-6 (install_i6) exit=9 [crash-point] hit I-6 action=exit
+OK I-7 (install_i7) exit=9 [crash-point] hit I-7 action=exit

@@ -1,0 +1,6 @@
+[1/6] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/replicated_wal.cpp.o
+[2/6] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/raft_node.cpp.o
+[3/6] Building CXX object src/replication/CMakeFiles/bustub_replication.dir/tcp_transport.cpp.o
+[4/6] Building CXX object test/CMakeFiles/raft_p0_regression_test.dir/replica/raft_p0_regression_test.cpp.o
+[5/6] Linking CXX static library lib/libbustub.a
+[6/6] Linking CXX executable test/raft_p0_regression_test

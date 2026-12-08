@@ -1,0 +1,703 @@
+{
+  "schema": "bustub-perf/1",
+  "generated_at": "2026-12-01T17:07:16+08:00",
+  "phase": "all",
+  "command": "scripts/bench/perf_bench.py --phase all --concurrency 1 --count 600 --warmup 100 --repeats 3 --throughput-concurrency 16 --throughput-count 250 --throughput-repeats 1 --snapshot-repeats 0 --out-dir artifacts/perf/20261201",
+  "env": {
+    "captured_at": "2026-12-01T17:07:16+08:00",
+    "uname": "6.18.40.1-microsoft-standard-WSL2",
+    "distro": "Ubuntu 26.04.1 LTS",
+    "machine": "x86_64",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i5-13490F",
+    "nproc": 16,
+    "mem_total_mb": 15908,
+    "python": "3.14.4",
+    "wsl2": true,
+    "fs": {
+      "fstype": "ext4",
+      "source": "/dev/sdd"
+    },
+    "data_root": "/home/administrator/bustub-perf",
+    "build_dir": "/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux",
+    "binaries": {
+      "replicationd": {
+        "path": "/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux/bin/replicationd",
+        "mtime": "2026-12-01T16:13:03+08:00",
+        "epoch": 1796112783.0471394,
+        "size": 106445896
+      },
+      "raftctl": {
+        "path": "/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux/bin/raftctl",
+        "mtime": "2026-12-01T16:12:48+08:00",
+        "epoch": 1796112768.6642516,
+        "size": 10194784
+      }
+    },
+    "source_newest": {
+      "path": "src/include/replication/raft_node.h",
+      "mtime": "2026-12-01T15:24:15+08:00"
+    },
+    "build_stale": {
+      "replicationd": false,
+      "raftctl": false
+    },
+    "loadavg_before": [
+      0.58,
+      0.56,
+      0.24
+    ],
+    "fsync_micro": {
+      "count": 100,
+      "p50_ms": 0.92269250001209,
+      "p99_ms": 2.018389570006321
+    },
+    "pin_cpus": true,
+    "node_cpus": [
+      0,
+      2,
+      4
+    ],
+    "client_cpus": [
+      6,
+      8,
+      10,
+      12,
+      14,
+      7,
+      9,
+      11,
+      13,
+      15,
+      1,
+      3,
+      5
+    ],
+    "cpu_topology": [
+      {
+        "cpu": 0,
+        "core": 0
+      },
+      {
+        "cpu": 1,
+        "core": 0
+      },
+      {
+        "cpu": 2,
+        "core": 1
+      },
+      {
+        "cpu": 3,
+        "core": 1
+      },
+      {
+        "cpu": 4,
+        "core": 2
+      },
+      {
+        "cpu": 5,
+        "core": 2
+      },
+      {
+        "cpu": 6,
+        "core": 3
+      },
+      {
+        "cpu": 7,
+        "core": 3
+      },
+      {
+        "cpu": 8,
+        "core": 4
+      },
+      {
+        "cpu": 9,
+        "core": 4
+      },
+      {
+        "cpu": 10,
+        "core": 5
+      },
+      {
+        "cpu": 11,
+        "core": 5
+      },
+      {
+        "cpu": 12,
+        "core": 6
+      },
+      {
+        "cpu": 13,
+        "core": 6
+      },
+      {
+        "cpu": 14,
+        "core": 7
+      },
+      {
+        "cpu": 15,
+        "core": 7
+      }
+    ],
+    "cpu_plan_source": "lscpu",
+    "ports": {
+      "raft": [
+        19301,
+        19302,
+        19303
+      ],
+      "metrics": [
+        19401,
+        19402,
+        19403
+      ]
+    }
+  },
+  "config": {
+    "nodes": 3,
+    "state_machine": "kv",
+    "segment_bytes": 1048576,
+    "snapshot_interval_ms": 0,
+    "concurrency": [
+      1
+    ],
+    "count": [
+      600
+    ],
+    "warmup": 100,
+    "repeats": 3,
+    "throughput": {
+      "concurrency": 16,
+      "count": 250,
+      "repeats": 1,
+      "skipped": false
+    },
+    "failover_repeats": 3,
+    "snapshot": {
+      "repeats": 0,
+      "keys": 1000,
+      "more": 1500,
+      "segment_bytes": 1048576,
+      "interval_ms": 150
+    },
+    "pin_cpus": true,
+    "node_cpus": [
+      0,
+      2,
+      4
+    ],
+    "client_cpus": [
+      6,
+      8,
+      10,
+      12,
+      14,
+      7,
+      9,
+      11,
+      13,
+      15,
+      1,
+      3,
+      5
+    ],
+    "cpu_plan_source": "lscpu",
+    "raft_port_base": 19301,
+    "metrics_port_base": 19401,
+    "raft_ports": [
+      19301,
+      19302,
+      19303
+    ],
+    "metrics_ports": [
+      19401,
+      19402,
+      19403
+    ],
+    "build_dir": "/mnt/c/Users/Administrator/Desktop/bustub-master/build-linux",
+    "data_root": "/home/administrator/bustub-perf",
+    "node_log_level": "warn",
+    "thresholds": {
+      "rto_ms": 900.0,
+      "p50_ms": 10.0,
+      "p99_ms": 20.0,
+      "throughput_floor": 200.0,
+      "p50_spread_pct": 20.0,
+      "p99_spread_pct": 20.0
+    },
+    "strict": false,
+    "keep": false
+  },
+  "latency": [
+    {
+      "mode": "latency",
+      "concurrency": 1,
+      "repeat": 1,
+      "acked": 700,
+      "samples": 600,
+      "ops_in_window": 600,
+      "throughput_ops_s": 115.73461589251588,
+      "p50_ms": 8.623001000003683,
+      "p90_ms": 8.960976399978904,
+      "p99_ms": 9.507569709991799,
+      "max_ms": 16.449364999999716,
+      "min_ms": 7.9359640000120635,
+      "mean_ms": 8.640457241666676,
+      "server_propose_mean_ms": 8.549592857142857,
+      "server_wal_append_mean_ms": 2.434745714285714,
+      "server_append_entries_rpc_mean_ms": 2.512002142857143,
+      "server_rpc_append_entries_per_op": 2.0,
+      "wal_fsync_delta": 700.0,
+      "client_vs_server_error_pct": 0.858615656761904,
+      "startup_ms": 887.5293259999921,
+      "run_duration_ms": 6077.939386999987,
+      "fsync_micro": {
+        "count": 100,
+        "p50_ms": 0.9723765000018147,
+        "p99_ms": 2.5468089900030675
+      },
+      "loadavg_before": [
+        0.58,
+        0.56,
+        0.24
+      ],
+      "loadavg_after": [
+        0.65,
+        0.58,
+        0.25
+      ],
+      "stall": {
+        "gaps": 0,
+        "max_gap_ms": 0.0
+      },
+      "leader_before": 0,
+      "leader_after": 0,
+      "leader_changed": false,
+      "node_exits": {
+        "0": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        },
+        "1": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        },
+        "2": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        }
+      },
+      "suspect": false,
+      "reasons": [],
+      "count": 600
+    },
+    {
+      "mode": "latency",
+      "concurrency": 1,
+      "repeat": 2,
+      "acked": 700,
+      "samples": 600,
+      "ops_in_window": 600,
+      "throughput_ops_s": 115.73544010669951,
+      "p50_ms": 8.649990999998636,
+      "p90_ms": 8.911578500010364,
+      "p99_ms": 9.384282499991059,
+      "max_ms": 10.031212000001233,
+      "min_ms": 7.972761999980094,
+      "mean_ms": 8.640395708333367,
+      "server_propose_mean_ms": 8.56398,
+      "server_wal_append_mean_ms": 2.442092857142857,
+      "server_append_entries_rpc_mean_ms": 2.5153192857142854,
+      "server_rpc_append_entries_per_op": 2.0,
+      "wal_fsync_delta": 700.0,
+      "client_vs_server_error_pct": 1.0043344332732553,
+      "startup_ms": 691.4864489999957,
+      "run_duration_ms": 6077.807118999999,
+      "fsync_micro": {
+        "count": 100,
+        "p50_ms": 0.9162399999951276,
+        "p99_ms": 2.1791650299729834
+      },
+      "loadavg_before": [
+        0.65,
+        0.58,
+        0.25
+      ],
+      "loadavg_after": [
+        0.76,
+        0.6,
+        0.26
+      ],
+      "stall": {
+        "gaps": 0,
+        "max_gap_ms": 0.0
+      },
+      "leader_before": 0,
+      "leader_after": 0,
+      "leader_changed": false,
+      "node_exits": {
+        "0": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        },
+        "1": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        },
+        "2": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        }
+      },
+      "suspect": false,
+      "reasons": [],
+      "count": 600
+    },
+    {
+      "mode": "latency",
+      "concurrency": 1,
+      "repeat": 3,
+      "acked": 700,
+      "samples": 600,
+      "ops_in_window": 600,
+      "throughput_ops_s": 114.835657788679,
+      "p50_ms": 8.655252499991661,
+      "p90_ms": 9.045648900004721,
+      "p99_ms": 11.20032794998252,
+      "max_ms": 14.145181999992928,
+      "min_ms": 7.950370999992629,
+      "mean_ms": 8.708096589999977,
+      "server_propose_mean_ms": 8.594124285714285,
+      "server_wal_append_mean_ms": 2.4404399999999997,
+      "server_append_entries_rpc_mean_ms": 2.5340335714285716,
+      "server_rpc_append_entries_per_op": 2.0,
+      "wal_fsync_delta": 700.0,
+      "client_vs_server_error_pct": 0.7112791512567216,
+      "startup_ms": 867.9182660000038,
+      "run_duration_ms": 6128.937836999995,
+      "fsync_micro": {
+        "count": 100,
+        "p50_ms": 0.9218665000076953,
+        "p99_ms": 2.284319230011822
+      },
+      "loadavg_before": [
+        0.7,
+        0.59,
+        0.26
+      ],
+      "loadavg_after": [
+        0.73,
+        0.6,
+        0.26
+      ],
+      "stall": {
+        "gaps": 0,
+        "max_gap_ms": 0.0
+      },
+      "leader_before": 0,
+      "leader_after": 0,
+      "leader_changed": false,
+      "node_exits": {
+        "0": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        },
+        "1": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        },
+        "2": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        }
+      },
+      "suspect": false,
+      "reasons": [],
+      "count": 600
+    },
+    {
+      "mode": "throughput",
+      "concurrency": 16,
+      "repeat": 1,
+      "acked": 5600,
+      "samples": 4000,
+      "ops_in_window": 3994,
+      "throughput_ops_s": 270.3004445524819,
+      "p50_ms": 59.06256050000991,
+      "p90_ms": 62.31423829998448,
+      "p99_ms": 65.7704268099951,
+      "max_ms": 69.91144299999519,
+      "min_ms": 11.273558999988609,
+      "mean_ms": 59.199246876000004,
+      "server_propose_mean_ms": 59.131569285714285,
+      "server_wal_append_mean_ms": 3.7011614285714285,
+      "server_append_entries_rpc_mean_ms": 8.109293482142856,
+      "server_rpc_append_entries_per_op": 2.0,
+      "wal_fsync_delta": 5600.0,
+      "client_vs_server_error_pct": 0.11670379551561873,
+      "startup_ms": 787.3807320000026,
+      "run_duration_ms": 20777.90901999998,
+      "fsync_micro": {
+        "count": 100,
+        "p50_ms": 0.9454945000015869,
+        "p99_ms": 2.131486689995939
+      },
+      "loadavg_before": [
+        0.73,
+        0.6,
+        0.26
+      ],
+      "loadavg_after": [
+        1.43,
+        0.77,
+        0.33
+      ],
+      "stall": {
+        "gaps": 0,
+        "max_gap_ms": 0.0
+      },
+      "leader_before": 0,
+      "leader_after": 0,
+      "leader_changed": false,
+      "node_exits": {
+        "0": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        },
+        "1": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        },
+        "2": {
+          "rc": 0,
+          "killed_by_sigterm": false
+        }
+      },
+      "suspect": false,
+      "reasons": [],
+      "count": 4000
+    }
+  ],
+  "failover": [
+    {
+      "repeat": 1,
+      "killed_node": 0,
+      "killed_port": 19301,
+      "baseline_probe_ms": 14.23212299999932,
+      "new_leader_reported_ms": 618.0150870000034,
+      "first_write_ack_ms": 630.9522250000157,
+      "probe_spawn_overhead_ms": 14.23212299999932,
+      "first_write_ack_adjusted_ms": 616.7201020000164,
+      "probe_attempts": 1,
+      "leader_poll_attempts": 60,
+      "new_leader_port": 19302,
+      "term": 3,
+      "restart_to_caught_up_ms": 73.26790100000835,
+      "target_log": 106,
+      "loadavg_before": [
+        1.32,
+        0.76,
+        0.33
+      ],
+      "loadavg_after": [
+        1.32,
+        0.76,
+        0.33
+      ],
+      "stall": {
+        "gaps": 0,
+        "max_gap_ms": 0.0
+      },
+      "suspect": false,
+      "reasons": [],
+      "new_leader_node": 1
+    },
+    {
+      "repeat": 2,
+      "killed_node": 1,
+      "killed_port": 19302,
+      "baseline_probe_ms": 16.587756999996373,
+      "new_leader_reported_ms": 495.28090600000496,
+      "first_write_ack_ms": 507.2233540000184,
+      "probe_spawn_overhead_ms": 16.587756999996373,
+      "first_write_ack_adjusted_ms": 490.635597000022,
+      "probe_attempts": 1,
+      "leader_poll_attempts": 48,
+      "new_leader_port": 19301,
+      "term": 4,
+      "restart_to_caught_up_ms": 73.4717699999976,
+      "target_log": 111,
+      "loadavg_before": [
+        1.32,
+        0.76,
+        0.33
+      ],
+      "loadavg_after": [
+        1.32,
+        0.76,
+        0.33
+      ],
+      "stall": {
+        "gaps": 0,
+        "max_gap_ms": 0.0
+      },
+      "suspect": false,
+      "reasons": [],
+      "new_leader_node": 0
+    },
+    {
+      "repeat": 3,
+      "killed_node": 0,
+      "killed_port": 19301,
+      "baseline_probe_ms": 13.882109000007858,
+      "new_leader_reported_ms": 655.0584430000015,
+      "first_write_ack_ms": 667.2231559999773,
+      "probe_spawn_overhead_ms": 13.882109000007858,
+      "first_write_ack_adjusted_ms": 653.3410469999694,
+      "probe_attempts": 1,
+      "leader_poll_attempts": 61,
+      "new_leader_port": 19302,
+      "term": 5,
+      "restart_to_caught_up_ms": 74.66081300000837,
+      "target_log": 116,
+      "loadavg_before": [
+        1.32,
+        0.76,
+        0.33
+      ],
+      "loadavg_after": [
+        1.32,
+        0.76,
+        0.33
+      ],
+      "stall": {
+        "gaps": 0,
+        "max_gap_ms": 0.0
+      },
+      "suspect": false,
+      "reasons": [],
+      "new_leader_node": 1
+    }
+  ],
+  "snapshot": [],
+  "notes": [
+    "主数字 = failover RTO（kill -9 leader → 新 leader 首次成功 ACK）",
+    "证据数字 = C=1 p50/p99；吞吐与快照安装只进 artifacts，不进 README/网页/简历",
+    "边界：单机 3 进程 loopback、WSL2 + ext4、单 Raft 组、静态成员、非生产硬件"
+  ],
+  "summary": {
+    "latency_median": {
+      "1": {
+        "repeats": 3,
+        "p50_ms": 8.649990999998636,
+        "p90_ms": 8.960976399978904,
+        "p99_ms": 9.507569709991799,
+        "throughput_ops_s": 115.73461589251588,
+        "server_propose_mean_ms": 8.56398
+      }
+    },
+    "throughput_median": {
+      "16": {
+        "repeats": 1,
+        "throughput_ops_s": 270.3004445524819,
+        "p50_ms": 59.06256050000991,
+        "p99_ms": 65.7704268099951,
+        "server_propose_mean_ms": 59.131569285714285
+      }
+    },
+    "rto_median_ms": 630.9522250000157,
+    "rto_min_ms": 507.2233540000184,
+    "rto_max_ms": 667.2231559999773,
+    "rto_values_ms": [
+      630.9522250000157,
+      507.2233540000184,
+      667.2231559999773
+    ],
+    "p50_spread_pct": 0.37285009878026104,
+    "p99_spread_pct": 19.10104795848011,
+    "decomposition": {
+      "complete": true,
+      "p50_client_ms": 8.649990999998636,
+      "propose_mean_ms": 8.56398,
+      "wal_append_mean_ms": 2.4404399999999997,
+      "rpc_mean_ms": 2.5153192857142854,
+      "rpc_per_op": 2.0,
+      "rpc_total_ms": 5.030638571428571,
+      "residual_ms": 1.0929014285714302,
+      "group_commit_window_ms": 0.5,
+      "client_vs_server_error_pct": 1.0043344332732553,
+      "formula": "p50 ≈ 组提交窗口 0.5 ms + leader WAL append（含 fsync） + follower 复制 RPC 合计（RPC 均值 × 每条 RPC 数） + apply/收尾（残差）"
+    },
+    "suspect_rounds": [],
+    "verdict": "PASS"
+  },
+  "verdict": {
+    "status": "PASS",
+    "checks": [
+      {
+        "id": "A1",
+        "rule": "C=1 写延迟 p50 波动",
+        "threshold": "<20%",
+        "actual": "0.37%（8.62, 8.65, 8.66 ms）",
+        "status": "PASS",
+        "detail": ""
+      },
+      {
+        "id": "A2",
+        "rule": "C=1 写延迟 p99 波动",
+        "threshold": "<20%",
+        "actual": "19.10%（9.51, 9.38, 11.20 ms）",
+        "status": "PASS",
+        "detail": ""
+      },
+      {
+        "id": "A4",
+        "rule": "kill -9 leader 恢复写入（每次）",
+        "threshold": "<=900 ms",
+        "actual": "3/3 次：630.95, 507.22, 667.22 ms",
+        "status": "PASS",
+        "detail": ""
+      },
+      {
+        "id": "A5",
+        "rule": "RTO 中位目标",
+        "threshold": "<=700 ms",
+        "actual": "630.95 ms",
+        "status": "PASS",
+        "detail": ""
+      },
+      {
+        "id": "A6",
+        "rule": "写延迟目标（p50<=10ms, p99<=20ms）",
+        "threshold": "p50<=10 / p99<=20 ms",
+        "actual": "p50=8.65 / p99=9.51 ms",
+        "status": "PASS",
+        "detail": ""
+      },
+      {
+        "id": "A7",
+        "rule": "8.7 ms 可分解（metrics 齐备 + 客户端/服务端偏差）",
+        "threshold": "<10% 偏差",
+        "actual": "propose=8.56 ms, wal_append=2.44 ms, rpc=2.52 ms, 偏差=1.00%",
+        "status": "PASS",
+        "detail": ""
+      },
+      {
+        "id": "A8",
+        "rule": "C=16 吞吐（仅存档，不对外）",
+        "threshold": ">=200 ops/s（软）",
+        "actual": "中位 270.3 ops/s（1 次）",
+        "status": "PASS",
+        "detail": ""
+      },
+      {
+        "id": "A10",
+        "rule": "无异常轮 / 异常可解释",
+        "threshold": "suspect=0",
+        "actual": "0 轮",
+        "status": "PASS",
+        "detail": ""
+      }
+    ]
+  },
+  "generated_at_finished": "2026-12-01T17:08:09+08:00"
+}

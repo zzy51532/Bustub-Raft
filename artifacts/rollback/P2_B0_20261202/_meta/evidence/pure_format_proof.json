@@ -1,0 +1,170 @@
+{
+  "src/include/replication/raft_node.h": {
+    "before_bytes": 50003,
+    "after_bytes": 50009,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 889,
+      "lines_after": 891,
+      "added": 8,
+      "removed": 6,
+      "hunks": 3
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": false,
+    "tokens_multiset_equal": false,
+    "ok": true
+  },
+  "src/include/replication/tcp_transport.h": {
+    "before_bytes": 29936,
+    "after_bytes": 29977,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 627,
+      "lines_after": 641,
+      "added": 29,
+      "removed": 15,
+      "hunks": 13
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": true,
+    "comment_words_equal": true,
+    "no_ws_equal": false,
+    "tokens_multiset_equal": false,
+    "api_61": {
+      "decls_before": 65,
+      "decls_after": 65,
+      "compat_after": 61,
+      "decls_unchanged": true,
+      "equals_public_api_61": true,
+      "first_diff": ""
+    },
+    "ok": true
+  },
+  "src/include/replication/readiness.h": {
+    "before_bytes": 4745,
+    "after_bytes": 4753,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 96,
+      "lines_after": 96,
+      "added": 8,
+      "removed": 8,
+      "hunks": 2
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/include/replication/snapshot_store.h": {
+    "before_bytes": 8693,
+    "after_bytes": 8789,
+    "before_crlf": 178,
+    "after_crlf": 178,
+    "diff": {
+      "lines_before": 178,
+      "lines_after": 178,
+      "added": 5,
+      "removed": 5,
+      "hunks": 2
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/replication/snapshot_store.cpp": {
+    "before_bytes": 27388,
+    "after_bytes": 27297,
+    "before_crlf": 766,
+    "after_crlf": 766,
+    "diff": {
+      "lines_before": 766,
+      "lines_after": 766,
+      "added": 6,
+      "removed": 6,
+      "hunks": 3
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "src/include/replication/replicated_wal.h": {
+    "before_bytes": 14449,
+    "after_bytes": 14455,
+    "before_crlf": 363,
+    "after_crlf": 364,
+    "diff": {
+      "lines_before": 363,
+      "lines_after": 364,
+      "added": 3,
+      "removed": 2,
+      "hunks": 1
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": false,
+    "ok": true
+  },
+  "test/replica/term_vote_lease_safety_test.cpp": {
+    "before_bytes": 40111,
+    "after_bytes": 40055,
+    "before_crlf": 874,
+    "after_crlf": 874,
+    "diff": {
+      "lines_before": 874,
+      "lines_after": 874,
+      "added": 5,
+      "removed": 5,
+      "hunks": 4
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": true,
+    "comment_words_equal": true,
+    "no_ws_equal": false,
+    "tokens_multiset_equal": true,
+    "ok": true
+  },
+  "test/replica/replica_app_test.cpp": {
+    "before_bytes": 42686,
+    "after_bytes": 42704,
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "diff": {
+      "lines_before": 1019,
+      "lines_after": 1021,
+      "added": 4,
+      "removed": 2,
+      "hunks": 1
+    },
+    "code_tokens_equal": true,
+    "include_set_equal": true,
+    "include_order_changed": false,
+    "comment_words_equal": true,
+    "no_ws_equal": true,
+    "tokens_multiset_equal": true,
+    "ok": true
+  }
+}

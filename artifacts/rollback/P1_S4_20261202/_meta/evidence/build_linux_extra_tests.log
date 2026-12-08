@@ -1,0 +1,12 @@
+[1/11] Building CXX object test/CMakeFiles/compaction_test.dir/recovery/compaction_test.cpp.o
+[2/11] Building CXX object test/CMakeFiles/durability_test.dir/recovery/durability_test.cpp.o
+[3/11] Building CXX object test/CMakeFiles/crash_matrix_smoke_test.dir/recovery/crash_matrix_smoke_test.cpp.o
+[4/11] Building CXX object test/CMakeFiles/wal_ack_durability_test.dir/recovery/wal_ack_durability_test.cpp.o
+[5/11] Building CXX object test/CMakeFiles/recovery_e2e_test.dir/recovery/recovery_e2e_test.cpp.o
+[6/11] Linking CXX executable test/crash_matrix_smoke_test
+[7/11] Linking CXX executable test/wal_ack_durability_test
+[8/11] Linking CXX executable test/log_recovery_test
+[9/11] Linking CXX executable test/durability_test
+[10/11] Linking CXX executable test/compaction_test
+[11/11] Linking CXX executable test/recovery_e2e_test
+EXTRA_BUILD_RC=0

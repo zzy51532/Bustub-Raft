@@ -1,0 +1,613 @@
+--- a/src/include/replication/raft_node.h
++++ b/src/include/replication/raft_node.h
+@@ -70,9 +70,24 @@
+  *                              （v2 分块安装的 I-1…I-6 探针在 SnapshotService::SnapshotContext::test_stage，
+  *                               I-5 的 WAL reset 中途探针在 WalLog::SetTestResetHook。）
+  *
++ * 方向一 C5 新增的 A 类（apply/可见性，doc34 §6）探针：
++ *   - mid_apply_batch                 : A-1，ApplyBatch 逐条 apply **之间**（第 k 条已生效、
++ *                                       第 k+1 条未开始）；参数 = (刚生效的下标, 批次内已生效条数)。
++ *                                       只有该探针非空时才逐条 apply（测试模式），生产仍走
++ *                                       一次 ApplyBatch（Host 锁只取一次）。
++ *   - after_apply_before_last_applied : A-2，ApplyBatch 成功、last_applied_ 尚未写回；
++ *   - after_apply_before_reply        : A-3，last_applied_ 已写回、reply.success 尚未对外发出；
++ *   - after_apply_before_ack          : A-4，ACK 结论已 finalize（reply.success 已置位）、
++ *                                       即将 return 给调用方（"客户端收到 ACK 之后崩溃"的
++ *                                       进程内最近指令边界）。
++ *
+  * WAL P-2 点（Append 已入队、IO 线程尚未 write+fsync）需要 IO 线程内的探针，
+  * 由 `WalWriter::SetIoTestHook` 提供（同样默认 nullptr）。
+  *
++ * 另有**软故障注入**（不是崩溃点）：hard_state_save_fail 返回 true 表示"这次 HST1 落盘
++ * 失败"（等价磁盘满/只读），用于测试 I4/I5"落盘失败绝不产生外部效果"（granted/ACK 不得发出、
++ * 内存 term 不得超前磁盘）。与上面的崩溃探针同属测试钩子，默认 nullptr。
++ *
+  * C1 静态门禁要求：生产代码中这些字段必须保持 nullptr 默认值。
+  */
+ struct RaftTestHooks {
+@@ -82,6 +97,13 @@
+   void (*follower_after_rewind)(int last_index){nullptr};
+   void (*follower_after_wal_fsync)(int last_index){nullptr};
+   void (*on_install_stage)(int stage){nullptr};
++  // ---- 方向一 C5：A 类探针（doc34 §6）----
++  void (*mid_apply_batch)(int index, int applied_in_batch){nullptr};
++  void (*after_apply_before_last_applied)(int target){nullptr};
++  void (*after_apply_before_reply)(int index){nullptr};
++  void (*after_apply_before_ack)(bool success, int index){nullptr};
++  // ---- 方向一 C5：I4/I5 软故障注入（默认 nullptr = 不注入）----
++  bool (*hard_state_save_fail)(int term, int voted_for){nullptr};
+ };
+ 
+ /**
+@@ -125,6 +147,17 @@
+    */
+   const std::atomic<bool> *stopping{nullptr};
+ 
++  /**
++   * 方向一 C5：可注入的**单调时钟**（测试钩子；生产默认 nullptr = `std::chrono::steady_clock::now()`）。
++   *
++   * 只用于单调时间语义的判定：lease 有效期/续约、选举 deadline、心跳节流、last_ack 时间窗、
++   * CheckQuorum 宽限。**不得**用于墙钟（日志时间戳/指标时间戳仍走 system_clock）。
++   *
++   * LeaseValid 的安全边界依赖"节点间时钟漂移有界"（docs/整合/32 §5.3）：注入时钟让测试能
++   * 不 sleep 地精确验证"漂移/跳变只可能提前结束 lease、绝不可能延长"。
++   */
++  std::function<std::chrono::steady_clock::time_point()> monotonic_now{};
++
+   // ---- S5d：leader 循环 / 客户端路径 / Raft 线程方法体迁入后新增的借用钩子 ----
+   //
+   // 与 S5b/S5c 相同的所有权约定：实现仍由 ReplicaServer（tcp_transport.cpp）拥有，
+@@ -399,7 +432,13 @@
+   /** 最大时钟漂移（R-INV-14：该配置从"死配置"变为 lease 安全边界的一部分）。 */
+   void SetMaxClockDriftMs(int ms);
+ 
+-  /** 当前 lease 是否可用于本地快照读（测试/指标用）。R-INV-14：附带运行时安全边界断言。 */
++  /**
++   * 当前 lease 是否可用于本地快照读（测试/指标用）。
++   *
++   * 方向一 C5（I4/I5、R-INV-14）：判定统一走 `LeaseValidLocked`——单调时钟可注入（测试
++   * 确定性），且到期边界包含 `max_clock_drift` 安全余量（漂移/跳变只能缩短 lease）。
++   * 运行期安全边界不满足时恒 false。
++   */
+   auto LeaseValid() -> bool;
+ 
+   /** 诊断：某个 peer 的 match/next 下标与最近一次成功通信的秒数（-1 = 从未）。 */
+@@ -639,6 +678,23 @@
+   // ===== S5b：*Locked 辅助方法（调用方必须持有 latch_，与迁移前 ReplicaServer 契约一致）=====
+ 
+   /**
++   * 方向一 C5：可注入单调时钟的读取点（生产 = steady_clock::now()）。
++   *
++   * 调用方**不得**持 latch_：注入实现（测试）可能取自己的锁；这里只做一次函数调用，
++   * 不碰 RaftNode 状态，因此无锁调用是安全的。
++   */
++  auto MonotonicNow() const -> std::chrono::steady_clock::time_point;
++
++  /**
++   * 把点名指定的 (term, voted_for) 落盘（原 PersistHardStateLocked 的"落盘"一半）。
++   *
++   * 方向一 C5（I4/I5 先落盘再产生外部效果）：term/vote 变更路径**先**用目标值调用本函数，
++   * 成功后才改内存 RaftState 并对外回复；失败则内存保持与磁盘一致（回滚语义），
++   * 调用方不得发出 granted/ACK。`deps_.hard_state == nullptr`（纯内存语义）视为成功。
++   * 调用方必须持有 latch_（E1 锁内 fsync 例外保持）。
++   */
++  auto PersistTermVoteLocked(int term, int voted_for) -> bool;
++  /**
+    * 把 (currentTerm, votedFor) 落盘（原 ReplicaServer::PersistHardStateLocked）。
+    *
+    * 注意：这里保留"锁内 fsync"的历史例外 E1（C15-3）——Raft 的"先落盘再回 ACK"顺序依赖
+@@ -653,11 +709,31 @@
+    */
+   void BecomeFollowerLocked(int leader_id);
+   /**
+-   * 收到更高 term 的统一降级收口（原 ReplicaServer::StepDownLocked）：RaftState::StepDown +
+-   * BecomeFollowerLocked + hard-state fsync。调用方必须持有 latch_，term 必须严格大于
+-   * 当前 term；返回 false 表示没落盘，调用方绝不能把 granted=true / 成功回复发出去。
++   * 收到更高 term 的统一降级收口（原 ReplicaServer::StepDownLocked）。
++   *
++   * 方向一 C5 契约（I4：先落盘再产生外部效果）：
++   *   1) **先**把目标 (term, voted_for) 写入 HST1 并 fsync（失败 = 返回 false）；
++   *   2) 成功后才把内存 RaftState 切到新任期（StepDown）并执行统一清理
++   *      （BecomeFollowerLocked：current_term_committed_=false、lease 失效、重置选举 deadline）。
++   * 落盘失败时**内存 term/vote 保持与磁盘一致**（不制造"内存新、磁盘旧"的撕裂），但立即
++   * 作废 leader 契约（role→FOLLOWER、清 committed/lease）——宁可不服务也不当旧 leader；
++   * 返回 false 表示没落盘，调用方绝不能把 granted=true / 成功回复 / 成功 ACK 发出去。
++   *
++   * `voted_for` 默认 -1（抬 term 清票）。投票路径用 `voted_for = candidate` 把
++   * "抬 term + 记票"合并成一次 fsync（Batcher 语义不变，外部效果仍严格在落盘之后）。
++   *
++   * 调用契约：term 必须严格大于当前 term；同 term 降级请用 BecomeFollowerLocked。
++   */
++  auto StepDownLocked(int term, int leader_id, int voted_for = -1) -> bool;
++  /**
++   * 方向一 C5：正式选举的"抬 term + 投自己"统一入口（调用方必须持有 latch_）。
++   *
++   * 与 StepDownLocked 同一套"先落盘再改内存"语义：先把 (term+1, self) fsync 到 HST1，
++   * 成功后才把内存切成 CANDIDATE/新 term/自投票，并清 current_term_committed_、失效 lease、
++   * 重置选举 deadline；落盘失败则**不抬内存 term**（与磁盘一致），退回 FOLLOWER 并作废
++   * leader 契约后返回 false（调用方不得再发 RequestVote）。
+    */
+-  auto StepDownLocked(int term, int leader_id) -> bool;
++  auto BecomeCandidateLocked() -> bool;
+   /** 重算选举 deadline（原 ReplicaServer::ResetElectionDeadlineLocked；S3 纯函数 + 写回 latch_ 保护的状态）。 */
+   void ResetElectionDeadlineLocked();
+   /** 多数派已复制到的最大下标（原 ReplicaServer::MajorityIndexLocked；S3 纯函数 + latch_ 保护的状态）。 */
+@@ -689,6 +765,20 @@
+   auto LeaseConfigSafeLocked() const -> bool;
+ 
+   /**
++   * 方向一 C5：lease 有效性的**唯一判定**（调用方必须持有 latch_）。
++   *
++   * 条件：lease 已开启 && 配置安全 && role==LEADER && current_term_committed_ &&
++   * `lease_term_ == current_term` && **`now + max_clock_drift_ms_ < lease_expiry_`**。
++   *
++   * 为什么到期判定要加 `max_clock_drift`：lease_expiry_ 是**本节点单调钟**口径，
++   * 对端可能在真实时间 `L + drift` 后才判定本 lease 结束；本节点若恰好时钟偏慢，
++   * 真实时间可能比自己以为的晚 drift。把漂移加在"已用时间"上（等价于提前 drift 到期）
++   * 才能保证真实时间内 `now_real < renewal_real + L`，即新 leader 被选出之前本节点已停止
++   * lease 读。单调钟只会被向前推进，因此漂移/跳变只可能**缩短** lease，不可能延长。
++   */
++  auto LeaseValidLocked() const -> bool;
++
++  /**
+    * R-INV-14：配置 setter 改动后重校验 lease；不安全则关闭 lease 并告警。
+    * 调用方必须持有 latch_。
+    */
+--- a/src/replication/raft_node.cpp
++++ b/src/replication/raft_node.cpp
+@@ -101,7 +101,7 @@
+ 
+ void RaftNode::SetClusterSize(int size) {
+   const auto n = static_cast<std::size_t>(std::max(0, size));
+-  const auto now = std::chrono::steady_clock::now();
++  const auto now = MonotonicNow();
+   next_index_.assign(n, Log().LastIndex() + 1);
+   match_index_.assign(n, 0);
+   last_ack_.assign(n, now);
+@@ -190,7 +190,7 @@
+ void RaftNode::SetClusterPorts(std::vector<int> ports) {
+   std::scoped_lock lock(latch_);
+   cluster_ports_ = std::move(ports);
+-  const auto now = std::chrono::steady_clock::now();
++  const auto now = MonotonicNow();
+   last_ack_.assign(cluster_ports_.size(), now);
+   next_index_.assign(cluster_ports_.size(), Log().LastIndex() + 1);
+   match_index_.assign(cluster_ports_.size(), 0);
+@@ -246,10 +246,29 @@
+ auto RaftNode::LeaseValid() -> bool {
+   std::scoped_lock lock(latch_);
+   // R-INV-14：运行时再校验一次安全边界——即使装配期顺序/运行期改配置让边界失效，
+-  // lease 也绝不能对外报告"有效"。
+-  return lease_read_enabled_ && LeaseConfigSafeLocked() && raft_state_.RoleValue() == Role::LEADER &&
+-         current_term_committed_ && lease_term_ == raft_state_.CurrentTerm() &&
+-         std::chrono::steady_clock::now() < lease_expiry_;
++  // lease 也绝不能对外报告"有效"。判定统一收敛到 LeaseValidLocked（含漂移余量）。
++  return LeaseValidLocked();
++}
++
++auto RaftNode::LeaseValidLocked() const -> bool {
++  // R-INV-14 + 方向一 C5：lease 到期判定必须含 max_clock_drift 安全余量。
++  //
++  // lease_expiry_ 是本节点单调钟口径；对端可能在真实时间 `L + drift` 后才判本 lease 结束。
++  // 本节点时钟若偏慢，真实时间会比自己的读数晚 drift；把漂移加在"已用时间"上
++  // （now + drift < expiry）等价于提前 drift 到期，保证真实时间内也先于任何新 leader。
++  // 单调钟只会向前走（注入时钟同理），因此漂移/跳变只可能缩短 lease、不可能延长。
++  if (!lease_read_enabled_ || !LeaseConfigSafeLocked()) {
++    return false;
++  }
++  if (raft_state_.RoleValue() != Role::LEADER || !current_term_committed_) {
++    return false;
++  }
++  if (lease_term_ != raft_state_.CurrentTerm()) {
++    return false;
++  }
++  const auto now = MonotonicNow();
++  const auto drift = std::chrono::milliseconds(std::max(0, max_clock_drift_ms_));
++  return now + drift < lease_expiry_;
+ }
+ 
+ auto RaftNode::PeerMatchIndex(int peer) -> int {
+@@ -274,7 +293,7 @@
+     return -1;
+   }
+   const auto &last_ack = last_ack_[static_cast<std::size_t>(peer)];
+-  return std::chrono::duration<double>(std::chrono::steady_clock::now() - last_ack).count();
++  return std::chrono::duration<double>(MonotonicNow() - last_ack).count();
+ }
+ 
+ //===----------------------------------------------------------------------===//
+@@ -293,22 +312,47 @@
+   return node_id_;
+ }
+ 
+-auto RaftNode::PersistHardStateLocked() -> bool {
++auto RaftNode::MonotonicNow() const -> std::chrono::steady_clock::time_point {
++  // 方向一 C5：lease / 选举 deadline / 心跳节流统一走可注入单调钟（生产 = steady_clock）。
++  if (deps_.monotonic_now) {
++    return deps_.monotonic_now();
++  }
++  return std::chrono::steady_clock::now();
++}
++
++auto RaftNode::PersistTermVoteLocked(int term, int voted_for) -> bool {
++  // 方向一 C5（I4/I5）：term/vote 变更的**落盘半边**——只写磁盘，不改内存 RaftState。
++  // 调用方必须先拿到 true 才允许把内存切到新任期 / 发出 granted 或成功 ACK（外部效果）。
++  // 这样落盘失败时内存与磁盘保持一致（不产生"内存 term 已抬高、磁盘还是旧 term"的撕裂）。
+   if (deps_.hard_state == nullptr) {
+-    return true;
++    return true;  // 无持久化后端 = 纯内存语义（单测 / 嵌入式），退化为不落盘
+   }
+-  // 同一临界区内一次取 (currentTerm, votedFor) 的只读快照：分两次读 getter 可能被
+-  // 并发推进打断，落盘出"新 term 配旧票"的撕裂组合（RaftState::SnapshotHardState 就是为此设计）。
+-  const auto snapshot = raft_state_.SnapshotHardState();
+-  if (!deps_.hard_state->Save(snapshot.current_term, snapshot.voted_for, nullptr)) {
++  // 软故障注入（仅测试；默认 nullptr）：模拟 HST1 写入失败（磁盘满/只读/坏块）。
++  if (deps_.test_hooks.hard_state_save_fail != nullptr &&
++      deps_.test_hooks.hard_state_save_fail(term, voted_for)) {
+     persist_errors_++;
+     Logger::Event(LogLevel::kError, "persist_fail",
+-                  {{"op", "hard_state"}, {"term", std::to_string(snapshot.current_term)}});
++                  {{"op", "hard_state"}, {"term", std::to_string(term)}, {"reason", "injected"}});
++    return false;
++  }
++  if (!deps_.hard_state->Save(term, voted_for, nullptr)) {
++    persist_errors_++;
++    Logger::Event(LogLevel::kError, "persist_fail", {{"op", "hard_state"}, {"term", std::to_string(term)}});
+     return false;
+   }
+   return true;
+ }
+ 
++auto RaftNode::PersistHardStateLocked() -> bool {
++  if (deps_.hard_state == nullptr) {
++    return true;
++  }
++  // 同一临界区内一次取 (currentTerm, votedFor) 的只读快照：分两次读 getter 可能被
++  // 并发推进打断，落盘出"新 term 配旧票"的撕裂组合（RaftState::SnapshotHardState 就是为此设计）。
++  const auto snapshot = raft_state_.SnapshotHardState();
++  return PersistTermVoteLocked(snapshot.current_term, snapshot.voted_for);
++}
++
+ auto RaftNode::LoadHardState(std::string *error) -> bool {
+   if (deps_.hard_state == nullptr) {
+     return true;
+@@ -656,7 +700,19 @@
+   // 注意：异常发生在批次中途时状态机可能已 apply 了前缀；本函数不推进 last_applied_，
+   // 后续重试可能重复应用该前缀 —— 状态机异常属于"不可恢复故障"，调用方不得 ACK。
+   try {
+-    deps_.state_machine_host->ApplyBatch(entries);
++    if (deps_.test_hooks.mid_apply_batch == nullptr) {
++      // 生产路径：一次 ApplyBatch（Host 锁只取一次）。
++      deps_.state_machine_host->ApplyBatch(entries);
++    } else {
++      // 方向一 C5（doc34 §6 A-1）：测试模式逐条 apply，在两条之间暴露崩溃点指令边界。
++      // 只有探针非空才走这里；生产装配方永不设置该钩子（C1 静态门禁检查）。
++      int applied_in_batch = 0;
++      for (const auto &entry : entries) {
++        deps_.state_machine_host->Apply(entry);
++        ++applied_in_batch;
++        InvokeTestHook(deps_.test_hooks.mid_apply_batch, entry.index, applied_in_batch);
++      }
++    }
+   } catch (const std::exception &e) {
+     apply_errors_++;
+     Logger::Event(LogLevel::kError, "apply_fail",
+@@ -672,6 +728,9 @@
+                    {"error", "unknown"}});
+     return false;
+   }
++  // 方向一 C5（doc34 §6 A-2）：ApplyBatch 成功、last_applied_ 尚未写回。
++  // 锁外调用（当前持 apply_mutex_，不持 latch_）；默认 nullptr 生产零行为变化。
++  InvokeTestHook(deps_.test_hooks.after_apply_before_last_applied, target);
+   std::scoped_lock lock(latch_);
+   last_applied_ = std::max(last_applied_, target);
+   return true;
+@@ -759,8 +818,7 @@
+ void RaftNode::ResetElectionDeadlineLocked() {
+   // S3/B2：算法收敛到 RaftNode 纯函数（线程局部 RNG + 每节点 id*47ms 偏置 +
+   // 非法配置夹紧），这里只负责写回 election_deadline_。
+-  election_deadline_ =
+-      RaftNode::ResetElectionDeadline(std::chrono::steady_clock::now(), node_id_, election_timeout_ms_);
++  election_deadline_ = RaftNode::ResetElectionDeadline(MonotonicNow(), node_id_, election_timeout_ms_);
+ }
+ 
+ auto RaftNode::MajorityIndexLocked() -> int {
+@@ -816,21 +874,81 @@
+ }
+ 
+ /**
+- * P0-1：收到更高 term 时统一的降级收口（调用方必须持有 latch_）。
++ * P0-1 / 方向一 C5：收到更高 term 时统一的降级收口（调用方必须持有 latch_）。
++ *
++ * **顺序是安全契约（doc32 I4：先落盘再产生外部效果）**：
++ *   1) 先用目标 (term, voted_for) 落盘 HST1（fsync 成功才算数）；
++ *   2) 成功后才改内存：RaftState::StepDown（currentTerm/votedFor/role/leaderId 一次收口）
++ *      + BecomeFollowerLocked（清 current_term_committed_、失效 lease、重置选举 deadline）。
++ * 落盘失败时内存 term/vote **保持与磁盘一致**（不制造"内存新、磁盘旧"的撕裂），但立即
++ * 作废 leader 契约（role→FOLLOWER、清 committed/lease、重置 deadline）：宁可不服务，
++ * 也绝不让"看到了更高 term 却还以旧 leader 身份服务"的窗口存在。返回 false 表示没落盘，
++ * 调用方绝不能把 granted=true / 成功回复 / 成功 ACK 发出去。
+  *
+- * 做齐 Raft Figure 2 的 term 变更语义：raft_state_.StepDown(term, leader_id)
+- * 一次收口 currentTerm/votedFor/role/leaderId（votedFor 清 -1、role 降 FOLLOWER），
+- * 再清 current_term_committed_、失效 lease、重置选举 deadline；返回 false 表示
+- * hard state 没落盘——调用方绝不能把 granted=true / 成功回复发出去。
++ * `voted_for` 默认 -1（抬 term 清票）；投票路径传 candidate 把"抬 term + 记票"合并为一次
++ * fsync，最终磁盘状态与分两次写相同，但少一次 IO。
+  *
+  * 调用契约：term 必须严格大于当前 term；同 term 降级请用 BecomeFollowerLocked。
+  */
+-auto RaftNode::StepDownLocked(int term, int leader_id) -> bool {
++auto RaftNode::StepDownLocked(int term, int leader_id, int voted_for) -> bool {
+   assert(term > raft_state_.CurrentTerm());
++  if (!PersistTermVoteLocked(term, voted_for)) {
++    // 落盘失败：不抬内存 term（内存必须与磁盘一致），但旧 leader / candidate 契约立即作废。
++    // 这里不写 votedFor（磁盘没变，内存也不能变，否则重启前后"一任期一票"口径不一致）。
++    raft_state_.SetRole(Role::FOLLOWER);
++    raft_state_.SetLeaderId(-1);
++    current_term_committed_ = false;
++    InvalidateLeaseLocked();
++    ResetElectionDeadlineLocked();
++    Logger::Event(LogLevel::kError, "step_down_fail",
++                  {{"reason", "hard_state_persist_failed"},
++                   {"term", std::to_string(term)},
++                   {"current_term", std::to_string(raft_state_.CurrentTerm())}});
++    return false;
++  }
++  // 落盘成功才产生内存/外部可见效果；StepDown 已写 role/leaderId，BecomeFollowerLocked 再走
++  // 一遍统一清理是幂等的（两条降级路径语义一致）。
+   raft_state_.StepDown(term, leader_id);
+-  // StepDown 已写 role/leaderId；再走一遍统一清理是幂等的，保证两条降级路径语义一致。
++  if (voted_for != -1) {
++    // 一次落盘已完成"抬 term + 记票"；StepDown 把 votedFor 清成 -1，这里按目标值补回。
++    raft_state_.SetVotedFor(voted_for);
++  }
+   BecomeFollowerLocked(leader_id);
+-  return PersistHardStateLocked();
++  return true;
++}
++
++/**
++ * 方向一 C5：正式选举的"抬 term + 投自己"统一入口（调用方必须持有 latch_）。
++ *
++ * 与 StepDownLocked 同一套"先落盘再改内存"语义：
++ *   1) 先把 (currentTerm + 1, self) fsync 到 HST1；
++ *   2) 成功后才把内存切成 CANDIDATE / 新 term / 自投票，并清 current_term_committed_、
++ *      失效 lease、重置选举 deadline。
++ * 落盘失败：**不抬内存 term**（与磁盘一致），退回 FOLLOWER 并作废 leader 契约后返回 false；
++ * 调用方不得再用这个 term 发 RequestVote（对外发拉票属于外部效果，必须在落盘之后）。
++ */
++auto RaftNode::BecomeCandidateLocked() -> bool {
++  const int next_term = raft_state_.CurrentTerm() + 1;
++  if (!PersistTermVoteLocked(next_term, node_id_)) {
++    raft_state_.SetRole(Role::FOLLOWER);
++    raft_state_.SetLeaderId(-1);
++    current_term_committed_ = false;
++    InvalidateLeaseLocked();
++    ResetElectionDeadlineLocked();
++    Logger::Event(LogLevel::kError, "election_fail",
++                  {{"reason", "hard_state_persist_failed"},
++                   {"term", std::to_string(next_term)},
++                   {"current_term", std::to_string(raft_state_.CurrentTerm())}});
++    return false;
++  }
++  raft_state_.SetRole(Role::CANDIDATE);
++  raft_state_.SetCurrentTerm(next_term);
++  raft_state_.SetVotedFor(node_id_);
++  // R-INV-04：term 变更（进入新任期）时，上一任期的"已提交"结论与 lease 都必须作废。
++  current_term_committed_ = false;
++  InvalidateLeaseLocked();
++  ResetElectionDeadlineLocked();
++  return true;
+ }
+ 
+ auto RaftNode::Vote(const RequestVoteRequest &request) -> RequestVoteReply {
+@@ -854,30 +972,54 @@
+     reply.term = raft_state_.CurrentTerm();
+     return reply;  // 过期候选人：拒绝
+   }
++  // §5.4.1：候选人日志必须至少和我一样新，否则不投票。
++  // 先在**当前状态**下判定日志新旧：它只依赖日志（不随 term 改变），因此可以在抬 term 前
++  // 判定，从而把"日志不够新的高 term 请求"处理成只抬 term（不记票）。
++  const int last_index = log_.LastIndex();
++  const int last_term = log_.LastTerm();
++  const bool up_to_date =
++      request.last_log_term > last_term || (request.last_log_term == last_term && request.last_log_index >= last_index);
++
+   if (request.term > raft_state_.CurrentTerm()) {
+-    // P0-1：抬 term 必须同时降级成 follower。旧实现只改 term/vote，
++    // P0-1 / 方向一 C5：抬 term 必须同时降级成 follower。旧实现只改 term/vote，
+     // 被隔离的旧 leader 会继续以 LEADER 身份用新 term 发 AppendEntries，覆盖已提交条目。
+-    // 落盘失败就不投票（granted 保持 false），绝不能先把 granted=true 发出去。
+-    if (!StepDownLocked(request.term, -1)) {
++    //
++    // 顺序（I4：先落盘再产生外部效果）：
++    //   - 日志够新 → StepDownLocked(term, -1, candidate)：一次 fsync 同时落盘"抬 term + 记票"，
++    //     成功后才改内存；
++    //   - 日志不够新 → 只抬 term 清票（不投票）；
++    //   - 落盘失败 → granted 保持 false，且内存 term 不超前磁盘，绝不能把 granted=true 发出去。
++    // 同一候选人重复拉票（term 已等于当前 term）走下面的"幂等重复投票"分支，不会重复 fsync。
++    const int voted_for = up_to_date ? request.candidate_id : -1;
++    if (!StepDownLocked(request.term, -1, voted_for)) {
+       reply.term = raft_state_.CurrentTerm();
+       return reply;
+     }
++    reply.term = raft_state_.CurrentTerm();
++    if (!up_to_date) {
++      return reply;  // 抬了 term 但日志不够新：不投票
++    }
++    reply.granted = true;
++    ResetElectionDeadlineLocked();  // 投了票就重置选举计时，给候选人时间拉票
++    return reply;
+   }
+-  reply.term = raft_state_.CurrentTerm();
+ 
+-  // §5.4.1：候选人日志必须至少和我一样新，否则不投票。
+-  const int last_index = log_.LastIndex();
+-  const int last_term = log_.LastTerm();
+-  const bool up_to_date =
+-      request.last_log_term > last_term || (request.last_log_term == last_term && request.last_log_index >= last_index);
++  // request.term == current term
++  reply.term = raft_state_.CurrentTerm();
+   if (!up_to_date) {
+     return reply;
+   }
+   if (raft_state_.VotedFor() != -1 && raft_state_.VotedFor() != request.candidate_id) {
+     return reply;  // 本任期已经投给别人
+   }
++  if (raft_state_.VotedFor() == request.candidate_id) {
++    // 重复投票：同一任期同一候选人可以安全地重复回复 granted（幂等，不改磁盘状态）。
++    reply.granted = true;
++    ResetElectionDeadlineLocked();
++    return reply;
++  }
+ 
+-  // 关键顺序：先 fsync 投票记录，再把 granted=true 发出去。
++  // 关键顺序：先 fsync 投票记录，再把 granted=true 发出去（与 StepDownLocked 同一条 I4 契约）。
+   const int previous_vote = raft_state_.VotedFor();
+   raft_state_.SetVotedFor(request.candidate_id);
+   if (!PersistHardStateLocked()) {
+@@ -1082,7 +1224,14 @@
+   // ACK 之前把提交点推进到状态机：客户端看到 success 时，状态已经可见。
+   // 方向一 C2：日志复制 ACK **只看 WAL 落盘**（保持 Raft 语义）；apply 失败不改变复制
+   // ACK，只由 ApplyCommitted 内部 apply_errors_ 计数 + `apply_fail` 告警，供健康检查/测试观测。
++  //
++  // 方向一 C5（doc34 §6 A-3/A-4）：apply 返回后、reply 返回前的两个崩溃点探针：
++  //   - after_apply_before_reply：last_applied_ 已写回、reply 尚未对外发出（A-3）；
++  //   - after_apply_before_ack  ：ACK 结论已 finalize、即将 return（A-4 的进程内最近边界）。
++  // 锁外调用；默认 nullptr 生产零行为变化。
+   (void)ApplyCommitted();
++  InvokeTestHook(deps_.test_hooks.after_apply_before_reply, reply.match_index);
++  InvokeTestHook(deps_.test_hooks.after_apply_before_ack, reply.success, reply.match_index);
+   return reply;
+ }
+ 
+@@ -1147,7 +1296,7 @@
+     bool replicate = false;
+     {
+       std::scoped_lock lock(latch_);
+-      const auto now = std::chrono::steady_clock::now();
++      const auto now = MonotonicNow();
+       if (raft_state_.RoleValue() == Role::LEADER) {
+         int acks = 1;
+         for (int peer = 0; peer < static_cast<int>(cluster_ports_.size()); ++peer) {
+@@ -1268,21 +1417,15 @@
+   int ballot_last_term = 0;
+   {
+     std::scoped_lock lock(latch_);
+-    raft_state_.SetRole(Role::CANDIDATE);
+-    raft_state_.SetCurrentTerm(raft_state_.CurrentTerm() + 1);
+-    raft_state_.SetVotedFor(node_id_);
+-    // R-INV-04：term 变更（进入新任期）时，上一任期的"已提交"结论与 lease 都必须作废。
+-    current_term_committed_ = false;
+-    InvalidateLeaseLocked();
++    // 方向一 C5：统一的 term 变更入口——先 fsync (term+1, self)，成功后才改内存；
++    // 落盘失败则内存 term 不超前磁盘，且本函数不得再对外发 RequestVote。
++    if (!BecomeCandidateLocked()) {
++      return false;
++    }
+     term = raft_state_.CurrentTerm();
++    // 候选人的选票日志快照必须与"抬 term 之后"的日志一致（本临界区内没有 append 路径）。
+     ballot_last_index = log_.LastIndex();
+     ballot_last_term = log_.LastTerm();
+-    if (!PersistHardStateLocked()) {
+-      // 本任期没落盘成功：退回 follower，且新 term 里没有已知 leader（leader_id = -1）。
+-      BecomeFollowerLocked(-1);
+-      return false;
+-    }
+-    ResetElectionDeadlineLocked();
+   }
+ 
+   int votes = 1;
+@@ -1341,7 +1484,7 @@
+       raft_state_.SetLeaderId(node_id_);
+       current_term_committed_ = false;  // 新任期必须先提交 no-op 才能确认读点
+       InvalidateLeaseLocked();
+-      leader_since_ = std::chrono::steady_clock::now();
++      leader_since_ = MonotonicNow();
+       last_round_ = leader_since_;
+       for (int peer = 0; peer < static_cast<int>(cluster_ports_.size()); ++peer) {
+         next_index_[peer] = log_.LastIndex() + 1;
+@@ -1411,7 +1554,7 @@
+       return;
+     }
+     round_term = raft_state_.CurrentTerm();
+-    last_round_ = std::chrono::steady_clock::now();
++    last_round_ = MonotonicNow();
+     for (int peer = 0; peer < static_cast<int>(cluster_ports_.size()); ++peer) {
+       if (peer == node_id_) {
+         continue;
+@@ -1461,7 +1604,7 @@
+     if (reply.term != round_term) {
+       continue;
+     }
+-    last_ack_[item.peer] = std::chrono::steady_clock::now();
++    last_ack_[item.peer] = MonotonicNow();
+     if (reply.success) {
+       round_acks++;  // lease 续约的"当前任期多数派成功确认"计数（R-INV-15）
+       match_index_[item.peer] = std::max(match_index_[item.peer], reply.match_index);
+@@ -1500,7 +1643,8 @@
+     if (lease_read_enabled_ && LeaseConfigSafeLocked() &&
+         QuorumAckedInCurrentTermLocked(round_term, round_acks)) {
+       lease_term_ = round_term;
+-      lease_expiry_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(lease_duration_ms_);
++      // 方向一 C5：续约时间与到期判定使用同一个可注入单调钟（LeaseValidLocked 再加 drift 余量）。
++      lease_expiry_ = MonotonicNow() + std::chrono::milliseconds(lease_duration_ms_);
+       lease_renewals_total_.Inc();
+     }
+     AdvanceCommitLocked();
+@@ -1650,7 +1794,11 @@
+       return reply;
+     }
+     // 四条件全部成立（W1 已在入口检查、W2 WAL 已 fsync、W3 多数派已提交、W4 已 apply）。
++    // 方向一 C5（doc34 §6 A-3）：last_applied_ 已写回、ACK 结论尚未 finalize。
++    InvokeTestHook(deps_.test_hooks.after_apply_before_reply, reply.index);
+     reply.success = true;
++    // 方向一 C5（doc34 §6 A-4）：ACK 已 finalize、即将 return（客户端收到 ACK 的最近指令边界）。
++    InvokeTestHook(deps_.test_hooks.after_apply_before_ack, reply.success, reply.index);
+     appends_total_.Inc();
+     propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
+     return reply;
+@@ -1709,8 +1857,8 @@
+     last_term = log_.LastTerm();
+     peers = cluster_ports_;
+     // R-INV-14：lease 快路径同样要求安全边界成立（运行期配置改动不能留下"仍有效"的假象）。
+-    if (lease_read_enabled_ && LeaseConfigSafeLocked() && lease_term_ == raft_state_.CurrentTerm() &&
+-        std::chrono::steady_clock::now() < lease_expiry_) {
++    // 方向一 C5：判定统一走 LeaseValidLocked —— 单调钟可注入 + max_clock_drift 到期余量。
++    if (LeaseValidLocked()) {
+       lease_fast = true;
+       lease_reads_total_.Inc();
+     }
+@@ -1771,7 +1919,7 @@
+       acks++;
+       std::scoped_lock lock(latch_);
+       if (peer < static_cast<int>(last_ack_.size())) {
+-        last_ack_[peer] = std::chrono::steady_clock::now();
++        last_ack_[peer] = MonotonicNow();
+       }
+     }
+     // R-INV-15：quorum 判据统一走同一个 helper（角色/term 也在 helper 内复核，
+@@ -1784,11 +1932,9 @@
+     }
+     read_index = commit_index_;
+   } else if (lease_fast) {
+-    // lease 在读开始后可能刚好过期/被更高 term 打断：重新确认。
++    // lease 在读开始后可能刚好过期/被更高 term 打断：重新确认（同一条 LeaseValidLocked 判据）。
+     std::scoped_lock lock(latch_);
+-    if (raft_state_.RoleValue() != Role::LEADER || raft_state_.CurrentTerm() != term || !current_term_committed_ ||
+-        !LeaseConfigSafeLocked() || lease_term_ != raft_state_.CurrentTerm() ||
+-        std::chrono::steady_clock::now() >= lease_expiry_) {
++    if (raft_state_.CurrentTerm() != term || !LeaseValidLocked()) {
+       reply.term = raft_state_.CurrentTerm();
+       reply.leader_id = raft_state_.LeaderId();
+       return reply;
+@@ -1869,7 +2015,7 @@
+   if (peer >= 0 && peer < static_cast<int>(match_index_.size())) {
+     match_index_[peer] = std::max(match_index_[peer], index);
+     next_index_[peer] = std::max(next_index_[peer], index + 1);
+-    last_ack_[peer] = std::chrono::steady_clock::now();
++    last_ack_[peer] = MonotonicNow();
+   }
+ }
+ 

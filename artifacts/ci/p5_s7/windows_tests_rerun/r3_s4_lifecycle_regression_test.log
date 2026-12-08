@@ -1,0 +1,39 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:294: Skipped
+HTTP scrape 用例只在 POSIX 上跑（与 metrics_test 一致）
+
+C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:396: Skipped
+集群用例只在 POSIX 上跑（与 multi_node_test 一致）
+
+2026-11-27T18:00:42.467Z warn node=0 event=lifecycle_reject op=start reason=already_started
+C:/Users/Administrator/Desktop/bustub-master/test/replica/s4_lifecycle_regression_test.cpp:494: Failure
+Expected: (first_ms) < (2000), actual: 2984 vs 2000
+首次 Shutdown 超时
+
+2026-11-27T18:00:45.799Z warn node=0 event=lifecycle_reject op=start reason=start_after_stop
+2026-11-27T18:00:45.799Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+[  FAILED  ] S4B01LifecycleRegressionTest.T12LifecycleIdempotentAndRestartRejected (3333 ms)
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.830Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-11-27T18:00:45.831Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+[==========] 7 tests from 1 test suite ran. (6500 ms total)
+[  PASSED  ] 4 tests.
+[  SKIPPED ] 2 tests.

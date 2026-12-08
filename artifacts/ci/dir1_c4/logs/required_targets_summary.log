@@ -1,0 +1,9 @@
+== cmake reconfigure（新测试文件由 GLOB_RECURSE 自动发现）
+== build required targets
+== required targets
+ok   recovery_determinism_test | [  PASSED  ] 7 tests. 
+ok   durability_test | [  PASSED  ] 6 tests. 
+ok   crash_matrix_test | [  PASSED  ] 4 tests. 
+ok   snapshot_state_test | [  PASSED  ] 10 tests. 
+ok   log_recovery_test | [  PASSED  ] 1 test. 
+== ALL GREEN

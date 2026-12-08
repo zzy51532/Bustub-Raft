@@ -1,0 +1,5 @@
+== run=run1 start=2026-11-27 11:03:21
+== TEMP base(win)=C:/Users/Administrator/AppData/Local/Temp/t02w_rebuild/run1
+== cwd=/c/Users/Administrator/Desktop/bustub-master
+== gtest args: --gtest_brief=1 --gtest_output=xml:<OUT>/<target>.xml
+== timeout=240s

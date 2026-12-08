@@ -1,0 +1,14 @@
+--- a/src/replication/CMakeLists.txt
++++ b/src/replication/CMakeLists.txt
+@@ -43,6 +43,10 @@
+   # 生产 target `bustub` 不再编译/链接它，只有显式链接 legacy 库的测试目标才包含其符号。
+   raft_node.cpp
+   tcp_transport.cpp
++  # P1-S3（49b §3.5）：ReplicaServer 服务端从 tcp_transport.cpp 拆出（装配/生命周期 +
++  # 入站 RPC 分发两个 TU）；线程归属标记在 replica_server_internal.h（inline thread_local）。
++  replica_server.cpp
++  replica_server_serve.cpp
+   # P1-S1（49b §3.3）：平台 socket 原语（SendAll/CloseSocket/WaitReadable/超时/NODELAY…）。
+   ${BUSTUB_SOCKET_SOURCES}
+   # P1-S2（49b §3.4）：wire 编解码（帧头 + 42 组 Encode/Decode + FillAppendEntries）。
+

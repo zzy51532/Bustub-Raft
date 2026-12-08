@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="4" failures="0" disabled="0" errors="0" time="2.729" timestamp="2026-12-02T12:35:39.994" name="AllTests">
+  <testsuite name="QueryReadIndexTest" tests="4" failures="0" disabled="0" skipped="0" errors="0" time="2.729" timestamp="2026-12-02T12:35:39.994">
+    <testcase name="QueryReplyExposesReadIndex" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/query_read_index_test.cpp" line="211" status="run" result="completed" time="0.166" timestamp="2026-12-02T12:35:39.994" classname="QueryReadIndexTest" />
+    <testcase name="QueryFailureKeepsReadIndexUnset" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/query_read_index_test.cpp" line="245" status="run" result="completed" time="0.126" timestamp="2026-12-02T12:35:40.161" classname="QueryReadIndexTest" />
+    <testcase name="LeaderReadIndexRequestCarriesReadIndex" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/query_read_index_test.cpp" line="272" status="run" result="completed" time="0.186" timestamp="2026-12-02T12:35:40.287" classname="QueryReadIndexTest" />
+    <testcase name="FollowerTwoStepReadWaitsForLeaderReadIndex" file="C:/Users/Administrator/Desktop/bustub-master/test/replica/query_read_index_test.cpp" line="298" status="run" result="completed" time="2.25" timestamp="2026-12-02T12:35:40.474" classname="QueryReadIndexTest" />
+  </testsuite>
+</testsuites>

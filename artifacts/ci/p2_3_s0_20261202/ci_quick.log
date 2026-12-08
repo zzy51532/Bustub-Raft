@@ -1,0 +1,48 @@
+
+== build (RelWithDebInfo) ==
+
+== unit tests ==
+
+== layer check ==
+[layers] ok：core 不依赖 test harness；下层不依赖 bustub_replica/*
+
+== docs check ==
+[docs-lint] ok：93 个文件，链接/围栏/符号引用通过
+
+== format check ==
+  [format] ok：检查 114 个文件（clean=96 changed=1 new=17）；豁免历史欠账 73 个未改动文件（基线共 170 条）— clang-format version 19.1.5
+
+== code shape gate ==
+  [shape] ok：0 处新增/变差（存量债务按基线豁免；error API/TODO 提示 2 条，不阻断）
+
+== p6 static gate ==
+
+== dir1 static gate ==
+
+== crash matrix gate ==
+
+== online backup ==
+
+== p6 pitr e2e ==
+
+== stress (repeat + shuffle) ==
+
+===== CI summary =====
+build (pitr cli)       ok
+build                  ok
+unit tests             ok
+layer check            ok
+docs check             ok
+format check           ok (real, clang-format 19.1.5)
+code shape gate        ok
+p6 static gate         ok
+dir1 static gate       ok
+crash matrix gate      ok (28 pts: 25 real + 3 eq)
+online backup          ok
+p6 pitr e2e            ok
+stress x10             ok
+
+RESULT: PASS
+
+end: 2026-12-02 10:00:08 +0800
+CI_RC=0

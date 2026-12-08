@@ -1,0 +1,115 @@
+--- a/src/replication/snapshot_store.cpp
++++ b/src/replication/snapshot_store.cpp
+@@ -20,6 +20,11 @@
+ #include <fstream>
+ #include <sstream>
+ 
++#if defined(_WIN32)
++#include <chrono>  // NOLINT
++#include <thread>  // NOLINT
++#endif
++
+ #include "replication/crc32.h"
+ #include "replication/file_util.h"
+ 
+@@ -40,6 +45,60 @@
+   return {buffer};
+ }
+ 
++#if defined(_WIN32)
++// Windows 上快照发布路径的 remove_all/rename 会与"另一个进程或线程短暂持有句柄"冲突
++// （sharing violation / 另一个程序正在使用此文件）。这里做有限重试（最多 3 次、间隔 10ms）
++// 并把带 Win32 error code 的日志打到 stderr；Linux 保持原有的单次调用语义，行为不变。
++constexpr int kPublishRetryCount = 3;
++constexpr auto kPublishRetryDelay = std::chrono::milliseconds(10);
++
++void LogPublishRetry(const char *operation, const std::string &path, int attempt, const std::error_code &error) {
++  std::fprintf(stderr, "[snapshot_store] %s failed (attempt %d/%d) path=%s: %s (os error %d)\n", operation, attempt,
++               kPublishRetryCount + 1, path.c_str(), error.message().c_str(), error.value());
++}
++
++void RemoveAllPublishedPath(const std::string &path, std::error_code *error_out) {
++  for (int attempt = 1; attempt <= kPublishRetryCount + 1; attempt++) {
++    std::error_code error;
++    std::filesystem::remove_all(path, error);
++    if (!error) {
++      error_out->clear();
++      return;
++    }
++    *error_out = error;
++    LogPublishRetry("remove_all", path, attempt, error);
++    if (attempt <= kPublishRetryCount) {
++      std::this_thread::sleep_for(kPublishRetryDelay);
++    }
++  }
++}
++
++void RenamePublishedPath(const std::string &from, const std::string &to, std::error_code *error_out) {
++  for (int attempt = 1; attempt <= kPublishRetryCount + 1; attempt++) {
++    std::error_code error;
++    std::filesystem::rename(from, to, error);
++    if (!error) {
++      error_out->clear();
++      return;
++    }
++    *error_out = error;
++    LogPublishRetry("rename", from + " -> " + to, attempt, error);
++    if (attempt <= kPublishRetryCount) {
++      std::this_thread::sleep_for(kPublishRetryDelay);
++    }
++  }
++}
++#else
++// Linux 行为不变：一次调用、error_code 透传，不重试、不写日志。
++void RemoveAllPublishedPath(const std::string &path, std::error_code *error_out) {
++  std::filesystem::remove_all(path, *error_out);
++}
++
++void RenamePublishedPath(const std::string &from, const std::string &to, std::error_code *error_out) {
++  std::filesystem::rename(from, to, *error_out);
++}
++#endif
++
+ }  // namespace
+ 
+ SnapshotStore::SnapshotStore(std::string dir) : dir_(std::move(dir)) {}
+@@ -101,7 +160,7 @@
+ 
+   const auto final_path = (std::filesystem::path(dir_) / ("snap-" + std::to_string(last_index))).string();
+   const auto tmp_path = final_path + ".tmp";
+-  std::filesystem::remove_all(tmp_path, fs_error);
++  RemoveAllPublishedPath(tmp_path, &fs_error);
+   std::filesystem::create_directories(tmp_path, fs_error);
+   if (fs_error) {
+     if (error != nullptr) {
+@@ -136,8 +195,8 @@
+   SyncDirectory(tmp_path);  // state.bin/MANIFEST 的目录项先落盘
+ 
+   // 原子发布：先把旧同名目录挪走（正常不会存在），再 rename。
+-  std::filesystem::remove_all(final_path, fs_error);
+-  std::filesystem::rename(tmp_path, final_path, fs_error);
++  RemoveAllPublishedPath(final_path, &fs_error);
++  RenamePublishedPath(tmp_path, final_path, &fs_error);
+   if (fs_error) {
+     if (error != nullptr) {
+       *error = "cannot publish snapshot generation";
+@@ -277,7 +336,7 @@
+   }
+   const auto final_path = (std::filesystem::path(dir_) / ("snap-" + std::to_string(last_index))).string();
+   const auto tmp_path = final_path + ".tmp";
+-  std::filesystem::remove_all(tmp_path, fs_error);
++  RemoveAllPublishedPath(tmp_path, &fs_error);
+   std::filesystem::create_directories(tmp_path, fs_error);
+   if (fs_error) {
+     if (error != nullptr) {
+@@ -360,8 +419,8 @@
+     return false;
+   }
+   SyncDirectory(tmp_path);
+-  std::filesystem::remove_all(final_path, fs_error);
+-  std::filesystem::rename(tmp_path, final_path, fs_error);
++  RemoveAllPublishedPath(final_path, &fs_error);
++  RenamePublishedPath(tmp_path, final_path, &fs_error);
+   if (fs_error) {
+     if (error != nullptr) {
+       *error = "cannot publish snapshot generation";

@@ -1,0 +1,29 @@
+== P1-S7 rollback（执行） ==
+root = /mnt/c/Users/Administrator/Desktop/bustub-master
+
+-- 1) 校验备份 --
+files/src/replication/raft_node.cpp: OK
+files/src/replication/CMakeLists.txt: OK
+files/src/include/replication/raft_node.h: OK
+
+-- 2) 计划动作 --
+  restore  /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P1_S7_20261202/files/src/replication/raft_node.cpp
+        -> /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_node.cpp
+  restore  /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P1_S7_20261202/files/src/replication/CMakeLists.txt
+        -> /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/CMakeLists.txt
+  restore  /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P1_S7_20261202/files/src/include/replication/raft_node.h
+        -> /mnt/c/Users/Administrator/Desktop/bustub-master/src/include/replication/raft_node.h
+  delete   /mnt/c/Users/Administrator/Desktop/bustub-master/src/replication/raft_snapshot.cpp（S7 新增文件）
+
+-- 3) 执行 --
+  restored src/replication/raft_node.cpp
+  restored src/replication/CMakeLists.txt
+  restored src/include/replication/raft_node.h
+  deleted src/replication/raft_snapshot.cpp
+
+-- 4) 回滚后校验（工作区 3 文件 vs 基线哈希）--
+src/replication/raft_node.cpp: OK
+src/replication/CMakeLists.txt: OK
+src/include/replication/raft_node.h: OK
+[rollback] OK：3 个文件回到 P1-S6 after 基线，raft_snapshot.cpp 不存在
+[rollback] 重建：cmake --build build-linux -j16 --target replicationd raftctl bustub-replica

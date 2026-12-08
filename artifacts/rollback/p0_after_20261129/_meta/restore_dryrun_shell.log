@@ -1,0 +1,8 @@
+== B) 恢复 dry-run（files/ -> 临时目录，GNU cp/diff/sha256sum） ==
+$ cp -a files/. $TMP/repo/   # 恢复 = files/ 按相对路径覆盖仓库根
+$ diff -r -q files $TMP/repo
+diff_rc=0
+$ (cd $TMP/repo && sha256sum -c <SHA256SUMS with files/ prefix stripped>)
+restore_sha256sum_c_rc=0 OK=108 FAILED=0
+restore_tree_files=108
+restore_tree_bytes=2052882

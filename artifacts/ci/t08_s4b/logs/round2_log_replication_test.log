@@ -1,0 +1,43 @@
+Running main() from gmock_main.cc
+[==========] Running 9 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 9 tests from LogReplicationTest
+[ RUN      ] LogReplicationTest.AppendsAreReplicatedToMajority
+[STEP] append 20 records through LogManager (each wait for a majority)
+[       OK ] LogReplicationTest.AppendsAreReplicatedToMajority (0 ms)
+[ RUN      ] LogReplicationTest.LeaderFailoverKeepsCommittedLog
+[STEP] commit 10 records
+[STEP] kill the leader, then commit 5 more (a new leader must be elected)
+[STEP] restart the old leader; it must catch up
+[       OK ] LogReplicationTest.LeaderFailoverKeepsCommittedLog (0 ms)
+[ RUN      ] LogReplicationTest.RestartedFollowerCatchesUp
+[STEP] disconnect a follower, keep committing on the remaining majority
+[STEP] reconnect the follower; one more append should pull it back in sync
+[       OK ] LogReplicationTest.RestartedFollowerCatchesUp (0 ms)
+[ RUN      ] LogReplicationTest.NoMajorityMeansNoCommit
+[STEP] kill both followers: no quorum left
+[STEP] append with no quorum must fail instead of lying about durability
+[       OK ] LogReplicationTest.NoMajorityMeansNoCommit (0 ms)
+[ RUN      ] LogReplicationTest.TransactionCommitWaitsForReplication
+[STEP] commit a transaction: it must return only after the COMMIT record is on a majority
+[STEP] kill both followers: commit must fail instead of claiming durability
+[       OK ] LogReplicationTest.TransactionCommitWaitsForReplication (0 ms)
+[ RUN      ] LogReplicationTest.AsyncReplicationCommitsAfterWait
+[STEP] append 200 records: Append returns immediately (enqueue only)
+[STEP] durability is observed through WaitCommittedLsn
+[       OK ] LogReplicationTest.AsyncReplicationCommitsAfterWait (1 ms)
+[ RUN      ] LogReplicationTest.AsyncBatchesReplicationRounds
+[BENCH] 500 records: sync=0.16528 ms / 2000 replication rounds, async=1.23566 ms / 2 replication rounds
+[       OK ] LogReplicationTest.AsyncBatchesReplicationRounds (1 ms)
+[ RUN      ] LogReplicationTest.TcpReplicationCommitsOnMajority
+[STEP] append 20 records: every AppendEntries goes over TCP
+[       OK ] LogReplicationTest.TcpReplicationCommitsOnMajority (20 ms)
+[ RUN      ] LogReplicationTest.TcpAsyncBatchingBeatsSync
+[BENCH-TCP] 200 records: sync=30.8906 ms / 800 socket round-trips, async=1.72217 ms / 2 socket round-trips (speedup 17.937x)
+[BENCH-TCP] batching also reduced wall time this run
+[       OK ] LogReplicationTest.TcpAsyncBatchingBeatsSync (141 ms)
+[----------] 9 tests from LogReplicationTest (165 ms total)
+
+[----------] Global test environment tear-down
+[==========] 9 tests from 1 test suite ran. (165 ms total)
+[  PASSED  ] 9 tests.

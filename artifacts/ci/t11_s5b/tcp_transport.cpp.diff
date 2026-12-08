@@ -1,0 +1,389 @@
+--- artifacts/ci/t11_s5b/before/tcp_transport.cpp	2026-11-27 16:50:33.066157300 +0800
++++ src/replication/tcp_transport.cpp	2026-11-27 16:54:04.591218000 +0800
+@@ -1125,6 +1125,9 @@
+ //===----------------------------------------------------------------------===//
+ 
+ ReplicaServer::ReplicaServer(int id, int port) : id_(id), port_(port) {
++  // S5b：节点 id 同步给 RaftNode（MajorityIndexLocked / ResetElectionDeadlineLocked 的 id*47ms
++  // 偏置与多数派下标计算需要它；与 id_ 恒等，装配期注入一次）。
++  raft_node_.SetNodeId(id);
+   SnapshotContext context;
+   context.last_applied = [this] {
+     std::scoped_lock lock(raft_core_.latch_);
+@@ -1226,6 +1229,11 @@
+   snapshot_metrics.install_snapshot_latency = &install_snapshot_latency_;
+   snapshot_metrics.persist_errors = &raft_core_.persist_errors_;
+   snapshot_service_->SetMetrics(snapshot_metrics);
++
++  // S5b：把本类拥有、而 RaftNode 只借用的依赖同步过去（v1 InstallSnapshot / RecoverFromWal 用）。
++  // 唯一双写入口：snapshot_service_ 在构造期创建；其余依赖在各自装配 setter 里同步。
++  raft_node_.Deps().snapshot_service = snapshot_service_.get();
++  raft_node_.Deps().install_snapshots_total = &install_snapshots_total_;
+ }
+ 
+ ReplicaServer::~ReplicaServer() {
+@@ -1364,128 +1372,12 @@
+   return connections_.size();
+ }
+ 
+-auto ReplicaServer::RecoverFromWal(std::string *error) -> bool {
+-  if (wal_storage_ == nullptr) {
+-    return true;
+-  }
+-  std::vector<WalEntry> snapshot_entries;
+-  int base_index = 0;
+-  int base_term = 0;
+-  bool state_restored = false;
+-
+-  // 优先用 v2（状态机快照）；没有就退回 v1（单文件，内容是日志前缀）。
+-  if (snapshot_store_ != nullptr && (state_machine_host_ != nullptr && state_machine_host_->HasStateMachine()) && snapshot_store_->LatestIndex() > 0) {
+-    std::string state_path;
+-    std::uint64_t state_size = 0;
+-    if (snapshot_store_->LatestStatePath(&base_index, &base_term, &state_path, error)) {
+-      if (!state_machine_host_->RestoreFromFile(state_path)) {
+-        std::ifstream fallback(state_path, std::ios::binary | std::ios::ate);
+-        if (!fallback) {
+-          if (error != nullptr) {
+-            *error = "cannot open snapshot state file";
+-          }
+-          return false;
+-        }
+-        state_size = static_cast<std::uint64_t>(fallback.tellg());
+-        fallback.seekg(0);
+-        std::vector<char> state(static_cast<std::size_t>(state_size));
+-        if (state_size != 0 && !fallback.read(state.data(), static_cast<std::streamsize>(state_size))) {
+-          if (error != nullptr) {
+-            *error = "cannot read snapshot state file";
+-          }
+-          return false;
+-        }
+-        if (!state_machine_host_->Restore(state.data(), state.size())) {
+-          if (error != nullptr) {
+-            *error = "state machine rejected snapshot payload";
+-          }
+-          return false;
+-        }
+-      } else {
+-        std::error_code fs_error;
+-        state_size = static_cast<std::uint64_t>(std::filesystem::file_size(state_path, fs_error));
+-      }
+-    } else {
+-      std::vector<char> state;
+-      if (!snapshot_store_->Load(&base_index, &base_term, &state, error)) {
+-        return false;
+-      }
+-      if (!state_machine_host_->Restore(state.data(), state.size())) {
+-        if (error != nullptr) {
+-          *error = "state machine rejected snapshot payload";
+-        }
+-        return false;
+-      }
+-      state_size = state.size();
+-    }
+-    snapshot_service_->SetPosition(base_index, state_size);
+-    state_restored = true;
+-  } else if (snapshot_file_ != nullptr && snapshot_file_->Exists()) {
+-    if (!snapshot_file_->Read(&base_index, &base_term, &snapshot_entries, error)) {
+-      return false;
+-    }
+-    if (static_cast<int>(snapshot_entries.size()) != base_index) {
+-      if (error != nullptr) {
+-        *error = "snapshot entry count does not match last_index";
+-      }
+-      return false;
+-    }
+-    // v1 快照存的是日志前缀：挂状态机时用前缀重放一遍，把状态"补"出来。
+-    if ((state_machine_host_ != nullptr && state_machine_host_->HasStateMachine())) {
+-      state_machine_host_->Reset();
+-      for (const auto &entry : snapshot_entries) {
+-        state_machine_host_->Apply(entry);
+-      }
+-      state_restored = true;
+-      snapshot_service_->SetPosition(base_index, 0);
+-    }
+-  }
+-  std::vector<WalEntry> tail;
+-  // 分段 WAL 靠 base_index 跳过"已经进快照"的旧段；单文件实现忽略这一步。
+-  // 快照比日志的回收点还旧 = 中段日志已经没了，装出来的状态一定是错的。
+-  if (base_index < wal_storage_->BaseIndex()) {
+-    if (error != nullptr) {
+-      *error = "snapshot is older than the compacted wal (snapshot=" + std::to_string(base_index) +
+-               ", wal=" + std::to_string(wal_storage_->BaseIndex()) + ")";
+-    }
+-    return false;
+-  }
+-  wal_storage_->SetBaseIndex(base_index);
+-  if (!wal_storage_->Recover(&tail, error)) {
+-    return false;
+-  }
+-  {
+-    std::scoped_lock lock(raft_core_.latch_);
+-    // 恢复 = 快照前缀 + WAL 尾部；内存里仍然只保留尾部。
+-    raft_core_.log_.ResetToBase(base_index, base_term);
+-    raft_core_.log_.Append(tail);
+-    raft_core_.persisted_index_ = base_index + static_cast<int>(tail.size());
+-    // 快照覆盖的部分是已提交的；尾部提交点由 leader 后续的 AppendEntries 告知。
+-    raft_core_.commit_index_ = base_index;
+-    // 尾部还没提交，所以状态机只到 base_index 为止。
+-    raft_core_.last_applied_ = base_index;
+-  }
+-  (void)state_restored;
+-  raft_core_.wal_base_index_ = base_index;
+-  // 恢复完成后再启动组提交线程，避免 writer 与恢复并发访问同一个文件。
+-  if (wal_writer_ != nullptr && !wal_writer_->Start(error)) {
+-    return false;
+-  }
+-  return true;
+-}
++// S5b：启动恢复方法体已迁到 RaftNode（快照优先顺序 / 锁内写回段 / WAL writer 启动顺序逐字保留），
++// Facade 只保留一行转发。
++auto ReplicaServer::RecoverFromWal(std::string *error) -> bool { return raft_node_.RecoverFromWal(error); }
+ 
+-auto ReplicaServer::LoadHardState(std::string *error) -> bool {
+-  if (hard_state_ == nullptr) {
+-    return true;
+-  }
+-  if (!hard_state_->Load(error)) {
+-    return false;
+-  }
+-  std::scoped_lock lock(raft_core_.latch_);
+-  raft_core_.raft_state_.SetCurrentTerm(hard_state_->Term());
+-  raft_core_.raft_state_.SetVotedFor(hard_state_->VotedFor());
+-  return true;
+-}
++// S5b：hard state 恢复方法体已迁到 RaftNode，Facade 只保留一行转发。
++auto ReplicaServer::LoadHardState(std::string *error) -> bool { return raft_node_.LoadHardState(error); }
+ 
+ void ReplicaServer::SetWalStorage(WalStorage *wal_storage) {
+   WarnSetterAfterStart("SetWalStorage");
+@@ -1494,73 +1386,23 @@
+   if (wal_storage_ != nullptr) {
+     wal_writer_ = std::make_unique<WalWriter>(wal_storage_);
+   }
++  // S5b：CompactWal / WalFsyncCount / v1 InstallSnapshot / RecoverFromWal 已迁到 RaftNode，
++  // 同步它借用的两个指针（仍是同一对象：wal_writer_ 由本类拥有并负责生命周期）。
++  raft_node_.Deps().wal_storage = wal_storage_;
++  raft_node_.Deps().wal_writer = wal_writer_.get();
+ }
+ 
+ void ReplicaServer::SetWalFile(WalFile *wal_file) { SetWalStorage(wal_file); }
+ 
+-auto ReplicaServer::CompactWal(int upto_index) -> bool {
+-  if (wal_writer_ == nullptr) {
+-    return true;
+-  }
+-  std::string error;
+-  if (!wal_writer_->TruncateStorage(upto_index, &error)) {
+-    raft_core_.persist_errors_++;
+-    Logger::Event(LogLevel::kError, "wal_gc_fail", {{"index", std::to_string(upto_index)}, {"error", error}});
+-    return false;
+-  }
+-  if (upto_index > raft_core_.wal_base_index_.load()) {
+-    raft_core_.wal_base_index_ = upto_index;
+-  }
+-  raft_core_.wal_compactions_total_.Inc();
+-  Logger::Event(LogLevel::kInfo, "wal_gc",
+-                {{"base", std::to_string(upto_index)},
+-                 {"segments", std::to_string(wal_storage_ == nullptr ? 0 : wal_storage_->SegmentCount())}});
+-  return true;
+-}
++// S5b：WAL GC 方法体已迁到 RaftNode（不持 raft_core_.latch_，只做 WAL IO），Facade 只保留一行转发。
++auto ReplicaServer::CompactWal(int upto_index) -> bool { return raft_node_.CompactWal(upto_index); }
+ 
+-auto ReplicaServer::WalFsyncCount() const -> std::uint64_t {
+-  return wal_writer_ == nullptr ? 0 : wal_writer_->FsyncCount();
+-}
++// S5b：fsync 计数方法体已迁到 RaftNode，Facade 只保留一行转发。
++auto ReplicaServer::WalFsyncCount() const -> std::uint64_t { return raft_node_.WalFsyncCount(); }
+ 
+-void ReplicaServer::ApplyCommitted() {
+-  // R-INV-08：三个调用点都会并发进入本函数——raft 线程的 ReplicateOnce()、客户端
+-  // Propose() 线程、worker 线程的 Apply()/AppendEntries。只把 entries 拷贝放在
+-  // raft_core_.latch_ 里、ApplyBatch 放在锁外，会让两个调用者都读到同一个 raft_core_.last_applied_ = k，各自
+-  // Apply 同一批 (k, target] → 非幂等状态机重复生效。因此用独立的 raft_core_.apply_mutex_ 把
+-  // "读 target/raft_core_.last_applied_ → 取 entries → ApplyBatch → 写回 raft_core_.last_applied_" 包成一个临界区。
+-  //
+-  // 为什么不复用现有锁（详见 tcp_transport.h 字段注释）：
+-  //   - raft_core_.latch_：ApplyBatch 必须留在 raft_core_.latch_ 外（apply 慢不阻塞选举/心跳/复制）；
+-  //   - raft_core_.apply_latch_：只覆盖 follower 的 AppendEntries，leader 侧调用点不受保护，而且 Apply()
+-  //     已持有它，再取会自死锁。
+-  // 锁序：raft_core_.apply_latch_ → raft_core_.apply_mutex_ → raft_core_.latch_ → StateMachineHost::latch_（没有反方向路径）。
+-  // 持锁期间不调用任何 RPC / 快照：只有一次内存 ApplyBatch 和两次极短的 raft_core_.latch_ 区间。
+-  std::scoped_lock apply_serial(raft_core_.apply_mutex_);
+-  if ((state_machine_host_ == nullptr || !state_machine_host_->HasStateMachine())) {
+-    return;
+-  }
+-  // 与 TakeSnapshot 互斥：快照必须拍在"某个确定下标"的完整状态上（ApplyBatch 与 Serialize 的
+-  // 互斥由 StateMachineHost::latch_ 负责；raft_core_.apply_mutex_ 只负责 applier 之间串行）。
+-  std::vector<WalEntry> entries;
+-  int target = 0;
+-  {
+-    std::scoped_lock lock(raft_core_.latch_);
+-    target = raft_core_.commit_index_;
+-    if (target <= raft_core_.last_applied_) {
+-      return;
+-    }
+-    entries.reserve(static_cast<std::size_t>(target - raft_core_.last_applied_));
+-    for (int index = raft_core_.last_applied_ + 1; index <= target; ++index) {
+-      auto entry = raft_core_.log_.EntryAt(index);
+-      entry.index = index;
+-      entries.push_back(std::move(entry));
+-    }
+-  }
+-  // 状态机 Apply 放在 raft 锁外：apply 慢不阻塞选举/心跳/复制。
+-  state_machine_host_->ApplyBatch(entries);
+-  std::scoped_lock lock(raft_core_.latch_);
+-  raft_core_.last_applied_ = std::max(raft_core_.last_applied_, target);
+-}
++// S5b：apply 驱动方法体已迁到 RaftNode（apply_mutex_ 串行化与"锁内取区间 -> 锁外 ApplyBatch ->
++// 锁内写回"结构逐字保留），Facade 只保留一行转发。
++void ReplicaServer::ApplyCommitted() { raft_node_.ApplyCommitted(); }
+ 
+ void ReplicaServer::SetSnapshotStore(SnapshotStore *snapshot_store) {
+   WarnSetterAfterStart("SetSnapshotStore");
+@@ -1569,6 +1411,8 @@
+   if (snapshot_service_ != nullptr) {
+     snapshot_service_->SetStore(snapshot_store);
+   }
++  // S5b：RecoverFromWal（v2 快照恢复）已迁到 RaftNode，同步借用指针（同一对象）。
++  raft_node_.Deps().snapshot_store = snapshot_store_;
+ }
+ 
+ void ReplicaServer::SetStateMachine(StateMachine *state_machine) {
+@@ -1578,6 +1422,8 @@
+   if (snapshot_service_ != nullptr) {
+     snapshot_service_->SetHost(state_machine_host_.get());
+   }
++  // S5b：ApplyCommitted / RecoverFromWal / v1 InstallSnapshot 已迁到 RaftNode，同步宿主指针（同一对象）。
++  raft_node_.Deps().state_machine_host = state_machine_host_.get();
+ }
+ 
+ auto ReplicaServer::TakeSnapshot() -> int { return snapshot_service_->TakeSnapshot(); }
+@@ -1632,62 +1478,10 @@
+   return snapshot_service_->InstallChunk(request);
+ }
+ 
++// S5b：v1 全量安装快照方法体已迁到 RaftNode（全程持 raft_core_.apply_latch_，与 Apply() 串行），
++// Facade 只保留一行转发。
+ auto ReplicaServer::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply {
+-  std::scoped_lock apply_lock(raft_core_.apply_latch_);
+-  SnapshotReply reply;
+-
+-  {
+-    std::scoped_lock lock(raft_core_.latch_);
+-    reply.term = raft_core_.raft_state_.CurrentTerm();
+-    if (request.last_index <= 0 || request.entries.size() != static_cast<std::size_t>(request.last_index)) {
+-      reply.success = false;  // 只接受"1..last_index 的完整前缀"
+-      return reply;
+-    }
+-    if (request.last_index <= raft_core_.log_.LastIndex()) {
+-      reply.success = true;  // 本地已经不比快照旧：幂等
+-      return reply;
+-    }
+-    // 关键：前缀不再保留在内存里，只记住 base 的 index/term。
+-    raft_core_.log_.ResetToBase(request.last_index, request.last_term);
+-    raft_core_.commit_index_ = request.last_index;
+-  }
+-
+-  // 快照落盘：前缀写进 SnapshotFile；WAL 只保留快照之后的尾部（这里是空的）。
+-  if (snapshot_file_ != nullptr) {
+-    if (!snapshot_file_->Write(request.last_index, request.last_term, request.entries, nullptr)) {
+-      raft_core_.persist_errors_++;
+-      std::scoped_lock lock(raft_core_.latch_);
+-      reply.success = false;
+-      return reply;
+-    }
+-  }
+-  if (wal_writer_ != nullptr) {
+-    // base_index 必须先挪：Reset 会新建一个从 base+1 开始的段。
+-    if (!wal_writer_->ResetAtBase(request.last_index, {}, nullptr)) {
+-      raft_core_.persist_errors_++;
+-      std::scoped_lock lock(raft_core_.latch_);
+-      reply.success = false;
+-      return reply;
+-    }
+-  }
+-
+-  {
+-    std::scoped_lock lock(raft_core_.latch_);
+-    raft_core_.persisted_index_ = request.last_index;
+-    raft_core_.wal_base_index_ = request.last_index;
+-    raft_core_.last_applied_ = request.last_index;
+-    snapshot_service_->SetPosition(request.last_index, 0);
+-    reply.success = true;
+-  }
+-  // 状态机用快照里的前缀重建（v1 协议里前缀就是日志条目，重放即"恢复状态"）。
+-  if (state_machine_host_ != nullptr && state_machine_host_->HasStateMachine()) {
+-    state_machine_host_->Reset();
+-    for (const auto &entry : request.entries) {
+-      state_machine_host_->Apply(entry);
+-    }
+-  }
+-  install_snapshots_total_.Inc();
+-  return reply;
++  return raft_node_.InstallSnapshot(request);
+ }
+ 
+ void ReplicaServer::SetMetrics(MetricsRegistry *metrics) {
+@@ -1895,30 +1689,13 @@
+ 
+ auto ReplicaServer::LeaderId() -> int { return raft_node_.LeaderId(); }
+ 
+-void ReplicaServer::ResetElectionDeadlineLocked() {
+-  // S3/B2：算法收敛到 RaftNode 纯函数（线程局部 RNG + 每节点 id*47ms 偏置 +
+-  // 非法配置夹紧），ReplicaServer 只负责写回 raft_core_.election_deadline_。
+-  raft_core_.election_deadline_ = RaftNode::ResetElectionDeadline(std::chrono::steady_clock::now(), id_, raft_core_.election_timeout_ms_);
+-}
+-
+-auto ReplicaServer::MajorityIndexLocked() -> int {
+-  // S3/B2：算法收敛到 RaftNode 纯函数。n 取 raft_core_.match_index_ 的大小（SetClusterPorts 保证与
+-  // raft_core_.cluster_ports_ 同尺寸），自身进度用 raft_core_.log_.LastIndex() 覆盖；n == 0 时纯函数直接返回
+-  // self_last_index，等价于旧实现的单节点分支。
+-  return RaftNode::MajorityIndex(id_, raft_core_.log_.LastIndex(), raft_core_.match_index_);
+-}
+-
+-void ReplicaServer::AdvanceCommitLocked() {
+-  // S3/B2：算法收敛到 RaftNode 纯函数（Raft §5.4.2）。两处刻意保留的语义：
+-  //   1) 纯函数把扫描起点夹到 LastIndex()，follower 回包 match 虚高时不再越界读日志；
+-  //   2) raft_core_.commit_index_ 只增不减（扫描只可能找到更大的下标），且只提交 current_term 的条目；
+-  //      raft_core_.current_term_committed_ 与 raft_core_.commit_index_ 一起由返回值覆盖，避免只更新其中一个。
+-  const int candidate = MajorityIndexLocked();
+-  const CommitAdvance progress = RaftNode::AdvanceCommitIndex(
+-      raft_core_.log_, raft_core_.raft_state_.CurrentTerm(), candidate, CommitAdvance{raft_core_.commit_index_, raft_core_.current_term_committed_});
+-  raft_core_.commit_index_ = progress.commit_index;
+-  raft_core_.current_term_committed_ = progress.current_term_committed;
+-}
++// S5b：三个 *Locked 辅助方法体已迁到 RaftNode（S3 纯函数 + core_ 状态写回），
++// Facade 只保留一行转发；调用方仍须持有 raft_core_.latch_（同一把 mutex）。
++void ReplicaServer::ResetElectionDeadlineLocked() { raft_node_.ResetElectionDeadlineLocked(); }
++
++auto ReplicaServer::MajorityIndexLocked() -> int { return raft_node_.MajorityIndexLocked(); }
++
++void ReplicaServer::AdvanceCommitLocked() { raft_node_.AdvanceCommitLocked(); }
+ 
+ void ReplicaServer::RaftLoop() {
+   tls_server_thread = this;  // B6/T05：标记线程归属，禁止本线程回调 Stop/Shutdown（C15-6）
+@@ -2490,21 +2267,8 @@
+   return reply;
+ }
+ 
+-auto ReplicaServer::PersistHardStateLocked() -> bool {
+-  if (hard_state_ == nullptr) {
+-    return true;
+-  }
+-  // 同一临界区内一次取 (currentTerm, votedFor) 的只读快照：分两次读 getter 可能被
+-  // 并发推进打断，落盘出"新 term 配旧票"的撕裂组合（RaftState::SnapshotHardState 就是为此设计）。
+-  const auto snapshot = raft_core_.raft_state_.SnapshotHardState();
+-  if (!hard_state_->Save(snapshot.current_term, snapshot.voted_for, nullptr)) {
+-    raft_core_.persist_errors_++;
+-    Logger::Event(LogLevel::kError, "persist_fail",
+-                  {{"op", "hard_state"}, {"term", std::to_string(snapshot.current_term)}});
+-    return false;
+-  }
+-  return true;
+-}
++// S5b：hard state 落盘方法体已迁到 RaftNode（锁内 fsync 的 E1 例外不变），Facade 只保留一行转发。
++auto ReplicaServer::PersistHardStateLocked() -> bool { return raft_node_.PersistHardStateLocked(); }
+ 
+ /**
+  * P0-1：所有"看到更高 term"路径的统一降级收口（调用方必须持有 raft_core_.latch_）。

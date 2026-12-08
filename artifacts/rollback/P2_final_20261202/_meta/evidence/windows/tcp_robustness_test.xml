@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="3" failures="0" disabled="0" errors="0" time="1.942" timestamp="2026-12-02T12:33:38.134" name="AllTests">
+  <testsuite name="TcpRobustnessTest" tests="3" failures="0" disabled="0" skipped="0" errors="0" time="1.942" timestamp="2026-12-02T12:33:38.134">
+    <testcase name="ProbeClosedPortReturnsFast" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/tcp_robustness_test.cpp" line="34" status="run" result="completed" time="0.54" timestamp="2026-12-02T12:33:38.134" classname="TcpRobustnessTest" />
+    <testcase name="QueryStatusAfterServerStopFailsFast" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/tcp_robustness_test.cpp" line="42" status="run" result="completed" time="0.602" timestamp="2026-12-02T12:33:38.675" classname="TcpRobustnessTest" />
+    <testcase name="StatusQueriesRecycleConnectionsAndThreads" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/tcp_robustness_test.cpp" line="63" status="run" result="completed" time="0.799" timestamp="2026-12-02T12:33:39.277" classname="TcpRobustnessTest" />
+  </testsuite>
+</testsuites>

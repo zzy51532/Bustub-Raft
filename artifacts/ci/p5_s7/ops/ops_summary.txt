@@ -1,0 +1,48 @@
+== build tools needed by ops scripts ==
+tools_build_rc=0 tools_build_seconds=1
+ninja: no work to do.
+== CLI contract ==
+check_config_good_rc=0
+check_config_bad_port_rc=2
+check_config_bad_id_rc=2
+version_rc=0
+== verify_p4.sh (BASE_PORT=23300) ==
+verify_p4_rc=0 seconds=4
+[p4] bad config rejected
+[p4] valid config accepted
+[p4] leader elected
+[p4] 20 entries committed on all 3 nodes
+[p4] node 2 exited 0 on SIGTERM
+[p4] restarted node recovered 20 committed entries
+[p4] current leader is node 0 (port 23300)
+[p4] new leader in 568ms after kill -9
+[p4] rolling restart kept a leader throughout
+[p4] restored node has log=34
+[p4] PASS
+== verify_p5.sh (BASE_PORT=24500, SOAK_SECONDS=20) ==
+verify_p5_rc=0 seconds=20
+[p5] killed and restarted node 0 at round 18 (acked=54)
+[p5] killed and restarted node 1 at round 24 (acked=72)
+[p5] killed and restarted node 2 at round 30 (acked=90)
+[p5] killed and restarted node 0 at round 36 (acked=108)
+[p5] killed and restarted node 1 at round 42 (acked=126)
+[p5] killed and restarted node 2 at round 48 (acked=144)
+[p5] killed and restarted node 0 at round 54 (acked=162)
+[p5] killed and restarted node 1 at round 60 (acked=180)
+[p5] killed and restarted node 2 at round 66 (acked=198)
+[p5] killed and restarted node 0 at round 72 (acked=216)
+[p5] proposed and ACKed 228 entries in 76 rounds
+[p5] all 3 replicas reached log >= 228
+[p5] drain proposal committed (acked=229)
+[p5] min commit index = 233 (acked=229)
+[p5] max RSS=5444KB, max threads=8
+[p5] PASS
+== rebuild_sql_replica.sh dry-run ==
+rebuild_dryrun_rc=0 seconds=1
+[rebuild] no FENCE (or --force); proceeding
+[rebuild] old data -> /tmp/p5_s7_rebuild/node1.fenced.20261128-015632
+[rebuild] started pid=5515; log=/tmp/p5_s7_rebuild/node1/rebuild.log
+[rebuild] ready
+rebuild_node_cleaned_up_pid=5515
+leftover_processes=0
+OPS_RESULT=PASS

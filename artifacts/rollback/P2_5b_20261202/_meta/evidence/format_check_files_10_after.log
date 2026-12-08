@@ -1,0 +1,2 @@
+[format] ok（--files 指定文件）：10 个文件符合 .clang-format — clang-format version 19.1.5
+[after] format_check.sh --files(10) rc=0

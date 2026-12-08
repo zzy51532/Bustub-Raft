@@ -1,0 +1,69 @@
+### DIR src/include/replication (raw rc=1)
+511a512,519
+>   /**
+>    * C15-8/C3（S4-B0-1/A-25）：运行期 setter 兼容 + 告警，不改行为。
+>    *
+>    * 装配顺序要求 5 个 Set* 在 Start() 之前完成；若 lifecycle 已到 kRunning 还在改配置，
+>    * 打一条 warn（event=setter_after_start）便于排障，但不改变 setter 的返回值/语义
+>    * （chunked_snapshot_test 等既有用例依赖 Start 后 SetTransport 仍生效）。
+>    */
+>   void WarnSetterAfterStart(const char *setter);
+529,530c537,544
+<   /** Shutdown 已经完整跑完；析构里再次调用时直接返回，不再碰（可能已析构的）依赖对象。 */
+<   bool shutdown_done_{false};
+>   /**
+>    * Shutdown 已经完整跑完；析构里再次调用时直接返回，不再碰（可能已析构的）依赖对象。
+>    *
+>    * S4-B0-1/A-23：StartRaft() 在 lifecycle_latch_ 下读它、Shutdown() 在 shutdown_latch_
+>    * 下写它——两把不同的锁，普通 bool 构成数据竞争（TSan 可报/UB）。改成 atomic：
+>    * 读写不再依赖"两把锁恰好串行"的隐含假设，语义不变（true 之后 StartRaft 一律拒绝）。
+>    */
+>   std::atomic<bool> shutdown_done_{false};
+### DIR src/replication (raw rc=1)
+1343a1344,1359
+> }
+> 
+> void ReplicaServer::WarnSetterAfterStart(const char *setter) {
+>   // S4-B0-1/C3（A-25）：C15-8 要求配置在 Start() 前冻结；运行期 setter 只做兼容 + 告警，
+>   // 绝不在这里 assert / 返回失败 / 丢弃配置（既有测试依赖 Start 后 SetTransport 仍生效）。
+>   // 注意锁序：只短暂持 lifecycle_latch_ 读状态，随后立刻释放，再进入 setter 自己的 latch_；
+>   // 不能反过来（setter 持 latch_ 再取 lifecycle_latch_），否则与 Stop() 持 lifecycle_latch_
+>   // 等待 worker 释放 latch_ 的路径形成锁序反转。
+>   bool running = false;
+>   {
+>     std::scoped_lock lifecycle_lock(lifecycle_latch_);
+>     running = lifecycle_ == Lifecycle::kRunning;
+>   }
+>   if (running) {
+>     Logger::Event(LogLevel::kWarn, "setter_after_start", {{"op", setter}, {"reason", "config_frozen_after_start"}});
+>   }
+1474a1491
+>   WarnSetterAfterStart("SetWalStorage");
+1548a1566
+>   WarnSetterAfterStart("SetSnapshotStore");
+1556a1575
+>   WarnSetterAfterStart("SetStateMachine");
+1800a1820
+>   WarnSetterAfterStart("SetClusterPorts");
+1811a1832
+>   WarnSetterAfterStart("SetTransport");
+1819a1841
+>   WarnSetterAfterStart("SetAuthToken");
+1824a1847
+>   WarnSetterAfterStart("SetLeaseReadEnabled");
+1832a1856
+>   WarnSetterAfterStart("SetLeaseDurationMs");
+1837a1862
+>   WarnSetterAfterStart("SetMaxClockDriftMs");
+1858c1883
+<       shutdown_done_) {
+>       shutdown_done_.load()) {
+1894c1919
+<   if (shutdown_done_) {
+>   if (shutdown_done_.load()) {
+1905c1930
+<   shutdown_done_ = true;
+>   shutdown_done_.store(true);
+### DIR docs/整合 (raw rc=1)
+Only in docs/整合: 18_Phase4终审.md
+Only in docs/整合: 19_S4入口终审.md

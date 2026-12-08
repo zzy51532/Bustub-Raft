@@ -1,0 +1,9 @@
+--- artifacts/rollback/P1_S5_20261202/files/src/replication/CMakeLists.txt	2026-12-02 02:04:54.362743900 +0800
++++ src/replication/CMakeLists.txt	2026-12-02 02:21:22.440938600 +0800
+@@ -1,3 +46,9 @@
+   # InvokeTestHook 模板移入 raft_node_internal.h（namespace raft_internal），raft_node.h 零改动。
+   raft_recovery.cpp
+   raft_apply.cpp
++  # P1-S5（49b §3.7）：RaftNode 的选举路径（两阶段选举 / 投票 / CheckQuorum 退位 /
++  # Raft 线程循环）从 raft_node.cpp 拆出；函数体逐字搬移，锁序/时序常量/调用点不变。
++  raft_election.cpp

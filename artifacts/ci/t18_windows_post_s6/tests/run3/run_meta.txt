@@ -1,0 +1,5 @@
+== run=run3 start=2026-11-27 20:35:20
+== TEMP base(win)=C:/Users/Administrator/AppData/Local/Temp/t18_windows_post_s6/run3
+== cwd=/c/Users/Administrator/Desktop/bustub-master
+== gtest args: --gtest_brief=1 --gtest_output=xml:<OUT>/<target>.xml
+== timeout=240s

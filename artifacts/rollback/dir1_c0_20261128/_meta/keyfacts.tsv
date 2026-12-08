@@ -1,0 +1,21 @@
+key	value
+baseline	dir1_c0_20261128
+sealed_at	2026-11-28 23:51:09 +0800
+start_ts	2026-11-28 23:49:51 +0800
+copied_files	66
+filelist_rows	66
+sha256_self_check	OK:66 FAILED:0
+workspace_compare	SAME:66 DIFF:0
+restore_dryrun	SAME:66 DIFF:0
+dryrun_tree_diff	clean (0 differences)
+total_bytes	950495
+stepA_done_ts	2026-11-28 23:49:53 +0800
+file_count	66
+tree_digest	6ef9cb4a50ecac0875e0a8b0a02f73bb6c191bebf7774d0b52259e7dedf659b8
+dir_digest[docs]	6944f5e1aaa135d10eacb0ef15c3944a147c0c26fbccae37128b12422db7daa3
+dir_digest[scripts]	536bc59cad6a0e4926f03913fc12d27b5cdcf32acc506eb3d1dcd25494327b2f
+dir_digest[src]	1ad7d1597df11b74a110cbf003f92a57c19ec41119c5a4c9e5714dbcda4a0cfe
+dir_digest[test]	ce2fa738c93198ad67746fb120530279a11d13ce0d837e3155858bba450c1f72
+dir_digest[tools]	58a4dedd891f7fe96b0908ecb7b664e464b940795bd2e26ab80f7e4da444ba2b
+mac_chain_files	SHA256SUMS, FILELIST.tsv, TREE.sha256, MANIFEST.md, DRYRUN.log
+mac_digest	824eded5f7e679b3c8dce7313d4ccd07dc66b2a5a63f010a7ca106cc8e1ab4f3

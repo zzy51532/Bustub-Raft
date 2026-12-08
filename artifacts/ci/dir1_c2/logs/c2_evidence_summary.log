@@ -1,0 +1,31 @@
+== unit tests ==
+wal_ack_durability_test rc=0 ok=11 failed=0
+election_test rc=0 ok=4 failed=0
+multi_node_test rc=0 ok=8 failed=0
+log_replication_test rc=0 ok=9 failed=0
+crash_matrix_smoke_test rc=0 ok=7 failed=0
+durability_test rc=0 ok=6 failed=0
+fault_injection_test rc=0 ok=5 failed=0
+raft_p0_regression_test rc=0 ok=10 failed=0
+wal_log_test rc=0 ok=15 failed=0
+wal_file_test rc=0 ok=9 failed=0
+append_batch_test rc=0 ok=2 failed=0
+crash_matrix_test rc=0 ok=4 failed=0
+cluster_faults_test rc=0 ok=1 failed=0
+partition_test rc=0 ok=3 failed=0
+prevote_test rc=0 ok=2 failed=0
+symmetric_raft_test rc=0 ok=1 failed=0
+startup_test rc=0 ok=11 failed=0
+sql_replica_service_test rc=0 ok=2 failed=0
+replica_embedded_test rc=0 ok=3 failed=0
+raft_node_test rc=0 ok=23 failed=0
+transport_port_test rc=0 ok=4 failed=0
+== crash probe manual evidence ==
+P-1 rc=9 wal_bytes=28 [crash-point] hit P-1
+P-2 rc=9 wal_bytes=28 [crash-point] hit P-2
+P-3 rc=9 wal_bytes=64 [crash-point] hit P-3
+F-1 rc=9 wal_bytes=0 [crash-point] hit F-1
+F-2 rc=9 wal_bytes=37 [crash-point] hit F-2
+F-3 rc=9 wal_bytes=111 [crash-point] hit F-3
+== summary ==
+C2 evidence: PASS

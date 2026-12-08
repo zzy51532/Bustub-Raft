@@ -1,0 +1,38 @@
+Running main() from gmock_main.cc
+
+Repeating all tests (iteration 1) . . .
+
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from ReplicaSqlE2ETest
+[ RUN      ] ReplicaSqlE2ETest.ThreeNodesReplicateSqlAndCatchUpBySnapshot
+2026-11-28T19:47:33.529Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-28T19:47:33.542Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[       OK ] ReplicaSqlE2ETest.ThreeNodesReplicateSqlAndCatchUpBySnapshot (1110 ms)
+[----------] 1 test from ReplicaSqlE2ETest (1111 ms total)
+
+[==========] 1 test from 1 test suite ran. (1113 ms total)
+[  PASSED  ] 1 test.
+
+Repeating all tests (iteration 2) . . .
+
+[==========] Running 1 test from 1 test suite.
+[----------] 1 test from ReplicaSqlE2ETest
+[ RUN      ] ReplicaSqlE2ETest.ThreeNodesReplicateSqlAndCatchUpBySnapshot
+[       OK ] ReplicaSqlE2ETest.ThreeNodesReplicateSqlAndCatchUpBySnapshot (668 ms)
+[----------] 1 test from ReplicaSqlE2ETest (668 ms total)
+
+[==========] 1 test from 1 test suite ran. (670 ms total)
+[  PASSED  ] 1 test.
+
+Repeating all tests (iteration 3) . . .
+
+[==========] Running 1 test from 1 test suite.
+[----------] 1 test from ReplicaSqlE2ETest
+[ RUN      ] ReplicaSqlE2ETest.ThreeNodesReplicateSqlAndCatchUpBySnapshot
+[       OK ] ReplicaSqlE2ETest.ThreeNodesReplicateSqlAndCatchUpBySnapshot (1172 ms)
+[----------] 1 test from ReplicaSqlE2ETest (1173 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (1174 ms total)
+[  PASSED  ] 1 test.

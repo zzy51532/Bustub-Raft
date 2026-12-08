@@ -1,0 +1,10 @@
+date=2026-11-28T21:40:19Z
+note=补充复跑（ci.sh 全量阶段已 PASS；逐 target 日志持久化，/tmp 日志因 WSL tmpfs 未保留）
+asan: targets=63 nonzero_rc=0 logs_with_marker=0 logs_with_passed=63
+tsan: targets=63 nonzero_rc=1 logs_with_marker=0 logs_with_passed=63
+ubsan: targets=63 nonzero_rc=0 logs_with_marker=0 logs_with_passed=63
+valgrind: rc=0 error_summary_nonzero_lines=0
+asan_exit=0
+tsan_exit=1
+ubsan_exit=0
+valgrind_exit=0

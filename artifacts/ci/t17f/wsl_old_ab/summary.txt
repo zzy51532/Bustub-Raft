@@ -1,0 +1,6 @@
+binary: 2026-11-27 10:00:31.466412192 +0800
+old round=1 tasks=3 green_tasks=0/3
+old round=2 tasks=3 green_tasks=1/3
+old round=3 tasks=3 green_tasks=0/3
+old round=4 tasks=3 green_tasks=0/3
+old round=5 tasks=3 green_tasks=0/3

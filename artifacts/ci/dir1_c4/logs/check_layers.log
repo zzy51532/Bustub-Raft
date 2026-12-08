@@ -1,0 +1,1 @@
+[layers] ok：core 不依赖 test harness；下层不依赖 bustub_replica/*

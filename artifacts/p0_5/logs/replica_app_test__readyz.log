@@ -1,0 +1,4 @@
+Running main() from gmock_main.cc
+2026-11-29T14:25:20.867Z error node=0 event=sql_fenced node=0 reason=p0-5 readyz test
+[==========] 2 tests from 1 test suite ran. (432 ms total)
+[  PASSED  ] 2 tests.

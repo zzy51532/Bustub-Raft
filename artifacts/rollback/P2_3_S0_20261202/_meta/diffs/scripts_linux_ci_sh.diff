@@ -1,0 +1,20 @@
+--- artifacts/rollback/P2_3_S0_20261202/files/scripts/linux/ci.sh	2026-12-02 09:29:51.685148200 +0800
++++ scripts/linux/ci.sh	2026-12-02 09:33:42.339065100 +0800
+@@ -47,7 +47,7 @@
+ # P1-4（docs/整合/40 §P1-4）：既有 64 个 target 全部保留，另纳入 P1-3 的 archive_metrics_test
+ # （归档指标/RPO 看板），共 65 个 target；format 阶段改为真实 clang-format 门禁（不再 skip，
+ # 见 scripts/linux/format_check.sh / install_clang_format.sh）。
+-TARGETS=(log_replication_test tcp_robustness_test replication_concurrency_test replication_protocol_test wal_file_test durability_test idempotency_test election_test snapshot_test snapshot_state_test chunked_snapshot_test partition_test log_store_test compaction_test symmetric_raft_test metrics_test startup_test fault_injection_test file_util_test wal_record_test log_test auth_test multi_node_test crash_matrix_test append_batch_test prevote_test fault_rpc_test linearizability_test cluster_faults_test dst_test wal_log_test sql_command_test sql_state_machine_test raft_state_test raft_node_test raft_p0_regression_test transport_port_test sql_replica_service_test replica_config_test replica_builder_test replica_app_test replica_embedded_test replica_no_setter_after_start_test replica_sql_e2e_test log_recovery_test s4_lifecycle_regression_test object_store_test snapshot_archiver_test wal_archive_test replica_archive_service_test archive_coordinator_test wal_timeline_test s3_internal_test s3_sigv4_test crash_points_test crash_matrix_smoke_test wal_ack_durability_test query_read_index_test snapshot_atomicity_test install_atomicity_test recovery_determinism_test term_vote_lease_safety_test sql_rpc_version_test recovery_e2e_test archive_metrics_test)
++TARGETS=(log_replication_test tcp_robustness_test replication_concurrency_test replication_protocol_test wal_file_test durability_test idempotency_test election_test snapshot_test snapshot_state_test chunked_snapshot_test partition_test log_store_test compaction_test symmetric_raft_test metrics_test startup_test fault_injection_test file_util_test wal_record_test log_test auth_test multi_node_test crash_matrix_test append_batch_test prevote_test fault_rpc_test linearizability_test cluster_faults_test dst_test wal_log_test sql_command_test sql_state_machine_test raft_state_test raft_node_test raft_p0_regression_test transport_port_test sql_replica_service_test replica_config_test replica_builder_test replica_app_test replica_embedded_test replica_no_setter_after_start_test replica_sql_e2e_test log_recovery_test s4_lifecycle_regression_test object_store_test snapshot_archiver_test wal_archive_test replica_archive_service_test archive_coordinator_test wal_timeline_test s3_internal_test s3_sigv4_test crash_points_test crash_matrix_smoke_test wal_ack_durability_test query_read_index_test status_test snapshot_atomicity_test install_atomicity_test recovery_determinism_test term_vote_lease_safety_test sql_rpc_version_test recovery_e2e_test archive_metrics_test)
+ # P4c 覆盖率门禁口径（与 docs/整合/31_Phase7_P4c_coverage.md 对齐）：
+ #   - 总行覆盖：src/replication（历史 83.7% 基线口径，Phase 5 起沿用）；
+ #   - 新增文件：P6/P7 新增源码（不含 P3 的 S3 后端共享层：默认 OFF 构建下其中
+@@ -55,7 +55,7 @@
+ #   - src/bustub_replica 与合并口径只报告、不设门禁（不在历史基线内）。
+ COV_LINE_GATE=83.7
+ COV_NEW_FILE_GATE=80.0
+-NEW_FILES=(src/replication/object_store.cpp src/replication/local_object_store.cpp src/replication/s3_object_store.cpp src/replication/snapshot_archiver.cpp src/replication/wal_archive.cpp src/replication/wal_timeline.cpp src/bustub_replica/archive_coordinator.cpp src/bustub_replica/replica_archive_service.cpp)
++NEW_FILES=(src/replication/status.cpp src/replication/object_store.cpp src/replication/local_object_store.cpp src/replication/s3_object_store.cpp src/replication/snapshot_archiver.cpp src/replication/wal_archive.cpp src/replication/wal_timeline.cpp src/bustub_replica/archive_coordinator.cpp src/bustub_replica/replica_archive_service.cpp)
+ FAILED=0
+ declare -a SUMMARY=()
+ 

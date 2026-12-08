@@ -1,0 +1,8 @@
+Running main() from gmock_main.cc
+[GROUP-COMMIT] 200 appends -> 26 fsyncs
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/wal_file_test.cpp:176: Skipped
+fork/kill 只在 POSIX 上可用
+
+[==========] 9 tests from 2 test suites ran. (705 ms total)
+[  PASSED  ] 8 tests.
+[  SKIPPED ] 1 test.

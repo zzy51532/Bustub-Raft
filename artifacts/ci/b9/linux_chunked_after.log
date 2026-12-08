@@ -1,0 +1,24 @@
+Running main() from gmock_main.cc
+[==========] Running 6 tests from 2 test suites.
+[----------] Global test environment set-up.
+[----------] 5 tests from ChunkedSnapshotTest
+[ RUN      ] ChunkedSnapshotTest.InstallsInChunksAndResetsLog
+[       OK ] ChunkedSnapshotTest.InstallsInChunksAndResetsLog (33 ms)
+[ RUN      ] ChunkedSnapshotTest.OutOfOrderChunkGetsResumeOffset
+[       OK ] ChunkedSnapshotTest.OutOfOrderChunkGetsResumeOffset (28 ms)
+[ RUN      ] ChunkedSnapshotTest.CorruptChunkIsRejectedWithoutSideEffects
+[       OK ] ChunkedSnapshotTest.CorruptChunkIsRejectedWithoutSideEffects (28 ms)
+[ RUN      ] ChunkedSnapshotTest.ReinstallWhenAlreadyCaughtUpIsIdempotent
+[       OK ] ChunkedSnapshotTest.ReinstallWhenAlreadyCaughtUpIsIdempotent (29 ms)
+[ RUN      ] ChunkedSnapshotTest.ContinuesAppendingAfterInstallAndSurvivesRestart
+[       OK ] ChunkedSnapshotTest.ContinuesAppendingAfterInstallAndSurvivesRestart (54 ms)
+[----------] 5 tests from ChunkedSnapshotTest (174 ms total)
+
+[----------] 1 test from ChunkedSnapshotClusterTest
+[ RUN      ] ChunkedSnapshotClusterTest.LeaderSendsSnapshotToLaggingFollower
+[       OK ] ChunkedSnapshotClusterTest.LeaderSendsSnapshotToLaggingFollower (1266 ms)
+[----------] 1 test from ChunkedSnapshotClusterTest (1266 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 2 test suites ran. (1441 ms total)
+[  PASSED  ] 6 tests.

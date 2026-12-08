@@ -1,0 +1,23 @@
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/bus_tub_storage_engine.cpp":95: line is hit but no branches on line have been evaluated.
+	To skip consistency checks, see the 'check_data_consistency' section in man lcovrc(5).
+	(use "lcov --ignore-errors inconsistent,inconsistent ..." to suppress this warning)
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/bus_tub_storage_engine.cpp":415: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp":188: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp":336: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/sql_replica_service.cpp":242: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/sql_replica_service.cpp":316: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/bus_tub_storage_engine.cpp":95: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/bus_tub_storage_engine.cpp":415: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/sql_replica_service.cpp":242: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/sql_replica_service.cpp":316: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp":188: line is hit but no branches on line have been evaluated.
+lcov: WARNING: (inconsistent) "/mnt/c/Users/Administrator/Desktop/bustub-master/src/bustub_replica/replica_app.cpp":336: line is hit but no branches on line have been evaluated.
+Reading tracefile coverage_bustub_replica.info.
+Summary coverage rate:
+  source files: 7
+  lines.......: 69.8% (1432 of 2052 lines)
+  functions...: 88.1% (133 of 151 functions)
+  branches....: 37.7% (1183 of 3134 branches)
+Message summary:
+  12 warning messages:
+    inconsistent: 12

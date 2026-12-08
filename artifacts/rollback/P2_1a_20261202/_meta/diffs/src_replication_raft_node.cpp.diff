@@ -1,0 +1,14 @@
+--- artifacts/rollback/P2_1a_20261202/files/src/replication/raft_node.cpp	2026-12-02 03:37:11.976328800 +0800
++++ src/replication/raft_node.cpp	2026-12-02 08:42:36.456998500 +0800
+@@ -295,8 +295,9 @@
+ 
+ auto RaftNode::MonotonicNow() const -> std::chrono::steady_clock::time_point {
+   // 方向一 C5：lease / 选举 deadline / 心跳节流统一走可注入单调钟（生产 = steady_clock）。
+-  if (deps_.monotonic_now) {
+-    return deps_.monotonic_now();
++  const auto &hooks = deps_.test_hooks;
++  if (hooks.monotonic_now != nullptr) {
++    return hooks.monotonic_now(hooks.monotonic_now_ctx);
+   }
+   return std::chrono::steady_clock::now();
+ }

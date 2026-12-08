@@ -1,0 +1,44 @@
+############ 3 x acceptance runs (--ci) ############
+===== run1 start 2026-12-01T16:54:27+08:00 =====
+run1 rc=0 wall=11785ms
+run: result=PASS exit_code=0 assertions=83/83 steps=5 duration=11.21s wall=11.79s ok=True
+  step1 start_cluster: PASS 970ms
+  step2 sql_write: PASS 317ms
+  step3 failover: PASS 1712ms
+  step4 snapshot_pitr: PASS 6648ms
+  step5 metrics_boundary: PASS 1347ms
+run1 processes=0 tmp_dirs=0
+===== run2 start 2026-12-01T16:54:39+08:00 =====
+run2 rc=0 wall=11744ms
+run: result=PASS exit_code=0 assertions=83/83 steps=5 duration=11.13s wall=11.74s ok=True
+  step1 start_cluster: PASS 981ms
+  step2 sql_write: PASS 222ms
+  step3 failover: PASS 1499ms
+  step4 snapshot_pitr: PASS 7265ms
+  step5 metrics_boundary: PASS 685ms
+run2 processes=0 tmp_dirs=0
+===== run3 start 2026-12-01T16:54:51+08:00 =====
+run3 rc=0 wall=11739ms
+run: result=PASS exit_code=0 assertions=83/83 steps=5 duration=11.17s wall=11.74s ok=True
+  step1 start_cluster: PASS 958ms
+  step2 sql_write: PASS 217ms
+  step3 failover: PASS 1709ms
+  step4 snapshot_pitr: PASS 6708ms
+  step5 metrics_boundary: PASS 1360ms
+run3 processes=0 tmp_dirs=0
+############ failure injection (--inject-fail pitr，期望 rc=1 + 保留现场) ############
+fail_inject rc=1 (expect 1) wall=9194ms
+fail_inject: result=FAIL exit_code=1 failures=2
+fail_inject: first failure step=4 name=pitr_restore_rc0
+fail_inject: scene_kept=True dir=/tmp/bustub-demo-kii9wk2h
+scene copied: /tmp/bustub-demo-kii9wk2h -> artifacts/demo_5min/fail_inject_scene
+fail_inject processes=0 tmp_dirs=0
+############ deadline protection (--deadline 1，期望 rc=3 + 保留现场) ############
+timeout rc=3 (expect 3) wall=3366ms
+timeout: result=TIMEOUT exit_code=3 steps=3 scene_kept=True
+scene copied: /tmp/bustub-demo-iUFcCsJ7 -> artifacts/demo_5min/timeout_scene
+timeout processes=0 tmp_dirs=0
+############ SUMMARY.md ############
+SUMMARY.md written
+############ DONE rc_all=0 ############
+final processes=0 tmp_dirs=0

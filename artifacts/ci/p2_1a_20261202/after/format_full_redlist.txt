@@ -1,0 +1,26 @@
+  src/include/bustub_replica/archive_coordinator.h
+  src/include/bustub_replica/replica_app.h
+  src/include/bustub_replica/replica_archive_service.h
+  src/include/bustub_replica/replica_builder.h
+  src/include/bustub_replica/replica_readiness.h
+  src/include/replication/filesystem_retry.h
+  src/include/replication/snapshot_archiver.h
+  src/include/replication/wal_archive.h
+  src/include/replication/wal_log.h
+  src/replication/wal_log.cpp
+  std::unique_ptr<replication::StateMachine> state_machine;  ///< SQL 模式下是 SqlCommandStateMachine
+  std::unique_ptr<replication::WalStorage> storage_engine;   ///< WalLog（分段 WAL 目录）
+  std::unique_ptr<replication::SnapshotStore> snapshot_store;  ///< v2 快照目录
+  std::unique_ptr<replication::HardState> hard_state;          ///< term/votedFor 持久化
+  std::unique_ptr<replication::TcpTransport> tcp_transport;    ///< 真实出站 RPC
+  std::unique_ptr<replication::HttpServer> http;               ///< /metrics /healthz /readyz（metrics_port>0）
+  std::unique_ptr<ServerSqlConsensus> sql_consensus;           ///< SQL 共识端口（只转发 server）
+  std::unique_ptr<SqlReplicaService> sql_service;              ///< SQL RPC 语义（handler 捕获）
+             std::unique_ptr<replication::MetricsRegistry> owned_metrics,
+                                                                         ^
+  ReplicaAppDependencies deps_;  ///< 借用视图 + App 自有 registry 的裸指针视图
+  std::unique_ptr<replication::ReplicaServer> server_;           ///< 最先启动、最先停止
+  std::thread txn_monitor_;                                      ///< 最后声明 → 最先析构（Stop 已 join）
+  kOwnedRuntimeUnsupported,  ///< owned 模式只支持 state_machine == "sql"
+  kStateMachineCreateFailed, ///< SQL 状态机构造抛异常
+  kWal,                      ///< 分段 WAL 打开失败

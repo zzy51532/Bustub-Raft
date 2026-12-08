@@ -1,0 +1,10 @@
+Running main() from gmock_main.cc
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:389: Failure
+Expected equality of these values:
+  server.TakeSnapshot()
+    Which is: 0
+  3
+
+[  FAILED  ] SnapshotServerTest.ReplaysWalTailAfterSnapshotOnRecovery (43 ms)
+[==========] 10 tests from 3 test suites ran. (247 ms total)
+[  PASSED  ] 9 tests.

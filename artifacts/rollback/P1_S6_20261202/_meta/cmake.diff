@@ -1,0 +1,13 @@
+--- files/src/replication/CMakeLists.txt
++++ src/replication/CMakeLists.txt
+@@ -49,6 +49,10 @@
+   # P1-S5（49b §3.7）：RaftNode 的选举路径（两阶段选举 / 投票 / CheckQuorum 退位 /
+   # Raft 线程循环）从 raft_node.cpp 拆出；函数体逐字搬移，锁序/时序常量/调用点不变。
+   raft_election.cpp
++  # P1-S6（49b §3.8）：RaftNode 的复制 / 写路径（follower AE + leader 复制/commit +
++  # Propose）与读路径（ReadIndex + lease 快路径）从 raft_node.cpp 拆出；函数体逐字搬移。
++  raft_replication.cpp
++  raft_read.cpp
+   tcp_transport.cpp
+   # P1-S3（49b §3.5）：ReplicaServer 服务端从 tcp_transport.cpp 拆出（装配/生命周期 +
+   # 入站 RPC 分发两个 TU）；线程归属标记在 replica_server_internal.h（inline thread_local）。

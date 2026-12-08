@@ -1,0 +1,19 @@
+[legacy] root=/mnt/c/Users/Administrator/Desktop/bustub-master
+[legacy] build-dir=/mnt/c/Users/Administrator/Desktop/bustub-master/build-legacy
+[legacy] BUSTUB_ENABLE_LEGACY_REPLICATION=ON（legacy job）
+[legacy] == configure ==
+[legacy] PASS configure：BUSTUB_ENABLE_LEGACY_REPLICATION=ON
+[legacy] == build 8 legacy targets ==
+[legacy] PASS build：8 个 legacy target
+[legacy] PASS symbol：libbustub_legacy_replication.a 含 111 个 ReplicatedWal 符号
+[legacy] PASS symbol：ON 构建下生产库无 legacy 类 ReplicatedWal 符号（AttachReplicatedWal 测试后门=1，按设计存在）
+[legacy] == run 8 个 legacy target ==
+[legacy] PASS log_replication_test（9 例）
+[legacy] PASS replication_concurrency_test（1 例）
+[legacy] PASS wal_file_test（9 例）
+[legacy] PASS idempotency_test（4 例）
+[legacy] PASS election_test（4 例）
+[legacy] PASS snapshot_test（1 例）
+[legacy] PASS partition_test（3 例）
+[legacy] PASS compaction_test（4 例）
+[legacy] RESULT: PASS（8 target / 35 用例全绿；默认构建仍是 OFF）

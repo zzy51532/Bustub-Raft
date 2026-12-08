@@ -1,0 +1,30 @@
+Running main() from gmock_main.cc
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from MultiNodeTest
+[ RUN      ] MultiNodeTest.FiveNodesElectAndReplicate
+2026-11-27T08:21:24.311Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T08:21:24.311Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[       OK ] MultiNodeTest.FiveNodesElectAndReplicate (445 ms)
+[ RUN      ] MultiNodeTest.FiveNodesTolerateTwoFollowerFailures
+2026-11-27T08:21:24.757Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T08:21:24.757Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[       OK ] MultiNodeTest.FiveNodesTolerateTwoFollowerFailures (425 ms)
+[ RUN      ] MultiNodeTest.FiveNodesLoseQuorumWithoutThree
+2026-11-27T08:21:25.182Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=2 new_term=3
+[       OK ] MultiNodeTest.FiveNodesLoseQuorumWithoutThree (425 ms)
+[ RUN      ] MultiNodeTest.ReadIndexRejectsStaleLeaderAfterPartition
+[       OK ] MultiNodeTest.ReadIndexRejectsStaleLeaderAfterPartition (424 ms)
+[ RUN      ] MultiNodeTest.LeaderNoopCommitsBeforeRead
+2026-11-27T08:21:26.032Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[       OK ] MultiNodeTest.LeaderNoopCommitsBeforeRead (807 ms)
+[ RUN      ] MultiNodeTest.LeaseReadFastPathAndPartitionFallback
+2026-11-27T08:21:26.841Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T08:21:26.841Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+2026-11-27T08:21:26.841Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=2
+[       OK ] MultiNodeTest.LeaseReadFastPathAndPartitionFallback (486 ms)
+[----------] 6 tests from MultiNodeTest (3014 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (3014 ms total)
+[  PASSED  ] 6 tests.

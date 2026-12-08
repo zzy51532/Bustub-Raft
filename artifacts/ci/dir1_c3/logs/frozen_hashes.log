@@ -1,0 +1,14 @@
+== frozen disk-25 rebaseline（C3/C4）：old -> new sha256
+OLD 635305af952129cfab3725d330cfe4c8c7209f1ee10f5ac6b41a36102499b38f  src/include/replication/wal_log.h
+NEW fd94cd779beaabe00ac2d3cd88b1ef851c5049a6499b2db60cbfaeafa4a31114  src/include/replication/wal_log.h
+OLD 3350c2da570051c1da15b9d1ddb97145dae55a995eadb0040a047f0c7b106ce9  src/replication/wal_log.cpp
+NEW 1dabc5e2fe552a9c1dd7ca7d88d6b6b1f0b591da86a5d0f16215c6736ba32a88  src/replication/wal_log.cpp
+OLD d8edcf6e4e0db92980fd63727b437d8033f3ab33c2c7724d4b3bc02c5f38479d  src/include/replication/snapshot_store.h
+NEW 439471638c5d496b8f7cc3cd14a35818e5fe6e90ef8b4459e4098afb85491efd  src/include/replication/snapshot_store.h
+OLD 8e1fbadc14ae6f02ee0a6df0fa2952ed49b8f68667fdc99fe7fb90a339f0b6d4  src/replication/snapshot_store.cpp
+NEW 1ccefaa8552df1e22c6a7d2c5a2524e1d61baf1dbd64c248e8fb1ebf7786e70b  src/replication/snapshot_store.cpp
+
+== 其余 21 个 frozen 文件未变（逐行校验输出见 disk_format_check.log）
+
+== wire/API 冻结面未改：verify_phase6.sh A2/A3 PASS（见 static_gate_phase6.log）
+ba0966bf05e20177a6e86d296b9b3ed03bf0aca360a819a2b8612906ca1ca7f0  artifacts/ci/dir1_c3/logs/raft_node_c3_fixed_snapshot.cpp

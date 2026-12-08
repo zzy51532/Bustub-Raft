@@ -1,0 +1,17 @@
+Running main() from gmock_main.cc
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from CrashMatrixTest
+[ RUN      ] CrashMatrixTest.CrashBeforeFsyncLosesOnlyTheInFlightRecord
+[       OK ] CrashMatrixTest.CrashBeforeFsyncLosesOnlyTheInFlightRecord (72 ms)
+[ RUN      ] CrashMatrixTest.CrashAfterFsyncKeepsTheRecord
+[       OK ] CrashMatrixTest.CrashAfterFsyncKeepsTheRecord (74 ms)
+[ RUN      ] CrashMatrixTest.CrashAtSegmentBoundaryStillRecovers
+[       OK ] CrashMatrixTest.CrashAtSegmentBoundaryStillRecovers (172 ms)
+[ RUN      ] CrashMatrixTest.NormalExitWritesAllTen
+[       OK ] CrashMatrixTest.NormalExitWritesAllTen (37 ms)
+[----------] 4 tests from CrashMatrixTest (356 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (356 ms total)
+[  PASSED  ] 4 tests.

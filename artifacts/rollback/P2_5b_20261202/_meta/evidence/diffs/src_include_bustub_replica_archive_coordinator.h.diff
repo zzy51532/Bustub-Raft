@@ -1,0 +1,12 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_5b_20261202/files/src/include/bustub_replica/archive_coordinator.h	2026-11-30 20:18:55.000000000 +0800
++++ src/include/bustub_replica/archive_coordinator.h	2026-12-02 09:43:31.883540400 +0800
+@@ -5,7 +5,8 @@
+ // CONTRACT: 公开 API 返回 bool + `std::string *error`，不抛异常；队列满返回 false 不阻塞；失败按
+ //      `retry_backoff_ms * 2^n` 退避；`Stop(true)` 排空队列并跑最后一轮扫描后 join，`Stop(false)` 立即退出。
+ // INVARIANT: 只读本地目录 + 对象存储 I/O，**不写** SnapshotStore/WalLog、不改数据面/wire/disk；WAL 归档把 timeline
+-//      随段严格校验上传，**manifest 最后发布**（原子发布点：远端 manifest 存在 = 段 + timeline 完整），PITR 只从归档集合恢复；RPO lag 冻结。
++//      随段严格校验上传，**manifest 最后发布**（原子发布点：远端 manifest 存在 = 段 + timeline 完整），PITR
++//      只从归档集合恢复；RPO lag 冻结。
+ // 文档：docs/整合/25_Phase6实施计划.md §5.5、docs/整合/37_未完成项优先级与执行计划.md。
+ //===----------------------------------------------------------------------===//
+ 

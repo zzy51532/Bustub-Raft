@@ -1,0 +1,12 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/src/concurrency/transaction_manager.cpp	2026-11-26 08:04:34.565613500 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/src/concurrency/transaction_manager.cpp	2026-12-02 10:14:32.453704200 +0800
+@@ -193,6 +193,9 @@
+ 
+   // WAL：COMMIT 必须在多数派持久化之后，才能发布 commit_ts/可见性。
+   // 失败时回滚事务，不能留下“已提交但未复制”的状态。
++  // P2-4：WaitForReplicated 是 legacy 桥接（只有 BUSTUB_ENABLE_LEGACY_REPLICATION=ON 的
++  // legacy job 里 attach 后才有真实等待语义）；默认生产构建没有复制层，恒立即返回 true，
++  // 即"未 attach 的空操作"语义不变。P2-4 退场（删端口）时连同本调用一起删除。
+   if (log_manager_ != nullptr && enable_logging) {
+     LogRecord record(txn->GetTransactionId(), INVALID_LSN, LogRecordType::COMMIT);
+     const lsn_t commit_lsn = log_manager_->AppendLogRecord(&record);

@@ -1,0 +1,16 @@
+posix_only cases: 34
+  append_batch_test	2
+  auth_test	1
+  chunked_snapshot_test	1
+  cluster_faults_test	1
+  crash_matrix_test	4
+  durability_test	2
+  fault_rpc_test	1
+  metrics_test	2
+  multi_node_test	6
+  partition_test	2
+  prevote_test	2
+  replication_protocol_test	10
+win_only_stub cases: 1
+  replication_protocol_test	ReplicationProtocolTest.PosixOnly	line 490
+wrote C:\Users\Administrator\Desktop\bustub-master\artifacts\ci\t18_windows_post_s6\posix_only_inventory.tsv

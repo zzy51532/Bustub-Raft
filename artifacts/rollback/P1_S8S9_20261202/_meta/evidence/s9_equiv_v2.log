@@ -1,0 +1,109 @@
+PASS  raft[InvokeTestHook] 函数体逐字节相等
+PASS  raft[RaftNode::AdoptLeader] 函数体逐字节相等
+PASS  raft[RaftNode::AdvanceCommitIndex] 函数体逐字节相等
+PASS  raft[RaftNode::AdvanceCommitLocked] 函数体逐字节相等
+PASS  raft[RaftNode::AppendEntries] 函数体逐字节相等
+PASS  raft[RaftNode::ApplyCommitted] 函数体逐字节相等
+PASS  raft[RaftNode::ApplyErrors] 函数体逐字节相等
+PASS  raft[RaftNode::ApplyLatch] 函数体逐字节相等
+PASS  raft[RaftNode::ApplyMutex] 函数体逐字节相等
+PASS  raft[RaftNode::BecomeCandidateLocked] 函数体逐字节相等
+PASS  raft[RaftNode::BecomeFollowerLocked] 函数体逐字节相等
+PASS  raft[RaftNode::ClusterPorts] 函数体逐字节相等
+PASS  raft[RaftNode::ClusterSize] 函数体逐字节相等
+PASS  raft[RaftNode::CommitIndex] 函数体逐字节相等
+PASS  raft[RaftNode::CompactRaftLog] 函数体逐字节相等
+PASS  raft[RaftNode::CompactWal] 函数体逐字节相等
+PASS  raft[RaftNode::CurrentTermCommitted] 函数体逐字节相等
+PASS  raft[RaftNode::Deps] 函数体逐字节相等
+PASS  raft[RaftNode::FailRecovery] 函数体逐字节相等
+PASS  raft[RaftNode::FenceInstall] 函数体逐字节相等
+PASS  raft[RaftNode::FinishRecovery] 函数体逐字节相等
+PASS  raft[RaftNode::FollowerLagEntries] 函数体逐字节相等
+PASS  raft[RaftNode::GetRole] 函数体逐字节相等
+PASS  raft[RaftNode::HasQuorum] 函数体逐字节相等
+PASS  raft[RaftNode::InMemoryLogSize] 函数体逐字节相等
+PASS  raft[RaftNode::InstallBase] 函数体逐字节相等
+PASS  raft[RaftNode::InstallFenceReason] 函数体逐字节相等
+PASS  raft[RaftNode::InstallFenced] 函数体逐字节相等
+PASS  raft[RaftNode::InstallSnapshot] 函数体逐字节相等
+PASS  raft[RaftNode::InvalidateLeaseLocked] 函数体逐字节相等
+PASS  raft[RaftNode::LastAck] 函数体逐字节相等
+PASS  raft[RaftNode::LastApplied] 函数体逐字节相等
+PASS  raft[RaftNode::Latch] 函数体逐字节相等
+PASS  raft[RaftNode::LeaderId] 函数体逐字节相等
+PASS  raft[RaftNode::LeaseConfigSafeLocked] 函数体逐字节相等
+PASS  raft[RaftNode::LeaseFallbacks] 函数体逐字节相等
+PASS  raft[RaftNode::LeaseReads] 函数体逐字节相等
+PASS  raft[RaftNode::LeaseValid] 函数体逐字节相等
+PASS  raft[RaftNode::LeaseValidLocked] 函数体逐字节相等
+PASS  raft[RaftNode::LoadHardState] 函数体逐字节相等
+PASS  raft[RaftNode::Log] 函数体逐字节相等
+PASS  raft[RaftNode::LogSize] 函数体逐字节相等
+PASS  raft[RaftNode::MajorityIndex] 函数体逐字节相等
+PASS  raft[RaftNode::MajorityIndexLocked] 函数体逐字节相等
+PASS  raft[RaftNode::MatchIndex] 函数体逐字节相等
+PASS  raft[RaftNode::MetricRefs] 函数体逐字节相等
+PASS  raft[RaftNode::MonotonicNow] 函数体逐字节相等
+PASS  raft[RaftNode::NextIndex] 函数体逐字节相等
+PASS  raft[RaftNode::NodeId] 函数体逐字节相等
+PASS  raft[RaftNode::OnHigherTerm] 函数体逐字节相等
+PASS  raft[RaftNode::OnSnapshotSent] 函数体逐字节相等
+PASS  raft[RaftNode::PeerLastAckSeconds] 函数体逐字节相等
+PASS  raft[RaftNode::PeerMatchIndex] 函数体逐字节相等
+PASS  raft[RaftNode::PeerNextIndex] 函数体逐字节相等
+PASS  raft[RaftNode::PersistErrors] 函数体逐字节相等
+PASS  raft[RaftNode::PersistHardStateLocked] 函数体逐字节相等
+PASS  raft[RaftNode::PersistTermVoteLocked] 函数体逐字节相等
+PASS  raft[RaftNode::Propose] 函数体逐字节相等
+PASS  raft[RaftNode::Query] 函数体逐字节相等
+PASS  raft[RaftNode::QuorumAckedInCurrentTermLocked] 函数体逐字节相等
+PASS  raft[RaftNode::QuorumSize] 函数体逐字节相等
+PASS  raft[RaftNode::RaftLoop] 函数体逐字节相等
+PASS  raft[RaftNode::RaftNode] 函数体逐字节相等
+PASS  raft[RaftNode::RaftStarted] 函数体逐字节相等
+PASS  raft[RaftNode::RecoverFromWal] 函数体逐字节相等
+PASS  raft[RaftNode::RecoveryDiag] 函数体逐字节相等
+PASS  raft[RaftNode::ReplicateOnce] 函数体逐字节相等
+PASS  raft[RaftNode::ResetElectionDeadline] 函数体逐字节相等
+PASS  raft[RaftNode::ResetElectionDeadlineLocked] 函数体逐字节相等
+PASS  raft[RaftNode::RevalidateLeaseLocked] 函数体逐字节相等
+PASS  raft[RaftNode::SetClusterPorts] 函数体逐字节相等
+PASS  raft[RaftNode::SetClusterSize] 函数体逐字节相等
+PASS  raft[RaftNode::SetCommitIndex] 函数体逐字节相等
+PASS  raft[RaftNode::SetElectionTimeoutMs] 函数体逐字节相等
+PASS  raft[RaftNode::SetHeartbeatMs] 函数体逐字节相等
+PASS  raft[RaftNode::SetLastApplied] 函数体逐字节相等
+PASS  raft[RaftNode::SetLeaseDurationMs] 函数体逐字节相等
+PASS  raft[RaftNode::SetLeaseReadEnabled] 函数体逐字节相等
+PASS  raft[RaftNode::SetMaxClockDriftMs] 函数体逐字节相等
+PASS  raft[RaftNode::SetNodeId] 函数体逐字节相等
+PASS  raft[RaftNode::SetTransportLocked] 函数体逐字节相等
+PASS  raft[RaftNode::SnapshotBaseIndex] 函数体逐字节相等
+PASS  raft[RaftNode::SnapshotTermAt] 函数体逐字节相等
+PASS  raft[RaftNode::StartElection] 函数体逐字节相等
+PASS  raft[RaftNode::StartRaft] 函数体逐字节相等
+PASS  raft[RaftNode::State] 函数体逐字节相等
+PASS  raft[RaftNode::StepDownLocked] 函数体逐字节相等
+PASS  raft[RaftNode::StopRaft] 函数体逐字节相等
+PASS  raft[RaftNode::Term] 函数体逐字节相等
+PASS  raft[RaftNode::Transport] 函数体逐字节相等
+PASS  raft[RaftNode::Vote] 函数体逐字节相等
+PASS  raft[RaftNode::WalBaseIndex] 函数体逐字节相等
+PASS  raft[RaftNode::WalFsyncCount] 函数体逐字节相等
+PASS  A raft 侧逐函数等价 97/97 个定义实例（逐字节 + 逐 token）
+PASS  tcp 无多余定义
+PASS  B tcp 侧逐函数等价 144/144 个定义实例（逐 token；4 个平台分支函数按 D3 白名单重建比对）
+PASS  C1 S0b raft_node.cpp 定义数 = 97（96 个 RaftNode:: + 1 个匿名空间 InvokeTestHook 模板；实际 97）
+PASS  C2 S0b tcp_transport.cpp 定义数 = 144（实际 144）
+PASS  C3 当前 raft 7 文件定义数合计 = 97（不丢不重）
+PASS  C4 当前 tcp 7 文件定义实例 = 148 = 基线 144 + 4（4 个内部 #if/#else 函数按平台各展开一份，D3 白名单）
+PASS  D1 raft_node.cpp S8 改动只有 delete（2 个 hunk：include 行 1 个 + 注释/using 连续 3 行 1 个）
+PASS  D2 raft_node.cpp S8 纯删除 4 行（实际 4）
+PASS  D3 行数账 425 − 4 = 421（实际 421）
+PASS  D4 插回被删 4 行后逐字节还原 S8 前文件
+PASS  D5 CMake 源集合不变（只重排 + 注释）
+PASS  D6 源列表：37 个显式 .cpp + 2 个变量占位（BUSTUB_SOCKET_SOURCES 展开 1 个 → 实际编译 38），实际 static=37 vars=2
+PASS  E1 token 账：S0b raft_node.cpp 12350 → 当前 7 文件合计 12488（差 138 = 各文件 include/namespace/using 脚手架 − S8 删除的 1 行 include）
+
+checks: PASS=107 FAIL=0

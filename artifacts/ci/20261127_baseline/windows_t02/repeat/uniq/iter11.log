@@ -1,0 +1,31 @@
+Running main() from gmock_main.cc
+2026-11-27T02:03:50.353Z error node=0 event=snapshot_fail stage=save index=5 error=cannot publish snapshot generation
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:320: Failure
+Expected equality of these values:
+  server.TakeSnapshot()
+    Which is: -1
+  5
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:336: Failure
+Expected equality of these values:
+  restored.LastApplied()
+    Which is: 4
+  5
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:339: Failure
+Expected equality of these values:
+  restored_kv.Get("d")
+    Which is: ""
+  "4"
+
+C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:340: Failure
+Expected equality of these values:
+  restored.InMemoryLogSize()
+    Which is: 1
+  0U
+    Which is: 0
+快照覆盖的前缀不应装回内存
+
+[  FAILED  ] SnapshotServerTest.AppliesCommittedEntriesAndSnapshotsThenRecovers (138 ms)
+[==========] 10 tests from 3 test suites ran. (344 ms total)
+[  PASSED  ] 9 tests.

@@ -1,0 +1,31 @@
+== scripts/ 内 crash_point.h 引用（改前） ==
+scripts/readability/code_shape_baseline.json:1221:    "test/support/crash_point.h": {
+scripts/linux/format_baseline.txt:190:clean 758b1ea8e43b9759bda8001e7a694c59416b34436919d472913e86acd879afeb test/support/crash_point.h
+
+== scripts/ 内是否有 C1 门禁字样 ==
+scripts/phase5/verify_phase5.py:399:check(f"C1 U3 disk 格式 {len(disk_map)} 文件 == S1 基线（WAL/SnapshotStore/SnapshotFile/HardState/SqlCommand/SQP5）",
+scripts/linux/ci.sh:231:# ---------------------------------------------------------------- 2.7 格式化检查（C12 / P1-4）
+scripts/linux/format_check.sh:3:# C12 / P1-4（docs/整合/40 §P1-4.2）：复制/副本层 clang-format 门禁。
+scripts/linux/verify_phase6.sh:198:    report("C1 基线 artifacts/ci/p5_s1_baseline/disk_format.sha256 存在", False)
+scripts/linux/verify_phase6.sh:203:        f"C1 disk 25 不变（{len(disk_map)} 个 WAL/Snapshot/HardState/SqlCommand/SQP5 文件 sha256）",
+
+== src/** include test/support/crash_point.h（改前，grep 原始） ==
+(0 处)
+
+== src/** 引用 crash_point 测试符号（改前，grep 原始；注释也算） ==
+src/include/replication/wal_writer.h:93:   * `crash_point::Hit(CrashPointId::kP2)` 或时序记录。回调只允许记录/崩溃，不得重入
+
+== 现有命名门禁脚本 ==
+(无 naming 脚本)
+
+== .clang-tidy 命名规则 ==
+54:  - { key: readability-identifier-naming.ClassCase,           value: CamelCase  }
+55:  - { key: readability-identifier-naming.EnumCase,            value: CamelCase  }
+56:  - { key: readability-identifier-naming.FunctionCase,        value: CamelCase  }
+57:  - { key: readability-identifier-naming.GlobalConstantCase,  value: UPPER_CASE }
+58:  - { key: readability-identifier-naming.MemberCase,          value: lower_case }
+59:  - { key: readability-identifier-naming.MemberSuffix,        value: _          }
+60:  - { key: readability-identifier-naming.NamespaceCase,       value: lower_case }
+61:  - { key: readability-identifier-naming.StructCase,          value: CamelCase  }
+62:  - { key: readability-identifier-naming.UnionCase,           value: CamelCase  }
+63:  - { key: readability-identifier-naming.VariableCase,        value: lower_case }

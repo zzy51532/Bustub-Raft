@@ -1,0 +1,32 @@
+start_ts = 2026-11-28 23:49:51 +0800
+root = C:\Users\Administrator\Desktop\bustub-master
+base = C:\Users\Administrator\Desktop\bustub-master\artifacts\rollback\dir1_c0_20261128
+copied_files = 66
+filelist_rows = 66
+sha256_self_check = OK:66 FAILED:0
+workspace_compare = SAME:66 DIFF:0
+restore_dryrun = SAME:66 DIFF:0
+dryrun_tree_diff = clean (0 differences)
+total_bytes = 950495
+dir_counts:
+dir	files	bytes
+src/include/replication	18	94214
+src/replication	12	171441
+src/include/bustub_replica	5	56717
+src/bustub_replica	5	116181
+test/recovery	11	154490
+test/replica	3	87811
+tools/replicationd	1	30100
+tools/bustub-replica	1	10293
+tools/bustub-sql-client	1	10619
+tools/bustub-pitr	1	51965
+scripts/linux	4	41506
+docs/整合	4	125158
+guard:
+guard	value
+third_party_file_count	766
+third_party_tree_digest	709ec83b95541f9c44ba591583e53f9f5b3d6465f38a03dde709ce1d262719c6
+build_support_file_count	11
+build_support_tree_digest	481ca74306cbc539a2a14a674ff0c5af23d81543afb3fa1e235564c60d937544
+stepA_done_ts = 2026-11-28 23:49:53 +0800
+RESULT: PASS

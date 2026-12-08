@@ -1,0 +1,48 @@
+== 会话基准：2026-12-02 03:30:00 ==
+
+== 1) 测试代码/目标未被改动（mtime 晚于基准的 .cpp/.h 应为空） ==
+  PASS  test/ 下无文件改动
+  test .cpp 数量：111（未增删）
+
+== 2) wire / disk / 61 API 承载文件未被改动 ==
+  PASS  src/replication/wire_codec.cpp  mtime=2026-12-02 01:10:04（早于会话基准，S8/S9 未触碰）
+  PASS  src/replication/wire_codec_internal.h  mtime=2026-12-02 01:10:04（早于会话基准，S8/S9 未触碰）
+  PASS  src/include/replication/wal_log.h  mtime=2026-11-30 20:30:47（早于会话基准，S8/S9 未触碰）
+  PASS  src/include/replication/wal_entry.h  mtime=2026-11-26 08:05:57（早于会话基准，S8/S9 未触碰）
+  PASS  src/replication/wal_file.cpp  mtime=2026-11-22 10:49:36（早于会话基准，S8/S9 未触碰）
+  PASS  src/replication/wal_log.cpp  mtime=2026-11-30 20:30:47（早于会话基准，S8/S9 未触碰）
+  PASS  src/replication/wal_record.cpp  mtime=2026-11-22 10:47:35（早于会话基准，S8/S9 未触碰）
+  PASS  src/replication/wal_writer.cpp  mtime=2026-11-29 00:38:33（早于会话基准，S8/S9 未触碰）
+  PASS  src/replication/snapshot_file.cpp  mtime=2026-11-22 10:21:03（早于会话基准，S8/S9 未触碰）
+  PASS  src/replication/snapshot_store.cpp  mtime=2026-11-29 02:39:03（早于会话基准，S8/S9 未触碰）
+  PASS  src/replication/hard_state.cpp  mtime=2026-11-23 08:49:43（早于会话基准，S8/S9 未触碰）
+  PASS  src/bustub_replica/sql_command.cpp  mtime=2026-11-26 10:34:19（早于会话基准，S8/S9 未触碰）
+  PASS  src/bustub_replica/sql_state_machine.cpp  mtime=2026-12-01 23:59:57（早于会话基准，S8/S9 未触碰）
+  PASS  src/include/replication/tcp_transport.h  mtime=2026-11-30 20:15:30（早于会话基准，S8/S9 未触碰）
+  PASS  src/include/replication/raft_node.h  mtime=2026-12-02 02:57:46（早于会话基准，S8/S9 未触碰）
+  PASS  src/include/replication/version.h  mtime=2026-11-13 09:22:36（早于会话基准，S8/S9 未触碰）
+
+== 3) 门禁脚本未被改动（sha256） ==
+0682cbef9d2805dc582441619bf1236c6e7f6f7cd8160c6e4fc89cd1e782e245  scripts/linux/ci.sh
+2ffd42bcd2aca9b03b8b39f45bedaea9ceb60743406c83696a3ac7191ff22421  scripts/linux/verify_dir1.sh
+f24d9ea674402f6f1b141a9ea47658b35ef2941409ce8f2b0018e34956522e14  scripts/linux/verify_phase6.sh
+6f2c9473d9a8c66bc789299f0c9fb64a65a9969ed19db5df6538e3b893e48eb2  scripts/linux/format_baseline.txt
+957c1085a2c58cdfa5730f9a0e3a37498af8a5ee09946157b36a444834279709  scripts/linux/check_layers.sh
+a665f182e73358952f063bde63ee476c5ad6c74e4058f8117b3ae7c7a7aecf11  scripts/linux/lint_docs.sh
+
+== 4) ci.sh TARGETS 仍为 65、未增删 ==
+  targets=65
+
+== 5) 本次会话动过的文件（mtime 晚于基准；应只有 S8/S9 改动面 12 个 + 证据/回滚文件） ==
+./README.md
+./docs/README.md
+./docs/代码阅读地图.md
+./docs/整合/00_总纲.md
+./docs/整合/36_系统总体结构.md
+./docs/整合/48_展示收口方案.md
+./docs/整合/49_代码可读性重构计划.md
+./docs/整合/50_P1代码拆分完成报告.md
+./docs/整合/_drafts/48b_readme_code_map.md
+./scripts/run_project_step_by_step.py
+./src/replication/CMakeLists.txt
+./src/replication/raft_node.cpp

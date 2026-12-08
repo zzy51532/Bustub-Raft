@@ -1,0 +1,33 @@
+Running main() from gmock_main.cc
+[==========] Running 12 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 12 tests from SnapshotArchiverTest
+[ RUN      ] SnapshotArchiverTest.ArchiveListFetchTwoGenerationsRoundTrip
+[       OK ] SnapshotArchiverTest.ArchiveListFetchTwoGenerationsRoundTrip (5 ms)
+[ RUN      ] SnapshotArchiverTest.DuplicateArchiveIsIdempotentAndRepairsCorruption
+[       OK ] SnapshotArchiverTest.DuplicateArchiveIsIdempotentAndRepairsCorruption (2 ms)
+[ RUN      ] SnapshotArchiverTest.MissingObjectsAreReportedAsNotFound
+[       OK ] SnapshotArchiverTest.MissingObjectsAreReportedAsNotFound (1 ms)
+[ RUN      ] SnapshotArchiverTest.TamperedArchivesAreRejectedAndRepaired
+[       OK ] SnapshotArchiverTest.TamperedArchivesAreRejectedAndRepaired (2 ms)
+[ RUN      ] SnapshotArchiverTest.KeyPrefixIsolationAndPathTraversalAreRejected
+[       OK ] SnapshotArchiverTest.KeyPrefixIsolationAndPathTraversalAreRejected (1 ms)
+[ RUN      ] SnapshotArchiverTest.UnsupportedObjectStoreIsClassified
+[       OK ] SnapshotArchiverTest.UnsupportedObjectStoreIsClassified (0 ms)
+[ RUN      ] SnapshotArchiverTest.MissingDependenciesAndOutputsAreRejected
+[       OK ] SnapshotArchiverTest.MissingDependenciesAndOutputsAreRejected (0 ms)
+[ RUN      ] SnapshotArchiverTest.ArchiveRejectsMalformedLocalGeneration
+[       OK ] SnapshotArchiverTest.ArchiveRejectsMalformedLocalGeneration (0 ms)
+[ RUN      ] SnapshotArchiverTest.RemoteMetaCorruptionIsRejectedWithIoErrors
+[       OK ] SnapshotArchiverTest.RemoteMetaCorruptionIsRejectedWithIoErrors (5 ms)
+[ RUN      ] SnapshotArchiverTest.ListArchivedFiltersIncompleteAndMalformedGenerations
+[       OK ] SnapshotArchiverTest.ListArchivedFiltersIncompleteAndMalformedGenerations (1 ms)
+[ RUN      ] SnapshotArchiverTest.FetchRejectsBadDestinations
+[       OK ] SnapshotArchiverTest.FetchRejectsBadDestinations (0 ms)
+[ RUN      ] SnapshotArchiverTest.PosixPermissionFailuresAreReported
+[       OK ] SnapshotArchiverTest.PosixPermissionFailuresAreReported (0 ms)
+[----------] 12 tests from SnapshotArchiverTest (31 ms total)
+
+[----------] Global test environment tear-down
+[==========] 12 tests from 1 test suite ran. (33 ms total)
+[  PASSED  ] 12 tests.

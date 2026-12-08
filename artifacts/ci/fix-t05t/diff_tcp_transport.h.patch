@@ -1,0 +1,31 @@
+--- artifacts/ci/fix-t05t/baseline/tcp_transport.h.orig	2026-11-27 10:59:59.828117600 +0800
++++ src/include/replication/tcp_transport.h	2026-11-27 15:25:04.266446800 +0800
+@@ -1,3 +509,14 @@
+   auto PersistHardStateLocked() -> bool;
+ 
+   // ---- B6/T05：生命周期状态机（契约见文件头 C15-6）----
++  /**
++   * C15-8/C3（S4-B0-1/A-25）：运行期 setter 兼容 + 告警，不改行为。
++   *
++   * 装配顺序要求 5 个 Set* 在 Start() 之前完成；若 lifecycle 已到 kRunning 还在改配置，
++   * 打一条 warn（event=setter_after_start）便于排障，但不改变 setter 的返回值/语义
++   * （chunked_snapshot_test 等既有用例依赖 Start 后 SetTransport 仍生效）。
++   */
++  void WarnSetterAfterStart(const char *setter);
+@@ -526,8 +534,14 @@
+   Lifecycle lifecycle_{Lifecycle::kStopped};
+   /** 串行化并发 Shutdown：第二个调用等第一个跑完后直接返回，不会 double join/double close。 */
+   std::mutex shutdown_latch_;
+-  /** Shutdown 已经完整跑完；析构里再次调用时直接返回，不再碰（可能已析构的）依赖对象。 */
+-  bool shutdown_done_{false};
++  /**
++   * Shutdown 已经完整跑完；析构里再次调用时直接返回，不再碰（可能已析构的）依赖对象。
++   *
++   * S4-B0-1/A-23：StartRaft() 在 lifecycle_latch_ 下读它、Shutdown() 在 shutdown_latch_
++   * 下写它——两把不同的锁，普通 bool 构成数据竞争（TSan 可报/UB）。改成 atomic：
++   * 读写不再依赖"两把锁恰好串行"的隐含假设，语义不变（true 之后 StartRaft 一律拒绝）。
++   */
++  std::atomic<bool> shutdown_done_{false};
+   /**
+    * 停机标志：Shutdown()/Stop() 一开始就置位。Propose/Query/ReplicateOnce/Apply 在入口
+    * 快速失败，避免停机期间继续发 RPC / 写 WAL / 等满 10s 超时（C15-6 / LK15-15）。

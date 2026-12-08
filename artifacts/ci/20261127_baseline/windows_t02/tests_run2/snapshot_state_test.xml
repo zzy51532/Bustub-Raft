@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="10" failures="1" disabled="0" errors="0" time="0.437" timestamp="2026-11-27T09:55:27.643" name="AllTests">
+  <testsuite name="StateMachineTest" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-11-27T09:55:27.643">
+    <testcase name="LogPrefixRoundTrip" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp" line="80" status="run" result="completed" time="0." timestamp="2026-11-27T09:55:27.643" classname="StateMachineTest" />
+    <testcase name="KvStateCompactsManyLogEntriesIntoFewKeys" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp" line="99" status="run" result="completed" time="0." timestamp="2026-11-27T09:55:27.643" classname="StateMachineTest" />
+  </testsuite>
+  <testsuite name="SnapshotStoreTest" tests="6" failures="1" disabled="0" skipped="0" errors="0" time="0.103" timestamp="2026-11-27T09:55:27.644">
+    <testcase name="SaveAndLoadRoundTrip" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp" line="125" status="run" result="completed" time="0.013" timestamp="2026-11-27T09:55:27.644" classname="SnapshotStoreTest" />
+    <testcase name="KeepsOnlyLatestGenerations" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp" line="147" status="run" result="completed" time="0.023" timestamp="2026-11-27T09:55:27.658" classname="SnapshotStoreTest">
+      <failure message="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:152&#x0A;Value of: store.Save(i, 1, std::vector&lt;char&gt;{static_cast&lt;char&gt;(&apos;0&apos; + i)}, &amp;error)&#x0A;  Actual: false&#x0A;Expected: true&#x0A;cannot publish snapshot generation&#x0A;" type=""><![CDATA[C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp:152
+Value of: store.Save(i, 1, std::vector<char>{static_cast<char>('0' + i)}, &error)
+  Actual: false
+Expected: true
+cannot publish snapshot generation
+]]></failure>
+    </testcase>
+    <testcase name="RejectsCorruptState" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp" line="167" status="run" result="completed" time="0.02" timestamp="2026-11-27T09:55:27.681" classname="SnapshotStoreTest" />
+    <testcase name="RejectsMissingManifestAndIncompleteTmp" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp" line="188" status="run" result="completed" time="0.012" timestamp="2026-11-27T09:55:27.701" classname="SnapshotStoreTest" />
+    <testcase name="RejectsManifestIndexMismatch" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp" line="214" status="run" result="completed" time="0.009" timestamp="2026-11-27T09:55:27.713" classname="SnapshotStoreTest" />
+    <testcase name="V1SnapshotCanBeMigratedToV2Generation" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp" line="229" status="run" result="completed" time="0.023" timestamp="2026-11-27T09:55:27.723" classname="SnapshotStoreTest" />
+  </testsuite>
+  <testsuite name="SnapshotServerTest" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0.334" timestamp="2026-11-27T09:55:27.747">
+    <testcase name="AppliesCommittedEntriesAndSnapshotsThenRecovers" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp" line="273" status="run" result="completed" time="0.187" timestamp="2026-11-27T09:55:27.747" classname="SnapshotServerTest" />
+    <testcase name="ReplaysWalTailAfterSnapshotOnRecovery" file="C:/Users/Administrator/Desktop/bustub-master/test/recovery/snapshot_state_test.cpp" line="343" status="run" result="completed" time="0.146" timestamp="2026-11-27T09:55:27.934" classname="SnapshotServerTest" />
+  </testsuite>
+</testsuites>

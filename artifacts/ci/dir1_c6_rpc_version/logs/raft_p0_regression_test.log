@@ -1,0 +1,31 @@
+Running main() from gmock_main.cc
+[==========] Running 10 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 10 tests from RaftP0RegressionTest
+[ RUN      ] RaftP0RegressionTest.LeaderStepsDownOnHigherTermRequestVote
+[       OK ] RaftP0RegressionTest.LeaderStepsDownOnHigherTermRequestVote (76 ms)
+[ RUN      ] RaftP0RegressionTest.HigherTermVoteOnFollowerKeepsNoLeader
+[       OK ] RaftP0RegressionTest.HigherTermVoteOnFollowerKeepsNoLeader (0 ms)
+[ RUN      ] RaftP0RegressionTest.CheckQuorumStepDownClearsTermCommitment
+2026-11-28T19:46:58.284Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+[       OK ] RaftP0RegressionTest.CheckQuorumStepDownClearsTermCommitment (548 ms)
+[ RUN      ] RaftP0RegressionTest.SameTermAppendEntriesStepsDownLeaderAndClearsCommit
+[       OK ] RaftP0RegressionTest.SameTermAppendEntriesStepsDownLeaderAndClearsCommit (92 ms)
+[ RUN      ] RaftP0RegressionTest.HigherTermAppendEntriesStepsDownAndClearsCommit
+[       OK ] RaftP0RegressionTest.HigherTermAppendEntriesStepsDownAndClearsCommit (91 ms)
+[ RUN      ] RaftP0RegressionTest.SnapshotAdoptSameTermClearsLeaderContract
+[       OK ] RaftP0RegressionTest.SnapshotAdoptSameTermClearsLeaderContract (71 ms)
+[ RUN      ] RaftP0RegressionTest.ConcurrentProposeKeepsWalOrderAcrossRestart
+[       OK ] RaftP0RegressionTest.ConcurrentProposeKeepsWalOrderAcrossRestart (587 ms)
+[ RUN      ] RaftP0RegressionTest.ConcurrentProposeAppliesExactlyOnce
+[       OK ] RaftP0RegressionTest.ConcurrentProposeAppliesExactlyOnce (202 ms)
+[ RUN      ] RaftP0RegressionTest.ConcurrentSnapshotMatchesNonIdempotentState
+[       OK ] RaftP0RegressionTest.ConcurrentSnapshotMatchesNonIdempotentState (132 ms)
+[ RUN      ] RaftP0RegressionTest.SingleNodeCommitRequiresFsync
+2026-11-28T19:47:00.320Z error node=0 event=persist_fail op=propose index=2
+[       OK ] RaftP0RegressionTest.SingleNodeCommitRequiresFsync (71 ms)
+[----------] 10 tests from RaftP0RegressionTest (2364 ms total)
+
+[----------] Global test environment tear-down
+[==========] 10 tests from 1 test suite ran. (2369 ms total)
+[  PASSED  ] 10 tests.

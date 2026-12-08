@@ -1,0 +1,12 @@
+Running main() from gmock_main.cc
+2026-12-02T03:13:24.462Z error node=0 event=lease_reject reason=unsafe_config lease_duration_ms=20 max_clock_drift_ms=10 heartbeat_ms=5 election_timeout_ms=10
+2026-12-02T03:13:24.777Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+2026-12-02T03:13:24.829Z error node=0 event=persist_fail op=hard_state term=5 reason=injected
+2026-12-02T03:13:24.830Z error node=0 event=step_down_fail reason=hard_state_persist_failed term=5 current_term=0
+2026-12-02T03:13:24.851Z error node=0 event=persist_fail op=hard_state term=2 reason=injected
+2026-12-02T03:13:24.853Z error node=0 event=step_down_fail reason=hard_state_persist_failed term=2 current_term=1
+2026-12-02T03:13:24.865Z error node=0 event=persist_fail op=hard_state term=1 reason=injected
+2026-12-02T03:13:24.866Z error node=0 event=election_fail reason=hard_state_persist_failed term=1 current_term=0
+2026-12-02T03:13:24.969Z warn node=0 event=step_down reason=check_quorum term=1 acks=1
+[==========] 14 tests from 1 test suite ran. (581 ms total)
+[  PASSED  ] 14 tests.

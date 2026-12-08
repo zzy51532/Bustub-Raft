@@ -1,0 +1,15 @@
+metrics_test                     exit=0 passed=3
+fault_injection_test             exit=0 passed=5
+auth_test                        exit=0 passed=1
+snapshot_state_test              exit=0 passed=10
+compaction_test                  exit=0 passed=4
+durability_test                  exit=0 passed=6
+snapshot_test                    exit=0 passed=1
+append_batch_test                exit=0 passed=2
+log_recovery_test                exit=0 passed=1
+tcp_robustness_test              exit=0 passed=3
+fault_rpc_test                   exit=0 passed=1
+replication_protocol_test        exit=0 passed=10
+cluster_faults_test              exit=0 passed=1
+dst_test                         exit=0 passed=8
+crash_matrix_test                exit=0 passed=4

@@ -1,0 +1,155 @@
+===== 0. WSL / source sync =====
+2026-11-28 01:35:27 CST
+Linux MM-202312111726 6.18.40.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Fri Jul 31 22:12:15 UTC 2026 x86_64 GNU/Linux
+workspace=/mnt/c/Users/Administrator/Desktop/bustub-master
+C:\ /mnt/c 9p
+stale_copy_home=~/bustub (NOT used by CI; main.cpp mtime: 2026-11-27 10:29:44.000000000 +0800)
+
+===== 1. toolchain =====
+g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+cmake version 4.2.3
+1.13.2
+lcov: LCOV version 2.0-1
+valgrind-3.26.0
+16
+
+===== 2. source manifest (WSL view of /mnt/c) =====
+manifest files=585 manifest_sha256=79452257538d876143e8d966e23cf57bd8f819f4137859dd4bdebf31fb69f75d
+
+===== 3. key source hashes (also recorded on Windows side) =====
+5192338205890856324fd4d4444fb6c1832f45126966a09d37450d3f0d2d4276  tools/bustub-replica/main.cpp
+58c9c9437e1ace8b5c29045e7ac64ccd14afec45ac1e0dd79f35d5d5d06ace2b  tools/bustub-replica/options.cpp
+f0e65a13962f2b9fe6a1079759eebc5d8c70a0b1b5c60c40b7d9c116bc41d5e1  src/bustub_replica/replica_app.cpp
+aa5586d3907a380077888256fcd42eb09f63e4aba82fcc7762355c2b7fcc0ee4  src/bustub_replica/replica_builder.cpp
+cd1a7f5107660aa1d133793dc9e38b73a3ceb69322a2af5fbcfab3d11b522c87  src/include/replication/config.h
+b29aab9afa2e61f5a5d379990fc3313f22be5475a3d61c988107bf6b7323e750  src/replication/config.cpp
+efc49666dd0fbed482abb70db3bc45187e559e66b0c577d7ccdaed5f941f69e8  scripts/linux/ci.sh
+846e1d95d05953356078b51909458fd7f960fb52b2acd2ae15920cafad6f1716  test/replica/replica_config_test.cpp
+29a01c9c034add57596a6c44c6eb2f21e0007ff402a5cb16a1806f12f28dbcfe  test/replica/replica_builder_test.cpp
+622772eba9d35663a95ffc38e0971e63659022a2226fc84cdc637c87f1288d65  test/replica/replica_app_test.cpp
+f815d741a7a5aeab20ea6fc19da27ae6f32c401b56d274630a325c35e42d87c7  test/replica/replica_no_setter_after_start_test.cpp
+c6a6f66069fee3cbb8bde6e36fc446e9aab9cba14d9ef3843043770102f9f536  test/replica/replica_embedded_test.cpp
+f8d451aca0bfcd54801951986b7c7830d4f2614292ec3e10dd44dcbfd5b60eaf  test/replica/replica_sql_e2e_test.cpp
+267d4cc29cc17d76e3d723ca50f39a797cc2fe01b096abc76e15c82ce9d3e171  test/recovery/log_recovery_test.cpp
+1b57b815308e01dc68d8255e10509b04e2e5f0e120245de1a1042be462fc1f5b  test/replica/s4_lifecycle_regression_test.cpp
+
+===== 4. reconfigure build-linux (GLOB refresh; no source change) =====
+CMake Warning at CMakeLists.txt:54 (message):
+  !! We recommend that you use clang-15 for developing BusTub.  You're using
+  GNU 15.2.0, which is not clang.
+
+
+CMake Warning at CMakeLists.txt:72 (message):
+  BusTub/main couldn't find clang-format.
+
+
+CMake Warning at CMakeLists.txt:83 (message):
+  BusTub/main couldn't find clang-tidy.
+
+
+CMake Warning at CMakeLists.txt:95 (message):
+  BusTub/main couldn't find clang-apply-replacements.
+
+
+-- BusTub/main found cpplint at /mnt/c/Users/Administrator/Desktop/bustub-master/build_support/cpplint.py
+Build mode: RelWithDebInfo
+address sanitizer will be enabled in debug mode.
+-- CMAKE_CXX_FLAGS: 
+-- CMAKE_CXX_FLAGS_DEBUG: -g -Wall -Wextra -Werror -Wno-unused-parameter -Wno-attributes -O0 -ggdb -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
+-- CMAKE_EXE_LINKER_FLAGS: 
+-- CMAKE_SHARED_LINKER_FLAGS: 
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find LibElf (missing: LIBELF_LIBRARIES LIBELF_INCLUDE_DIRS) 
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find LibElf (missing: LIBELF_LIBRARIES LIBELF_INCLUDE_DIRS) 
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find LibDwarf (missing: LIBELF_FOUND LIBDWARF_LIBRARIES LIBDWARF_INCLUDE_DIRS) 
+-- libdwarf uses char* type
+-- libdwarf does not have dwarf_producer_init_c, using dwarf_producer_init
+CMake Deprecation Warning at third_party/murmur3/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Deprecation Warning at third_party/libpg_query/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- {fmt} version: 11.1.3
+-- Build type: RelWithDebInfo
+CMake Deprecation Warning at third_party/linenoise/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Deprecation Warning at third_party/libfort/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- libfort build options:  wchar support = ON;  build type = common
+CMake Deprecation Warning at third_party/utf8proc/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Deprecation Warning at third_party/backward-cpp/CMakeLists.txt:23 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- Could NOT find libdw (missing: LIBDW_LIBRARY LIBDW_INCLUDE_DIR) 
+-- Could NOT find libbfd (missing: LIBBFD_LIBRARY LIBBFD_INCLUDE_DIR) 
+-- Could NOT find libdwarf (missing: LIBDWARF_LIBRARY LIBDWARF_INCLUDE_DIR LIBELF_LIBRARY LIBELF_INCLUDE_DIR) 
+CMake Deprecation Warning at third_party/readerwriterqueue/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- Configuring done (11.6s)
+-- Generating done (10.3s)
+-- Build files have been written to: /mnt/c/Users/Administrator/Desktop/bustub-master/build-linux
+configure_rc=0
+ci_targets=46
+
+===== 5. build all CI targets (incremental) =====
+build_rc=0 build_seconds=1
+ninja: no work to do.
+
+===== 6. verification of build outputs =====
+missing_test_binaries=0
+-rwxrwxrwx 1 administrator administrator 95780328 Nov 28 00:34 build-linux/bin/bustub-replica
+-rwxrwxrwx 1 administrator administrator 10016744 Nov 28 00:39 build-linux/bin/replicationd
+
+===== 7. ninja no-op check =====
+ninja: no work to do.
+

@@ -1,0 +1,21 @@
+date=2026-11-28T21:42:56Z
+== isolated rerun x3 ==
+== round 1 ==
+Running main() from gmock_main.cc
+2026-11-28T21:42:56.447Z error node=0 event=install_fail stage=restore index=5
+2026-11-28T21:42:56.909Z warn node=0 event=step_down reason=vote_reply_higher_term old_term=1 new_term=3
+[==========] 9 tests from 2 test suites ran. (964 ms total)
+[  PASSED  ] 9 tests.
+round1_exit=0
+== round 2 ==
+Running main() from gmock_main.cc
+2026-11-28T21:42:57.470Z error node=0 event=install_fail stage=restore index=5
+[==========] 9 tests from 2 test suites ran. (1075 ms total)
+[  PASSED  ] 9 tests.
+round2_exit=0
+== round 3 ==
+Running main() from gmock_main.cc
+2026-11-28T21:42:58.573Z error node=0 event=install_fail stage=restore index=5
+[==========] 9 tests from 2 test suites ran. (963 ms total)
+[  PASSED  ] 9 tests.
+round3_exit=0

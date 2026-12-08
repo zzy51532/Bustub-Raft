@@ -1,0 +1,48 @@
+1	readyz_3_of_3	1	3	3
+1	leader_elected	1	0	0
+1	leader_port_in_cluster	1	match /^(41981|46269|43899)$/	41981
+1	leader_commit_index_ge_1	1	>= 1	1
+1	single_leader	1	1	1
+1	followers_2	1	2	2
+1	processes_3_alive	1	3	3
+2	create_table_rc	1	0	0
+2	create_table_ok	1	contains 'OK'	Table created with id = 0  OK
+2	inserts_10_ok	1	10	10
+2	count_10	1	10	10
+2	sum_45	1	45	45
+2	all_nodes_log_ge_12	1	0	0
+2	commit_eq_applied	1	12	12
+2	apply_lag_0	1	0	0
+3	alive_after_follower_kill	1	2	2
+3	quorum_writes_5_ok	1	5	5
+3	count_15_with_2_of_3	1	15	15
+3	follower_restart_readyz	1	ready	ready
+3	follower_catchup_log_ge_17	1	0	0
+3	new_leader_within_5s	1	0	0
+3	new_leader_differs_from_old	1	!= 0	1
+3	term_increased	1	>= 3	3
+3	count_15_after_failover	1	15	15
+3	old_leader_restart_readyz	1	ready	ready
+3	old_leader_catchup_log_ge_18	1	0	0
+3	processes_3_alive_after_recovery	1	3	3
+3	act_duration_le_5s	1	<= 5000	1871
+4	snapshot_rc	1	0	0
+4	snapshot_output	1	match /snapshot index=[0-9]+/	snapshot index=18 bytes=139614
+4	snapshot_index_positive	1	>= 1	18
+4	snapshot_manifest_exists	1	file exists: /tmp/bustub-demo-kii9wk2h/node1/snap/snap-18/MANIFEST	exists
+4	snapshot_state_exists	1	file exists: /tmp/bustub-demo-kii9wk2h/node1/snap/snap-18/state.bin	exists
+4	snapshot_manifest_last_index	1	18	18
+4	snapshot_archived_within_8s	1	0	0
+4	archive_meta_consistent	1	0	0
+4	post_snapshot_inserts_5_ok	1	5	5
+4	count_after_post_writes	1	20	20
+4	sum_after_post_writes	1	190	190
+4	cluster_stopped_no_process	1	0	0
+4	wal_segments_seeded	1	0	0
+4	archive_now_rc0	1	0	0
+4	object_wal_manifest	1	file exists: /tmp/bustub-demo-kii9wk2h/objects/demo/wal/wal_archive.manifest	exists
+4	object_wal_timeline	1	file exists: /tmp/bustub-demo-kii9wk2h/objects/demo/wal/wal_timeline.jsonl	exists
+4	object_wal_segments_ge_1	1	>= 1	1
+4	wal_manifest_last_index_gt_snapshot	1	>= 19	23
+4	pitr_restore_rc0	0	0	4
+4	fatal_4	0	no fatal	bustub-pitr 恢复失败（退出码 4，见 /tmp/bustub-demo-kii9wk2h/pitr.log）

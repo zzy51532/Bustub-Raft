@@ -1,0 +1,15 @@
+Running main() from gmock_main.cc
+[==========] Running 3 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 3 tests from MetricsTest
+[ RUN      ] MetricsTest.ConfigParsesKnownKeysAndRejectsUnknown
+[       OK ] MetricsTest.ConfigParsesKnownKeysAndRejectsUnknown (0 ms)
+[ RUN      ] MetricsTest.HttpEndpointsAndCounters
+[       OK ] MetricsTest.HttpEndpointsAndCounters (326 ms)
+[ RUN      ] MetricsTest.RpcScopeCountsFailuresPerType
+[       OK ] MetricsTest.RpcScopeCountsFailuresPerType (0 ms)
+[----------] 3 tests from MetricsTest (330 ms total)
+
+[----------] Global test environment tear-down
+[==========] 3 tests from 1 test suite ran. (333 ms total)
+[  PASSED  ] 3 tests.

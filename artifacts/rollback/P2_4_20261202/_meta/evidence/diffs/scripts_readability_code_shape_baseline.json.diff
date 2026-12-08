@@ -1,0 +1,227 @@
+--- /mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/rollback/P2_4_20261202/files/scripts/readability/code_shape_baseline.json	2026-12-02 09:19:47.125088400 +0800
++++ /mnt/c/Users/Administrator/Desktop/bustub-master/scripts/readability/code_shape_baseline.json	2026-12-02 10:18:47.801326500 +0800
+@@ -134,20 +134,20 @@
+     },
+     "src/include/bustub_replica/archive_coordinator.h": {
+       "error_api": 6,
+-      "lines": 319,
++      "lines": 320,
+       "long_functions": [],
+       "max_function_lines": 1,
+       "max_nesting": 0,
+-      "sha256": "e8a84c2e2a0010abd85951e2a06b1acea0c796e8302e56148d182d49abf7ab8c",
++      "sha256": "7b14621163f5dc2084062166e40b75a53a3f504f87fb8ca350e5b8821e619f44",
+       "todos": 0
+     },
+     "src/include/bustub_replica/replica_app.h": {
+       "error_api": 3,
+-      "lines": 406,
++      "lines": 405,
+       "long_functions": [],
+       "max_function_lines": 3,
+       "max_nesting": 0,
+-      "sha256": "070da703cc3deb0212d3f1a71e3d2b4f371c771861d19bffeb041002f05a9190",
++      "sha256": "b10190f31ce8aed9edeb98c0977313203e6d51eda6aa570212d4a5e259cc36e1",
+       "todos": 0
+     },
+     "src/include/bustub_replica/replica_archive_service.h": {
+@@ -156,16 +156,16 @@
+       "long_functions": [],
+       "max_function_lines": 1,
+       "max_nesting": 0,
+-      "sha256": "e908df80ac1f1afe69811c54a6677122b0e7c65bac5df1e100e81050c71cb302",
++      "sha256": "511517aea0c84df36d6d58b3403835c6b6af65d5df7b52154dce5869d0f81535",
+       "todos": 0
+     },
+     "src/include/bustub_replica/replica_builder.h": {
+       "error_api": 6,
+-      "lines": 218,
++      "lines": 217,
+       "long_functions": [],
+       "max_function_lines": 1,
+       "max_nesting": 0,
+-      "sha256": "6124821752ebd81dd999fc417e3211caf6e2e8d5e29b837bfa77006c3c0ad36c",
++      "sha256": "d99e599a6a43b88b9cbcd39ba113e6740031e10e80dca56b24f395a407b79418",
+       "todos": 0
+     },
+     "src/include/bustub_replica/sql_state_machine.h": {
+@@ -249,15 +249,6 @@
+       "sha256": "a7a2410623c7e1f90dbb678644c4a24b5340d893c37be6a1a1b89a38dde83c5e",
+       "todos": 0
+     },
+-    "src/include/replication/replicated_wal.h": {
+-      "error_api": 1,
+-      "lines": 364,
+-      "long_functions": [],
+-      "max_function_lines": 1,
+-      "max_nesting": 0,
+-      "sha256": "128133e9a4f4d30abe8339900e8bf7664ddd3795e86b289bc26c545b14a14ed9",
+-      "todos": 0
+-    },
+     "src/include/replication/s3_object_store.h": {
+       "error_api": 1,
+       "lines": 78,
+@@ -269,11 +260,11 @@
+     },
+     "src/include/replication/snapshot_archiver.h": {
+       "error_api": 21,
+-      "lines": 192,
++      "lines": 191,
+       "long_functions": [],
+       "max_function_lines": 1,
+       "max_nesting": 0,
+-      "sha256": "3ff6ac00c16e183a151f9ca459749976d7499076793cedfaffa460c2257b8ea7",
++      "sha256": "a16a9d3b8ee59d10b7c79aeb4fb9bf5f27a33b6a614d60c6ae62f3b23258a19f",
+       "todos": 0
+     },
+     "src/include/replication/snapshot_file.h": {
+@@ -330,6 +321,15 @@
+       "sha256": "33c0b463ed4af7a6ee6a33e511d442f5a0c27f68b9a42cb47866dca39fa9b8b1",
+       "todos": 0
+     },
++    "src/include/replication/status.h": {
++      "error_api": 1,
++      "lines": 77,
++      "long_functions": [],
++      "max_function_lines": 1,
++      "max_nesting": 1,
++      "sha256": "fbacfe193531fb0a4a8cc3d67a187e3224b1be561aca96eb80913c0b0b63e5c8",
++      "todos": 0
++    },
+     "src/include/replication/tcp_transport.h": {
+       "error_api": 3,
+       "lines": 641,
+@@ -345,7 +345,7 @@
+       "long_functions": [],
+       "max_function_lines": 0,
+       "max_nesting": 0,
+-      "sha256": "52d12d8e576c7471881951c04e9eff680f755c58ace0b568c80851b8960bdb02",
++      "sha256": "a8c4a454cc84f7b32b066e9adeface66d86eb194bbd2344b11380a8ccae36945",
+       "todos": 0
+     },
+     "src/include/replication/wal_file.h": {
+@@ -363,7 +363,7 @@
+       "long_functions": [],
+       "max_function_lines": 7,
+       "max_nesting": 1,
+-      "sha256": "9ac8698dce661447e10839bc29cff72408ab51853049098271cbe7d0898a73a2",
++      "sha256": "fd576e96ced700ee52e1db1adf3816e571ea35e04c48364504ff9561d2c64c61",
+       "todos": 0
+     },
+     "src/include/replication/wal_storage.h": {
+@@ -642,40 +642,6 @@
+       "sha256": "4360c4250d4cc775b8fb42a62e248b7bc9381c9bf3e05ce4483de2f65abb1957",
+       "todos": 0
+     },
+-    "src/replication/replicated_wal.cpp": {
+-      "error_api": 1,
+-      "lines": 1212,
+-      "long_functions": [
+-        {
+-          "index": 1,
+-          "lines": 44,
+-          "name": "TickerLoop",
+-          "nesting": 5,
+-          "sig": "51ae00bcc0d8697a",
+-          "start_line": 118
+-        },
+-        {
+-          "index": 1,
+-          "lines": 126,
+-          "name": "ElectLeaderOverRpc",
+-          "nesting": 4,
+-          "sig": "4a53962db8eb1fd4",
+-          "start_line": 163
+-        },
+-        {
+-          "index": 1,
+-          "lines": 104,
+-          "name": "AppendInternal",
+-          "nesting": 4,
+-          "sig": "f01a70b766d6c5d0",
+-          "start_line": 1064
+-        }
+-      ],
+-      "max_function_lines": 126,
+-      "max_nesting": 5,
+-      "sha256": "5f008537dc16b58a0f7a9fbea54811035449d0d65c80c270853e415e2a5e0b2f",
+-      "todos": 0
+-    },
+     "src/replication/s3_object_store.cpp": {
+       "error_api": 2,
+       "lines": 128,
+@@ -852,6 +818,15 @@
+       "sha256": "22eae658f0891f68d7049dcc019d5240fea06f4c46d6332e723b456a7651c818",
+       "todos": 0
+     },
++    "src/replication/status.cpp": {
++      "error_api": 1,
++      "lines": 104,
++      "long_functions": [],
++      "max_function_lines": 27,
++      "max_nesting": 1,
++      "sha256": "5b17491822cda28d2cb15c08e94953d8b208632e09dc825c28414769d541ca5e",
++      "todos": 0
++    },
+     "src/replication/wal_archive.cpp": {
+       "error_api": 22,
+       "lines": 1464,
+@@ -906,7 +881,7 @@
+           "name": "ScanSegmentFile",
+           "nesting": 4,
+           "sig": "320ffd4f697b5f2d",
+-          "start_line": 303
++          "start_line": 304
+         },
+         {
+           "index": 1,
+@@ -914,20 +889,20 @@
+           "name": "Recover",
+           "nesting": 4,
+           "sig": "5e2b424f11d179a4",
+-          "start_line": 514
++          "start_line": 515
+         },
+         {
+           "index": 1,
+-          "lines": 55,
++          "lines": 54,
+           "name": "TruncateBefore",
+           "nesting": 5,
+           "sig": "110212354d22ca22",
+-          "start_line": 742
++          "start_line": 743
+         }
+       ],
+       "max_function_lines": 78,
+       "max_nesting": 5,
+-      "sha256": "18833b18d0ead1675ce0538d777651f1fb97635993e64672d7e1d77890d778e7",
++      "sha256": "946be2b3a2d911f8a87d37926024e5272daf571564d6a171523908884d7c2e81",
+       "todos": 0
+     },
+     "src/replication/wal_timeline.cpp": {
+@@ -1070,7 +1045,7 @@
+       ],
+       "max_function_lines": 47,
+       "max_nesting": 4,
+-      "sha256": "9f278e72025c761810bd868ee7222f97cc0b6a7e0293a1610eb7322f522977bf",
++      "sha256": "13566987639472a492c5cc13927eb6f178b486b36926427b6c27f97adae731c4",
+       "todos": 0
+     },
+     "test/replica/object_store_test.cpp": {
+@@ -1272,11 +1247,11 @@
+   },
+   "summary": {
+     "debt_files": 90,
+-    "debt_functions": 51,
+-    "deep_functions": 35,
++    "debt_functions": 48,
++    "deep_functions": 32,
+     "error_api": 447,
+-    "long_files": 12,
+-    "long_functions": 25,
++    "long_files": 11,
++    "long_functions": 24,
+     "todos": 0
+   },
+   "thresholds": {

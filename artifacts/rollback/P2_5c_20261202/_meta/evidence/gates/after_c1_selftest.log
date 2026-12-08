@@ -1,0 +1,8 @@
+[c1] self-test：临时目录夹具（include / 符号 / 注释豁免）
+[c1] self-test PASS 干净代码 + 注释说明不误报（violations=0）
+[c1] self-test PASS include test/support/crash_point.h -> c1_include
+[c1] self-test PASS crash_point::Hit(...) -> c1_symbol
+[c1] self-test PASS 字符串字面量不误报（violations=0）
+[c1] self-test PASS test/** 不在扫描面（files=0）
+[c1] self-test PASS：5/5 通过
+rc=0

@@ -1,0 +1,21 @@
+== P1-S3 before 基线（P1-S2 after 工作区）==
+src/replication/tcp_transport.cpp	1712 行	70755 B	84d3ae294b88d733da866e1373ce3c81ecb3fbcc847d31cb2db88d24179bf7c8
+src/replication/CMakeLists.txt	105 行	4770 B	348c52ac3443c0bd51c351b329b05657545b5ab6649d892dfc5255c3e87e6d5a
+src/include/replication/tcp_transport.h	627 行	29936 B	83e9266ea2d93efbc3d05f9a5f212bfe187b9d95f0e0c53745cb0ee21d44f3fb
+
+== 未改动（全程冻结，after 复核 sha256 相同）==
+scripts/linux/verify_dir1.sh	2ffd42bcd2aca9b03b8b39f45bedaea9ceb60743406c83696a3ac7191ff22421
+src/replication/raft_node.cpp	48f83422ca3593e20f7ea7ae816a689eb1fdf0c5bf88ef736b03af2bbb020303
+src/include/replication/raft_node.h	5a0309f1047504976b2110df820cb8dad73ebe8cd1e27e3aa2f3be8d85013b9e
+src/replication/wire_codec.cpp	be69690bf4ee5460cc1182022491784c92f7b879223b30e606821023284e7041
+src/replication/wire_codec_internal.h	3e0d57c5eed51b695aa45e5b2c136951ee2c82dee77e28b916a8bed68674f584
+src/replication/socket_internal.h	e4cb6bd122e46b2f5524e4c230b74becbf3263872c2a58036e7197a8a64e1fe9
+src/replication/socket_posix.cpp	607289f6cb1041110854c73a7eb5b1cbbb81af748cc40ef3c170b91473b8408e
+
+== P1-S3 after ==
+src/replication/tcp_transport.cpp	793 行	25782 B	adee630410975d9e1aab9652f8aa55eb831b7d1adab1b036a3474464925e27eb
+src/replication/replica_server.cpp	642 行	32240 B	bf4ad6662e36cd8ed4014682b7bb2decce3282ac8ebb75491fa320855c3683e5
+src/replication/replica_server_serve.cpp	410 行	17516 B	4360c4250d4cc775b8fb42a62e248b7bc9381c9bf3e05ce4483de2f65abb1957
+src/replication/replica_server_internal.h	46 行	1931 B	f22887834007751f045d1a8018c6e9983389a658a06f95bbcef71cb3228e73be
+src/replication/CMakeLists.txt	109 行	5033 B	f555952fc3ece4b14c2c1d52dc615e9fd82337cdd29220ee2ca3d3459927727f
+src/include/replication/tcp_transport.h	627 行	29936 B	83e9266ea2d93efbc3d05f9a5f212bfe187b9d95f0e0c53745cb0ee21d44f3fb（零 diff）

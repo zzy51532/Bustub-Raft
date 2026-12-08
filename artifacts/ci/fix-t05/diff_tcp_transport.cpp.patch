@@ -1,0 +1,285 @@
+--- a/src/replication/tcp_transport.cpp
++++ b/src/replication/tcp_transport.cpp
+@@ -1,3 +1078,17 @@
+   reply->granted = granted != 0;
+   return reader.AtEnd();
+ }
++
++/**
++ * B6/T05：线程归属标记。
++ *
++ * 在 ServeLoop / ServeConnection（worker）/ RaftLoop 入口置为所属 ReplicaServer。
++ * Stop/StopRaft/Shutdown/StartRaft 先检查它：若调用线程就是本 server 的后台线程，
++ * 记录 kError 后拒绝执行——否则 join 自己 = 永久挂起，违反 C15-6 第 3 条。
++ * 用 thread_local 而不是比较 std::thread::id，是为了避免与 Start()/Stop() 并发时
++ * 读 std::thread 对象的 data race（那些路径本身也在 lifecycle_latch_ 外读取）。
++ */
++thread_local const ReplicaServer *tls_server_thread = nullptr;
+@@ -1227,7 +1235,30 @@
+ }
+ 
+ auto ReplicaServer::Start() -> bool {
++  // B6/T05：Start 只允许成功一次。状态迁移全部在 lifecycle_latch_ 下做：
++  //   - 重复 Start / Step 之后 Start 返回 false + 告警，不碰 socket、更不会把
++  //     std::thread 赋给 joinable 线程（std::terminate）；
++  //   - Start 失败（端口占用等）从 kStarting 回到 kStopped，允许换配置后重试。
++  std::scoped_lock lifecycle_lock(lifecycle_latch_);
++  if (lifecycle_ == Lifecycle::kRunning || lifecycle_ == Lifecycle::kStarting) {
++    Logger::Event(LogLevel::kWarn, "lifecycle_reject", {{"op", "start"}, {"reason", "already_started"}});
++    return false;
++  }
++  if (lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated || stopped_ ||
++      stopping_.load()) {
++    Logger::Event(LogLevel::kWarn, "lifecycle_reject", {{"op", "start"}, {"reason", "start_after_stop"}});
++    return false;
++  }
++  lifecycle_ = Lifecycle::kStarting;
++  auto fail_start = [this]() {
++    lifecycle_ = Lifecycle::kStopped;  // 可恢复失败：调用方可以换端口/配置后重试
++    return false;
++  };
++
+   EnsureWinsock();
+   Socket listener = socket(AF_INET, SOCK_STREAM, 0);
+   if (listener == kInvalidSocket) {
+-    return false;
++    return fail_start();
+   }
+   int reuse = 1;
+   setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&reuse), sizeof(reuse));
+@@ -1240,30 +1271,40 @@
+     address.sin_addr.s_addr = htonl(INADDR_ANY);
+   } else if (inet_pton(AF_INET, bind_address_.c_str(), &address.sin_addr) != 1) {
+     CloseSocket(listener);
+-    return false;
++    return fail_start();
+   }
+   if (bind(listener, reinterpret_cast<sockaddr *>(&address), sizeof(address)) != 0) {
+     CloseSocket(listener);
+-    return false;
++    return fail_start();
+   }
+   if (listen(listener, 8) != 0) {
+     CloseSocket(listener);
+-    return false;
++    return fail_start();
+   }
+   listen_socket_.Reset(static_cast<std::uintptr_t>(listener));
+   started_at_ = std::chrono::steady_clock::now();
+   thread_ = std::thread([this]() { ServeLoop(); });
++  lifecycle_ = Lifecycle::kRunning;
+   return true;
+ }
+ 
+ void ReplicaServer::Stop() {
++  if (tls_server_thread == this) {
++    // 禁止在 worker/accept/raft 线程里停自己：join 自己 = 永久挂起（C15-6 第 3 条）。
++    Logger::Event(LogLevel::kError, "lifecycle_reject", {{"op", "stop"}, {"reason", "from_own_thread"}});
++    return;
++  }
++  // B6/T05：停机标志先置位（不需要持锁）：Propose/Query/Apply 入口快速失败，
++  // 避免 Stop() join worker 时它们还在等 10s/2s 超时。
++  stopping_.store(true);
+   // 幂等：析构、测试、信号处理都可能从不同线程调 Stop()；第二次进来必须什么都不做，
+   // 否则会 join 已经 join 过的线程、close 已经 close 的 fd。
+-  std::scoped_lock stop_lock(stop_latch_);
+-  if (stopped_) {
++  std::scoped_lock lifecycle_lock(lifecycle_latch_);
++  if (stopped_ || lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated) {
+     return;
+   }
+-  stopped_ = true;
++  lifecycle_ = Lifecycle::kStopping;
++  stopped_ = true;  // 先置位：并发/重入的 Stop 立刻返回，不再碰线程字段
+   stop_ = true;
+   // 顺序：先让 accept 线程退出，再关监听 fd。
+   // 旧写法在 accept 线程还活着时就 listen_socket_.Reset()，等于把 fd 号提前还给内核，
+@@ -1299,6 +1340,7 @@
+     }
+     connections_.clear();
+   }
++  lifecycle_ = Lifecycle::kTerminated;  // Stop 后不可重启（C15-6）
+ }
+ 
+ auto ReplicaServer::ConnectionCount() -> size_t {
+@@ -1804,7 +1846,35 @@
+ }
+ 
+ void ReplicaServer::StartRaft() {
+-  if (raft_thread_.joinable()) {
++  // B6/T05：与 Start/Stop/Shutdown 用同一把 lifecycle_latch_ 串行化。
++  // 两个线程并发 StartRaft 时，旧实现都会通过 joinable() 检查 → 对 joinable std::thread
++  // 赋值 = std::terminate；现在第二个调用在锁内看到线程已存在 → no-op。
++  if (tls_server_thread == this) {
++    Logger::Event(LogLevel::kError, "lifecycle_reject", {{"op", "start_raft"}, {"reason", "from_own_thread"}});
++    return;
++  }
++  std::scoped_lock lifecycle_lock(lifecycle_latch_);
++  if (stopping_.load() || lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated ||
++      shutdown_done_) {
++    Logger::Event(LogLevel::kWarn, "lifecycle_reject", {{"op", "start_raft"}, {"reason", "after_stop"}});
+     return;
++  }
++  if (raft_thread_.joinable()) {
++    return;  // 幂等：已经在跑
+   }
+   raft_stop_ = false;
+   raft_thread_ = std::thread([this]() { RaftLoop(); });
+ }
+ 
+ void ReplicaServer::StopRaft() {
++  // 从 raft 线程里停自己会 join 自己：只置停止标志并记录，不 join（C15-6 第 3 条）。
++  if (tls_server_thread == this) {
++    Logger::Event(LogLevel::kError, "lifecycle_reject", {{"op", "stop_raft"}, {"reason", "from_own_thread"}});
++    raft_stop_ = true;
++    return;
++  }
++  // 幂等 + 互斥：并发 StopRaft 旧实现会 double join（UB）；锁内先 joinable 判断再 join。
++  std::scoped_lock lifecycle_lock(lifecycle_latch_);
+@@ -1819,6 +1882,27 @@
+ }
+ 
+ void ReplicaServer::Shutdown() {
++  // 禁止在 server 自己的线程里 Shutdown：会 join 自己（accept/worker/raft）。
++  if (tls_server_thread == this) {
++    Logger::Event(LogLevel::kError, "lifecycle_reject", {{"op", "shutdown"}, {"reason", "from_own_thread"}});
++    return;
++  }
++  // 幂等 + 不可并发：shutdown_latch_ 串行化并发调用；第二个调用等第一个跑完后直接返回，
++  // 不会 double join / 对已关闭 fd double close。shutdown_done_ 让析构里的第二次调用
++  // 直接返回——此时 wal_log/hard_state/snapshot_store 可能已经先于 server 析构（R-TH-07）。
++  std::scoped_lock shutdown_lock(shutdown_latch_);
++  if (shutdown_done_) {
++    return;
++  }
++  // 先置 stopping_：停机中的 Propose/Query/ReplicateOnce/Apply 入口立即失败，
++  // 不再发 RPC、不再写 WAL，也不会让 Stop() 的 join 等满 10s（C15-6/LK15-15）。
++  stopping_.store(true);
+   StopRaft();  // 先不再选举/发心跳，避免停机过程中还把日志写出去
+   Stop();      // 再关监听与连接（join 所有 worker，之后的写都已完成）
+   if (wal_writer_ != nullptr) {
+     wal_writer_->Stop();  // 排空队列、join IO 线程：已 ACK 的记录一定已经落盘
+   }
++  shutdown_done_ = true;
+@@ -1862,6 +1941,7 @@
+ }
+ 
+ void ReplicaServer::RaftLoop() {
++  tls_server_thread = this;  // B6/T05：标记线程归属，禁止本线程回调 Stop/Shutdown（C15-6）
+   while (!raft_stop_.load()) {
+     std::this_thread::sleep_for(std::chrono::milliseconds(10));
+     if (raft_stop_.load()) {
+@@ -2103,6 +2183,10 @@
+ }
+ 
+ void ReplicaServer::ReplicateOnce() {
++  // T05/C15-6：停机中不再组包、不再发 RPC、不再推进 commit/lease（LK15-15）。
++  if (stopping_.load()) {
++    return;
++  }
+   struct Outgoing {
+     int peer{0};
+     AppendEntriesRequest request;
+@@ -2203,6 +2287,16 @@
+   const auto propose_start = std::chrono::steady_clock::now();
+   ProposeReply reply;
+   WalEntry entry;
++  // T05/C15-6：停机中入口快速失败——不发 RPC、不写 WAL、不等满 10s 的提交 deadline。
++  // 没有这一条时 Stop() 的 worker join 最坏要等 Propose 的 10s 轮询（LK15-15/R-TH-03）。
++  if (stopping_.load()) {
++    std::scoped_lock lock(latch_);
++    reply.term = raft_state_.CurrentTerm();
++    reply.leader_id = raft_state_.LeaderId();
++    propose_failures_total_.Inc();
++    propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
++    return reply;
++  }
+   // P0-2：log_.Append 的"逻辑下标顺序"必须和 wal_writer_->Append 的"入队顺序"一致。
+   // WAL 记录不带 Raft index（恢复时下标 = base + 文件物理顺序），两个并发 Propose
+   // 若各自在 latch_ 里拿到 index 5/6、却在释放锁后按抢 WalWriter 队列的顺序入队，
+@@ -2249,7 +2343,8 @@
+ 
+   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(10000);
+   bool committed = false;
+-  while (std::chrono::steady_clock::now() < deadline) {
++  // 停机时立即跳出等待循环：最后一个未提交的 Propose 不应把 Shutdown 拖住 10s。
++  while (!stopping_.load() && std::chrono::steady_clock::now() < deadline) {
+     {
+       std::scoped_lock lock(latch_);
+       if (raft_state_.RoleValue() != Role::LEADER) {
+@@ -2266,6 +2361,9 @@
+         committed = true;
+         break;
+       }
++    }
++    if (stopping_.load()) {
++      break;
+     }
+     ReplicateOnce();
+     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+@@ -2286,6 +2384,13 @@
+ 
+ auto ReplicaServer::Query(const QueryRequest &request) -> QueryReply {
+   QueryReply reply;
++  // T05/C15-6：停机中快速失败——不发 ReadIndex 心跳、不等 2s 的状态机追平。
++  if (stopping_.load()) {
++    std::scoped_lock lock(latch_);
++    reply.term = raft_state_.CurrentTerm();
++    reply.leader_id = raft_state_.LeaderId();
++    return reply;
++  }
+   int term = 0;
+   int read_index = 0;
+   int last_index = 0;
+@@ -2389,14 +2493,16 @@
+   }
+ 
+   // ReadIndex 的等待部分：状态机必须至少应用到读点，否则可能读到旧值。
++  // 停机中直接退出等待（失败返回），不让 Shutdown 的 worker join 等满 2s。
+   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(2000);
+-  while (std::chrono::steady_clock::now() < deadline) {
++  while (!stopping_.load() && std::chrono::steady_clock::now() < deadline) {
+     if (LastApplied() >= read_index) {
+       break;
+     }
+     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+   }
+-  if (LastApplied() < read_index) {
+-    return reply;  // 超时：宁可失败也不返回可能过期的值
++  if (stopping_.load() || LastApplied() < read_index) {
++    return reply;  // 超时/停机：宁可失败也不返回可能过期的值
+   }
+ 
+   reply.found = state_machine_host_->Query(request.key, &reply.value);
+@@ -2579,6 +2685,15 @@
+ 
+ /** Apply one AppendEntries request to the local log (paper Figure 2, follower side). */
+ auto ReplicaServer::Apply(const AppendEntriesRequest &request) -> AppendEntriesReply {
++  // T05/C15-6：停机中快速失败——不再截断/追加日志、不再写 WAL，让 Stop() 的 worker join
++  // 尽快返回。reply.success=false 是安全的：leader 会把这条当丢包，恢复后重发。
++  if (stopping_.load()) {
++    AppendEntriesReply reply;
++    std::scoped_lock lock(latch_);
++    reply.term = raft_state_.CurrentTerm();
++    reply.success = false;
++    return reply;
++  }
+   // 整条请求串行化：日志落盘要被排在同一顺序上（follower 只有一个 leader，不会成为瓶颈）。
+   std::scoped_lock apply_lock(apply_latch_);
+ 
+@@ -2690,6 +2805,7 @@
+ }
+ 
+ void ReplicaServer::ServeLoop() {
++  tls_server_thread = this;  // B6/T05：标记线程归属（accept 线程不得回调 Stop/Shutdown）
+   while (!stop_) {
+     sockaddr_in peer{};
+     int peer_length = sizeof(peer);
+@@ -2735,6 +2851,7 @@
+ }
+ 
+ void ReplicaServer::ServeConnection(std::uintptr_t connection_value) {
++  tls_server_thread = this;  // B6/T05：worker 线程不得回调本 server 的 Stop/StopRaft/Shutdown
+   const auto connection = static_cast<Socket>(connection_value);
+   std::string required_token;
+   {

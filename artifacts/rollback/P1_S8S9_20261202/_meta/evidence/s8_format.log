@@ -1,0 +1,25 @@
+[format] clang-format version 19.1.5
+
+== 1) 格式化 S8 改动文件（-i，幂等） ==
+  -i OK: src/replication/raft_node.cpp
+
+== 2) 逐个 --dry-run --Werror（新文件 + 两个旧 .cpp + 4 个内部头） ==
+PASS  src/replication/tcp_transport.cpp
+PASS  src/replication/raft_node.cpp
+PASS  src/replication/raft_recovery.cpp
+PASS  src/replication/raft_apply.cpp
+PASS  src/replication/raft_election.cpp
+PASS  src/replication/raft_replication.cpp
+PASS  src/replication/raft_read.cpp
+PASS  src/replication/raft_snapshot.cpp
+PASS  src/replication/wire_codec.cpp
+PASS  src/replication/replica_server.cpp
+PASS  src/replication/replica_server_serve.cpp
+PASS  src/replication/socket_posix.cpp
+PASS  src/replication/socket_win32.cpp
+PASS  src/replication/socket_internal.h
+PASS  src/replication/wire_codec_internal.h
+PASS  src/replication/replica_server_internal.h
+PASS  src/replication/raft_node_internal.h
+
+RESULT: PASS

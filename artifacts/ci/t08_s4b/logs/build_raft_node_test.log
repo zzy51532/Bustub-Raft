@@ -1,0 +1,2 @@
+[1/2] Building CXX object test/CMakeFiles/raft_node_test.dir/replica/raft_node_test.cpp.o
+[2/2] Linking CXX executable test/raft_node_test

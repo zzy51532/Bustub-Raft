@@ -1,0 +1,27 @@
+Running main() from gmock_main.cc
+2026-12-01T20:37:23.481Z warn node=0 event=lifecycle_reject op=start reason=already_started
+2026-12-01T20:37:23.705Z warn node=0 event=lifecycle_reject op=start reason=start_after_stop
+2026-12-01T20:37:23.712Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.743Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.744Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.745Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.747Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.748Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.750Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.751Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.752Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.752Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.753Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.753Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.754Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.755Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.755Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.756Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.756Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.757Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.757Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.758Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.759Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+2026-12-01T20:37:23.759Z warn node=0 event=lifecycle_reject op=start_raft reason=after_stop
+[==========] 7 tests from 1 test suite ran. (2255 ms total)
+[  PASSED  ] 7 tests.

@@ -1,0 +1,22 @@
+windows-only tokens in OLD preprocessed: ['std::chrono']
+windows-only tokens in NEW preprocessed: ['std::chrono']
+old_bytes=1681606 new_bytes=1681872
+diff_hunks=5 changed_lines=18
+  +void RemoveAllPublishedPath(const std::string &path, std::error_code *error_out) {
+  +  std::filesystem::remove_all(path, *error_out);
+  +}
+  +void RenamePublishedPath(const std::string &from, const std::string &to, std::error_code *error_out) {
+  +  std::filesystem::rename(from, to, *error_out);
+  +}
+  -  std::filesystem::remove_all(tmp_path, fs_error);
+  +  RemoveAllPublishedPath(tmp_path, &fs_error);
+  -  std::filesystem::remove_all(final_path, fs_error);
+  -  std::filesystem::rename(tmp_path, final_path, fs_error);
+  +  RemoveAllPublishedPath(final_path, &fs_error);
+  +  RenamePublishedPath(tmp_path, final_path, &fs_error);
+  -  std::filesystem::remove_all(tmp_path, fs_error);
+  +  RemoveAllPublishedPath(tmp_path, &fs_error);
+  -  std::filesystem::remove_all(final_path, fs_error);
+  -  std::filesystem::rename(tmp_path, final_path, fs_error);
+  +  RemoveAllPublishedPath(final_path, &fs_error);
+  +  RenamePublishedPath(tmp_path, final_path, &fs_error);

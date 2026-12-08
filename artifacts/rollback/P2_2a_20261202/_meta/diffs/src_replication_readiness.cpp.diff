@@ -1,0 +1,34 @@
+--- artifacts/rollback/P2_2a_20261202/files/src/replication/readiness.cpp	2026-11-29 21:59:07.124036000 +0800
++++ C:/Users/Administrator/Desktop/bustub-master/src/replication/readiness.cpp	2026-12-02 09:04:17.781718600 +0800
+@@ -6,16 +6,9 @@
+ //
+ // Identification: src/replication/readiness.cpp
+ //
+-// 方向一 P0-5：`/readyz` 统一判定（纯函数）+ ReplicaServer 内部只读探针。
++// 方向一 P0-5：`/readyz` 统一判定（纯函数）。
++// P2-2a（49c §3 方案 A2）：Facade 只读探针已拆到独立 TU `replica_probe.cpp`，本文件只留纯判定，
++// 不再 include 640 行的 `tcp_transport.h`（依赖方向：probe → transport，判定层不反向依赖 Facade）。
+ // 语义/优先级见 readiness.h 文件头。
+ //
+ //===----------------------------------------------------------------------===//
+ 
+ #include "replication/readiness.h"
+-
+-#include <utility>
+-
+-#include "replication/tcp_transport.h"
+@@ -61,14 +59,6 @@
+   readiness.ready = true;
+   readiness.reason = ReadinessReason::kReady;
+   return readiness;
+-}
+-
+-auto ProbeReplicaServer(ReplicaServer &server) -> ReplicaProbeResult {
+-  ReplicaProbeResult result;
+-  result.fenced = server.raft_node_.InstallFenced();
+-  result.raft_started = server.raft_node_.RaftStarted();
+-  result.has_leader = server.LeaderId() >= 0;
+-  return result;
+ }
+ 
+ }  // namespace bustub::replication

@@ -1,0 +1,49 @@
+== FINAL STATE VERIFY 2026-12-02T08:33:19+08:00 ==
+-- 1) 8 文件 sha256（应等于 after_format_pass1）
+50c491601d63a53b4e49ef696daa83e18e0ea5614b6f9ed1f4600db8cdb06b32  src/include/replication/raft_node.h
+f6dd44df72c67cfaa66b6ff39ad53fd69f55b38c22e2fa49817e343497b62d87  src/include/replication/tcp_transport.h
+365c5accc03039394e00ce02f3a130b4c8f42a88688834bd6fa7bc8cfcc60195  src/include/replication/readiness.h
+fad448a8afc37a9aa2fa318e4bc9545eff29cb88f2d46e5ef9faaa67186affde  src/include/replication/snapshot_store.h
+76b058afbe7b1480266889d676b5fb094b7facc91ed73bd9646467d0b037d5bd  src/replication/snapshot_store.cpp
+128133e9a4f4d30abe8339900e8bf7664ddd3795e86b289bc26c545b14a14ed9  src/include/replication/replicated_wal.h
+28603ea731da0b6dcf8ac6875471db9b537fa3ad684a2be025367b5f034a483b  test/replica/term_vote_lease_safety_test.cpp
+347fa3a55fa299d743a849a9bf50979968156e4836777d7c9038f4283adc2d3a  test/replica/replica_app_test.cpp
+-- 2) 8 文件与 pass1 哈希对比
+HASH_STABLE_OK
+-- 3) format_check --files 8
+[format] ok（--files 指定文件）：8 个文件符合 .clang-format — clang-format version 19.1.5
+FILES_RC=0
+-- 4) format 基线计数
+total=170 clean=89 debt=81
+-- 5) 备份校验
+files/artifacts/ci/p5_s1_baseline/disk_format.sha256: OK
+-- 6) static 门禁
+[dir1] PASS  S3b disk 25 字节格式不变（25 个文件 sha256）  [files=25]
+[dir1] PASS  S4b ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+[dir1] PASS  S4c 公有声明逐字等于 public_api_61.txt 基线（忽略 [[deprecated]] 属性）  [65 vs 65]
+[dir1] checks: PASS=6 FAIL=0
+[dir1] RESULT: PASS
+[p6] PASS  C1 disk 25 不变（25 个 WAL/Snapshot/HardState/SqlCommand/SQP5 文件 sha256）  [files=25]
+[p6] PASS  A2 ReplicaServer 公有声明 = 65 条（兼容 API = 61）  [decls=65, compat=61]
+[p6] PASS  A3 公有声明逐字等于 public_api_61.txt 基线（U3：不新增/不删/不改签名；忽略 [[deprecated]] 属性）  [65 vs 65]
+[p6] static gate PASS
+[p6] PASS (static only; 4 checks)
+-- 7) 全 scope format（预期 rc=1，10 既有红）
+FULL_RC=1
+red=10
+-- 8) 改动面清单（15 基线文件）
+  CHANGED src/include/replication/raft_node.h
+  CHANGED src/include/replication/tcp_transport.h
+  CHANGED src/include/replication/readiness.h
+  CHANGED src/include/replication/snapshot_store.h
+  CHANGED src/replication/snapshot_store.cpp
+  CHANGED src/include/replication/replicated_wal.h
+  CHANGED test/replica/term_vote_lease_safety_test.cpp
+  CHANGED test/replica/replica_app_test.cpp
+  CHANGED scripts/linux/format_baseline.txt
+  CHANGED artifacts/ci/p5_s1_baseline/disk_format.sha256
+  SAME    CMakeLists.txt
+  SAME    src/CMakeLists.txt
+  SAME    src/replication/CMakeLists.txt
+  SAME    src/bustub_replica/CMakeLists.txt
+  SAME    test/CMakeLists.txt
