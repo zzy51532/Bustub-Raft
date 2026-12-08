@@ -287,3 +287,5 @@ build-*/
 b.log
 *.pdf
 *.docx
+
+*.log
