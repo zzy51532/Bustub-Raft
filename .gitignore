@@ -289,3 +289,6 @@ b.log
 *.docx
 
 *.log
+
+# Windows reserved device artifact
+/CON
