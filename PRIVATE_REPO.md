@@ -2,7 +2,8 @@
 
 > 目的：把完整项目代码与证据放在 **GitHub 私有仓库**，面试时邀请面试官或提供 bundle/压缩包。
 > 不要公开：BusTub 课程实现、`artifacts/`、`面试资料/`、`.resume-workbench/`。
-> 当前本地仓库已初始化并提交；`.git` 打包后约 22MB，工作树含 artifacts 约 180MB。
+> 实际私有仓库：https://github.com/zzy51532/Bustub-Raft
+> 当前本地仓库已初始化并推送；`.git` 打包后约 22MB，工作树含 artifacts 约 180MB。
 
 ## 1. 当前仓库包含什么
 
@@ -35,7 +36,7 @@ GitHub 网页：
 
 ```text
 New repository
-→ Repository name: bustub-sql-replication
+→ Repository name: Bustub-Raft
 → Visibility: Private
 → 不要勾选 Add README / .gitignore / license
 → Create repository
@@ -48,9 +49,9 @@ New repository
 ```bash
 cd /path/to/bustub-master
 
-git remote add origin git@github.com:<your-account>/bustub-sql-replication.git
-# 或 HTTPS：
-# git remote add origin https://github.com/<your-account>/bustub-sql-replication.git
+git remote add origin https://github.com/zzy51532/Bustub-Raft.git
+# 或 SSH：
+# git remote add origin git@github.com:zzy51532/Bustub-Raft.git
 
 git push -u origin main
 ```
