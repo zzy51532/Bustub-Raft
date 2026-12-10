@@ -86,6 +86,13 @@ bash scripts/demo/showcase_full.sh --ci --out artifacts/demo_full/run1
 3. **真实 S3 未运行时验证**：有 `ObjectStore` 抽象与 S3 编译开关（默认 OFF），归档 e2e 走 `file://`。
 4. **legacy 不在默认构建**：8 target / 35 例由 `ci_legacy.sh` 独立跑，不进 sanitizer/coverage。
 
+## 性能基准
+
+- **脚本**：[`scripts/bench/perf_bench.py`](scripts/bench/perf_bench.py)（Python 3 标准库，零第三方依赖）；参数与验收见 [`scripts/bench/README.md`](scripts/bench/README.md)
+- **复现**：`python3 scripts/bench/perf_bench.py --phase all --repeats 3 --out-dir artifacts/perf/20261201`
+- **结果**：[`artifacts/perf/20261201/summary.md`](artifacts/perf/20261201/summary.md)：RTO 中位 630.95 ms（3 次 630.95 / 507.22 / 667.22），C=1 p50 8.65 ms / p99 9.51 ms，C=16 270.3 ops/s（仅存档）
+- **口径**：WSL2 单机 3 进程 loopback + ext4 + 单 Raft 组；换机器/跨机必须重测，不能外推
+
 ## 继续读
 
 | 时间 | 去哪 |
