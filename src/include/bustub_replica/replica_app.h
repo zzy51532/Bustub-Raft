@@ -152,6 +152,7 @@ struct ReplicaAppDependencies {
  */
 class ServerSqlConsensus final : public SqlConsensusPort {
  public:
+  /** 把 ReplicaServer::Propose 适配成 SqlConsensusPort；只转发，不做本地校验。 */
   explicit ServerSqlConsensus(replication::ReplicaServer *server) : server_(server) {}
 
   auto Propose(const std::string &payload, lsn_t lsn) -> replication::ProposeReply override;

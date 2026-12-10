@@ -49,12 +49,15 @@ class WalTimeline;
  */
 class WalWriter {
  public:
+  /** 绑定存储层并按其选项附加时间线；不启动 IO 线程。 */
   explicit WalWriter(WalStorage *file);
+  /** 即 Stop()：拒新任务、排空队列并 join IO 线程，已 ACK 记录已落盘。 */
   ~WalWriter();
 
   WalWriter(const WalWriter &) = delete;
   auto operator=(const WalWriter &) -> WalWriter & = delete;
 
+  /** 启动 IO 线程；已在运行返回 true，Stop 后不可重启。 */
   auto Start(std::string *error) -> bool;
   /**
    * 停止组提交线程：幂等（并发/重复调用安全），先拒绝新任务，再排空队列、join IO 线程。
@@ -124,13 +127,17 @@ class WalWriter {
   void SetTimelinePath(std::string path);
   void SetTimelineFsync(bool enabled);
 
+  /** 是否已附加时间线文件；未附加返回 false（旁路关闭）。 */
   auto TimelineEnabled() const -> bool;
+  /** 当前时间线文件路径；未启用时返回空串。 */
   auto TimelinePath() const -> std::string;
   /** 时间线追加成功 / 失败次数（metrics 口径，供 /metrics gauge 读取）。 */
   auto TimelineWrites() const -> std::uint64_t;
+  /** 时间线追加失败累计次数（旁路指标，绝不影响 WAL 提交）。 */
   auto TimelineErrors() const -> std::uint64_t;
   /** Rewind/Reset 后成功裁剪时间线尾部的次数（诊断用）。 */
   auto TimelineTrims() const -> std::uint64_t;
+  /** 最近一次时间线写入失败的原因；无失败为空串。 */
   auto TimelineLastError() const -> std::string;
 
  private:

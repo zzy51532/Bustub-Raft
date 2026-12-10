@@ -34,6 +34,7 @@ struct ReplicaProbeResult {
  */
 class ReplicaProbe {
  public:
+  /** 绑定 ReplicaServer 作只读探针；不注册回调、不改变服务状态。 */
   explicit ReplicaProbe(ReplicaServer &server) : server_(server) {}
 
   /** 采集 Facade 的三个只读就绪信号。 */

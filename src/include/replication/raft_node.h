@@ -276,21 +276,30 @@ class RaftNode {
 
   /** 本节点绑定的 RaftState（= raft_state_；role/term/votedFor 的唯一真相）。 */
   auto State() -> RaftState &;
+  /** 只读版：直接返回成员引用，与可变版指向同一份状态，不加锁。 */
   auto State() const -> const RaftState &;
 
   /** 本节点绑定的日志：默认构造时 = log_；借用构造时 = 外部日志（不拥有）。 */
   auto Log() -> LogStore &;
+  /** 只读版：返回 bound_log_ 指向的日志（借用构造时非成员对象），不加锁。 */
   auto Log() const -> const LogStore &;
 
+  /** 返回构造时注入的依赖集合引用；不校验其中指针是否已装配。 */
   auto Deps() -> RaftDeps &;
+  /** Deps() 的只读版：返回同一份依赖集合的 const 引用。 */
   auto Deps() const -> const RaftDeps &;
 
   // S5a：CommitIndex / LastApplied 是跨线程观测，必须自己取 latch_（原 ReplicaServer
   // 的同名 getter 就是这样加锁）；因此不能是 const（mutex 非 mutable），调用方不得持锁。
+  /** 取已提交下标；方法自己取 latch_，调用方不得持锁调用。 */
   auto CommitIndex() -> int;
+  /** 取已应用下标；方法自己取 latch_，调用方不得持锁调用。 */
   auto LastApplied() -> int;
+  /** 取 per-peer 的 nextIndex 数组引用；不加锁，仅适合诊断观测。 */
   auto NextIndex() const -> const std::vector<int> &;
+  /** 取 per-peer 的 matchIndex 数组引用；不加锁，仅适合诊断观测。 */
   auto MatchIndex() const -> const std::vector<int> &;
+  /** 取 per-peer 最近成功通信的单调时钟时间点；不加锁，仅适合观测。 */
   auto LastAck() const -> const std::vector<std::chrono::steady_clock::time_point> &;
 
   void SetCommitIndex(int index);
@@ -359,7 +368,9 @@ class RaftNode {
 
   /** 诊断：某个 peer 的 match/next 下标与最近一次成功通信的秒数（-1 = 从未）。 */
   auto PeerMatchIndex(int peer) -> int;
+  /** 取某个 peer 的 nextIndex；peer 越界（未配置）返回 0。 */
   auto PeerNextIndex(int peer) -> int;
+  /** 取某个 peer 距上次成功通信的秒数；peer 越界返回 -1。 */
   auto PeerLastAckSeconds(int peer) -> double;
 
   // ===== 持久化 / commit / apply / 日志 GC / v1 安装 / 启动恢复（S5b：方法体自 ReplicaServer 迁入）=====

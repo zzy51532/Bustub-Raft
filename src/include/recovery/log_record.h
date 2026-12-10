@@ -65,11 +65,11 @@ class LogRecord {
  public:
   LogRecord() = default;
 
-  // constructor for Transaction type(BEGIN/COMMIT/ABORT)
+  /** 构造事务类记录（BEGIN/COMMIT/ABORT）：只有头部字段，无负载。 */
   LogRecord(txn_id_t txn_id, lsn_t prev_lsn, LogRecordType log_record_type)
       : size_(HEADER_SIZE), txn_id_(txn_id), prev_lsn_(prev_lsn), log_record_type_(log_record_type) {}
 
-  // constructor for INSERT/DELETE type
+  /** 构造 INSERT/DELETE 记录：写入 RID 与整行副本，size_ 由元组长度算出。 */
   LogRecord(txn_id_t txn_id, lsn_t prev_lsn, LogRecordType log_record_type, const RID &rid, const Tuple &tuple)
       : txn_id_(txn_id), prev_lsn_(prev_lsn), log_record_type_(log_record_type) {
     if (log_record_type == LogRecordType::INSERT) {
@@ -84,7 +84,7 @@ class LogRecord {
     size_ = HEADER_SIZE + sizeof(RID) + sizeof(int32_t) + tuple.GetLength();
   }
 
-  // constructor for UPDATE type
+  /** 构造 UPDATE 记录：同时携带旧行与新行，Undo 时用旧行回滚。 */
   LogRecord(txn_id_t txn_id, lsn_t prev_lsn, LogRecordType log_record_type, const RID &update_rid, const Tuple &old_tuple, const Tuple &new_tuple)
       : txn_id_(txn_id),
         prev_lsn_(prev_lsn),
@@ -96,7 +96,7 @@ class LogRecord {
     size_ = HEADER_SIZE + sizeof(RID) + old_tuple.GetLength() + new_tuple.GetLength() + 2 * sizeof(int32_t);
   }
 
-  // constructor for NEWPAGE type
+  /** 构造 NEWPAGE 记录：记录前后页号，Redo 时据此恢复页链。 */
   LogRecord(txn_id_t txn_id, lsn_t prev_lsn, LogRecordType log_record_type, page_id_t prev_page_id, page_id_t page_id)
       : size_(HEADER_SIZE),
         txn_id_(txn_id),
@@ -136,7 +136,7 @@ class LogRecord {
 
   inline auto GetLogRecordType() -> LogRecordType & { return log_record_type_; }
 
-  // For debug purpose
+  /** 仅调试用：把头部字段拼成单行文本，不参与序列化。 */
   inline auto ToString() const -> std::string {
     std::ostringstream os;
     os << "Log["

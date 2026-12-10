@@ -23,6 +23,7 @@ namespace bustub {
  */
 class CheckpointManager {
  public:
+  /** 借用三个管理器指针，不持锁、不刷盘；阻塞事务由 BeginCheckpoint 负责。 */
   CheckpointManager(TransactionManager *transaction_manager, LogManager *log_manager,
                     BufferPoolManager *buffer_pool_manager)
       : transaction_manager_(transaction_manager),
@@ -31,7 +32,9 @@ class CheckpointManager {
 
   ~CheckpointManager() = default;
 
+  /** 进入 quiesce：持 txn_map_mutex_ 阻塞事务，先刷 WAL 再刷所有脏页。 */
   void BeginCheckpoint();
+  /** 退出 quiesce：释放 BeginCheckpoint 的锁让事务恢复；须与 BeginCheckpoint 成对调用。 */
   void EndCheckpoint();
 
  private:

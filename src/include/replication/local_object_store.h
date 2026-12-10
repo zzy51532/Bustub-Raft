@@ -49,6 +49,7 @@ class LocalObjectStore final : public ObjectStore {
   /** 内部临时发布目录名（List 不返回；对象 key 不得使用）。 */
   static constexpr const char *kInternalDirectoryName = ".bustub-object-store";
 
+  /** 只记录根目录与 URI，不建目录、不做 IO；URI 为空时用 root 补。 */
   LocalObjectStore(std::string root, std::string normalized_uri);
 
   auto Kind() const -> const char * override { return "local"; }

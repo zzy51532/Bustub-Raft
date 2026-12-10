@@ -38,8 +38,10 @@ struct AwsCredentials {
 /** 增量 SHA-256（S3 SigV4 的 payload hash / 签名密钥派生用）。 */
 class Sha256Hasher {
  public:
+  /** 初始化为空消息的 SHA-256 状态；一个实例只算一条消息。 */
   Sha256Hasher();
 
+  /** 追加数据；结果由 DigestBytes()/HexDigest() 取，取结果不改变状态。 */
   void Update(const void *data, std::size_t size);
   void Update(const std::string &data) { Update(data.data(), data.size()); }
 

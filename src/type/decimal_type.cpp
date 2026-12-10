@@ -61,7 +61,7 @@ namespace bustub {
 
 // static inline double ValMod(double x, double y) {
 //  return x - std::trunc((double)x / (double)y) * y;
-//}
+// }
 
 DecimalType::DecimalType() : NumericType(TypeId::DECIMAL) {}
 

@@ -32,6 +32,7 @@ namespace bustub::replication {
  */
 class HardState {
  public:
+  /** 只记录文件路径，不读盘；Load() 之前 term 与 voted_for 保持 0 / -1。 */
   explicit HardState(std::string path);
 
   HardState(const HardState &) = delete;

@@ -27,18 +27,23 @@ namespace bustub {
  */
 class LogRecovery {
  public:
+  /** 借用磁盘与缓冲池管理器，只分配日志缓冲；真正读日志由 Redo 触发。 */
   LogRecovery(DiskManager *disk_manager, BufferPoolManager *buffer_pool_manager)
       : disk_manager_(disk_manager), buffer_pool_manager_(buffer_pool_manager), offset_(0) {
     log_buffer_ = new char[LOG_BUFFER_SIZE];
   }
 
+  /** 只释放 Redo/Undo 的日志缓冲，不关日志文件、不动 buffer pool。 */
   ~LogRecovery() {
     delete[] log_buffer_;
     log_buffer_ = nullptr;
   }
 
+  /** Redo 阶段：从日志开头重放全部记录，建 lsn→偏移表与活跃事务集，须先于 Undo。 */
   void Redo();
+  /** Undo 阶段：按 LSN 降序回滚仍活跃的事务，依赖 Redo 建立的活跃事务集。 */
   void Undo();
+  /** 按写入侧布局反序列化一条记录；size_ 小于头部返回 false，不校验缓冲剩余长度。 */
   auto DeserializeLogRecord(const char *data, LogRecord *log_record) -> bool;
 
  private:

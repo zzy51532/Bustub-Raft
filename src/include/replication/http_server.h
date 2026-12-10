@@ -36,7 +36,9 @@ class HttpServer {
  public:
   using Handler = std::function<HttpResponse()>;
 
+  /** 只记下端口，不建 socket；真正 bind/listen 在 Start() 里。 */
   explicit HttpServer(int port);
+  /** 停止 accept 线程并 join、关闭监听 socket；可重复调用。 */
   ~HttpServer();
 
   /** 默认只绑 127.0.0.1；K8s/容器需要显式传 0.0.0.0。 */
@@ -45,8 +47,11 @@ class HttpServer {
   HttpServer(const HttpServer &) = delete;
   auto operator=(const HttpServer &) -> HttpServer & = delete;
 
+  /** 注册路由：同路径重复注册会覆盖旧处理函数。 */
   void Route(const std::string &path, Handler handler);
+  /** 绑定端口并启动 accept 线程；失败返回 false 并写 error（地址非法/端口占用）。 */
   auto Start(std::string *error) -> bool;
+  /** 停止 accept 线程并 join、关闭监听 socket；可重复调用。 */
   void Stop();
   auto Port() const -> int { return port_; }
 

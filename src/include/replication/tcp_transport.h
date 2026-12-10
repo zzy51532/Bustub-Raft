@@ -59,12 +59,15 @@ class ReplicaProbe;  // P2-2a：`/readyz` 的 friend 只读探针（定义在 re
 class SocketHandle {
  public:
   SocketHandle() = default;
+  /** 接管一个裸 fd 的所有权（0 视为无效句柄）；不 dup、不校验。 */
   explicit SocketHandle(std::uintptr_t value) : value_(value) {}
+  /** 关闭持有的 socket（值为 0 时不动），即 Reset()；不抛异常。 */
   ~SocketHandle();
 
   SocketHandle(const SocketHandle &) = delete;
   auto operator=(const SocketHandle &) -> SocketHandle & = delete;
 
+  /** 接管对方 fd，源对象 Release 后置为无效句柄；noexcept，不抛异常。 */
   SocketHandle(SocketHandle &&other) noexcept;
   auto operator=(SocketHandle &&other) noexcept -> SocketHandle &;
 
@@ -110,7 +113,9 @@ class SocketHandle {
  */
 class ReplicaServer {
  public:
+  /** 仅装配 RaftNode 依赖与快照服务；不 bind、不起线程，需 Start()。 */
   ReplicaServer(int id, int port);
+  /** 走 Shutdown()：停 Raft、关监听并 join 全部 worker，再收 WAL 写线程。 */
   ~ReplicaServer();
 
   ReplicaServer(const ReplicaServer &) = delete;
@@ -135,8 +140,11 @@ class ReplicaServer {
    */
   void Stop();
 
+  /** 转发到 raft_node_：含快照 base 的最后下标；不附加行为。 */
   auto LogSize() -> int;
+  /** 转发到 raft_node_：取已提交下标；不附加行为。 */
   auto CommitIndex() -> int;
+  /** 转发到 raft_node_：取当前任期；不附加行为。 */
   auto Term() -> int;
   auto Id() const -> int { return id_; }
   auto Port() const -> int { return port_; }
@@ -239,6 +247,7 @@ class ReplicaServer {
     // WHY: Deps 里的借用指针必须与 Facade 成员指向同一对象，生命周期由 ReplicaServer 保证。
     raft_node_.Deps().hard_state = hard_state;
   }
+  /** 转发到 raft_node_：未配置 hard state 时直接返回 true。 */
   auto LoadHardState(std::string *error) -> bool;
   /**
    * follower 侧投票；返回 granted=true 之前一定已经 fsync 过投票记录。
@@ -338,7 +347,9 @@ class ReplicaServer {
 
   /** 诊断：某个 peer 的 match/next 下标与最近一次成功通信的秒数（-1 = 从未）。 */
   auto PeerMatchIndex(int peer) -> int;
+  /** 转发到 raft_node_：peer 越界（未配置）返回 0。 */
   auto PeerNextIndex(int peer) -> int;
+  /** 转发到 raft_node_：peer 越界返回 -1。 */
   auto PeerLastAckSeconds(int peer) -> double;
   /** 停止选举/心跳定时器并 join raft 线程；幂等，可与 StartRaft 反复配对调用。 */
   void StopRaft();
@@ -355,6 +366,7 @@ class ReplicaServer {
   void Shutdown();
 
   auto GetRole() -> Role;
+  /** 转发到 raft_node_：无已知 leader 时返回 -1。 */
   auto LeaderId() -> int;
 
   /** 客户端写：只有 leader 接受；返回 index，失败时 reply 里带 leader 提示。 */
@@ -496,6 +508,7 @@ class ReplicaServer {
 /** Client side: sends AppendEntries to remote replicas over TCP. */
 class TcpTransport : public RaftTransport, public RpcMetricsPort {
  public:
+  /** 按 ports 预分配 per-peer 槽位（host 默认 127.0.0.1）；不建连，首个 RPC 才连。 */
   explicit TcpTransport(std::vector<int> ports);
   ~TcpTransport() override;
 

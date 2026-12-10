@@ -92,6 +92,7 @@ inline void SmPutU64(std::vector<char> *out, uint64_t value) {
 }
 
 inline auto SmGetU32(const char *data, std::size_t size, std::size_t *offset, uint32_t *value) -> bool {
+  /** 剩余不足 4 字节即失败：返回 false，且不写 *value、不推进 *offset。 */
   if (*offset + 4 > size) {
     return false;
   }
@@ -105,6 +106,7 @@ inline auto SmGetU32(const char *data, std::size_t size, std::size_t *offset, ui
 }
 
 inline auto SmGetU64(const char *data, std::size_t size, std::size_t *offset, uint64_t *value) -> bool {
+  /** 剩余不足 8 字节即失败：返回 false，且不写 *value、不推进 *offset。 */
   if (*offset + 8 > size) {
     return false;
   }

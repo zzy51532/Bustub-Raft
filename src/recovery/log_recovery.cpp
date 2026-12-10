@@ -174,7 +174,7 @@ void LogRecovery::ApplyRedo(LogRecord *log_record) {
   // 除事务控制记录以外，其余记录都表示该事务仍然活跃
   active_txn_[txn_id] = lsn;
 
-  switch (log_record->GetLogRecordType()) {                              
+  switch (log_record->GetLogRecordType()) {
     case LogRecordType::INSERT: {
       const RID rid = log_record->GetInsertRID();
       auto guard = buffer_pool_manager_->WritePage(rid.GetPageId());

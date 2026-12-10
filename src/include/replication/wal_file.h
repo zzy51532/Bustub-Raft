@@ -39,6 +39,7 @@ namespace bustub::replication {
  */
 class WalFile : public WalStorage {
  public:
+  /** 只记路径、不打开文件；真正的打开交给 Open()。 */
   explicit WalFile(std::string path);
   ~WalFile() override;
 
@@ -47,6 +48,7 @@ class WalFile : public WalStorage {
 
   /** 打开（不存在则创建）并定位到文件末尾。 */
   auto Open(std::string *error) -> bool;
+  /** 关闭文件句柄；未打开时直接返回，可重复调用。 */
   void Close();
 
   /** 追加一条记录并 fsync；成功后 last_lsn / record_count 更新。 */

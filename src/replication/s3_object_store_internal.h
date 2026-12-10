@@ -118,7 +118,9 @@ auto RetryDelayMs(int initial_delay_ms, int max_delay_ms, int attempt_index) -> 
 /** CRC32 增量累加器（与 `replication/crc32.h` 的 Crc32 同多项式）。 */
 class Crc32Accumulator {
  public:
+  /** 追加一段数据并累加 CRC32；不去重、不对齐，可多次调用（非线程安全）。 */
   void Update(const char *data, std::size_t length);
+  /** 返回最终 CRC32（已按位取反）；不改变累加器状态，可重复调用。 */
   auto Value() const -> std::uint32_t;
 
  private:

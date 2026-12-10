@@ -65,6 +65,7 @@ struct SnapshotSelection {
  */
 class SnapshotStore {
  public:
+  /** 只记目录，不建目录不扫描代；盘上 IO 都发生在 Save/Load 里。 */
   explicit SnapshotStore(std::string dir);
 
   SnapshotStore(const SnapshotStore &) = delete;

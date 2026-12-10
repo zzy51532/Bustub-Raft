@@ -49,6 +49,7 @@ struct FaultPlan {
  */
 class FaultyWalStorage : public WalStorage {
  public:
+  /** 包装真实存储，按 FaultPlan 注入失败；构造不做 IO，未命中的调用全部透传。 */
   FaultyWalStorage(WalStorage *inner, FaultPlan plan) : inner_(inner), plan_(plan) {}
 
   auto Append(const WalEntry &entry, std::string *error) -> bool override;

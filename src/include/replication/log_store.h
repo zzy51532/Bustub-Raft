@@ -42,6 +42,7 @@ class LogStore {
 
   auto LastIndex() const -> int { return base_index_ + static_cast<int>(entries_.size()); }
 
+  /** 返回最后一条日志的任期；日志为空时退化为 base 的任期（未压缩则为 0）。 */
   auto LastTerm() const -> int {
     if (!entries_.empty()) {
       return entries_.back().term;
@@ -63,6 +64,7 @@ class LogStore {
     return entries_[static_cast<std::size_t>(index - base_index_ - 1)].term;
   }
 
+  /** 取逻辑下标 index 的条目引用；不做边界检查，调用方须先确认 HasEntry()。 */
   auto EntryAt(int index) const -> const WalEntry & {
     return entries_[static_cast<std::size_t>(index - base_index_ - 1)];
   }
@@ -81,6 +83,7 @@ class LogStore {
     return out;
   }
 
+  /** 把一批条目追加到末尾；不校验下标连续性，调用方须保证紧接 LastIndex()。 */
   void Append(std::vector<WalEntry> entries) {
     entries_.insert(entries_.end(), std::make_move_iterator(entries.begin()), std::make_move_iterator(entries.end()));
   }
@@ -124,6 +127,7 @@ class LogStore {
     entries_ = std::move(entries);
   }
 
+  /** 清空全部条目并把 base 复位为 0；不加锁，调用方须保证无并发读写。 */
   void Clear() {
     base_index_ = 0;
     base_term_ = 0;

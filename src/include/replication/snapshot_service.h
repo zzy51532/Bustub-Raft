@@ -130,8 +130,11 @@ class SnapshotService {
   void SetMetrics(SnapshotMetrics metrics) { metrics_ = metrics; }
   void SetChunkBudget(int chunks);
 
+  /** 生成快照并发布；失败或已 fence 返回 -1，成功返回新 index。 */
   auto TakeSnapshot() -> int;
+  /** 分块发送最新快照给 peer；同一 peer 500 ms 内不重发。 */
   auto SendToPeer(int peer) -> bool;
+  /** 取最新完整快照的 index/term/路径/字节数；没有就先生成一份。 */
   auto LoadForSend(int *index, int *term, std::string *state_path, std::uint64_t *state_size) -> bool;
   /**
    * follower 侧分块安装。

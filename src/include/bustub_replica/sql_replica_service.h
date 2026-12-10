@@ -54,11 +54,14 @@ struct SqlReplicaMetrics {
 
 class SqlReplicaService {
  public:
+  /** 只保存状态机/共识端口与选项；不注册指标、不起线程。 */
   SqlReplicaService(SqlStateMachinePort *state_machine, SqlConsensusPort *consensus, SqlReplicaOptions options);
 
+  /** 分流一条 SQL 请求：只读本地执行，写命令先 Propose 复制，非 leader 返回 not_leader。 */
   auto Handle(const replication::SqlRequest &request) -> replication::SqlReply;
 
   auto Metrics() -> SqlReplicaMetrics & { return metrics_; }
+  /** 把本服务的计数器与直方图按 node 标签注册进 registry，供指标导出。 */
   void RegisterMetrics(replication::MetricsRegistry *metrics, int node);
 
  private:

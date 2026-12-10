@@ -35,6 +35,7 @@ enum class LogLevel { kDebug = 0, kInfo = 1, kWarn = 2, kError = 3 };
  */
 class Logger {
  public:
+  /** 设置全局输出格式、节点号与最低级别；无锁写静态成员，须在起线程前调用。 */
   static void Configure(bool json, int node_id, LogLevel min_level = LogLevel::kInfo);
 
   /** 解析 `debug|info|warn|error`（CLI 用）；非法返回 false 且不改 out。 */
@@ -49,6 +50,7 @@ class Logger {
   /** 测试/daemon 可替换输出；传空函数恢复 stdout。 */
   static void SetSink(std::function<void(const std::string &)> sink);
 
+  /** 读当前最低输出级别；原子读，热路径可调用。 */
   static auto MinLevel() -> LogLevel;
 
  private:

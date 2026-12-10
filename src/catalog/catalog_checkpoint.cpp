@@ -1,3 +1,15 @@
+//===----------------------------------------------------------------------===//
+//
+//                         BusTub
+//
+// catalog_checkpoint.cpp
+//
+// Identification: src/catalog/catalog_checkpoint.cpp
+//
+// Copyright (c) 2015-2025, Carnegie Mellon University Database Group
+//
+//===----------------------------------------------------------------------===//
+
 #include "catalog/catalog.h"
 
 #include <cstdint>

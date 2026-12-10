@@ -11,6 +11,7 @@ namespace bustub::replication {
 
 class TcpClientTransport final : public ClientTransport {
  public:
+  /** 复用外部 TcpTransport 的连接管理；不接管其生命周期。 */
   explicit TcpClientTransport(TcpTransport *transport) : transport_(transport) {}
 
   auto Propose(int node, const std::string &payload, lsn_t lsn, ProposeReply *reply) -> bool override {

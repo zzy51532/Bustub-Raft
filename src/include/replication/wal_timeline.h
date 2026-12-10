@@ -126,7 +126,9 @@ struct WalTimelineScanReport {
  */
 class WalTimeline {
  public:
+  /** 仅保存路径与 fsync 开关，不打开文件；加载由 Open 完成。 */
   explicit WalTimeline(std::string path, bool fsync = false);
+  /** 加锁后 fclose 时间线文件句柄；未 Open 或已 Close 则无操作。 */
   ~WalTimeline();
 
   WalTimeline(const WalTimeline &) = delete;
@@ -151,6 +153,7 @@ class WalTimeline {
    * 并计入 `ErrorCount()`），`ts_ms` 小于上一条时会被抬到上一条（保持非降序）。
    */
   auto Append(const WalTimelineRecord &record, std::string *error) -> bool;
+  /** 转发到记录版 Append（拼出 index/term/ts_ms），语义相同。 */
   auto Append(std::int64_t index, std::int64_t term, std::int64_t ts_ms, std::string *error) -> bool;
 
   /** 全量重扫文件，返回有效记录（损坏/重复/回退行跳过，不报错）。 */
@@ -170,19 +173,27 @@ class WalTimeline {
 
   /** 时间查找：返回 `ts_ms` 之前（含）最后一条记录的下标；没有更早记录返回 false。 */
   auto LookupIndexAtOrBefore(std::int64_t ts_ms, std::int64_t *index) const -> bool;
+  /** 取 ts_ms 之前（含）最后一条完整记录；为空或全部更晚返回 false。 */
   auto LookupRecordAtOrBefore(std::int64_t ts_ms, WalTimelineRecord *record) const -> bool;
 
+  /** 取最后一条有效记录；时间线为空返回 false，出参可为 nullptr。 */
   auto LastRecord(WalTimelineRecord *record) const -> bool;
+  /** 内存中有效记录条数（已剔除损坏/重复/回退行），持锁读取。 */
   auto Size() const -> std::size_t;
+  /** 内存中没有有效记录时为 true（等价 Size()==0），持锁读取。 */
   auto Empty() const -> bool;
 
+  /** 构造时给定的时间线路径；路径不可变，读取不持锁。 */
   auto Path() const -> const std::string &;
+  /** 是否每次追加后 fsync；可运行时用 SetFsyncEnabled 切换。 */
   auto FsyncEnabled() const -> bool;
   void SetFsyncEnabled(bool enabled);
 
   /** 追加成功/失败次数（metrics 口径；失败只告警，不影响 WAL 提交）。 */
   auto AppendCount() const -> std::uint64_t;
+  /** 累计追加失败次数（与 AppendCount 同口径），持锁读取。 */
   auto ErrorCount() const -> std::uint64_t;
+  /** 最近一次追加失败的原因；从未失败时返回空串。 */
   auto LastError() const -> std::string;
 
   /** 最近一次 `Open`/`Load` 的扫描报告（损坏行/重复/非单调）；没有返回全零报告。 */

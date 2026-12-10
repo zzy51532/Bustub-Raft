@@ -68,16 +68,19 @@ enum class MsgType : uint8_t {
 class ByteWriter {
  public:
   void PutU8(uint8_t value) { buffer_.push_back(static_cast<char>(value)); }
+  /** 追加 2 字节小端；不做容量检查，越界由调用方保证。 */
   void PutU16(uint16_t value) {
     PutU8(static_cast<uint8_t>(value & 0xFFU));
     PutU8(static_cast<uint8_t>((value >> 8U) & 0xFFU));
   }
+  /** 追加 4 字节小端（长度、term、逻辑下标等字段）。 */
   void PutU32(uint32_t value) {
     for (int shift = 0; shift < 32; shift += 8) {
       PutU8(static_cast<uint8_t>((value >> shift) & 0xFFU));
     }
   }
   void PutI32(int32_t value) { PutU32(static_cast<uint32_t>(value)); }
+  /** 追加 8 字节小端（lsn 等 64 位字段）。 */
   void PutU64(uint64_t value) {
     for (int shift = 0; shift < 64; shift += 8) {
       PutU8(static_cast<uint8_t>((value >> shift) & 0xFFU));

@@ -50,6 +50,7 @@ class Status {
 
   static auto Ok() -> Status { return Status{}; }
 
+  /** 构造失败结果：分类与消息原样保存，不校验 message 是否为空。 */
   static auto Error(ErrorCode code, std::string message) -> Status;
 
   /** 旧接口适配：ok=true → Ok；否则按文本前缀归类（沿用 ObjectStoreError 的前缀）。 */

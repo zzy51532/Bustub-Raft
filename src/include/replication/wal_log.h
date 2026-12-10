@@ -74,6 +74,7 @@ struct WalRecoveryDiagnostics {
  */
 class WalLog : public WalStorage {
  public:
+  /** 仅保存目录并预计算 CURRENT 路径；不建目录、不扫描段。 */
   explicit WalLog(std::string dir);
   ~WalLog() override;
 

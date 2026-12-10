@@ -18,6 +18,7 @@ namespace bustub::replica {
 
 class BusTubStorageEngine final : public StorageEngine {
  public:
+  /** 在 db_path 上构造 BusTub 实例并开启 managed txn，构造即打开数据库。 */
   explicit BusTubStorageEngine(std::string db_path);
   ~BusTubStorageEngine() override;
 

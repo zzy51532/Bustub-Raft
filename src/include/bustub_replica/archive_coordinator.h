@@ -126,6 +126,7 @@ class ArchiveCoordinator {
 
   /** 便捷构造：默认选项（不持久化状态；周期 5s）。 */
   explicit ArchiveCoordinator(ReplicaArchiveService *service);
+  /** 即 Stop(true)：join 归档 worker、尽量刷完队列并持久化状态。 */
   ~ArchiveCoordinator();
 
   ArchiveCoordinator(const ArchiveCoordinator &) = delete;

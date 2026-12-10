@@ -36,12 +36,14 @@ namespace bustub {
  */
 class LogManager {
  public:
+  /** 构造时分配日志缓冲、清空 LSN 状态；刷盘线程需 RunFlushThread() 显式启动。 */
   explicit LogManager(DiskManager *disk_manager)
       : next_lsn_(0), persistent_lsn_(INVALID_LSN), flush_thread_(nullptr), disk_manager_(disk_manager) {
     log_buffer_ = new char[LOG_BUFFER_SIZE];
     flush_buffer_ = new char[LOG_BUFFER_SIZE];
   }
 
+  /** 释放两块日志缓冲；不 join 刷盘线程，须先 StopFlushThread()。 */
   ~LogManager() {
     delete[] log_buffer_;
     delete[] flush_buffer_;
@@ -49,9 +51,12 @@ class LogManager {
     flush_buffer_ = nullptr;
   }
 
+  /** 启动唯一刷盘线程：日志写盘全由它串行完成，须对应一次 StopFlushThread。 */
   void RunFlushThread();
+  /** 停机并 join 刷盘线程：先让它写完缓冲残量再退出，返回后不再刷盘。 */
   void StopFlushThread();
 
+  /** 先分配 LSN 再写入日志缓冲；接复制层时多数派未存下则返回 INVALID_LSN。 */
   auto AppendLogRecord(LogRecord *log_record) -> lsn_t;
 
   /**
@@ -71,6 +76,7 @@ class LogManager {
    * 语义：attach 后 `AppendLogRecord` 只有在多数派副本存下记录后才返回 LSN。
    */
 #ifdef BUSTUB_ENABLE_LEGACY_REPLICATION
+  /** 仅 legacy 构建的测试后门：attach 复制端口，须在并发追加前调用且只调一次。 */
   void AttachReplicatedWal(replication::ReplicatedLogPort *wal);
 #endif
 
