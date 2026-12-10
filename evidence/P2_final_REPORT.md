@@ -249,7 +249,7 @@ RESULT: PASS
 | [`docs/README.md`](../../../docs/README.md) | 行号口径段补 51 链接（P2 结构清理 + 58/552 口径） | `63a349804853` |
 
 - 文档回填后 `lint_docs` **PASS（94 文件）**；README 中的 58/552 与 legacy 8/35 与 §4.1/§5 一一对应。
-- 历史文档（`docs/整合/11–31`、`docs/interview/` 等）保留写作时点快照，不逐字改写（与 P1 收口一致）。
+- 历史文档（`docs/整合/11–31`、`docs/interview/`（已移入 `面试资料/10_归档/docs_interview_历史题库/`）等）保留写作时点快照，不逐字改写（与 P1 收口一致）。
 
 ---
 

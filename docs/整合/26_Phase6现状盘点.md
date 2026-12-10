@@ -362,7 +362,7 @@ state_crc=f073ccc1
 3. **破坏性**：rclone/aws/rsync 都会删除目标侧多余文件（`sync`/`--delete`）；对"多个节点共用一个 bucket 前缀"或"本地已有更完整归档"的场景有误删风险。
 4. **不是原子的**：源目录是活跃目录（WAL 正在 append、快照正在写 `take-*.bin`/`snap-*.tmp`、归档复制未 fsync），sync 可能复制到半截文件；脚本没有排除规则（例如 `*.tmp`、`CURRENT`、`take-*.bin`）。
 5. **依赖隐式环境**：rclone/aws/rsync 任一缺失都会改变语义（甚至 127 失败）；凭据/endpoint/region 完全在 CLI 侧，仓库无文档/校验。
-6. **无测试/无 CI/无部署接线**：全仓只有文档引用（`docs/整合/16_Phase1-4修改文件清单.md:325`、`docs/interview/Step2-3-新增面试问题.md:221-227`），`scripts/linux/ci.sh:32` 的 46 个 target 与 `:99` 的在线备份步骤都不跑它。
+6. **无测试/无 CI/无部署接线**：全仓只有文档引用（`docs/整合/16_Phase1-4修改文件清单.md:325`、`面试资料/10_归档/docs_interview_历史题库/Step2-3-新增面试问题.md:221-227`），`scripts/linux/ci.sh:32` 的 46 个 target 与 `:99` 的在线备份步骤都不跑它。
 7. **没有失败可见性**：脚本自身不写成功/失败标记，调用方只能看退出码；乱序/并发运行会互相覆盖。
 
 ### 3.6 结论

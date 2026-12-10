@@ -168,7 +168,7 @@ bash scripts/linux/verify_pitr.sh
 | 3 分钟 | 本文档「3 分钟看懂」+ 上面 3 个数字 |
 | 10 分钟 | 本文档「一页代码阅读地图」（8 个文件按数据流排序） |
 | 30 分钟 | [HOW_TO_RUN.md](HOW_TO_RUN.md) 跑通 → [41_数据流图](docs/整合/41_文件结构与数据流图.md) → [32_SLO契约](docs/整合/32_系统SLO与一致性契约.md) |
-| 面试准备 | [面试问题清单](docs/interview/项目完成版-面试问题清单.md) · [当前简历口径](面试资料/07_项目与面试口播/00_当前简历口径_2026-11-29.md)（**数字以本文档 P0 口径为准**） |
+| 面试准备 | [面试问题清单](docs/interview/项目完成版-面试问题清单.md) · [当前简历口径](面试资料/03_题库与模拟面试/00_当前简历口径_2026-11-29.md)（**数字以本文档 P0 口径为准**） |
 
 ---
 
@@ -391,7 +391,7 @@ README 里对行号加一句限定：**"行号为 2026-12-02（P1 收尾后）�
 | D1 | PITR 断言数 | `SUMMARY.md` 写"64 条断言 0 失败"；2026-12-01 实跑也是 **64 条 PASS**，但 `artifacts/p0_final/logs/verify_pitr.log` 只落了 63 行 `PASS`（历史日志少一行，属该次日志差异） | **以实跑为准**：README 可写"64 条断言"；S4 复跑时把新日志落到 `artifacts/`（如 `--work-dir artifacts/p0_6/verify_pitr_20261201`）再引用 |
 | D2 | CI 阶段数 | `SUMMARY.md` 写"19/19 阶段"，日志 summary 实为 22 行（含 `coverage detail`/`coverage gate` 子行） | README 不写阶段数，只写"全量 CI PASS + 64 target/567 例" |
 | D3 | target 数 | 全量记录 64；当前 `ci.sh` 已 65（P1-3 加 `archive_metrics_test`） | 已在 Known issues #4 说明；顶部数字仍写 64 并标"截至 2026-11-30" |
-| D4 | 旧简历数字 | `面试资料/07_项目与面试口播/00_当前简历口径_2026-11-29.md` 仍是 18 阶段 / 63 target / 548 例 / 85.1% | README 不引用其数字（草案已注明"以本文档 P0 口径为准"）；该文档需单列任务同步 |
+| D4 | 旧简历数字 | `面试资料/03_题库与模拟面试/00_当前简历口径_2026-11-29.md` 仍是 18 阶段 / 63 target / 548 例 / 85.1% | README 不引用其数字（草案已注明"以本文档 P0 口径为准"）；该文档需单列任务同步 |
 
 ---
 
@@ -439,7 +439,7 @@ README 里对行号加一句限定：**"行号为 2026-12-02（P1 收尾后）�
 | 指标 | `docs/指标说明.md` | ✅ | 可观测支路 |
 | 跨平台 | `docs/跨平台运行验证-Windows与Linux.md` | ✅ | ⚠ 写于 2026-11-24（当时 Windows 全绿但后续有 5 失败再修复）；README 不引用其结论，只链 |
 | 面试题 | `docs/interview/项目完成版-面试问题清单.md` | ✅ | "面试准备"路径入口 |
-| 简历口径 | `面试资料/07_项目与面试口播/00_当前简历口径_2026-11-29.md` | ✅ | ⚠ 数字是 11-29 旧口径（18/63/548/85.1%）；README 草案已注明"以本文档 P0 口径为准"；该文档需单列同步 |
+| 简历口径 | `面试资料/03_题库与模拟面试/00_当前简历口径_2026-11-29.md` | ✅ | ⚠ 数字是 11-29 旧口径（18/63/548/85.1%）；README 草案已注明"以本文档 P0 口径为准"；该文档需单列同步 |
 | 证据 | `artifacts/p0_final/SUMMARY.md`、`artifacts/p0_final/logs/wsl_ci_full.log`、`artifacts/p0_final/win_tests/`、`artifacts/p0_final/win_tests_run2/`、`artifacts/p0_final/logs/verify_pitr.log`、`artifacts/p1_4/REPORT.md`、`artifacts/ci/p7_p4c/coverage_before_after.md`、`artifacts/ci/dir1_c8/SUMMARY.md`、`artifacts/p0_2_timeline/README.md` | ✅ | 均为小文件/目录；链接可点 |
 
 ### 6.2 禁止写入 README 的"假链接"（本次检查发现 4 个）
@@ -509,7 +509,7 @@ python3 scripts/lint_docs.py    # 期望 ok：N 个文件
 |---|---|---|
 | `docs/整合/36_系统总体结构.md` 头注 | "Windows 仍有 5 个平台失败"已过期 | 改为"Windows 0 FAIL / 60 SKIP（2026-11-30）"，并指向 `artifacts/p0_final/SUMMARY.md` |
 | `docs/README.md` | 索引停在 2026-11-25，未收录 36–46 | 补 36–46 与 `_drafts` 说明；或改为指向 `00_总纲` |
-| `面试资料/07_项目与面试口播/00_当前简历口径_2026-11-29.md` | 数字落后（18/63/548/85.1%） | 同步为 P0 final 口径（19 阶段口径慎用，见 D2） |
+| `面试资料/03_题库与模拟面试/00_当前简历口径_2026-11-29.md` | 数字落后（18/63/548/85.1%） | 同步为 P0 final 口径（19 阶段口径慎用，见 D2） |
 | `docs/整合/42_系统功能演示脚本方案.md` | 方案里的命令未实现 | 顶部加"**设计稿，脚本未实现**"横幅，避免被当可用命令 |
 
 ---
