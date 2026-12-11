@@ -100,6 +100,7 @@ bash scripts/demo/showcase_full.sh --ci --out artifacts/demo_full/run1
 | 10 分钟 | [代码阅读地图](docs/代码阅读地图.md)：写主链 + 旧→新文件去向表 |
 | 30 分钟 | [HOW_TO_RUN.md](HOW_TO_RUN.md) → [数据流图](docs/整合/41_文件结构与数据流图.md) → [SLO/一致性契约](docs/整合/32_系统SLO与一致性契约.md) |
 | 想看验证 | [P2 完成报告](docs/整合/51_P2完成报告.md)、[崩溃矩阵](docs/整合/34_崩溃矩阵与恢复语义.md) |
+| 想复现测试 | [测试教程：从单测到崩溃注入](docs/测试教程_从单测到崩溃注入.md)：单测 / CI / sanitizer / 崩溃注入 / 3 节点 e2e / 性能基准 |
 | 想看结构 | [系统总体结构](docs/整合/36_系统总体结构.md)、[关键执行链](docs/整合/52_关键执行链逐行分析.md) |
 
 ## Credits
