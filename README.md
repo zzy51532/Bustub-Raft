@@ -69,7 +69,7 @@ bash scripts/demo/showcase_full.sh --ci --out artifacts/demo_full/run1
 5. **应用**：`ApplyCommitted` → `SqlCommandStateMachine::Apply`（`request_id` 去重 → 执行 → 失败 FENCE）。
 6. **返回**：ACK 四条件——本节点是 leader、已 fsync、多数派 match、本机已 apply。
 
-> 组提交的边界：`WalWriter` 合批只摊薄锁与唤醒；当前分段 `WalLog` 仍逐条 `fflush+fsync`（已知性能债，不影响 fsync-before-ACK 语义）。
+> 组提交的边界：`WalWriter` 在 500µs 窗口内合并上层任务，`WalLog::AppendBatch` 把整批记录拼进 buffer，**段内一次 `write+fsync`，跨段每段一次**；fsync-before-ACK 语义不变。
 
 ## 三个取舍
 

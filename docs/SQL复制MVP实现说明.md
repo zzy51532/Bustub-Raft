@@ -1,4 +1,6 @@
-# SQL 复制 MVP 实现说明（Phase 0–4 第二版）
+# SQL 复制 MVP 实现说明
+
+> **2026-12-11 实现更新**：`request_id` 去重已从全局 `executed_requests_/results_` 改为 per-client 有界窗口（`max_seq/watermark/recent`），快照升到 SQP6；下文涉及这两个全局集合的段落是 MVP 阶段的历史描述。（Phase 0–4 第二版）
 
 > 2026-11-25。记录实际代码、验证、与计划的偏差、两批改进（fence/去重/事务/逻辑快照、metrics/readyz/FENCE/follower ReadIndex/txn_id）和精进点。
 > 计划：[`实施方案-BusTub与复制层融合-Phase0-4.md`](实施方案-BusTub与复制层融合-Phase0-4.md)

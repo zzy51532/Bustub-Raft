@@ -459,7 +459,7 @@ raftctl --propose
 11. fsync-before-ACK 的三段在哪？
 12. 为什么只提交当前任期？leader no-op/current-term committed 对读点有什么意义？
 13. PreVote 为什么不持久化？CheckQuorum 宽限期为什么 3×timeout？
-14. 组提交 500µs 窗口的折中？WalLog 为什么还逐条 fsync？
+14. 组提交 500µs 窗口的折中？WalLog 怎么做到整批 fsync？跨段成本在哪？
 15. 快照为什么先 Save 再 GC WAL？InstallSnapshot 为什么分块/可续传？
 16. Query 的 ReadIndex 如何做读时刻多数派心跳确认？为什么分区旧 leader 必须失败？
 17. N=5 三项测试分别断言什么？没覆盖什么？

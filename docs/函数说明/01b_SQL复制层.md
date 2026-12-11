@@ -1,6 +1,7 @@
 # 01b_SQL复制层 函数说明
 
 > 生成骨架 + 子代理逐条复核：共 239 个函数定义，覆盖 16 个文件。
+> 2026-12-11：`request_id` 去重已改为 per-client 有界窗口（watermark + recent），快照升到 SQP6；函数行号以当前源码为准。
 
 ## `src/bustub_replica/archive_coordinator.cpp`
 
@@ -1753,7 +1754,7 @@ void PutU32(std::vector<char> *out, std::uint32_t value)
 **作用**：转调 replication::detail::SmPutU32 把 u32 追加到快照缓冲。
 
 **输入**：out 为必填快照缓冲，value 为待写 u32。
-**输出**：向 out 追加 4 字节小端（SQP5 快照缓冲），void 返回且无失败路径。
+**输出**：向 out 追加 4 字节小端（SQP6 快照缓冲），void 返回且无失败路径。
 
 ### `PutU64`（第 32 行）
 
@@ -1794,7 +1795,7 @@ auto GetU64(const char *data, std::size_t size, std::size_t *offset, std::uint64
 void PutString(std::vector<char> *out, const std::string &text)
 ```
 
-**作用**：按「u32 长度 + 原始字节」写入字符串（SQP5 里 txn_id 与结果文本的编码）。
+**作用**：按「u32 长度 + 原始字节」写入字符串（SQP6 里 client_id、txn_id 与结果文本的编码）。
 
 **输入**：out 为必填快照缓冲，text 为待写入字符串。
 **输出**：写入 u32 长度与原始字节，void 返回且无失败路径。
@@ -2157,7 +2158,7 @@ auto SqlCommandStateMachine::ExecuteLocalSql(const std::string &sql) -> SqlExecu
 auto SqlCommandStateMachine::ExecuteLeaderSql(const SqlCommand &command) -> SqlExecutionResult
 ```
 
-**作用**：leader 侧执行：加锁、fenced 检查、记录命令；命中 executed_requests_ 时返回缓存输出（Propose 成功后通常走这里），否则按 BEGIN/COMMIT/ABORT/事务 SQL/普通 SQL 执行，失败会 FenceLocked 并返回错误。
+**作用**：leader 侧执行：加锁、fenced 检查、记录命令；命中 per-client 去重窗口（watermark/recent）时返回缓存输出（Propose 成功后通常走这里）；窗口外已收口请求只回成功空输出，否则按 BEGIN/COMMIT/ABORT/事务 SQL/普通 SQL 执行，失败会 FenceLocked 并返回错误。
 
 **输入**：command 为已提交（或测试直调）的 SqlCommand。
 **输出**：成功 {true,output}（幂等命中返回缓存输出）；fenced/执行失败 {false,原因}，失败会 FENCE。
@@ -2168,7 +2169,7 @@ auto SqlCommandStateMachine::ExecuteLeaderSql(const SqlCommand &command) -> SqlE
 void SqlCommandStateMachine::Apply(const replication::WalEntry &entry)
 ```
 
-**作用**：apply 单条日志：空 payload 跳过，decode 失败或 kFence 命令置 FENCE；否则加锁、记录命令、按 executed_requests_ 幂等跳过，再按 BEGIN/COMMIT/ABORT/事务 SQL/普通 SQL 执行——BEGIN/COMMIT 用 entry.index 作 read_ts/commit_ts；执行失败不回滚已提交日志而是 FENCE，成功则写入去重集合与结果缓存。
+**作用**：apply 单条日志：空 payload 跳过，decode 失败或 kFence 命令置 FENCE；否则加锁、记录命令、按 per-client 去重窗口幂等跳过（watermark 命中=已执行但输出可能已 GC；recent 命中=回缓存），再按 BEGIN/COMMIT/ABORT/事务 SQL/普通 SQL 执行——BEGIN/COMMIT 用 entry.index 作 read_ts/commit_ts；执行失败不回滚已提交日志而是 FENCE，成功则登记到 per-client 窗口（max_seq/watermark/recent）。
 
 **输入**：entry 为 Raft 日志项，payload 可为空（leader no-op）。
 **输出**：void 返回；空 payload 跳过，decode 失败/kFence 置 FENCE，执行失败 FENCE 且不写幂等集合，成功登记幂等标记与结果缓存。
@@ -2179,10 +2180,10 @@ void SqlCommandStateMachine::Apply(const replication::WalEntry &entry)
 auto SqlCommandStateMachine::Serialize(std::vector<char> *state) -> bool
 ```
 
-**作用**：生成 SQP5 内存快照：fenced 或有活动事务时拒绝；写 magic/版本/executed_requests_+结果/completed_txns_/整库 DAT1 字节。
+**作用**：生成 SQP6 内存快照：fenced 或有活动事务时拒绝；写 magic/版本/per-client(max_seq、watermark、recent)+completed_txns_/整库 DAT1 字节。
 
 **输入**：state 为必填且会被重写的输出缓冲。
-**输出**：成功写 SQP5 字节返回 true；fenced、有活动事务或整库导出失败返回 false。
+**输出**：成功写 SQP6 字节返回 true；fenced、有活动事务或整库导出失败返回 false。
 
 ### `SqlCommandStateMachine::Restore`（第 440 行）
 
@@ -2190,7 +2191,7 @@ auto SqlCommandStateMachine::Serialize(std::vector<char> *state) -> bool
 auto SqlCommandStateMachine::Restore(const char *data, std::size_t size) -> bool
 ```
 
-**作用**：兼容恢复：按 magic 分派 SQP3（catalog+index DDL+db）、SQP4（catalog+db）、SQP5（DAT1）与旧 SQLS v2（逐条重放 SQL）；恢复前 AbortAllTxns，失败 FENCE，成功后重建去重/终态表。
+**作用**：兼容恢复：按 magic 分派 SQP6（当前，per-client 去重窗口+DAT1）、SQP3（catalog+index DDL+db）、SQP4（catalog+db）、SQP5（DAT1）与旧 SQLS v2（逐条重放 SQL）；恢复前 AbortAllTxns，失败 FENCE，成功后重建去重窗口/终态表。
 
 **输入**：data/size 为任意版本快照字节。
 **输出**：成功返回 true 并替换内存与库；magic 不符或解析/恢复失败返回 false（部分路径会 FENCE）。
@@ -2201,7 +2202,7 @@ auto SqlCommandStateMachine::Restore(const char *data, std::size_t size) -> bool
 auto SqlCommandStateMachine::SerializeToFile(const std::string &path) -> bool
 ```
 
-**作用**：把 SQP5 快照流式写文件：先把整库导出到临时 .database.tmp，再写 metadata 头并拼接 db 字节，成功后删除临时文件。
+**作用**：把 SQP6 快照流式写文件：先把整库导出到临时 .database.tmp，再写 metadata 头并拼接 db 字节，成功后删除临时文件。
 
 **输入**：path 为目标文件路径。
 **输出**：成功返回 true；fenced、有活动事务或 IO 失败返回 false 并清理临时文件。
@@ -2212,7 +2213,7 @@ auto SqlCommandStateMachine::SerializeToFile(const std::string &path) -> bool
 auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool
 ```
 
-**作用**：从 SQP5 文件流式恢复：读 metadata 头，把 db 段落到临时文件后 RestoreDatabaseFromFile；非 SQP5 文件回退为读全量走 Restore(vector)。
+**作用**：从 SQP6 文件流式恢复：读 metadata 头，把 db 段落到临时文件后 RestoreDatabaseFromFile；非 SQP6 文件（如 SQP5）回退为读全量走 Restore(vector)。
 
 **输入**：path 为快照文件路径。
 **输出**：成功返回 true；非 SQP5 回退 Restore(vector)；读取/恢复失败返回 false。
@@ -2652,7 +2653,7 @@ auto DbPath() const -> const std::string &
 auto SnapshotFormatVersion() const -> std::uint32_t
 ```
 
-**作用**：返回本状态机当前快照格式版本号 5（SQP5）。
+**作用**：返回本状态机当前快照格式版本号 6（SQP6）。
 
 **输入**：无参数。
-**输出**：返回固定版本号 5（uint32）。
+**输出**：返回固定版本号 6（uint32）。

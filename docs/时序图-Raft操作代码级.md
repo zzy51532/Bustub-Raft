@@ -89,7 +89,7 @@ sequenceDiagram
 5. `WalWriter::Submit @63`：入队 + `notify_one`，随后在 `completion_cv_` 等 `task->done`；
 6. `WalWriter::Loop @165`：`cv_.wait` → 0.5ms 合并窗口 → `batch.swap(queue_)`；
 7. 普通批次：合并 entries → `file_->AppendBatch(merged) @190-210`；
-8. `WalStorage::AppendBatch`：`WalLog::AppendBatch@418`（懒切段+逐条 fsync）或 `WalFile::AppendBatch@144`（一次 write+fsync）；
+8. `WalStorage::AppendBatch`：`WalLog::AppendBatch@459`（懒切段+整批 buffer，段内一次 fsync）或 `WalFile::AppendBatch@144`（一次 write+fsync）；
 9. 成功：`task.done=true` + `completion_cv_.notify_all`；失败：整批 `ok=false`，上层 `persist_errors_++`；
 10. 锁内：`persisted_index_ = max(persisted_index_, reply.index)`；
 11. 10s 循环：`ReplicateOnce @1826` → `FillAppendEntries` → `TcpTransport::SendAppendEntries@2733`；

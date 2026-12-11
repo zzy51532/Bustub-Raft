@@ -1541,7 +1541,7 @@ if kind == kFence: Fence(reason)
 if fenced: 忽略
 if request_id 已执行: 跳过（幂等）
 执行 SQL；失败 → Fence
-成功 → 记录 executed_requests_ + 结果
+成功 → 记录 per-client 去重窗口（watermark/recent）+ 结果
 ```
 
 其它已做能力：多语句事务（BEGIN/DML/COMMIT 各为一条 Raft 命令，客户端需在同一会话）、物理快照（catalog + DB 文件 + index root + request 去重表；SQL dump 仅 fallback）、`/metrics`、`/readyz`、`FENCE` 文件、follower ReadIndex + apply 水位、`--auth-token`。

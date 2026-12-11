@@ -6,6 +6,8 @@
 > **Raft 基础 → 复制层 P0–P5 → 当前 SQL 复制 MVP → 快照/ReadIndex/lease/认证/备份 → 事务/物理 checkpoint/WAL 记录级缺口 → 论文路线 → 深水题 → 4 周路线。**
 >
 > 证据基线：`replication 0.4.0`、线协议能力 v4、SQL 复制 MVP 第二版（2026-11-25）。
+>
+> **2026-12-11 实现更新**：SQL 状态机的 `request_id` 去重已改为 per-client 有界窗口（`max_seq / watermark / recent`，窗口 4096），快照升到 **SQP6**；下文凡出现 `executed_requests_ / results_` 的段落是旧实现描述，以本节 §3.8 与当前代码为准。
 > 所有机制都尽量落到**当前的函数/文件**；行号会漂移，正文以函数名为锚点。
 
 ## 0. 先读这一页
@@ -337,8 +339,8 @@ magic 'WAL1'(4) | version(1) | reserved(3) | term(4) | lsn(8) | len(4) | payload
 - `Stop()` 会排空队列再退出，所以“已 ACK 的写入一定已 fsync”；
 - 实测：`WalFile` 路径 8 线程并发 200 次 append → **25 次 fsync**（逐条是 200 次），
   由 `WalFileTest.GroupCommitBatchesFsyncs` 固化；
-- ⚠️ **但默认分段路径 `WalLog::AppendBatch` 当前仍逐条 fsync**（`wal_log.cpp` 的循环里每条 `fflush+SyncFile`）。
-  组提交合并了“上层批次”，没有吃到“分段路径一次 fsync”的收益——这是性能债，不是正确性问题（见 §5.9）。
+- 默认分段路径 `WalLog::AppendBatch` 已改为整批 buffer：段内一次 `fwrite+fflush+fsync`，跨段每段一次；
+  组提交收益在分段路径生效（2026-12-11）。
 
 #### 2.2.3 心跳、随机超时、PreVote、CheckQuorum
 
@@ -352,7 +354,7 @@ magic 'WAL1'(4) | version(1) | reserved(3) | term(4) | lsn(8) | len(4) | payload
 
 - v1 快照（`SnapshotFile`）的内容是“1..last_index 的日志前缀”：能追平、能省内存，但**体积等于日志前缀**，这是 P3 要解决的问题；
 - 去重 `(client_id, seq) → index` 在 `ReplicatedWal::AppendInternal`（进程内 harness）里，**不在每进程 daemon 的 `ReplicaServer::Propose` 路径**；
-  去重表只在内存、重启清空。SQL 复制 MVP 的去重是另一套（`request_id` + `executed_requests_`，会进快照），见 §3.8。
+  去重表只在内存、重启清空。SQL 复制 MVP 的去重是另一套（per-client `request_id` 窗口 + 快照 SQP6），见 §3.8。
 
 ### 2.3 P1：没有指标就没有验收
 
@@ -601,7 +603,7 @@ follower：SqlCommandStateMachine::Apply(entry)
 | 写命令 | `ReplicaServer::Propose` | `src/replication/tcp_transport.cpp` |
 | leader 执行 | `SqlCommandStateMachine::ExecuteLeaderSql` | `src/bustub_replica/sql_state_machine.cpp` |
 | follower 执行 | `SqlCommandStateMachine::Apply` | 同上 |
-| 去重 | `executed_requests_` / `results_` / `seen_requests_` | 同上 |
+| 去重 | per-client 窗口（`max_seq/watermark/recent`）+ `seen_requests_` | 同上 |
 | fence | `FenceLocked` / `Fence` / `Fenced` | 同上 |
 | SQL RPC | `kSqlQuery=21` / `kSqlQueryReply=22`，`TcpTransport::SqlQuery` | `src/replication/tcp_transport.cpp` |
 
@@ -613,7 +615,7 @@ SQLC(4) | version(4)=2 | kind(1) | origin_node(4) | request_id(8) | sql_len(4) |
 
 - 固定头 29 B，小端；`crc` 只覆盖 SQL 字节（不是整个 envelope，字段完整性由长度/版本/边界校验兜底）；
 - `kind = kSql | kFence`；`sql_len` 上限 4 MiB（`kSqlCommandMaxBytes`）；
-- `request_id` 必须**全局唯一**：客户端用时间戳+随机数生成，不能每个进程从 1 开始（否则会被去重表吃掉）；
+- `request_id` 在**同一 client 内单调唯一**（`client_id + request_id` 才是幂等键）；不同 client 的同号请求视为不同请求；
 - `Decode` 是 all-or-nothing：magic/version/长度/CRC 任一不合法就返回 `nullopt`，状态机遇到解码失败直接 fence。
 
 ### 3.4 读路径：默认读、ReadIndex 读、follower 读
@@ -683,7 +685,7 @@ SQP3(4) | version(4)=3
 - `db_bytes` 是 checkpoint 期间 `CheckpointManager::BeginCheckpoint`（quiesce + ForceFlush WAL + FlushAllPages）后读出的原始 DB 文件；
 - `index_ddl` 用于恢复时重建索引（`BPlusTreeIndex` 没有 root 重开接口，选择重建而不是伪造 root）；
 - `SerializeToFile/RestoreFromFile`：DB 文件按 1 MiB 块流式写/读，不再把整份 DB 放进内存；`SnapshotStore::SaveFromFile` 直接发布 state 文件；
-- `Restore`：写回 DB 文件 → 新建 `BusTubInstance` → `Catalog::RestoreCheckpoint` 按 root/header 重新打开表和索引 → 扫表恢复 `last_commit_ts` → 恢复 request 去重表；
+- `Restore`：写回 DB 文件 → 新建 `BusTubInstance` → `Catalog::RestoreCheckpoint` 按 root/header 重新打开表和索引 → 扫表恢复 `last_commit_ts` → 恢复 per-client 去重窗口（SQP6）；
 - 旧的 `SQLS` v2 逻辑 SQL dump 仍保留为 fallback（兼容旧快照/快速调试）；
 - `SqlCommand::Decode` 保留 v2 兼容分支：旧 Raft WAL 里的 `SQLC v2` 命令仍可 decode，不会升级即 fence。
 
@@ -718,16 +720,16 @@ readyz：fenced 时 503
    [七个缺口-具体解决方案.md](../七个缺口-具体解决方案.md) 给出了 `error_class` + 分类处理的方案（📐），未实现。
 3. **fenced 状态只影响 SQL 层**：Raft 层仍会让该节点参与选举/投票，因此它仍可能成为 Raft leader，但 SQL 请求会被拒绝；生产化需要“fenced 节点退出选举/被摘除”，当前未实现。
 
-### 3.8 去重：`request_id` 是 SQL 复制的幂等键
+### 3.8 去重：`(client_id, request_id)` 是有界窗口里的幂等键
 
-- leader：`ExecuteLeaderSql` 先查 `executed_requests_`，命中直接返回缓存结果；未命中执行并写入；
-- follower：`Apply` 先 `RecordCommandLocked`（`seen_requests_` 去重），再查 `executed_requests_`，命中跳过；
-- 快照：`Serialize` 写入 `request_id + 输出`，`Restore` 恢复，保证“装快照后同一请求重试不重复执行”；
-- 修过的真 bug：第一版 leader 重启后按 `origin==self` 跳过自己的命令，会漏掉已提交写；改为所有命令统一按
-  `executed_requests_` 去重，`Apply`/`ExecuteLeaderSql` 谁先执行都只执行一次。
+- leader：`ExecuteLeaderSql` 先查该 client 的去重窗口；`recent` 命中返回缓存输出；`<= watermark` 只回成功空输出（输出可能已 GC）；否则执行并登记；
+- follower：`Apply` 先 `RecordCommandLocked`（`seen_requests_` 只防历史重复），再查同一窗口，命中跳过；
+- GC：每个 client 记 `max_seq`、`watermark`、`recent`；窗口 4096；只有 `(watermark, max_seq]` 连续无空洞时才推进 watermark——纯状态判定，保证各副本一致；
+- 快照：SQP6 写入 `max_seq / watermark / recent / completed_txns_`；SQP5 及更早快照迁移到空 client；
+- 边界：窗口外重试返回“已执行 + 空输出”，不重复执行；客户端跳号会暂缓 GC，内存暂时超窗口但正确性不受影响。
 
 测试：`DuplicateApplyIsIdempotent`、`LeaderDuplicateRequestUsesExecutedCache`、`SnapshotRestoreKeepsRequestDedup`、
-`IgnoresEmptyNoopPayload`。
+`DedupWindowBoundsMemory`、`DedupSnapshotKeepsWatermark`、`DedupClientIsolation`。
 
 ### 3.9 SQL MVP 阶段状态（与 `SQL复制MVP实现说明.md` 对齐）
 
@@ -1095,7 +1097,7 @@ checkpoint-<applied_index>/
 
 | # | 债 | 现状 | 影响 |
 |---|---|---|---|
-| U6 | `WalLog::AppendBatch` 每条记录 fsync | 组提交合并了上层批次，但分段路径仍逐条 fsync | 分段 WAL 吞吐低于单文件；P2 之后默认路径反而更慢 |
+| U6 | `WalLog::AppendBatch` 每条记录 fsync（2026-12-11 已修复） | 整批 buffer、段内一次 fsync（跨段每段一次） | — |
 | U8 | 快照/安装全量进内存 | `TakeSnapshot`、`SendSnapshotToPeer`、`InstallSnapshotChunk` 都整份读 | GB 级状态 OOM |
 | U4 | `lsn_t`/Raft index 是 `int32` | 约 21 亿上限；按 10k/s 约 2.5 天（理论） | 生产不可接受，需 64 位 + 格式迁移 |
 | U2 | 无成员变更 | `cluster_ports_` 只在启动时设置 | 不能 3→5 扩容/替换；强改数据目录可能双多数派 |
@@ -1316,14 +1318,14 @@ checkpoint-<applied_index>/
 - **追问**：没挂 `snapshot_store_` 会怎样？→ next 卡在 base 之下，AppendEntries 永远被拒；这是配置错误，daemon 要求快照与分段 WAL 一起用。
 - **危险答案**：“日志压缩后 leader 仍能用 AppendEntries 补齐。” / “follower 太短就逐条减 next，总会追上。”
 
-#### B6 ★★ 组提交到底合并了什么？为什么 `WalLog` 路径仍逐条 fsync？
+#### B6 ★★ 组提交到底合并了什么？`WalLog` 怎么做到整批 fsync？
 
-- **落点**：`WalWriter::Loop` 的合并批次；`WalFile::AppendBatch` 一次 fsync；`WalLog::AppendBatch` 循环内每条 `fflush+SyncFile`。
+- **落点**：`WalWriter::Loop` 的合并批次；`WalFile::AppendBatch` 一次 fsync；`WalLog::AppendBatch` 整批 buffer、段内一次 fsync。
 - **参考答法**：`WalWriter` 把 0.5 ms 窗口内多个任务合并成一批，`WalFile` 路径一批一次 write+fsync（实测 200 次 append → 25 次 fsync）。
-  但默认分段路径 `WalLog::AppendBatch` 目前仍逐条 fsync，组提交只合并了“上层批次”，没有吃到“整批一次 fsync”的收益。
-  这是性能债 U6，不影响正确性：fsync 之前不 ACK 的语义没变。
-- **追问**：那 200→25 的数字还能用吗？→ 必须说清是 `WalFile` 路径的历史实测；分段路径不要引用这个数字。
-- **危险答案**：“组提交已经把所有路径的 fsync 都省了。” / “逐条 fsync 是 bug，会丢数据。”
+  默认分段路径 `WalLog::AppendBatch` 也改成整批拼 buffer：段内一次 `fwrite+fflush+fsync`，跨段每段一次；
+  组提交收益在分段路径生效。fsync 之前不 ACK 的语义没变。
+- **追问**：200→25 的数字还能用吗？→ 它是 `WalFile` 路径的历史实测；`WalLog` 现在看“批次数 + 段数”，不是记录数。
+- **危险答案**：“跨段也只付一次 fsync。” / “组提交等于全局只有一次 fsync。”
 
 #### B7 ★ `FlushCommitted` 重复写盘的根因是什么？为什么 compaction 测试偶发“剩 2 条”？
 
@@ -1484,10 +1486,10 @@ checkpoint-<applied_index>/
 
 #### E3 ★ request_id 去重怎么保证“重试不重复写”？为什么去重结果必须进快照？
 
-- **落点**：`executed_requests_/results_/seen_requests_`、`RecordCommandLocked`、`ExecuteLeaderSql`、`Serialize/Restore`。
-- **参考答法**：客户端生成全局唯一 `request_id`；leader 执行前查 `executed_requests_`，命中返回缓存结果；
-  follower `Apply` 命中则跳过；快照把 `request_id + 输出` 一起持久化，装快照后重试仍能命中。
-  修过的 bug：第一版 leader 重启后按 `origin==self` 跳过自己的命令，会漏掉已提交写；现在统一按 `executed_requests_` 去重。
+- **落点**：`dedup_`（`ClientDedup{max_seq, watermark, recent}`）、`DedupHitLocked`、`RecordDedupResultLocked`、`GcDedupLocked`、`Serialize/Restore`。
+- **参考答法**：幂等键是 `(client_id, request_id)`；leader 执行前查该 client 的窗口——`recent` 命中回缓存，`<= watermark` 只回成功空输出（绝不重执行）；
+  follower `Apply` 同样跳过；快照 SQP6 把窗口一起持久化，装快照后重试仍安全。
+  GC 只在区间连续时推进 watermark，各副本按同一日志得到同一结果；窗口外重试是“已执行但输出不可用”，不是重复执行。
 - **追问**：为什么不用 Raft index 做去重键？→ index 在重试/切主后会变；客户端请求身份必须独立于日志位置。
 - **危险答案**：“客户端重试天然幂等，不需要去重表。” / “去重表放内存就行，重启丢了也无所谓。”
 
@@ -1690,7 +1692,7 @@ build-linux-debug/bin/raftctl --port 27300 --port 27301 --port 27302 --snapshot
 - [ ] 能主动说出“SQL 复制是命令级，不是 WAL 记录级”。
 - [ ] 能主动说出“没有成员变更、mTLS、PITR；token 不是 mTLS”。
 - [ ] 能主动说出“143/79.0%/TSan 0 的测量条件与不能证明什么”。
-- [ ] 能主动说出“`WalLog` 仍逐条 fsync，组提交收益没完全吃到”。
+- [ ] 能主动说出“`WalLog` 段内一次 fsync、跨段每段一次，切段还有段头/manifest 成本”。
 - [ ] 能主动说出“`lsn_t` 是 int32，长期运行会溢出”。
 - [ ] 能主动说出“Step 1 后默认 leader 读走 ReadIndex；follower 默认读返回 NOT_LEADER，只有 --stale-read 才本地旧读”。
 - [ ] 能主动说出“fence 不是自动修复；重启/装快照都保留 FENCE，只有显式 Reset/重建才清”。

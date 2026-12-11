@@ -36,7 +36,7 @@
 | follower 持久化 | `Apply` 只改内存日志，直接回 ACK | 先写 WAL + fsync，成功才回 ACK；冲突截断同步回退磁盘 | `tcp_transport.cpp`、`wal_writer.cpp`、`wal_log.cpp` |
 | 投票持久化 | `current_term/voted_for` 全内存，重启归零 | `HardState` 文件（20B + CRC），投票/抬 term 前 fsync | `hard_state.*` |
 | WAL 形态 | 单文件、无界增长 | 分段 `wal-<start>.log` + `CURRENT`，懒切段、整段 GC、段内回退 | `wal_log.*`、`wal_file.*` |
-| fsync 模型 | 持锁逐条 fsync | `WalWriter` 专用 IO 线程 + 组提交（500µs 窗口） | `wal_writer.*` |
+| fsync 模型 | 持锁逐条 fsync | `WalWriter` 专用 IO 线程 + 组提交（500µs 窗口）；`WalLog` 段内一次 fsync | `wal_writer.*` |
 | 日志压缩 | 无 | 状态机快照 + `CompactTo`/`CompactWal`；v2 `snap-<index>/{MANIFEST,state.bin}` | `snapshot_store.*`、`state_machine.h` |
 | 落后副本 | 只能 AppendEntries 追 | `next_index <= base` 走分块 InstallSnapshot（64KiB/offset/CRC/续传） | `tcp_transport.cpp`、`snapshot_store.*` |
 | 选主 | 简单选主/无心跳 | 随机选举超时 + 心跳 + PreVote 两阶段 + CheckQuorum 宽限期 | `tcp_transport.cpp` |
@@ -91,7 +91,7 @@
   - 一批任务合一次 write+fsync，唤醒等待者；
   - 调用方锁外等待，不阻塞 Raft 锁。
 - **文件**：`wal_writer.h/.cpp`。
-- **已知债**：`WalLog::AppendBatch` 内部仍逐条 fsync，分段路径没有完全吃到组提交收益（面试主动说）。
+- **已优化（2026-12-11）**：`WalLog::AppendBatch` 改为整批 buffer、段内一次 fsync，组提交收益在默认分段路径生效；跨段每段一次。
 
 ### 2.5 恢复：快照 + WAL 尾部
 
@@ -209,7 +209,7 @@
 - **两套 WAL 格式 magic**：`WAL1`（WalFile）/`WALR`（WalLog）保留，不偷偷改磁盘字节；
 - **`replicated_wal.*` harness**：保留给测试，没有删；P2-4 后位于 `src/legacy/replication/`，默认构建不编译（`BUSTUB_ENABLE_LEGACY_REPLICATION=OFF`）；
 - **BusTub 课程核心**：P0–P4 源码/测试基本未动（除 `LogManager` 集成点/测试适配）；
-- **缺口**：mTLS、成员变更、PITR/连续 WAL 归档、lease 的时钟假设、`WalLog` 逐条 fsync、int32 lsn。
+- **缺口**：mTLS、成员变更、PITR/连续 WAL 归档、lease 的时钟假设、自适应组提交窗口、int32 lsn。
 
 ---
 
@@ -232,7 +232,7 @@
 | follower ACK 前 fsync？ | 否 | 是 |
 | 投票前持久化？ | 否 | 是（HardState） |
 | WAL 无界增长？ | 是 | 分段 + GC |
-| 逐条 fsync？ | 是（持锁） | 组提交；WalLog 内部仍有逐条 fsync 债 |
+| 逐条 fsync？ | 是（持锁） | 组提交；WalLog 段内一次 fsync（跨段每段一次） |
 | 快照/InstallSnapshot？ | 无 | v2 快照 + 分块安装 |
 | PreVote/CheckQuorum？ | 无 | 有 |
 | 只提交当前任期？ | 不严格 | 是 |

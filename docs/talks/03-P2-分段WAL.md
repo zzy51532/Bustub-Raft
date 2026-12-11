@@ -80,12 +80,13 @@
   > 这样不会留下空的下一个段，段数 = ceil(条数/每段条数)，运维看文件数就能对账。”
 - **板书**：`full? → Rotate → write`
 
-### 卡 7 · 每条记录 write + fsync，但 manifest 不刷（1.5 分钟）
+### 卡 7 · 整批 write + fsync，manifest 不随记录刷（1.5 分钟）
 
-- **代码**：`wal_log.cpp:439-462`；M.3.8
+- **代码**：`wal_log.cpp` 的 `AppendBatch`；M.3.8
 - **口播**：
-  > “记录仍然逐条 fsync（正确性优先）；但 manifest 不做每条同步——
-  > 它只缓存 base_index，段列表恢复时重扫。这样省掉‘每条一次 manifest fsync’。”
+  > “`WalWriter` 先在 500µs 窗口合并上层任务，`WalLog::AppendBatch` 把整批记录拼进 buffer：
+  > 段内一次 write+fsync，跨段才每段多一次；manifest 不随记录同步——
+  > 它只缓存 base_index，段列表恢复时重扫。这样既摊薄了 fsync，也省掉每条一次 manifest fsync。”
 - **追问**：manifest 的 segment 行过时怎么办？→ 恢复时不使用它，只用于排障。
 
 ### 卡 8 · `Rotate` 的顺序（1 分钟）

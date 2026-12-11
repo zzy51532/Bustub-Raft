@@ -120,7 +120,7 @@ follower: .part 暂存 → offset 不连续就回 next_offset
 | `fsync`/`_commit` | 设备确认 | 只有它之后才允许 ACK |
 | 目录 fsync | rename/create 可见 | `CURRENT`、快照代际发布 |
 
-所以"先落盘再 ACK"在代码里是**一个顺序**，不是一句口号：`Apply` 里先 `AppendBatch`（内部逐条 fsync），
+所以"先落盘再 ACK"在代码里是**一个顺序**，不是一句口号：`Apply` 里先 `AppendBatch`（整批一次 fsync；跨段时每段一次），
 再改 `persisted_index_`，最后才设置 `reply.success=true`。
 
 ### 3.3 四个下标不要混
@@ -4108,7 +4108,7 @@ WAL 回收、SIGTERM 停机。每张图的箭头 = 真实函数/语句 + 行号�
 现状、影响、建议、验收与工作量，并区分“演示目标”和“真上线目标”的路线图。
 
 最值得先做的三件事：
-1. **WalLog 批量 fsync**：现在组提交合并了批次，但 `wal_log.cpp:448-455` 仍逐条 fsync，分段路径吞吐被抵消；
+1. **WalLog 批量 fsync（已完成）**：`WalLog::AppendBatch` 已改为整批 buffer、段内一次 fsync（跨段每段一次）；下一步可做自适应组提交窗口或 `fdatasync` 评估；
 2. **拆 `tcp_transport.cpp`（2925 行）+ 抽 `wal_record/file_util/raft_types`**：解决核心依赖测试 harness、
    记录格式 4 份实现的问题；
 3. **安全/备份/读一致性的长周期项**：目标 B 短周期项已落地（严格 ReadIndex + 可选 lease、
