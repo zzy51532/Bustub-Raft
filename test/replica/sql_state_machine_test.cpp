@@ -24,6 +24,14 @@ auto MakeCommand(std::int64_t origin, std::uint64_t request_id, const std::strin
   return command;
 }
 
+/** 显式 client 的命令：去重窗口按 client 隔离，id 只在同一 client 内单调。 */
+auto MakeClientCommand(std::int64_t origin, std::uint64_t request_id, const std::string &client_id,
+                       const std::string &sql) -> SqlCommand {
+  auto command = MakeCommand(origin, request_id, sql);
+  command.client_id = client_id;
+  return command;
+}
+
 auto MakeTxnCommand(std::int64_t origin, std::uint64_t request_id, SqlTxnOp op, const std::string &txn_id,
                     const std::string &sql) -> SqlCommand {
   SqlCommand command;
@@ -98,6 +106,102 @@ TEST(SqlStateMachineTest, LeaderDuplicateRequestUsesExecutedCache) {
   ASSERT_TRUE(state_machine.ExecuteLeaderSql(insert).ok);
   ASSERT_TRUE(state_machine.ExecuteLeaderSql(insert).ok);
   EXPECT_EQ(CountRows(&state_machine), 1U);
+}
+
+TEST(SqlStateMachineTest, DedupWindowBoundsMemory) {
+  const auto db_path = MakeTempDb("bustub_sql_dedup_window_test");
+  SqlCommandStateMachine state_machine(db_path.string(), 0);
+  state_machine.SetDedupWindowForTesting(8);
+  // client "c1"：id 1 建表，id 2..31 是 30 条 INSERT（同一 client，id 连续，满足客户端契约）。
+  ASSERT_TRUE(state_machine.ExecuteLeaderSql(MakeClientCommand(0, 1, "c1", "CREATE TABLE t(id INT);")).ok);
+  std::vector<std::string> insert_outputs;
+  for (std::uint64_t request_id = 2; request_id <= 31; request_id++) {
+    const auto result = state_machine.ExecuteLeaderSql(
+        MakeClientCommand(0, request_id, "c1", "INSERT INTO t VALUES (" + std::to_string(request_id) + ");"));
+    ASSERT_TRUE(result.ok) << "id=" << request_id << ": " << result.output;
+    insert_outputs.push_back(result.output);
+  }
+  EXPECT_EQ(CountRows(&state_machine), 30U);
+
+  const auto stats = state_machine.DedupStatsForTesting("c1");
+  EXPECT_EQ(stats.max_seq, 31U);
+  EXPECT_GE(stats.watermark, 22U);
+  EXPECT_LE(stats.recent_size, 8U);
+  EXPECT_EQ(stats.expired_total, 0U);
+
+  // 重试已收口的 id=1（建表）：只回“已执行”空输出，不重复执行（重复建表会 FENCE）。
+  const auto expired_retry = state_machine.ExecuteLeaderSql(MakeClientCommand(0, 1, "c1", "CREATE TABLE t(id INT);"));
+  EXPECT_TRUE(expired_retry.ok);
+  EXPECT_TRUE(expired_retry.output.empty());
+  EXPECT_FALSE(state_machine.Fenced());
+  EXPECT_EQ(CountRows(&state_machine), 30U);
+  EXPECT_EQ(state_machine.DedupStatsForTesting("c1").expired_total, 1U);
+
+  // 窗口内重试 id=30：命中结果缓存（回放原输出），不走“已收口”分支。
+  const auto cached_retry =
+      state_machine.ExecuteLeaderSql(MakeClientCommand(0, 30, "c1", "INSERT INTO t VALUES (30);"));
+  EXPECT_TRUE(cached_retry.ok);
+  EXPECT_EQ(cached_retry.output, insert_outputs[30 - 2]);
+  EXPECT_EQ(state_machine.DedupStatsForTesting("c1").expired_total, 1U);
+  EXPECT_EQ(CountRows(&state_machine), 30U);
+}
+
+TEST(SqlStateMachineTest, DedupSnapshotKeepsWatermark) {
+  const auto db_path = MakeTempDb("bustub_sql_dedup_snapshot_test");
+  SqlCommandStateMachine state_machine(db_path.string(), 0);
+  state_machine.SetDedupWindowForTesting(8);
+  Apply(&state_machine, MakeClientCommand(0, 1, "c1", "CREATE TABLE t(id INT);"));
+  for (std::uint64_t request_id = 2; request_id <= 21; request_id++) {
+    Apply(&state_machine,
+          MakeClientCommand(0, request_id, "c1", "INSERT INTO t VALUES (" + std::to_string(request_id) + ");"));
+  }
+  ASSERT_EQ(CountRows(&state_machine), 20U);
+  const auto before = state_machine.DedupStatsForTesting("c1");
+  ASSERT_GT(before.watermark, 0U);
+
+  std::vector<char> snapshot;
+  ASSERT_TRUE(state_machine.Serialize(&snapshot));
+  const auto restored_path = MakeTempDb("bustub_sql_dedup_snapshot_test2");
+  SqlCommandStateMachine restored(restored_path.string(), 0);
+  ASSERT_TRUE(restored.Restore(snapshot.data(), snapshot.size()));
+
+  // SQP6 必须把 watermark/recent 原样带过来，否则重启后窗口外的 id 会被重新执行。
+  const auto after = restored.DedupStatsForTesting("c1");
+  EXPECT_EQ(after.max_seq, before.max_seq);
+  EXPECT_EQ(after.watermark, before.watermark);
+  EXPECT_EQ(after.recent_size, before.recent_size);
+  EXPECT_EQ(after.expired_total, 0U);
+
+  // ResultForRequest 没有 client 维度：先扫 recent（精确输出），再退化为 watermark 命中。
+  SqlExecutionResult cached_result;
+  EXPECT_TRUE(restored.ResultForRequest(21, &cached_result));  // recent 命中
+  EXPECT_TRUE(restored.ResultForRequest(5, &cached_result));   // 已收口：true + 空输出
+  EXPECT_TRUE(cached_result.output.empty());
+  EXPECT_FALSE(restored.ResultForRequest(30, &cached_result));  // 既没缓存也没收口
+
+  // 重试已收口的 id=1（建表）：不重复执行（重复建表会 FENCE），行数不变。
+  Apply(&restored, MakeClientCommand(0, 1, "c1", "CREATE TABLE t(id INT);"));
+  EXPECT_FALSE(restored.Fenced());
+  EXPECT_EQ(CountRows(&restored), 20U);
+  EXPECT_EQ(restored.DedupStatsForTesting("c1").expired_total, 1U);
+
+  // 恢复后新 id 正常执行，窗口还能继续推进。
+  Apply(&restored, MakeClientCommand(0, 22, "c1", "INSERT INTO t VALUES (22);"));
+  EXPECT_FALSE(restored.Fenced());
+  EXPECT_EQ(CountRows(&restored), 21U);
+}
+
+TEST(SqlStateMachineTest, DedupClientIsolation) {
+  const auto db_path = MakeTempDb("bustub_sql_dedup_client_test");
+  SqlCommandStateMachine state_machine(db_path.string(), 0);
+  ASSERT_TRUE(state_machine.ExecuteLeaderSql(MakeClientCommand(0, 1, "setup", "CREATE TABLE t(id INT);")).ok);
+  // 不同 client 的相同 request_id 是不同请求：两行都要插入（旧全局集合会吞掉第二次）。
+  ASSERT_TRUE(state_machine.ExecuteLeaderSql(MakeClientCommand(0, 1, "c1", "INSERT INTO t VALUES (1);")).ok);
+  ASSERT_TRUE(state_machine.ExecuteLeaderSql(MakeClientCommand(0, 1, "c2", "INSERT INTO t VALUES (2);")).ok);
+  EXPECT_EQ(CountRows(&state_machine), 2U);
+  // 同一 client 的重试仍被窗口拦住。
+  ASSERT_TRUE(state_machine.ExecuteLeaderSql(MakeClientCommand(0, 1, "c1", "INSERT INTO t VALUES (1);")).ok);
+  EXPECT_EQ(CountRows(&state_machine), 2U);
 }
 
 TEST(SqlStateMachineTest, SnapshotRestoreKeepsRequestDedup) {
@@ -265,7 +369,8 @@ TEST(SqlStateMachineTest, LegacySqp3SnapshotRestores) {
   std::vector<char> current;
   ASSERT_TRUE(state_machine.Serialize(&current));
 
-  // 解析 SQP5: magic/version/request_count/(req,out)/completed/(txn,bool)/db_size/DAT1
+  // 解析 SQP6: magic/version/client_count/(client_id,max_seq,watermark,recent_count,(req,out)*)*
+  //            /completed_count/(txn,bool)*/db_size/DAT1
   auto get_u32 = [](const std::vector<char> &data, std::size_t *offset) {
     std::uint32_t value = 0;
     for (int shift = 0; shift < 32; shift += 8) {
@@ -281,12 +386,19 @@ TEST(SqlStateMachineTest, LegacySqp3SnapshotRestores) {
     return value;
   };
   std::size_t offset = 4;
-  ASSERT_EQ(get_u32(current, &offset), 5U);
-  const auto request_count = get_u32(current, &offset);
-  for (std::uint32_t i = 0; i < request_count; i++) {
-    (void)get_u64(current, &offset);
-    const auto length = get_u32(current, &offset);
-    offset += length;
+  ASSERT_EQ(get_u32(current, &offset), 6U);
+  const auto client_count = get_u32(current, &offset);
+  for (std::uint32_t c = 0; c < client_count; c++) {
+    const auto client_length = get_u32(current, &offset);
+    offset += client_length;
+    (void)get_u64(current, &offset);  // max_seq
+    (void)get_u64(current, &offset);  // watermark
+    const auto recent_count = get_u32(current, &offset);
+    for (std::uint32_t r = 0; r < recent_count; r++) {
+      (void)get_u64(current, &offset);
+      const auto length = get_u32(current, &offset);
+      offset += length;
+    }
   }
   const auto completed_count = get_u32(current, &offset);
   for (std::uint32_t i = 0; i < completed_count; i++) {

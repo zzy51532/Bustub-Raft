@@ -463,23 +463,37 @@ auto WalLog::AppendBatch(const std::vector<WalEntry> &entries, std::string *erro
   if (active_ == nullptr && !OpenActive(error)) {
     return false;
   }
+  // WHY 先整批校验：EncodeRecord 唯一的失败原因就是 payload 超限（wal::kMaxPayloadBytes），
+  // 且它在动缓冲之前就返回 false。先把整批的长度扫一遍，语义才是"要么整批写、要么一条都
+  // 不写"——批中间某条超限时不会把前半批（甚至已经切段）落盘、后半批丢掉。
+  std::size_t expected_bytes = 0;  // 整批编码后的字节数：一次 reserve 到位，避免边编码边扩容
   for (const auto &entry : entries) {
-    // WHY 懒切段：写之前先判满，不会留下"空的下一个段"；段数正好 = ceil(条数/每段条数)，
-    // 运维看文件就能对上账。
-    if (active_records_ >= segment_entries_ || active_bytes_ >= segment_bytes_) {
-      if (!Rotate(error)) {
-        return false;
-      }
-    }
-    std::vector<char> record;
-    if (!wal::EncodeRecord(entry, wal::kFormatWalR, &record)) {
+    if (entry.payload.size() > wal::kMaxPayloadBytes) {
       if (error != nullptr) {
         *error = "payload too large";
       }
       return false;
     }
+    expected_bytes += wal::kHeaderBytes + entry.payload.size() + 4;
+  }
 
-    if (std::fwrite(record.data(), 1, record.size(), active_) != record.size() || std::fflush(active_) != 0 ||
+  // WHY 整批一次 fsync 而不是逐条：WalWriter 已经在一个组提交窗口里把多个任务合并成一批
+  // （见 wal_writer.cpp），这里再逐条 fwrite+fflush+SyncFile 等于把一次组提交拆成 N 次磁盘
+  // 屏障。做法对齐 WalFile::AppendBatch：整批记录先拼进一个 buffer，段内只付一次 fsync，
+  // 只有跨段边界才多付一次（切段本身还要同步段头/manifest）。
+  std::vector<char> buffer;
+  buffer.reserve(expected_bytes);
+  std::size_t buffered_records = 0;  // 已编码进 buffer、尚未落盘（fsync）的条数
+  std::uint64_t buffered_bytes = 0;  // 同上，按记录字节计（不含段头）
+
+  // 把 buffer 一次落盘：一次 fwrite、一次 fflush、一次 SyncFile；成功才记账。
+  // FAILURE: 写/同步失败直接返回 false（不重试、不吞错），且不更新任何计数——调用方看到的
+  // 记录数/段大小仍以真正落盘的内容为准（与旧的逐条路径一致）。
+  auto flush = [&]() -> bool {
+    if (buffered_records == 0) {
+      return true;
+    }
+    if (std::fwrite(buffer.data(), 1, buffer.size(), active_) != buffer.size() || std::fflush(active_) != 0 ||
         !SyncFile(active_)) {
       if (error != nullptr) {
         *error = "segment write failed";
@@ -487,15 +501,40 @@ auto WalLog::AppendBatch(const std::vector<WalEntry> &entries, std::string *erro
       return false;
     }
     fsync_count_++;
-    active_bytes_ += record.size();
-    active_records_++;
-    total_records_++;
-    tracked_bytes_ += record.size();
+    active_bytes_ += buffered_bytes;
+    active_records_ += buffered_records;
+    total_records_ += buffered_records;
+    tracked_bytes_ += buffered_bytes;
     segments_.back().records = active_records_;
+    buffer.clear();
+    buffered_records = 0;
+    buffered_bytes = 0;
+    return true;
+  };
+
+  for (const auto &entry : entries) {
+    // WHY 懒切段：写之前先判满，不会留下"空的下一个段"；段数正好 = ceil(条数/每段条数)，
+    // 运维看文件就能对上账。判满必须把"本批还没落盘的 buffered"一起算进去，否则一个大批次
+    // 会把当前段写成远超阈值的巨型段。
+    if (active_records_ + buffered_records >= segment_entries_ ||
+        active_bytes_ + buffered_bytes >= segment_bytes_) {
+      if (!flush() || !Rotate(error)) {
+        return false;
+      }
+      // Rotate 顺手更新 CURRENT manifest（只记 base_index/段列表，恢复以目录为准）：
+      // manifest 不随记录同步，省下的是"每条一次 manifest fsync"的固定开销。
+    }
+    const std::size_t record_bytes = wal::kHeaderBytes + entry.payload.size() + 4;
+    if (!wal::EncodeRecord(entry, wal::kFormatWalR, &buffer)) {
+      if (error != nullptr) {
+        *error = "payload too large";
+      }
+      return false;
+    }
+    buffered_bytes += record_bytes;
+    buffered_records++;
   }
-  // manifest 不逐条同步：它只缓存 base_index，段列表以目录为准；省下的是"每条一次
-  // manifest fsync"的固定开销。
-  return true;
+  return flush();  // 批末尾把本段剩余记录一次落盘
 }
 
 auto WalLog::Rotate(std::string *error) -> bool {

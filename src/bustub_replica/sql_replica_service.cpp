@@ -310,6 +310,7 @@ auto SqlReplicaService::Handle(const replication::SqlRequest &request) -> replic
   SqlCommand command;
   command.origin_node = options_.self_node;
   command.request_id = request.request_id;
+  command.client_id = request.client_id;  // 去重窗口按 client 分组；旧实现只按 request_id 全局去重
   command.sql = request.sql;
   const auto payload = command.Encode();
   if (payload.empty()) {

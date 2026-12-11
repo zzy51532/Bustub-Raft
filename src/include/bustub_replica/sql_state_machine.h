@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -22,11 +23,17 @@ namespace bustub::replica {
 using SqlExecutionResult = SqlExecResult;
 
 /**
+ * 每个 client 的去重结果窗口大小（结果缓存条数的目标上界，见 GcDedupLocked）。
+ * 生产固定为 4096，不做运行期配置——窗口必须是确定性常量，否则不同副本的 GC 水位会分叉。
+ */
+inline constexpr std::uint64_t kDedupWindow = 4096;
+
+/**
  * 命令级 SQL 状态机：
  *   - payload = SqlCommand 编码；
  *   - Apply：把命令按 Raft 顺序执行到本地 BusTub；
  *   - Serialize/Restore：整库逻辑 checkpoint（CREATE TABLE / CREATE INDEX / INSERT）
- *     + request_id 去重表。不再只存命令日志。
+ *     + per-client 有界 request_id 去重窗口（SQP6）。不再只存命令日志。
  *
  * 这是 MVP 路线；真正的 WAL 记录级复制需要扩展 BusTub LogRecord 的 index/catalog 字段。
  */
@@ -88,7 +95,42 @@ class SqlCommandStateMachine final : public replication::StateMachine, public Sq
   /** 列出当前进行中的事务 id；无存储层时返回空表。 */
   auto ActiveTxnIds() const -> std::vector<std::string>;
 
+  /**
+   * 测试钩子：调整 per-client 去重窗口（仅测试用；请在灌请求之前调用）。
+   * 生产路径永远用 kDedupWindow，避免各副本窗口不同导致 watermark 分叉。
+   */
+  void SetDedupWindowForTesting(std::uint64_t window);
+
+  /** 测试钩子：观察某个 client 的去重/GC 状态（仅测试用）。 */
+  struct DedupStats {
+    std::uint64_t max_seq{0};        // 已执行的最大 request_id
+    std::uint64_t watermark{0};      // <= watermark 的请求已收口（只回“已执行”空输出）
+    std::size_t recent_size{0};      // 仍在结果缓存中的请求数
+    std::uint64_t expired_total{0};  // 全状态机累计的“收口命中”次数
+  };
+  auto DedupStatsForTesting(const std::string &client_id) const -> DedupStats;
+
  private:
+  /**
+   * 一个 client 的去重窗口：
+   *   - watermark 及以下的请求已收口，结果可能已被 GC，只能回“已执行”空输出；
+   *   - (watermark, max_seq] 的结果缓存在 recent 里，正常是一条紧挨一条的连续区间。
+   */
+  struct ClientDedup {
+    std::uint64_t max_seq{0};
+    std::uint64_t watermark{0};
+    std::unordered_map<std::uint64_t, std::string> recent;
+  };
+
+  /** 判定是否已有结论：true 表示不要执行（result 已填充）；false 表示需要执行。 */
+  auto DedupHitLocked(const std::string &client_id, std::uint64_t request_id, SqlExecutionResult *result) -> bool;
+  /** 成功执行后登记结果，并尝试按窗口回收。 */
+  void RecordDedupResultLocked(const std::string &client_id, std::uint64_t request_id, const std::string &output);
+  /** 确定性 GC：只有 (watermark, max_seq] 连续无空洞时才推进 watermark。 */
+  void GcDedupLocked(ClientDedup *client);
+  /** 旧快照迁移：把没有 client 维度的全局 request 表归到空 client。 */
+  void AdoptLegacyRequestsLocked(const std::vector<std::pair<std::uint64_t, std::string>> &requests);
+
   auto BeginTxnLocked(const std::string &txn_id, timestamp_t read_ts) -> bool;
   auto BeginSessionLocked(const std::string &client_id, const std::string &txn_id) -> bool;
   void EndSessionForTxnLocked(const std::string &txn_id);
@@ -100,16 +142,19 @@ class SqlCommandStateMachine final : public replication::StateMachine, public Sq
   auto ExecuteLocked(const std::string &sql) -> SqlExecutionResult;
   void RecordCommandLocked(const SqlCommand &command);
   void FenceLocked(const std::string &reason);
+  /** 写 SQP6 头（magic/version/per-client 去重窗口/completed_txns/db_size）；调用方须已持锁。 */
+  void SerializeHeaderLocked(std::vector<char> *out, std::uint64_t database_size);
 
-  auto SnapshotFormatVersion() const -> std::uint32_t { return 5; }
+  auto SnapshotFormatVersion() const -> std::uint32_t { return 6; }
 
   std::string db_path_;
   int self_node_;
   std::unique_ptr<StorageEngine> storage_;
   std::vector<SqlCommand> commands_;
   std::unordered_set<std::uint64_t> seen_requests_;
-  std::unordered_set<std::uint64_t> executed_requests_;
-  std::unordered_map<std::uint64_t, std::string> results_;
+  std::unordered_map<std::string, ClientDedup> dedup_;  // client_id -> 有界去重窗口
+  std::uint64_t dedup_window_{kDedupWindow};
+  std::uint64_t dedup_expired_total_{0};
   std::unordered_map<std::string, bool> completed_txns_;  // true=committed, false=aborted
   std::unordered_map<std::string, std::string> sessions_;  // client_id -> active txn_id
   bool fenced_{false};

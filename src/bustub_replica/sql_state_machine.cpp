@@ -3,7 +3,10 @@
 //===----------------------------------------------------------------------===//
 // SQL 命令状态机：Raft apply 侧的确定性回放（decode → request_id 去重 → 事务/执行 → 失败 FENCE）。
 //
-// CONTRACT: 同一 request_id 只执行一次；apply 顺序 = Raft 日志顺序，事务时间戳取 entry.index。
+// CONTRACT: 同一 (client_id, request_id) 只执行一次；apply 顺序 = Raft 日志顺序，事务时间戳取 entry.index。
+// CONTRACT: 去重表是 per-client 的有界窗口：watermark 及以下视为“已执行但输出可能已 GC”，
+//           只回成功空输出；窗口内 (watermark, max_seq] 缓存原始输出。GC 只看状态、不看墙钟，
+//           保证所有副本按同一日志得到同一 watermark（细节见 GcDedupLocked）。
 // CONTRACT: apply 失败不回滚 Raft（日志已提交），只置 FENCE 拒绝服务；FENCE 落盘、跨重启生效。
 // 阅读：只读构造/FENCE/去重与事务/Apply 两段；Serialize 起约 500 行是快照序列化（含历史格式兼容）。
 // 文档：docs/代码阅读地图.md（主链）、docs/整合/36_系统总体结构.md（分层）、docs/整合/34_崩溃矩阵与恢复语义.md（FENCE）。
@@ -98,10 +101,17 @@ auto SqlCommandStateMachine::ExecuteLocked(const std::string &sql) -> SqlExecuti
   return storage_->ExecuteLocal(sql);
 }
 
-// CONTRACT: 两个去重集合分工不同——seen_requests_ 只保证 commands_ 不重复追加（历史记录，
-//           不进快照、不参与执行判定）；executed_requests_ 才是"已执行"权威集合（进 SQP5 快照）。
-//           命令日志上限 kMaxCommandLogEntries 只防内存膨胀，超限只告警、不阻塞 apply。
+// CONTRACT: 两个去重结构分工不同——seen_requests_ 只保证 commands_ 不重复追加（历史记录，
+//           不进快照、不参与执行判定）；dedup_ 才是“已执行”权威状态（per-client 有界窗口，
+//           进 SQP6 快照）。命令日志上限 kMaxCommandLogEntries 只防内存膨胀，超限只告警、不阻塞 apply。
 void SqlCommandStateMachine::RecordCommandLocked(const SqlCommand &command) {
+  // WHY: watermark 及以下的请求已经收口（结果可能已 GC），重试不应再进 commands_ 历史；
+  //      否则恢复后 seen_requests_ 只恢复了窗口内 id，旧请求的重复重放会把 commands_ 再撑大。
+  const auto dedup_it = dedup_.find(command.client_id);
+  if (dedup_it != dedup_.end() && dedup_it->second.watermark != 0 &&
+      command.request_id <= dedup_it->second.watermark) {
+    return;
+  }
   if (commands_.size() >= kMaxCommandLogEntries) {
     replication::Logger::Event(replication::LogLevel::kWarn, "sql_command_log_too_large",
                                {{"node", std::to_string(self_node_)}});
@@ -185,15 +195,135 @@ auto SqlCommandStateMachine::AbortTxn(const std::string &txn_id) -> bool {
   return AbortTxnLocked(txn_id).ok;
 }
 
+// CONTRACT: 签名没有 client 维度（当前无生产调用方，sql_replica_service.cpp 未使用它）。
+//           先在所有 client 的窗口里找精确结果；找不到再退化为“任一 client 已收口该 id”，
+//           后者只表示“已执行、输出不可用”，按现有语义返回 true + 空输出。
 auto SqlCommandStateMachine::ResultForRequest(std::uint64_t request_id, SqlExecutionResult *result) const -> bool {
   std::scoped_lock lock(mutex_);
-  const auto it = results_.find(request_id);
-  if (it == results_.end()) {
+  for (const auto &entry : dedup_) {
+    const auto cached = entry.second.recent.find(request_id);
+    if (cached != entry.second.recent.end()) {
+      result->ok = true;
+      result->output = cached->second;
+      return true;
+    }
+  }
+  for (const auto &entry : dedup_) {
+    if (entry.second.watermark != 0 && request_id <= entry.second.watermark) {
+      result->ok = true;
+      result->output.clear();
+      return true;
+    }
+  }
+  return false;
+}
+
+void SqlCommandStateMachine::SetDedupWindowForTesting(std::uint64_t window) {
+  std::scoped_lock lock(mutex_);
+  dedup_window_ = window;
+}
+
+auto SqlCommandStateMachine::DedupStatsForTesting(const std::string &client_id) const -> DedupStats {
+  std::scoped_lock lock(mutex_);
+  DedupStats stats;
+  stats.expired_total = dedup_expired_total_;
+  const auto it = dedup_.find(client_id);
+  if (it != dedup_.end()) {
+    stats.max_seq = it->second.max_seq;
+    stats.watermark = it->second.watermark;
+    stats.recent_size = it->second.recent.size();
+  }
+  return stats;
+}
+
+// CONTRACT: 去重语义 = at-most-once，任何分支都只会“不执行”，不会“再执行一次”：
+//   1) request_id <= watermark —— 已收口：结果可能已被 GC，只回 {true, ""}；
+//      这是“已执行但输出不可用”，不是“未执行”，绝不能再执行。
+//   2) recent 命中 —— 回放首次执行的输出。
+//   3) 都没有 —— 需要执行（调用方执行成功后必须调 RecordDedupResultLocked 登记）。
+// 说明：不同 client 的相同 request_id 视为不同请求（旧全局集合会互相误伤，这是本设计的行为变化）；
+//       客户端契约是同一 client 的 request_id 单调递增、基本连续。
+// 边界：request_id 从 1 开始（replica_app 的 next_request_id 初值即 1），因此 watermark==0 是
+//       “尚未收口任何 id”的哨兵，单独排除它，避免把从未执行过的 request_id=0 误判成已执行。
+auto SqlCommandStateMachine::DedupHitLocked(const std::string &client_id, std::uint64_t request_id,
+                                            SqlExecutionResult *result) -> bool {
+  const auto it = dedup_.find(client_id);
+  if (it == dedup_.end()) {
+    return false;
+  }
+  auto &client = it->second;
+  if (client.watermark != 0 && request_id <= client.watermark) {
+    dedup_expired_total_++;
+    result->ok = true;
+    result->output.clear();
+    return true;
+  }
+  const auto cached = client.recent.find(request_id);
+  if (cached == client.recent.end()) {
     return false;
   }
   result->ok = true;
-  result->output = it->second;
+  result->output = cached->second;
   return true;
+}
+
+void SqlCommandStateMachine::RecordDedupResultLocked(const std::string &client_id, std::uint64_t request_id,
+                                                     const std::string &output) {
+  auto &client = dedup_[client_id];
+  client.recent[request_id] = output;
+  client.max_seq = std::max(client.max_seq, request_id);
+  GcDedupLocked(&client);
+}
+
+// CONTRACT: GC 必须是确定性的——只看状态（max_seq/watermark/recent 大小），不看墙钟、不看内存压力，
+//           所有副本按同一 Raft 顺序执行后得到同一 watermark，快照才能互相兼容。
+// WHY 只有连续无空洞才推进：recent 里所有 key 都 > watermark，区间 (watermark, max_seq] 一共有
+//           max_seq - watermark 个 id；只有 recent.size() 恰好等于它才说明每个 id 都有结果，
+//           此时把 watermark 推到 max_seq - window 是安全的。一旦有空洞（客户端跳号、旧快照迁移、
+//           跨 client 混排），宁可停在原地让内存暂时超过 kDedupWindow，也不把“从未执行”的旧 id
+//           误判成“已执行”——那会静默丢请求，比多占内存严重得多。
+void SqlCommandStateMachine::GcDedupLocked(ClientDedup *client) {
+  if (client->max_seq <= client->watermark) {
+    return;
+  }
+  if (client->max_seq - client->watermark <= dedup_window_) {
+    return;
+  }
+  const auto candidate = client->max_seq - dedup_window_;
+  if (candidate <= client->watermark) {
+    return;
+  }
+  if (client->recent.size() != client->max_seq - client->watermark) {
+    return;  // 区间有空洞：保持现状，等待后续请求把空洞补齐。
+  }
+  client->watermark = candidate;
+  for (auto it = client->recent.begin(); it != client->recent.end();) {
+    if (it->first <= candidate) {
+      it = client->recent.erase(it);
+    } else {
+      ++it;
+    }
+  }
+}
+
+// 迁移：SQP5 及更早快照没有 client 维度（旧 executed_requests_/results_ 是全局表），
+//       只能把旧请求整体归到空 client id ""。max_seq 取最大旧 id，watermark 固定 0——
+//       旧表混有不同 client 的 id、可能本来就有空洞，没有证据证明 (0, max_seq] 连续，
+//       不能提前收口（这段数据可能直到下次压实前都不 GC，属可接受的一次性兼容成本）。
+void SqlCommandStateMachine::AdoptLegacyRequestsLocked(
+    const std::vector<std::pair<std::uint64_t, std::string>> &requests) {
+  dedup_.clear();
+  dedup_expired_total_ = 0;
+  if (requests.empty()) {
+    return;
+  }
+  auto &legacy = dedup_[std::string()];
+  for (const auto &[request_id, output] : requests) {
+    legacy.recent[request_id] = output;
+    legacy.max_seq = std::max(legacy.max_seq, request_id);
+    // 保持旧行为：历史已执行的 id 不再重复进 commands_。
+    seen_requests_.insert(request_id);
+  }
 }
 
 auto SqlCommandStateMachine::ActiveTxnIds() const -> std::vector<std::string> {
@@ -265,7 +395,7 @@ auto SqlCommandStateMachine::ExecuteTxnSqlLocked(const std::string &txn_id, cons
 
 // CONTRACT: completed_txns_ 缓存事务终态：COMMIT/ABORT 被重放、或客户端换新 request_id 重试时，
 //           直接返回首次结果，不能二次提交/回滚（事务已从 storage_ 移除，再提交会失败并触发 FENCE）。
-//           终态随 SQP5 快照保存，重启/换主恢复后仍幂等——见 CommitRetryAfterCompletedIsIdempotent。
+//           终态随 SQP6 快照保存，重启/换主恢复后仍幂等——见 CommitRetryAfterCompletedIsIdempotent。
 auto SqlCommandStateMachine::CommitTxnLocked(const std::string &txn_id, timestamp_t commit_ts) -> SqlExecutionResult {
   const auto completed = completed_txns_.find(txn_id);
   if (completed != completed_txns_.end()) {
@@ -322,12 +452,12 @@ auto SqlCommandStateMachine::ExecuteLeaderSql(const SqlCommand &command) -> SqlE
   }
   RecordCommandLocked(command);
   // CONTRACT: 生产调用点都在 Propose 成功之后；Propose 返回 success 前已由 ApplyCommitted 应用过本条
-  //           （W4），因此这里通常命中 executed_requests_、返回缓存输出——真正执行发生在 Apply。
+  //           （W4），因此这里通常命中去重窗口、返回缓存输出——真正执行发生在 Apply。
   //           只有单元测试直接调用本函数时，这里才是首次执行（LeaderDuplicateRequestUsesExecutedCache）。
-  if (executed_requests_.find(command.request_id) != executed_requests_.end()) {
-    // 重试/切主后：请求已执行过，返回成功（原始输出可能不在内存里，返回空输出）。
-    const auto cached = results_.find(command.request_id);
-    return SqlExecutionResult{true, cached == results_.end() ? "" : cached->second};
+  SqlExecutionResult cached{true, ""};
+  if (DedupHitLocked(command.client_id, command.request_id, &cached)) {
+    // 重试/切主后：请求已执行过；窗口外原始输出可能已 GC，返回成功 + 空输出（绝不重复执行）。
+    return cached;
   }
   SqlExecutionResult result{true, ""};
   if (command.txn_op == SqlTxnOp::kBegin) {
@@ -346,14 +476,13 @@ auto SqlCommandStateMachine::ExecuteLeaderSql(const SqlCommand &command) -> SqlE
     FenceLocked("leader execute failed after commit: " + result.output);
     return result;
   }
-  executed_requests_.insert(command.request_id);
-  results_[command.request_id] = result.output;
+  RecordDedupResultLocked(command.client_id, command.request_id, result.output);
   return result;
 }
 
 // CONTRACT: apply 顺序 = Raft 日志顺序；事务时间戳取 entry.index（read_ts/commit_ts），让各副本
 //           从同一条日志得到同一 MVCC 时间戳，而不是各自的本地时钟——这是确定性重放的前提。
-//           幂等：executed_requests_ 命中即跳过；失败（decode/执行）不回滚已提交日志，只 FENCE。
+//           幂等：去重窗口命中（含 watermark 收口）即跳过；失败（decode/执行）不回滚已提交日志，只 FENCE。
 void SqlCommandStateMachine::Apply(const replication::WalEntry &entry) {
   if (entry.payload.empty()) {
     return;  // leader no-op
@@ -373,8 +502,9 @@ void SqlCommandStateMachine::Apply(const replication::WalEntry &entry) {
     return;
   }
   RecordCommandLocked(command.value());
-  if (executed_requests_.find(command->request_id) != executed_requests_.end()) {
-    return;  // 幂等：leader handler / 快照 / 重放已执行过
+  SqlExecutionResult cached{true, ""};
+  if (DedupHitLocked(command->client_id, command->request_id, &cached)) {
+    return;  // 幂等：leader handler / 快照 / 重放已执行过（或已收口，输出不可用）
   }
   SqlExecutionResult result{true, ""};
   if (command->txn_op == SqlTxnOp::kBegin) {
@@ -404,8 +534,47 @@ void SqlCommandStateMachine::Apply(const replication::WalEntry &entry) {
     FenceLocked("apply failed: " + result.output);
     return;
   }
-  executed_requests_.insert(command->request_id);
-  results_[command->request_id] = result.output;
+  RecordDedupResultLocked(command->client_id, command->request_id, result.output);
+}
+
+// SQP6 头：magic + version + per-client 去重窗口 + completed_txns + database_size。
+// WHY 排序输出：unordered_map 的迭代顺序不稳定，排序后同一状态的快照字节可复现，便于比对/排障。
+// WHY 不存 seen_requests_/commands_：命令日志只是内存历史，不进快照；去重窗口之外的 id 已 GC，
+//       无法也无需重建（旧 v5 快照迁移时会尽量恢复，见 AdoptLegacyRequestsLocked）。
+void SqlCommandStateMachine::SerializeHeaderLocked(std::vector<char> *out, std::uint64_t database_size) {
+  constexpr char kMagic6[4] = {'S', 'Q', 'P', '6'};
+  out->insert(out->end(), kMagic6, kMagic6 + sizeof(kMagic6));
+  PutU32(out, 6);
+  PutU32(out, static_cast<std::uint32_t>(dedup_.size()));
+  std::vector<std::string> client_ids;
+  client_ids.reserve(dedup_.size());
+  for (const auto &entry : dedup_) {
+    client_ids.push_back(entry.first);
+  }
+  std::sort(client_ids.begin(), client_ids.end());
+  for (const auto &client_id : client_ids) {
+    const auto &client = dedup_.at(client_id);
+    PutString(out, client_id);
+    PutU64(out, client.max_seq);
+    PutU64(out, client.watermark);
+    PutU32(out, static_cast<std::uint32_t>(client.recent.size()));
+    std::vector<std::uint64_t> request_ids;
+    request_ids.reserve(client.recent.size());
+    for (const auto &entry : client.recent) {
+      request_ids.push_back(entry.first);
+    }
+    std::sort(request_ids.begin(), request_ids.end());
+    for (const auto request_id : request_ids) {
+      PutU64(out, request_id);
+      PutString(out, client.recent.at(request_id));
+    }
+  }
+  PutU32(out, static_cast<std::uint32_t>(completed_txns_.size()));
+  for (const auto &[txn_id, committed] : completed_txns_) {
+    PutString(out, txn_id);
+    out->push_back(static_cast<char>(committed ? 1 : 0));
+  }
+  PutU64(out, database_size);
 }
 
 auto SqlCommandStateMachine::Serialize(std::vector<char> *state) -> bool {
@@ -418,26 +587,92 @@ auto SqlCommandStateMachine::Serialize(std::vector<char> *state) -> bool {
     return false;
   }
   state->clear();
-  constexpr char kMagic5[4] = {'S', 'Q', 'P', '5'};
-  state->insert(state->end(), kMagic5, kMagic5 + sizeof(kMagic5));
-  PutU32(state, 5);
-  PutU32(state, static_cast<std::uint32_t>(executed_requests_.size()));
-  for (const auto request_id : executed_requests_) {
-    PutU64(state, request_id);
-    const auto result = results_.find(request_id);
-    PutString(state, result == results_.end() ? "" : result->second);
-  }
-  PutU32(state, static_cast<std::uint32_t>(completed_txns_.size()));
-  for (const auto &[txn_id, committed] : completed_txns_) {
-    PutString(state, txn_id);
-    state->push_back(static_cast<char>(committed ? 1 : 0));
-  }
-  PutU64(state, static_cast<std::uint64_t>(database.size()));
+  SerializeHeaderLocked(state, static_cast<std::uint64_t>(database.size()));
   state->insert(state->end(), database.begin(), database.end());
   return true;
 }
 
 auto SqlCommandStateMachine::Restore(const char *data, std::size_t size) -> bool {
+  // SQP6（当前格式）：per-client 去重窗口 + completed_txns + engine database blob。
+  // 先识别最新格式，再走下面的 SQP3/SQP4/SQP5 兼容路径（历史快照格式不能改）。
+  constexpr char kMagic6[4] = {'S', 'Q', 'P', '6'};
+  if (size >= sizeof(kMagic6) && std::memcmp(data, kMagic6, sizeof(kMagic6)) == 0) {
+    std::size_t offset = sizeof(kMagic6);
+    std::uint32_t version = 0;
+    std::uint32_t client_count = 0;
+    if (!GetU32(data, size, &offset, &version) || version != 6 || !GetU32(data, size, &offset, &client_count) ||
+        client_count > kMaxCommandLogEntries) {
+      return false;
+    }
+    std::vector<std::pair<std::string, ClientDedup>> clients;
+    clients.reserve(client_count);
+    for (std::uint32_t i = 0; i < client_count; i++) {
+      std::string client_id;
+      std::uint64_t max_seq = 0;
+      std::uint64_t watermark = 0;
+      std::uint32_t recent_count = 0;
+      if (!GetString(data, size, &offset, &client_id) || !GetU64(data, size, &offset, &max_seq) ||
+          !GetU64(data, size, &offset, &watermark) || !GetU32(data, size, &offset, &recent_count) ||
+          recent_count > kMaxCommandLogEntries) {
+        return false;
+      }
+      ClientDedup client;
+      client.max_seq = max_seq;
+      client.watermark = watermark;
+      client.recent.reserve(recent_count);
+      for (std::uint32_t r = 0; r < recent_count; r++) {
+        std::uint64_t request_id = 0;
+        std::string output;
+        if (!GetU64(data, size, &offset, &request_id) || !GetString(data, size, &offset, &output)) {
+          return false;
+        }
+        client.recent[request_id] = std::move(output);
+      }
+      clients.emplace_back(std::move(client_id), std::move(client));
+    }
+    std::uint32_t completed_count = 0;
+    if (!GetU32(data, size, &offset, &completed_count) || completed_count > kMaxCommandLogEntries) {
+      return false;
+    }
+    std::vector<std::pair<std::string, bool>> completed;
+    completed.reserve(completed_count);
+    for (std::uint32_t i = 0; i < completed_count; i++) {
+      std::string txn_id;
+      if (!GetString(data, size, &offset, &txn_id) || offset >= size) {
+        return false;
+      }
+      completed.emplace_back(std::move(txn_id), data[offset++] != 0);
+    }
+    std::uint64_t database_size = 0;
+    if (!GetU64(data, size, &offset, &database_size) ||
+        database_size != static_cast<std::uint64_t>(size - offset)) {
+      return false;
+    }
+    std::scoped_lock lock(mutex_);
+    AbortAllTxnsLocked();
+    if (!storage_->RestoreDatabase(data + offset, static_cast<std::size_t>(database_size))) {
+      FenceLocked("snapshot restore failed");
+      return false;
+    }
+    commands_.clear();
+    seen_requests_.clear();
+    completed_txns_.clear();
+    sessions_.clear();
+    dedup_.clear();
+    dedup_expired_total_ = 0;
+    for (auto &[client_id, client] : clients) {
+      // 窗口内的 id 已经是确定执行过的，恢复 seen_requests_ 以免它们再进 commands_ 历史。
+      for (const auto &entry : client.recent) {
+        seen_requests_.insert(entry.first);
+      }
+      dedup_[std::move(client_id)] = std::move(client);
+    }
+    for (const auto &[txn_id, committed] : completed) {
+      completed_txns_[txn_id] = committed;
+    }
+    return true;
+  }
+
   // 旧 SQP3（内存物理快照）兼容：catalog + index DDL + db + request/completed。
   constexpr char kMagic3[4] = {'S', 'Q', 'P', '3'};
   if (size >= sizeof(kMagic3) && std::memcmp(data, kMagic3, sizeof(kMagic3)) == 0) {
@@ -502,15 +737,9 @@ auto SqlCommandStateMachine::Restore(const char *data, std::size_t size) -> bool
     }
     commands_.clear();
     seen_requests_.clear();
-    executed_requests_.clear();
-    results_.clear();
+    AdoptLegacyRequestsLocked(requests);  // 旧格式没有 client 维度 → 只能归到空 client
     completed_txns_.clear();
     sessions_.clear();
-    for (const auto &[request_id, output] : requests) {
-      executed_requests_.insert(request_id);
-      seen_requests_.insert(request_id);
-      results_[request_id] = output;
-    }
     for (const auto &[txn_id, committed] : completed) {
       completed_txns_[txn_id] = committed;
     }
@@ -568,15 +797,9 @@ auto SqlCommandStateMachine::Restore(const char *data, std::size_t size) -> bool
     }
     commands_.clear();
     seen_requests_.clear();
-    executed_requests_.clear();
-    results_.clear();
+    AdoptLegacyRequestsLocked(requests);  // 旧格式没有 client 维度 → 只能归到空 client
     completed_txns_.clear();
     sessions_.clear();
-    for (const auto &[request_id, output] : requests) {
-      executed_requests_.insert(request_id);
-      seen_requests_.insert(request_id);
-      results_[request_id] = output;
-    }
     for (const auto &[txn_id, committed] : completed) {
       completed_txns_[txn_id] = committed;
     }
@@ -628,15 +851,10 @@ auto SqlCommandStateMachine::Restore(const char *data, std::size_t size) -> bool
     }
     commands_.clear();
     seen_requests_.clear();
-    executed_requests_.clear();
-    results_.clear();
+    // SQP5 迁移：v5 没有 client 维度（executed_requests_ 是全局表），只能把旧请求归到空 client ""。
+    AdoptLegacyRequestsLocked(requests);
     completed_txns_.clear();
     sessions_.clear();
-    for (const auto &[request_id, result] : requests) {
-      executed_requests_.insert(request_id);
-      seen_requests_.insert(request_id);
-      results_[request_id] = result;
-    }
     for (const auto &[txn_id, committed] : completed) {
       completed_txns_[txn_id] = committed;
     }
@@ -683,8 +901,8 @@ auto SqlCommandStateMachine::Restore(const char *data, std::size_t size) -> bool
   storage_->Reset();
   commands_.clear();
   seen_requests_.clear();
-  executed_requests_.clear();
-  results_.clear();
+  dedup_.clear();
+  dedup_expired_total_ = 0;
   completed_txns_.clear();
   sessions_.clear();
   for (const auto &statement : statements) {
@@ -694,11 +912,7 @@ auto SqlCommandStateMachine::Restore(const char *data, std::size_t size) -> bool
       return false;
     }
   }
-  for (const auto &[request_id, output] : requests) {
-    executed_requests_.insert(request_id);
-    seen_requests_.insert(request_id);
-    results_[request_id] = output;
-  }
+  AdoptLegacyRequestsLocked(requests);  // 旧 SQLS2 同样没有 client 维度
   return true;
 }
 
@@ -725,34 +939,10 @@ auto SqlCommandStateMachine::SerializeToFile(const std::string &path) -> bool {
     std::filesystem::remove(temp_database, remove_error);
     return false;
   }
-  auto put_u32 = [&out](std::uint32_t value) {
-    for (int shift = 0; shift < 32; shift += 8) {
-      out.put(static_cast<char>((value >> shift) & 0xFFU));
-    }
-  };
-  auto put_u64 = [&out](std::uint64_t value) {
-    for (int shift = 0; shift < 64; shift += 8) {
-      out.put(static_cast<char>((value >> shift) & 0xFFU));
-    }
-  };
-  auto put_string = [&out, &put_u32](const std::string &value) {
-    put_u32(static_cast<std::uint32_t>(value.size()));
-    out.write(value.data(), static_cast<std::streamsize>(value.size()));
-  };
-  out.write("SQP5", 4);
-  put_u32(5);
-  put_u32(static_cast<std::uint32_t>(executed_requests_.size()));
-  for (const auto request_id : executed_requests_) {
-    put_u64(request_id);
-    const auto result = results_.find(request_id);
-    put_string(result == results_.end() ? "" : result->second);
-  }
-  put_u32(static_cast<std::uint32_t>(completed_txns_.size()));
-  for (const auto &[txn_id, committed] : completed_txns_) {
-    put_string(txn_id);
-    out.put(static_cast<char>(committed ? 1 : 0));
-  }
-  put_u64(database_size);
+  // 头（SQP6）与内存快照共用同一份序列化代码，避免两种快照格式漂移。
+  std::vector<char> header;
+  SerializeHeaderLocked(&header, database_size);
+  out.write(header.data(), static_cast<std::streamsize>(header.size()));
   std::vector<char> buffer(1U << 20U);
   std::uint64_t copied = 0;
   while (copied < database_size) {
@@ -779,20 +969,6 @@ auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool {
   char magic[4];
   std::uint32_t version = 0;
   std::uint32_t request_count = 0;
-  if (!input.read(magic, 4) || std::memcmp(magic, "SQP5", 4) != 0) {
-    // fallback: 读回 vector 走旧解析（兼容旧文件快照/测试）。
-    std::error_code error;
-    const auto size = static_cast<std::size_t>(std::filesystem::file_size(path, error));
-    if (error) {
-      return false;
-    }
-    std::vector<char> bytes(size);
-    input.seekg(0);
-    if (size != 0 && !input.read(bytes.data(), static_cast<std::streamsize>(size))) {
-      return false;
-    }
-    return Restore(bytes.data(), bytes.size());
-  }
   auto get_u32 = [&input](std::uint32_t *value) {
     *value = 0;
     for (int shift = 0; shift < 32; shift += 8) {
@@ -823,6 +999,125 @@ auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool {
     value->resize(length);
     return length == 0 || static_cast<bool>(input.read(value->data(), static_cast<std::streamsize>(length)));
   };
+  auto stream_database_to_temp = [&input](std::uint64_t database_size, const std::string &temp_database) -> bool {
+    std::ofstream database_output(temp_database, std::ios::binary | std::ios::trunc);
+    if (!database_output) {
+      return false;
+    }
+    std::vector<char> buffer(1U << 20U);
+    std::uint64_t copied = 0;
+    while (copied < database_size) {
+      const auto want = static_cast<std::size_t>(std::min<std::uint64_t>(buffer.size(), database_size - copied));
+      input.read(buffer.data(), static_cast<std::streamsize>(want));
+      if (input.gcount() != static_cast<std::streamsize>(want)) {
+        database_output.close();
+        return false;
+      }
+      database_output.write(buffer.data(), static_cast<std::streamsize>(want));
+      copied += want;
+    }
+    return static_cast<bool>(database_output);
+  };
+  if (!input.read(magic, 4)) {
+    return false;
+  }
+  // SQP6：per-client 去重窗口 + completed_txns + database blob（数据库仍按块流式落临时文件）。
+  if (std::memcmp(magic, "SQP6", 4) == 0) {
+    std::uint32_t client_count = 0;
+    if (!get_u32(&version) || version != 6 || !get_u32(&client_count) || client_count > kMaxCommandLogEntries) {
+      return false;
+    }
+    std::vector<std::pair<std::string, ClientDedup>> clients;
+    clients.reserve(client_count);
+    for (std::uint32_t i = 0; i < client_count; i++) {
+      std::string client_id;
+      std::uint64_t max_seq = 0;
+      std::uint64_t watermark = 0;
+      std::uint32_t recent_count = 0;
+      if (!get_string(&client_id) || !get_u64(&max_seq) || !get_u64(&watermark) || !get_u32(&recent_count) ||
+          recent_count > kMaxCommandLogEntries) {
+        return false;
+      }
+      ClientDedup client;
+      client.max_seq = max_seq;
+      client.watermark = watermark;
+      client.recent.reserve(recent_count);
+      for (std::uint32_t r = 0; r < recent_count; r++) {
+        std::uint64_t request_id = 0;
+        std::string output;
+        if (!get_u64(&request_id) || !get_string(&output)) {
+          return false;
+        }
+        client.recent[request_id] = std::move(output);
+      }
+      clients.emplace_back(std::move(client_id), std::move(client));
+    }
+    std::uint32_t completed_count = 0;
+    if (!get_u32(&completed_count) || completed_count > kMaxCommandLogEntries) {
+      return false;
+    }
+    std::vector<std::pair<std::string, bool>> completed;
+    completed.reserve(completed_count);
+    for (std::uint32_t i = 0; i < completed_count; i++) {
+      std::string txn_id;
+      if (!get_string(&txn_id)) {
+        return false;
+      }
+      const auto ch = input.get();
+      if (ch == EOF) {
+        return false;
+      }
+      completed.emplace_back(std::move(txn_id), ch != 0);
+    }
+    std::uint64_t database_size = 0;
+    if (!get_u64(&database_size)) {
+      return false;
+    }
+    const auto temp_database = path + ".database.tmp";
+    std::error_code remove_error;
+    if (!stream_database_to_temp(database_size, temp_database)) {
+      std::filesystem::remove(temp_database, remove_error);
+      return false;
+    }
+    std::scoped_lock lock(mutex_);
+    AbortAllTxnsLocked();
+    if (!storage_->RestoreDatabaseFromFile(temp_database)) {
+      std::filesystem::remove(temp_database, remove_error);
+      FenceLocked("file snapshot restore failed");
+      return false;
+    }
+    std::filesystem::remove(temp_database, remove_error);
+    commands_.clear();
+    seen_requests_.clear();
+    completed_txns_.clear();
+    sessions_.clear();
+    dedup_.clear();
+    dedup_expired_total_ = 0;
+    for (auto &[client_id, client] : clients) {
+      for (const auto &entry : client.recent) {
+        seen_requests_.insert(entry.first);
+      }
+      dedup_[std::move(client_id)] = std::move(client);
+    }
+    for (const auto &[txn_id, committed] : completed) {
+      completed_txns_[txn_id] = committed;
+    }
+    return true;
+  }
+  if (std::memcmp(magic, "SQP5", 4) != 0) {
+    // fallback: 读回 vector 走旧解析（兼容旧文件快照/测试）。
+    std::error_code error;
+    const auto size = static_cast<std::size_t>(std::filesystem::file_size(path, error));
+    if (error) {
+      return false;
+    }
+    std::vector<char> bytes(size);
+    input.seekg(0);
+    if (size != 0 && !input.read(bytes.data(), static_cast<std::streamsize>(size))) {
+      return false;
+    }
+    return Restore(bytes.data(), bytes.size());
+  }
   if (!get_u32(&version) || version != 5 || !get_u32(&request_count) || request_count > kMaxCommandLogEntries) {
     return false;
   }
@@ -856,28 +1151,11 @@ auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool {
   if (!get_u64(&database_size)) {
     return false;
   }
-  const auto database_offset = input.tellg();
   const auto temp_database = path + ".database.tmp";
   std::error_code remove_error;
-  {
-    std::ofstream database_output(temp_database, std::ios::binary | std::ios::trunc);
-    if (!database_output) {
-      return false;
-    }
-    input.seekg(database_offset);
-    std::vector<char> buffer(1U << 20U);
-    std::uint64_t copied = 0;
-    while (copied < database_size) {
-      const auto want = static_cast<std::size_t>(std::min<std::uint64_t>(buffer.size(), database_size - copied));
-      input.read(buffer.data(), static_cast<std::streamsize>(want));
-      if (input.gcount() != static_cast<std::streamsize>(want)) {
-        database_output.close();
-        std::filesystem::remove(temp_database, remove_error);
-        return false;
-      }
-      database_output.write(buffer.data(), static_cast<std::streamsize>(want));
-      copied += want;
-    }
+  if (!stream_database_to_temp(database_size, temp_database)) {
+    std::filesystem::remove(temp_database, remove_error);
+    return false;
   }
   std::scoped_lock lock(mutex_);
   AbortAllTxnsLocked();
@@ -889,15 +1167,10 @@ auto SqlCommandStateMachine::RestoreFromFile(const std::string &path) -> bool {
   std::filesystem::remove(temp_database, remove_error);
   commands_.clear();
   seen_requests_.clear();
-  executed_requests_.clear();
-  results_.clear();
+  // SQP5 文件快照迁移：v5 没有 client 维度，只能把旧全局 request 表归到空 client ""。
+  AdoptLegacyRequestsLocked(requests);
   completed_txns_.clear();
   sessions_.clear();
-  for (const auto &[request_id, result] : requests) {
-    executed_requests_.insert(request_id);
-    seen_requests_.insert(request_id);
-    results_[request_id] = result;
-  }
   for (const auto &[txn_id, committed] : completed) {
     completed_txns_[txn_id] = committed;
   }
@@ -915,8 +1188,8 @@ void SqlCommandStateMachine::Reset() {
   storage_->Reset();
   commands_.clear();
   seen_requests_.clear();
-  executed_requests_.clear();
-  results_.clear();
+  dedup_.clear();
+  dedup_expired_total_ = 0;
   completed_txns_.clear();
 }
 

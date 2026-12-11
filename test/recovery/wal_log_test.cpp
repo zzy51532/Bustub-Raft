@@ -34,6 +34,7 @@
 #include "replication/snapshot_file.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_log.h"
+#include "replication/wal_record.h"
 // P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
 // 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
@@ -190,6 +191,99 @@ TEST(WalLogTest, RotatesWhenSegmentIsFull) {
   for (std::size_t i = 0; i < entries.size(); i++) {
     EXPECT_EQ(entries[i].payload, "payload-" + std::to_string(i + 1));
   }
+}
+
+/**
+ * 组提交账本：一个段内一批 100 条，只该付一次记录 fsync。
+ *
+ * 基线取 `Open()` 之后：建第一个段时要 fsync 一次段头（`CreateSegment` 记账），那是建段
+ * 成本、不是本批次成本，所以断言看的是"这次 AppendBatch 带来的增量"。
+ */
+TEST(WalLogTest, BatchPaysOneFsyncPerSegment) {
+  const auto dir = TempDir("batch-one-fsync");
+  WalLog log{dir};
+  std::string error;
+  ASSERT_TRUE(log.Open(&error)) << error;
+  const auto fsync_before = log.FsyncCount();
+
+  ASSERT_TRUE(log.AppendBatch(MakeEntries(1, 100, 1), &error)) << error;
+  EXPECT_EQ(log.FsyncCount(), fsync_before + 1U) << "100 条一批、同段：只该付一次记录 fsync";
+  EXPECT_EQ(log.SegmentCount(), 1U);
+  EXPECT_EQ(log.RecordCount(), 100U);
+
+  std::vector<WalEntry> entries;
+  ASSERT_TRUE(log.Recover(&entries, &error)) << error;
+  ASSERT_EQ(entries.size(), 100U);
+  for (std::size_t i = 0; i < entries.size(); i++) {
+    EXPECT_EQ(entries[i].term, 1);
+    EXPECT_EQ(entries[i].lsn, static_cast<lsn_t>(i + 1));
+    EXPECT_EQ(entries[i].payload, "payload-" + std::to_string(i + 1));
+  }
+}
+
+/**
+ * 批内跨段：25 条 / 每段 10 条 = 10 + 10 + 5。
+ *
+ * 段边界在批中间也必须"先 flush 再 Rotate"，否则 11..20 会被写到第一段的文件末尾、
+ * 恢复时下标错位；同时跨段也只是每段一次 fsync，不能退回逐条 fsync。
+ */
+TEST(WalLogTest, BatchAcrossSegmentsKeepsOrder) {
+  const auto dir = TempDir("batch-across-segments");
+  WalLog log{dir};
+  std::string error;
+  ASSERT_TRUE(log.Open(&error)) << error;
+  log.SetSegmentLimits(64ULL * 1024 * 1024, 10);  // 每 10 条切一段
+
+  ASSERT_TRUE(log.AppendBatch(MakeEntries(1, 25, 1), &error)) << error;
+  EXPECT_EQ(log.SegmentCount(), 3U) << "25 条 / 每段 10 条 = 3 段";
+  EXPECT_LT(log.FsyncCount(), 25U) << "跨 3 段也不该退回逐条 fsync";
+
+  std::vector<WalEntry> entries;
+  ASSERT_TRUE(log.Recover(&entries, &error)) << error;
+  ASSERT_EQ(entries.size(), 25U);
+  for (std::size_t i = 0; i < entries.size(); i++) {
+    EXPECT_EQ(entries[i].lsn, static_cast<lsn_t>(i + 1)) << "批内跨段后下标仍须从 1 连续到 25";
+    EXPECT_EQ(entries[i].payload, "payload-" + std::to_string(i + 1));
+  }
+
+  // 段文件按隐式下标连续：1..10 / 11..20 / 21..25。
+  const auto files = SegmentFiles(dir);
+  ASSERT_EQ(files.size(), 3U);
+  EXPECT_NE(files[0].find("wal-000000001.log"), std::string::npos);
+  EXPECT_NE(files[1].find("wal-000000011.log"), std::string::npos);
+  EXPECT_NE(files[2].find("wal-000000021.log"), std::string::npos);
+}
+
+/**
+ * 批内编码失败：整批一条都不写（不能留下"前半批已 fsync、后半批丢掉"）。
+ *
+ * 段界限特意调小（每 4 条切一段）且有效记录数 6 > 4：如果实现是"边编码边落盘"，
+ * 超长 payload 的前 4 条会在段边界真的 fsync 下去，RecordCount / SegmentCount /
+ * FsyncCount 就会变——本测试就是抓这个。
+ */
+TEST(WalLogTest, BatchEncodeFailureWritesNothing) {
+  const auto dir = TempDir("batch-encode-failure");
+  WalLog log{dir};
+  std::string error;
+  ASSERT_TRUE(log.Open(&error)) << error;
+  log.SetSegmentLimits(64ULL * 1024 * 1024, 4);
+  const auto fsync_before = log.FsyncCount();
+
+  std::vector<WalEntry> batch;
+  for (int i = 1; i <= 6; i++) {
+    batch.push_back(MakeEntry(1, i, "v" + std::to_string(i)));
+  }
+  batch.push_back(MakeEntry(1, 7, std::string(wal::kMaxPayloadBytes + 1, 'x')));  // 超长 → EncodeRecord 失败
+
+  EXPECT_FALSE(log.AppendBatch(batch, &error));
+  EXPECT_FALSE(error.empty());
+  EXPECT_EQ(log.RecordCount(), 0U) << "编码失败不得留下半批";
+  EXPECT_EQ(log.SegmentCount(), 1U) << "半批不该触发切段";
+  EXPECT_EQ(log.FsyncCount(), fsync_before) << "一条记录都不该落盘";
+
+  std::vector<WalEntry> entries;
+  ASSERT_TRUE(log.Recover(&entries, &error)) << error;
+  EXPECT_TRUE(entries.empty()) << "磁盘上也不能有半批残留";
 }
 
 TEST(WalLogTest, SegmentsSurviveReopen) {
