@@ -233,8 +233,8 @@ auto SqlReplicaService::Handle(const replication::SqlRequest &request) -> replic
   }
 
   if (IsReadOnlySql(request.sql)) {
-    const bool follower_policy = request.read_policy == replication::SqlReadPolicy::kFollowerReadIndex ||
-                                request.min_apply_index > 0;
+    const bool follower_policy =
+        request.read_policy == replication::SqlReadPolicy::kFollowerReadIndex || request.min_apply_index > 0;
     if (follower_policy) {
       if (request.min_apply_index > 0) {
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
@@ -306,11 +306,10 @@ auto SqlReplicaService::Handle(const replication::SqlRequest &request) -> replic
     finish(result.ok);
     return reply;
   }
-
   SqlCommand command;
   command.origin_node = options_.self_node;
   command.request_id = request.request_id;
-  command.client_id = request.client_id;  // 去重窗口按 client 分组；旧实现只按 request_id 全局去重
+  command.client_id = request.client_id;
   command.sql = request.sql;
   const auto payload = command.Encode();
   if (payload.empty()) {

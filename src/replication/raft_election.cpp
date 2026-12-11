@@ -157,7 +157,8 @@ auto RaftNode::Vote(const RequestVoteRequest &request) -> RequestVoteReply {
   // 判定，从而把"日志不够新的高 term 请求"处理成只抬 term（不记票）。
   const int last_index = log_.LastIndex();
   const int last_term = log_.LastTerm();
-  const bool up_to_date = request.last_log_term > last_term || (request.last_log_term == last_term && request.last_log_index >= last_index);
+  const bool up_to_date =
+      request.last_log_term > last_term || (request.last_log_term == last_term && request.last_log_index >= last_index);
 
   if (request.term > raft_state_.CurrentTerm()) {
     // P0-1 / 方向一 C5：抬 term 必须同时降级成 follower。旧实现只改 term/vote，

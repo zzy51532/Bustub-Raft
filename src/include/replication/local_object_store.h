@@ -59,11 +59,11 @@ class LocalObjectStore final : public ObjectStore {
   auto Root() const -> const std::string & { return root_; }
 
   auto Put(const std::string &key, const void *data, std::size_t size, std::string *error) -> bool override;
-  auto PutFile(const std::string &key, const std::string &local_path, ObjectFileInfo *info,
-               std::string *error) -> bool override;
+  auto PutFile(const std::string &key, const std::string &local_path, ObjectFileInfo *info, std::string *error)
+      -> bool override;
   auto Get(const std::string &key, std::string *data, std::string *error) const -> bool override;
-  auto GetFile(const std::string &key, const std::string &local_path, ObjectFileInfo *info,
-               std::string *error) const -> bool override;
+  auto GetFile(const std::string &key, const std::string &local_path, ObjectFileInfo *info, std::string *error) const
+      -> bool override;
   auto Exists(const std::string &key, bool *exists, std::string *error) const -> bool override;
   auto List(const std::string &prefix, std::vector<ObjectInfo> *objects, std::string *error) const -> bool override;
   auto Delete(const std::string &key, std::string *error) -> bool override;

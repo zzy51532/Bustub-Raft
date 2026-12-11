@@ -5,6 +5,7 @@ add_library(
   bus_tub_storage_engine.cpp
   sql_replica_service.cpp
   sql_state_machine.cpp
+  sql_state_machine_snapshot.cpp
   replica_app.cpp
   replica_builder.cpp
   replica_readiness.cpp

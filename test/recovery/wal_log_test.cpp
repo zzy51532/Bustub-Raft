@@ -119,8 +119,8 @@ auto InjectSegment3RemoveFailure(const std::string &path) -> bool {
 auto RunningAsRoot() -> bool { return ::geteuid() == 0; }
 #endif
 
-auto Append(TcpTransport *transport, int term, int prev_index, int prev_term, int commit,
-            std::vector<WalEntry> entries) -> AppendEntriesReply {
+auto Append(TcpTransport *transport, int term, int prev_index, int prev_term, int commit, std::vector<WalEntry> entries)
+    -> AppendEntriesReply {
   AppendEntriesRequest request;
   request.term = term;
   request.leader_id = 0;

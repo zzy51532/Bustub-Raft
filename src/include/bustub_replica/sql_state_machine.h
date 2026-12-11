@@ -145,6 +145,24 @@ class SqlCommandStateMachine final : public replication::StateMachine, public Sq
   /** 写 SQP6 头（magic/version/per-client 去重窗口/completed_txns/db_size）；调用方须已持锁。 */
   void SerializeHeaderLocked(std::vector<char> *out, std::uint64_t database_size);
 
+  /**
+   * 快照恢复分派（实现见 sql_state_machine_snapshot.cpp）：Restore 只按 magic 选中一个 helper，
+   * offset 已越过 magic。每个 helper 只解析一代格式，解析失败不改内存状态。
+   */
+  auto RestoreSqp6(const char *data, std::size_t size, std::size_t offset) -> bool;
+  auto RestoreSqp3(const char *data, std::size_t size, std::size_t offset) -> bool;
+  auto RestoreSqp4(const char *data, std::size_t size, std::size_t offset) -> bool;
+  auto RestoreSqp5(const char *data, std::size_t size, std::size_t offset) -> bool;
+  auto RestoreSqls2(const char *data, std::size_t size, std::size_t offset) -> bool;
+
+  /**
+   * 文件快照恢复（实现见 sql_state_machine_snapshot.cpp）：RestoreFromFile 只读前 4 字节分派。
+   * SQP6/SQP5 按块流式恢复；更旧格式整份读回后交给 Restore。
+   */
+  auto RestoreFromFileSqp6(const std::string &path) -> bool;
+  auto RestoreFromFileSqp5(const std::string &path) -> bool;
+  auto RestoreFromFileLegacy(const std::string &path) -> bool;
+
   auto SnapshotFormatVersion() const -> std::uint32_t { return 6; }
 
   std::string db_path_;
@@ -155,7 +173,7 @@ class SqlCommandStateMachine final : public replication::StateMachine, public Sq
   std::unordered_map<std::string, ClientDedup> dedup_;  // client_id -> 有界去重窗口
   std::uint64_t dedup_window_{kDedupWindow};
   std::uint64_t dedup_expired_total_{0};
-  std::unordered_map<std::string, bool> completed_txns_;  // true=committed, false=aborted
+  std::unordered_map<std::string, bool> completed_txns_;   // true=committed, false=aborted
   std::unordered_map<std::string, std::string> sessions_;  // client_id -> active txn_id
   bool fenced_{false};
   std::string fence_reason_;

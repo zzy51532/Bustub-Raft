@@ -63,9 +63,7 @@ auto IoError(const char *operation, const std::string &key, const std::string &d
   return std::string(kObjectIoPrefix) + "object store local " + operation + " " + key + ": " + detail;
 }
 
-auto NotFoundError(const std::string &key) -> std::string {
-  return std::string(kObjectNotFoundPrefix) + key;
-}
+auto NotFoundError(const std::string &key) -> std::string { return std::string(kObjectNotFoundPrefix) + key; }
 
 auto DescribeErrno() -> std::string { return std::string(std::strerror(errno)); }
 
@@ -127,11 +125,12 @@ auto EnsureNoSymlinkComponents(const fs::path &base, const fs::path &target, con
       if (stat_error == std::errc::no_such_file_or_directory) {
         return true;  // 后面还不存在，不会有符号链接
       }
-      SetError(error, IoError(operation, key,"cannot stat path component '" + ToPathString(probe) + "': " + stat_error.message()));
+      SetError(error, IoError(operation, key,
+                              "cannot stat path component '" + ToPathString(probe) + "': " + stat_error.message()));
       return false;
     }
     if (fs::is_symlink(status)) {
-      SetError(error, IoError(operation, key,"refusing to follow symbolic link '" + ToPathString(probe) + "'"));
+      SetError(error, IoError(operation, key, "refusing to follow symbolic link '" + ToPathString(probe) + "'"));
       return false;
     }
     if (!fs::exists(status)) {
@@ -355,7 +354,8 @@ auto LocalObjectStore::AllocateStagingPath(const char *operation, const std::str
     return {};
   }
   const auto unique = sequence.fetch_add(1, std::memory_order_relaxed);
-  const auto nanos = std::chrono::duration_cast<std::chrono::nanoseconds>(PublishClock::now().time_since_epoch()).count();
+  const auto nanos =
+      std::chrono::duration_cast<std::chrono::nanoseconds>(PublishClock::now().time_since_epoch()).count();
   const auto name = std::to_string(ProcessId()) + "-" + std::to_string(unique) + "-" + std::to_string(nanos) + ".tmp";
   return ToPathString(staging_dir / name);
 }
@@ -405,8 +405,9 @@ auto LocalObjectStore::Publish(const std::string &staging, const std::string &ta
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
   }
-  SetError(error, IoError(operation, key,
-                          "publish failed: MoveFileExW error " + std::to_string(static_cast<unsigned long>(last_error))));
+  SetError(error,
+           IoError(operation, key,
+                   "publish failed: MoveFileExW error " + std::to_string(static_cast<unsigned long>(last_error))));
   return false;
 #else
   std::error_code rename_error;
@@ -707,8 +708,8 @@ auto LocalObjectStore::List(const std::string &prefix, std::vector<ObjectInfo> *
 
     std::vector<ObjectInfo> found;
     std::error_code iterate_error;
-    for (fs::recursive_directory_iterator iterator(canonical_root, fs::directory_options::skip_permission_denied,
-                                                   path_error),
+    for (fs::recursive_directory_iterator
+             iterator(canonical_root, fs::directory_options::skip_permission_denied, path_error),
          end;
          iterator != end; iterator.increment(iterate_error)) {
       if (path_error) {
@@ -721,8 +722,8 @@ auto LocalObjectStore::List(const std::string &prefix, std::vector<ObjectInfo> *
       std::error_code entry_error;
       const auto status = entry.symlink_status(entry_error);
       if (entry_error) {
-        SetError(error, IoError("list", prefix, "cannot stat '" + ToPathString(entry.path()) + "': " +
-                                                   entry_error.message()));
+        SetError(error,
+                 IoError("list", prefix, "cannot stat '" + ToPathString(entry.path()) + "': " + entry_error.message()));
         return false;
       }
       if (fs::is_symlink(status)) {
@@ -757,9 +758,8 @@ auto LocalObjectStore::List(const std::string &prefix, std::vector<ObjectInfo> *
       SetError(error, IoError("list", prefix, "cannot traverse root: " + iterate_error.message()));
       return false;
     }
-    std::sort(found.begin(), found.end(), [](const ObjectInfo &left, const ObjectInfo &right) {
-      return left.key < right.key;
-    });
+    std::sort(found.begin(), found.end(),
+              [](const ObjectInfo &left, const ObjectInfo &right) { return left.key < right.key; });
     *objects = std::move(found);
     return true;
   } catch (const std::exception &exception) {
@@ -818,8 +818,8 @@ auto LocalObjectStore::Delete(const std::string &key, std::string *error) -> boo
 }
 
 auto LocalObjectStore::GetFileVerified(const std::string &key, const std::string &local_path,
-                                       const ObjectFileInfo &expected, ObjectFileInfo *info,
-                                       std::string *error) const -> bool {
+                                       const ObjectFileInfo &expected, ObjectFileInfo *info, std::string *error) const
+    -> bool {
   ObjectFileInfo actual;
   if (!GetFile(key, local_path, &actual, error)) {
     return false;

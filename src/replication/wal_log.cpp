@@ -516,8 +516,7 @@ auto WalLog::AppendBatch(const std::vector<WalEntry> &entries, std::string *erro
     // WHY 懒切段：写之前先判满，不会留下"空的下一个段"；段数正好 = ceil(条数/每段条数)，
     // 运维看文件就能对上账。判满必须把"本批还没落盘的 buffered"一起算进去，否则一个大批次
     // 会把当前段写成远超阈值的巨型段。
-    if (active_records_ + buffered_records >= segment_entries_ ||
-        active_bytes_ + buffered_bytes >= segment_bytes_) {
+    if (active_records_ + buffered_records >= segment_entries_ || active_bytes_ + buffered_bytes >= segment_bytes_) {
       if (!flush() || !Rotate(error)) {
         return false;
       }

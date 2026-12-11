@@ -260,9 +260,9 @@ TEST(SqlStateMachineTest, FileSnapshotStreamsDatabase) {
 TEST(SqlStateMachineTest, SnapshotRestoreKeepsIndexes) {
   const auto db_path = MakeTempDb("bustub_sql_snapshot_index_test");
   SqlCommandStateMachine state_machine(db_path.string(), 0);
-  ASSERT_TRUE(state_machine.ExecuteLeaderSql(
-                  MakeCommand(0, 1, "CREATE TABLE t(id INT, v INT); CREATE INDEX idx_t_v ON t(v);"))
-                  .ok);
+  ASSERT_TRUE(
+      state_machine.ExecuteLeaderSql(MakeCommand(0, 1, "CREATE TABLE t(id INT, v INT); CREATE INDEX idx_t_v ON t(v);"))
+          .ok);
   ASSERT_TRUE(state_machine.ExecuteLeaderSql(MakeCommand(0, 2, "INSERT INTO t VALUES (1, 10);")).ok);
 
   std::vector<char> snapshot;
