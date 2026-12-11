@@ -11,7 +11,17 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILD_DIR="${BUILD_DIR:-$ROOT/build-linux}"
-WORK="${WORK_DIR:-$ROOT/artifacts/backup-verify}"
+# 默认用 ext4 上的临时目录：WSL 的 /mnt/c（drvfs）上 snapshot 发布 rename 偶发
+# Permission denied，测试不应该依赖 Windows 盘的可写语义。
+if [[ -n "${WORK_DIR:-}" ]]; then
+  WORK="$WORK_DIR"
+  if [[ -e "$WORK" ]] && [[ -n "$(ls -A "$WORK" 2>/dev/null || true)" ]]; then
+    echo "verify_backup: WORK_DIR 非空，拒绝覆盖: $WORK" >&2
+    exit 2
+  fi
+else
+  WORK="$(mktemp -d "${TMPDIR:-/tmp}/bustub-backup-verify.XXXXXX")"
+fi
 RAFTCTL="$BUILD_DIR/bin/raftctl"
 REPLICATIOND="$BUILD_DIR/bin/replicationd"
 BACKUP="$ROOT/scripts/linux/backup_snapshot.sh"
@@ -19,7 +29,6 @@ RESTORE="$ROOT/scripts/linux/restore_snapshot.sh"
 
 [[ -x "$RAFTCTL" && -x "$REPLICATIOND" ]] || { echo "verify_backup: 先构建 $BUILD_DIR" >&2; exit 1; }
 
-rm -rf "$WORK"
 mkdir -p "$WORK"
 
 PIDS=()
@@ -185,3 +194,12 @@ QUERY_AFTER="$("$RAFTCTL" --port "$P4" --query k0_after 2>/dev/null || true)"
 echo "[verify] 备份之后的覆盖写未进入恢复点 ✓"
 
 echo "[verify] ALL PASS：在线快照备份 + 恢复闭环"
+echo "[verify] work=$WORK"
+
+# 可选：显式要求把产物拷贝回仓库/指定目录（默认不碰 artifacts/backup-verify）
+if [[ -n "${COPY_TO:-}" ]]; then
+  rm -rf "$COPY_TO"
+  mkdir -p "$COPY_TO"
+  cp -a "$WORK"/. "$COPY_TO"/
+  echo "[verify] 产物已拷贝到 $COPY_TO"
+fi

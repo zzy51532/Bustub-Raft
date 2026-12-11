@@ -942,10 +942,19 @@ def test_hard_state_prevents_term_rollback(ctx: Context, fixture: Fixture):
 
 
 def test_post_gc_archive_starting_after_snapshot(ctx: Context, fixture: Fixture):
-    """WAL GC 后归档只从 snapshot+1 开始（缺 <=snapshot 的旧段）也必须能恢复。"""
+    """WAL GC 后归档从快照之后开始（缺 <=snapshot 的旧段）也必须能恢复。
+
+    注意：段头 start 必须等于 snapshot+1，且记录要连续覆盖到 target；
+    生成夹具的 snapshot_index 与 target 之间可能有空洞，不能只放 target 一条。
+    """
     records = records_by_index(fixture.wal_archive)
-    raw = records[fixture.target]["raw"]
-    wal_dir = _write_crafted_archive(ctx.work / "post-gc" / "wal", [(fixture.snapshot_index + 1, [raw])])
+    # GC 后的归档必须从 snapshot+1 连续覆盖到 target；只放 target 一条会在
+    # snapshot+1..target-1 之间留下 gap，截断器会按 exit 5 拒绝。
+    start = fixture.snapshot_index + 1
+    raws = [records[index]["raw"] for index in range(start, fixture.target + 1) if index in records]
+    if not raws:
+        raise SystemExit(f"pitr_test: 夹具缺少 snapshot+1..target 的 WAL 记录: {start}..{fixture.target}")
+    wal_dir = _write_crafted_archive(ctx.work / "post-gc" / "wal", [(start, raws)])
     out_dir = ctx.work / "post-gc" / "out"
     result = run_restore(ctx, fixture, fixture.target, out_dir, wal_archive=wal_dir)
     expect_exit(result, EXIT_OK, "GC 后归档（从 snapshot+1 开始）应能恢复")
@@ -974,7 +983,10 @@ def test_multi_segment_restore(ctx: Context, fixture: Fixture):
     expect_exit(result, EXIT_OK, "多段 WAL 归档应能恢复")
     segments_out = parse_wal_segments(out_dir / "raft")
     indexes = [record["index"] for segment in segments_out for record in segment["records"]]
-    check(indexes == [fixture.target, target], f"多段截断 index 不精确: {indexes}")
+    # 恢复只保留 snapshot+1..target；不要写死成 [fixture.target, target]：生成夹具
+    # 的 snapshot_index 与 target 之间可能有空洞（target 不一定等于 snapshot+1）。
+    expected_indexes = list(range(fixture.snapshot_index + 1, target + 1))
+    check(indexes == expected_indexes, f"多段截断 index 不精确: {indexes} != {expected_indexes}")
     check(len(segments_out) == 2, f"多段截断应保留 2 个输出段（got {len(segments_out)}）")
     with RecoveredNode(ctx, out_dir) as node:
         node.wait_listening()

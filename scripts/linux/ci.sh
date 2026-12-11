@@ -383,13 +383,18 @@ fi
 
 # ---------------------------------------------------------------- 2.8 在线备份验证（目标 B 短周期项）
 step "online backup"
-if BUILD_DIR="$ROOT/build-linux" bash "$ROOT/scripts/linux/verify_backup.sh" >/tmp/ci_backup.log 2>&1; then
+# WHY /tmp：默认 WORK_DIR 在仓库 artifacts/ 下时，WSL 的 /mnt/c（drvfs）上
+# snapshot 发布 rename 偶发 Permission denied；把在线备份的临时工作目录放到 ext4。
+backup_work="$(mktemp -d /tmp/ci-backup-verify.XXXXXX)"
+if BUILD_DIR="$ROOT/build-linux" WORK_DIR="$backup_work" \
+  bash "$ROOT/scripts/linux/verify_backup.sh" >/tmp/ci_backup.log 2>&1; then
   record "online backup" "ok"
 else
   record "online backup" "FAILED"
   FAILED=1
   tail -40 /tmp/ci_backup.log
 fi
+rm -rf "$backup_work"
 
 # ---------------------------------------------------------------- 2.9 PITR 本地 e2e（Phase 6 S6；真实 WalLog 段 + 快照归档）
 step "p6 pitr e2e"
@@ -403,7 +408,7 @@ if [[ "$pitr_rc" -eq 0 ]] &&
   pitr_rc=1
 fi
 if [[ "$pitr_rc" -eq 0 ]] &&
-  python3 "$ROOT/scripts/linux/pitr_test.py" --build-dir "$ROOT/build-linux" >/tmp/ci_pitr.log 2>&1; then
+  python3 "$ROOT/scripts/linux/pitr_test.py" --generate --build-dir "$ROOT/build-linux" >/tmp/ci_pitr.log 2>&1; then
   record "p6 pitr e2e" "ok"
 else
   record "p6 pitr e2e" "FAILED"
