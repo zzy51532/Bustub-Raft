@@ -22,7 +22,7 @@ namespace bustub {
 auto Optimizer::OptimizeCustom(const AbstractPlanNodeRef &plan) -> AbstractPlanNodeRef {
   auto p = plan;
   p = OptimizeMergeProjection(p);
-  p = OptimizeMergeFilterNLJ(p);
+  p = OptimizeMergeFilterNLJ(p, /*enable_extended_rule=*/true);
   p = OptimizeNLJAsHashJoin(p);
   p = OptimizeOrderByAsIndexScan(p);
   p = OptimizeSortLimitAsTopN(p);

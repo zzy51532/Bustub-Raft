@@ -41,7 +41,8 @@ class Optimizer {
  private:
   auto OptimizeMergeProjection(const AbstractPlanNodeRef &plan) -> AbstractPlanNodeRef;
 
-  auto OptimizeMergeFilterNLJ(const AbstractPlanNodeRef &plan) -> AbstractPlanNodeRef;
+  auto OptimizeMergeFilterNLJ(const AbstractPlanNodeRef &plan, bool enable_extended_rule = false)
+      -> AbstractPlanNodeRef;
 
   auto OptimizeNLJAsHashJoin(const AbstractPlanNodeRef &plan) -> AbstractPlanNodeRef;
 

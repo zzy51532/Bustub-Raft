@@ -18,6 +18,7 @@
 #include "common/macros.h"
 #include "execution/expressions/column_value_expression.h"
 #include "execution/expressions/constant_value_expression.h"
+#include "execution/expressions/logic_expression.h"
 #include "execution/plans/abstract_plan.h"
 #include "execution/plans/filter_plan.h"
 #include "execution/plans/nested_loop_join_plan.h"
@@ -26,6 +27,24 @@
 #include "type/type_id.h"
 
 namespace bustub {
+
+namespace {
+
+/** @brief 表达式树中是否包含 OR（NLJAsHashJoin 对含 OR 的谓词直接放弃 HashJoin 转换）。 */
+auto ContainsOr(const AbstractExpressionRef &expr) -> bool {
+  if (const auto *logic = dynamic_cast<const LogicExpression *>(expr.get());
+      logic != nullptr && logic->logic_type_ == LogicType::Or) {
+    return true;
+  }
+  for (const auto &child : expr->GetChildren()) {
+    if (ContainsOr(child)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+}  // namespace
 
 /**
  * @brief rewrite expression to be used in nested loop joins. e.g., if we have `SELECT * FROM a, b WHERE a.x = b.y`,
@@ -58,7 +77,13 @@ auto Optimizer::RewriteExpressionForJoin(const AbstractExpressionRef &expr, size
 
 /** @brief check if the predicate is true::boolean */
 auto Optimizer::IsPredicateTrue(const AbstractExpressionRef &expr) -> bool {
+  if (expr == nullptr) {
+    return false;
+  }
   if (const auto *const_expr = dynamic_cast<const ConstantValueExpression *>(expr.get()); const_expr != nullptr) {
+    if (const_expr->val_.IsNull()) {
+      return false;
+    }
     return const_expr->val_.CastAs(TypeId::BOOLEAN).GetAs<bool>();
   }
   return false;
@@ -68,11 +93,20 @@ auto Optimizer::IsPredicateTrue(const AbstractExpressionRef &expr) -> bool {
  * @brief merge filter condition into nested loop join.
  * In planner, we plan cross join + filter with cross product (done with nested loop join) and a filter plan node. We
  * can merge the filter condition into nested loop join to achieve better efficiency.
+ *
+ * With `enable_extended_rule` (default custom pipeline only), a Filter directly on top of an INNER NLJ with a
+ * non-tautological predicate is also merged: the WHERE predicate is rewritten for the join and AND-ed into the NLJ
+ * predicate, so the following OptimizeNLJAsHashJoin can see cross-table equalities that were hidden in WHERE and turn
+ * the NLJ into a HashJoin (single-side terms get pushed into the join inputs). WHERE predicates containing OR are not
+ * merged, because OptimizeNLJAsHashJoin bails out on any OR and the merge would regress an existing HashJoin to NLJ.
+ * Outer joins are never merged: moving WHERE into ON changes NULL-extension semantics. The starter pipeline keeps the
+ * old tautological-predicate-only behavior (`enable_extended_rule == false`).
  */
-auto Optimizer::OptimizeMergeFilterNLJ(const AbstractPlanNodeRef &plan) -> AbstractPlanNodeRef {
+auto Optimizer::OptimizeMergeFilterNLJ(const AbstractPlanNodeRef &plan, bool enable_extended_rule)
+    -> AbstractPlanNodeRef {
   std::vector<AbstractPlanNodeRef> children;
   for (const auto &child : plan->GetChildren()) {
-    children.emplace_back(OptimizeMergeFilterNLJ(child));
+    children.emplace_back(OptimizeMergeFilterNLJ(child, enable_extended_rule));
   }
   auto optimized_plan = plan->CloneWithChildren(std::move(children));
 
@@ -86,13 +120,42 @@ auto Optimizer::OptimizeMergeFilterNLJ(const AbstractPlanNodeRef &plan) -> Abstr
       // Has exactly two children
       BUSTUB_ENSURE(child_plan->GetChildren().size() == 2, "NLJ should have exactly 2 children.");
 
-      if (IsPredicateTrue(nlj_plan.Predicate())) {
-        // Only rewrite when NLJ has always true predicate.
-        return std::make_shared<NestedLoopJoinPlanNode>(
-            filter_plan.output_schema_, nlj_plan.GetLeftPlan(), nlj_plan.GetRightPlan(),
-            RewriteExpressionForJoin(filter_plan.GetPredicate(),nlj_plan.GetLeftPlan()->OutputSchema().GetColumnCount(),nlj_plan.GetRightPlan()->OutputSchema().GetColumnCount()),
-            nlj_plan.GetJoinType());
+      if (nlj_plan.Predicate() == nullptr || filter_plan.GetPredicate() == nullptr) {
+        return optimized_plan;
       }
+
+      const bool inner = nlj_plan.GetJoinType() == JoinType::INNER;
+      const bool nlj_is_true = IsPredicateTrue(nlj_plan.Predicate());
+      const auto left_cnt = nlj_plan.GetLeftPlan()->OutputSchema().GetColumnCount();
+      const auto right_cnt = nlj_plan.GetRightPlan()->OutputSchema().GetColumnCount();
+
+      if (nlj_is_true) {
+        // The old fast path: replace the tautological predicate with the rewritten WHERE predicate. In extended mode
+        // this is only safe for INNER joins; for outer joins a WHERE cannot be moved into ON.
+        if (!enable_extended_rule || inner) {
+          return std::make_shared<NestedLoopJoinPlanNode>(
+              filter_plan.output_schema_, nlj_plan.GetLeftPlan(), nlj_plan.GetRightPlan(),
+              RewriteExpressionForJoin(filter_plan.GetPredicate(), left_cnt, right_cnt), nlj_plan.GetJoinType());
+        }
+        return optimized_plan;
+      }
+
+      if (!enable_extended_rule || !inner) {
+        return optimized_plan;
+      }
+
+      // OptimizeNLJAsHashJoin gives up on any OR in the join predicate. Do not pull an OR from WHERE into an
+      // otherwise OR-free join predicate, or an existing HashJoin would regress back to NLJ.
+      if (ContainsOr(filter_plan.GetPredicate())) {
+        return optimized_plan;
+      }
+
+      auto rewritten_filter = RewriteExpressionForJoin(filter_plan.GetPredicate(), left_cnt, right_cnt);
+      auto merged_predicate = std::make_shared<LogicExpression>(nlj_plan.Predicate(), std::move(rewritten_filter),
+                                                                LogicType::And);
+      return std::make_shared<NestedLoopJoinPlanNode>(
+          nlj_plan.output_schema_, nlj_plan.GetLeftPlan(), nlj_plan.GetRightPlan(), std::move(merged_predicate),
+          nlj_plan.GetJoinType());
     }
   }
   return optimized_plan;
