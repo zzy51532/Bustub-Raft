@@ -1558,7 +1558,7 @@ def render_summary_md(cfg: Config, results: dict) -> str:
     out.append(f"- 判定：**{verdict['status']}**")
     out.append("")
     out.append("> 本报告只含 1 个主数字（RTO）与 1 组证据数字（C=1 p50/p99）；吞吐/快照安装只进 artifacts，"
-               "不进 README/网页/简历等对外材料。数字来自单机 3 进程 loopback + WSL2 + ext4 + 单 Raft 组，"
+               "不进 README 等文档。数字来自单机 3 进程 loopback + WSL2 + ext4 + 单 Raft 组，"
                "不代表跨机/多组/生产。")
     out.append("")
     # 0. 结论
@@ -1654,7 +1654,7 @@ def render_summary_md(cfg: Config, results: dict) -> str:
                        f"{fmt(entry['p99_ms'])} | {fmt(entry.get('server_propose_mean_ms'))} | "
                        f"{'YES' if entry.get('suspect') else 'no'} |")
         out.append("")
-        out.append("> 吞吐数字只进 artifacts（48c §0.4：离开条件容易被误读），不进 README/网页/简历；"
+        out.append("> 吞吐数字只进 artifacts（48c §0.4：离开条件容易被误读），不进 README 等文档；"
                    "单组 Raft 下 C=16 为过订阅压力上限，吞吐受“分段 WAL 每条一次 fsync”限制。")
     else:
         out.append("（未运行吞吐）")
@@ -1852,7 +1852,7 @@ def main(argv: list[str] | None = None) -> int:
         "snapshot": [],
         "notes": [
             "主数字 = failover RTO（kill -9 leader → 新 leader 首次成功 ACK）",
-            "证据数字 = C=1 p50/p99；吞吐与快照安装只进 artifacts，不进 README/网页/简历",
+            "证据数字 = C=1 p50/p99；吞吐与快照安装只进 artifacts，不进 README 等文档",
             "边界：单机 3 进程 loopback、WSL2 + ext4、单 Raft 组、静态成员、非生产硬件",
         ],
     }

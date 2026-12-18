@@ -45,7 +45,7 @@ histories and reports**. Week 3 adds:
 `ci.sh --quick` is unchanged (still runs the KV/proxy healthy seed-1 smoke). Not in scope: SQL under
 netns, multi-row/multi-statement SQL transactions, dynamic membership, multi-group clusters,
 Windows netns, core Raft/replicationd/bustub-replica changes. No files under `artifacts/`,
-`docs/talks/*`, `docs/面试讲解...` or `面试资料/` are modified. No commit/push.
+historical planning docs or private notes are modified.
 
 ## Files changed / added
 

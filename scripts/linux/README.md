@@ -100,7 +100,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\windows\after_reboot.ps1 # �
 
 ---
 
-## 五、面试怎么讲（这是加分项，不是补丁）
+## 五、测试验证怎么讲（这是加分项，不是补丁）
 
 > "项目一开始在 Windows + MinGW 上做，后来我把它移到 Linux 上跑。移的过程里修了五个平台问题：进程创建从 `CreateProcess` 换成 `fork`+`execv`；`SIGPIPE` 会杀掉进程，所以 `send` 带 `MSG_NOSIGNAL`；最麻烦的一个是 `close()` 唤不醒阻塞在 `accept()` 的线程，得先 `shutdown()`——这个是我用 gdb 抓线程栈定位的。"
 

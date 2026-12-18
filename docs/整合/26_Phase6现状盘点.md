@@ -82,7 +82,7 @@
 9. **测试缺口集中**：SnapshotStore/WAL 核心有较完整单测（`snapshot_state_test` 10 例、`wal_log_test` 15 例等，见 §7.1），但**WAL 归档路径 0 测试**（全仓 `SetArchiveDir` 在 `test/` 下 0 命中）、**PITR 脚本 0 测试**、**对象存储 0 测试**、**sync 脚本 0 测试**；CI 46 个 target 中只有 `verify_backup.sh`（在线快照备份，`ci.sh:99`）覆盖备份，不覆盖 PITR/对象存储。
 10. **Phase 6 需要"新增"远多于"复用"**：可复用的骨架是 SnapshotStore 原子发布 + 世代/MANIFEST 格式、WalLog 段命名/CURRENT 格式/GC 失败语义、`ValidateConfig` 校验入口、`ReplicaBuilder` B4 装配点、`raftctl --snapshot` 触发、backup/restore 脚本的 CRC 校验；必须新增 `ObjectStore` Port、Local/S3 Adapter、Snapshot 上传与 GC 前归档钩子、WAL 归档 sink、PITR 恢复工具（或修复脚本）、归档元数据/manifest、配置字段/CLI/指标/测试（§8）。
 
-> **一句话诚实状态**：Phase 6（对象存储 Port + PITR 端到端）**未开始**；当前对象存储是外部 CLI 过渡，WAL 归档是本地目录 copy，PITR 脚本在真实格式下不可用；文档/面试材料中"PITR 已完成"的口径需要下调（见 §4.7、§7.2）。
+> **一句话诚实状态**：Phase 6（对象存储 Port + PITR 端到端）**未开始**；当前对象存储是外部 CLI 过渡，WAL 归档是本地目录 copy，PITR 脚本在真实格式下不可用；旧文档中"PITR 已完成"的口径需要下调（见 §4.7、§7.2）。
 
 ---
 
@@ -362,7 +362,7 @@ state_crc=f073ccc1
 3. **破坏性**：rclone/aws/rsync 都会删除目标侧多余文件（`sync`/`--delete`）；对"多个节点共用一个 bucket 前缀"或"本地已有更完整归档"的场景有误删风险。
 4. **不是原子的**：源目录是活跃目录（WAL 正在 append、快照正在写 `take-*.bin`/`snap-*.tmp`、归档复制未 fsync），sync 可能复制到半截文件；脚本没有排除规则（例如 `*.tmp`、`CURRENT`、`take-*.bin`）。
 5. **依赖隐式环境**：rclone/aws/rsync 任一缺失都会改变语义（甚至 127 失败）；凭据/endpoint/region 完全在 CLI 侧，仓库无文档/校验。
-6. **无测试/无 CI/无部署接线**：全仓只有文档引用（`docs/整合/16_Phase1-4修改文件清单.md:325`、`面试资料/10_归档/docs_interview_历史题库/Step2-3-新增面试问题.md:221-227`），`scripts/linux/ci.sh:32` 的 46 个 target 与 `:99` 的在线备份步骤都不跑它。
+6. **无测试/无 CI/无部署接线**：全仓只有文档引用（`docs/整合/16_Phase1-4修改文件清单.md:325`），`scripts/linux/ci.sh:32` 的 46 个 target 与 `:99` 的在线备份步骤都不跑它。
 7. **没有失败可见性**：脚本自身不写成功/失败标记，调用方只能看退出码；乱序/并发运行会互相覆盖。
 
 ### 3.6 结论
@@ -429,7 +429,7 @@ state_crc=f073ccc1
 | WAL 段头 magic = `WALR` | **错误假设**（真实是 `WLS1`） | 真实归档必失败（§4.6 P0-1） |
 | WAL 段按 `wal-<N>.log` 命名、start 在 header offset 8 | 与 `WalLog` 一致 | — |
 | 记录 CRC / 段头 CRC | **不校验**（脚本忽略 header 最后 4 B 与每条记录尾部 4 B CRC） | 坏归档静默通过 |
-| 段连续性 | **不校验** gap（面试文档也承认：`docs/interview/Step2-3-新增面试问题.md:210`） | 可静默少恢复 |
+| 段连续性 | **不校验** gap（旧文档曾记录该缺口） | 可静默少恢复 |
 | `hard_state`（term/votedFor） | **不恢复、不生成** | term 回退（§4.6 P0-3） |
 | 状态机类型/格式（`log`/`kv`/`sql`） | 不记录在 `PITR_INFO` | 用错 `--state-machine` 会按错误语义 apply |
 | 源集群 term/协议版本 | 不记录 | 跨版本恢复无据可依 |
@@ -460,7 +460,7 @@ state_crc=f073ccc1
 | P0-3 | **High** | 不恢复 `hard_state`：恢复节点 `currentTerm=0`，而快照/日志最后 term=3；`StartElection` 不校验 `currentTerm >= lastLogTerm` | 实测 `log=12 term=0`；`hard_state.h:40-44`（文件不存在 = 全新节点 term=0）；`raft_node.cpp:984-1004`（直接 `CurrentTerm()+1`） | term 回退，违 Raft 不变量；多节点/后续快照存在安全性风险 |
 | P1-1 | **High** | 不校验"最后复制到的 index == target"；归档若在 target 之前结束，脚本成功返回但只恢复到更早的点 | `pitr_truncate_wal.py:50-79`（无该断言） | 静默少恢复（PITR 精确性被破坏） |
 | P1-2 | **Medium** | target == snapshot_index 时仍要求至少 1 条 WAL 记录（`copied` 非空），否则返回 1；纯快照恢复本应合法 | `pitr_truncate_wal.py:77-79` | "恢复到快照点"这一最基本用例失败 |
-| P1-3 | **Medium** | 不校验段头 CRC / 记录 CRC / 段连续性 | `pitr_truncate_wal.py:39-79`（只读 magic/index/len）；面试文档自认 gap：`docs/interview/Step2-3-新增面试问题.md:210` | 坏归档静默产生坏恢复 |
+| P1-3 | **Medium** | 不校验段头 CRC / 记录 CRC / 段连续性 | `pitr_truncate_wal.py:39-79`（只读 magic/index/len）；旧文档曾记录该缺口 | 坏归档静默产生坏恢复 |
 | P1-4 | **Medium** | 没有快照归档的生产者/retention：快照只存在本地 2 代；`replicationd` 不归档 WAL；`bustub-replica` 仅 RPC 触发 | §1.6、§2.5 | PITR 的"连续归档链"事实上不存在 |
 | P1-5 | **Medium** | 快照复制前不校验 MANIFEST/CRC；Python 失败时已留下部分输出（实测 `OUT/snap` 残留） | `pitr_restore.sh:39`（先 cp 后调用 python） | 输出目录可能半成品，误启动 |
 | P2-1 | Low | `--target-index` 未校验数字/正数；`(( n <= TARGET ))` 对非数字按变量名/0 处理 | `pitr_restore.sh:16,32` | 报错误导（"no snapshot"） |
@@ -475,7 +475,7 @@ state_crc=f073ccc1
 ### 4.7 结论
 
 - 当前的 `pitr_restore.sh`/`pitr_truncate_wal.py` **不能作为"PITR 已实现"的证据**：真实格式下 P0-1 直接失败；修掉后 P0-2 仍导致恢复不可启动；再修好后 P0-3 仍有 term 回退风险。
-- 面试/文档中的既有口径需要下调或加限定：`docs/interview/Step2-3-新增面试问题.md:201-217` 把 PITR 描述为"已做、只缺演练"，与本次实测不符；`docs/整合/11_Phase1-6检查与剩余问题.md:265-266` 的"无真实集群 PITR 端到端演练"更接近事实。
+- 旧文档中的既有口径需要下调或加限定：旧文档把 PITR 描述为"已做、只缺演练"，与本次实测不符；`docs/整合/11_Phase1-6检查与剩余问题.md:265-266` 的"无真实集群 PITR 端到端演练"更接近事实。
 - **与并行计划的口径差异（重要）**：`docs/整合/25_Phase6实施计划.md` 的 S6 验收（截至盘点时点 `:1021`）写"`pitr_truncate_wal.py` 修后本地 PITR PASS"；按本文 §4.5 实测，只修段头 magic 仍会因 **P0-2（快照摊平）** 启动失败，且 **P0-3（hard_state/term）** 未修时恢复语义不安全。建议计划把 P0-2/P0-3 纳入 S6 验收，否则"本地模式 PASS"无法成立。
 - **最小可交付修复（脚本级，不含对象存储）**：P0-1、P0-2、P0-3 + P1-1；再加"target==snapshot 允许""校验 CRC/连续性""失败清理输出目录"。**Phase 6 应优先做成 C++ 工具/库**（复用 `WalRecord` 解析与 `SnapshotStore` 布局，天然避免 python 与 C++ 格式漂移）。
 
@@ -654,7 +654,7 @@ CI 现状：`scripts/linux/ci.sh:32` 的 `TARGETS` 共 46 个 target（含上述
 | T-01 | WAL 归档路径无单测 | **P0** | `SetArchiveDir` + `TruncateBefore` 的"归档成功才删段/base 前进""归档失败不删段/base 不动""目标已存在幂等""归档内容与源段逐字节一致"均无测试；建议新增 `wal_archive_test.cpp` |
 | T-02 | 归档失败→GC 失败的传播/可观测性无测试 | P0 | 需验证 `persist_errors` 增加 + `wal_gc_fail` 事件 + base 不变（`raft_node.cpp:314-318`） |
 | T-03 | 快照 GC 前归档钩子不存在，也无测试 | P0 | Phase 6 新增后需测"最多保留 N 代本地 + 远端 M 代" |
-| T-04 | PITR 脚本 0 测试、0 CI | **P0** | 仓库没有针对真实 `WLS1` 段的测试；面试材料声称的"合成 WAL 测试（3 条记录 target=2 → 80 B）"**在仓库内找不到对应测试文件/CI 步骤**（`docs/interview/Step2-3-新增面试问题.md:229-237`）；该合成夹具若按 `WALR` 手工构造，会掩盖 P0-1（推断，D 级） |
+| T-04 | PITR 脚本 0 测试、0 CI | **P0** | 仓库没有针对真实 `WLS1` 段的测试；旧文档声称的"合成 WAL 测试（3 条记录 target=2 → 80 B）"**在仓库内找不到对应测试文件/CI 步骤**（旧测试计划）；该合成夹具若按 `WALR` 手工构造，会掩盖 P0-1（推断，D 级） |
 | T-05 | 对象存储 0 测试 | **P0** | 没有 `ObjectStore`，需要 fake/local 适配器单测 + 上传失败/重试/校验 |
 | T-06 | `sync_archive_object_store.sh` 0 测试 | P1 | 至少 shellcheck/参数/分支选择/本地镜像测试；CI 不跑 |
 | T-07 | `replicationd` 归档接线缺失无测试 | P1 | 因为功能没做；实现后需"config archive_dir → 实际归档"测试 |
@@ -746,7 +746,7 @@ CI 现状：`scripts/linux/ci.sh:32` 的 `TARGETS` 共 46 个 target（含上述
 5. **SQL 状态机快照是 SQP5 物理快照**（`sql_state_machine.cpp:679-716`），体积大、上传时间长；恢复必须使用兼容版本（SQL RPC 无版本协商，doc11 §7.1）。
 6. **PITR 语义目前只有"按 index"，没有时间点**：`--target-index` 需要先知道 index；若要"按时间恢复"，还需记录 index↔时间映射（归档 manifest 可解决）。
 7. **Windows/MSYS**：归档/PITR 脚本依赖 `cp/rsync/python3`；CI 只在 Linux/WSL 跑（`ci.sh`），Windows 侧未验证。
-8. **文档口径需同步**：`docs/interview/*`、`docs/整合/03/04` 中"PITR 已做"的说法应改为"脚本在真实格式下未验证/不可用"（§4.7）。
+8. **文档口径需同步**：旧文档中"PITR 已做"的说法应改为"脚本在真实格式下未验证/不可用"（§4.7）。
 
 ### 8.5 完成定义（Phase 6 DoD 建议）
 

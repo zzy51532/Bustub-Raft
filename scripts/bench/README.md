@@ -75,7 +75,7 @@ artifacts/perf/<YYYYMMDD>/
   （`election_timeout` 300 ms 随机区间 + `node_id×47` 偏置，理论极差可达 2×），改用绝对上界 + 分解解释。
 - **写延迟**：单客户端串行（C=1）、payload ≤64 B、warmup 100 条后 600 样本；
   延迟 = 客户端相邻 ACK 间隔（含 RPC 往返）；p99 以客户端计时为准，服务端 histogram 仅交叉校验。
-- **吞吐（C=16）**：压力上限口径，只进 artifacts，不进 README/网页/简历。
+- **吞吐（C=16）**：压力上限口径，只进 artifacts，不进 README 等文档。
 - **快照安装**：install 直方图 + 快照字节；`重启→追平` 被进程启动/快照就绪时机主导，只作参考。
 - **每轮**：`rm -rf` 数据目录冷启动；跑前/跑后记录 loadavg；5 ms stall 采样（>50 ms 记 stall）；
   跑前 100 次 fsync 微基准；指标抓 leader 前后差值。

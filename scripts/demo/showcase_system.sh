@@ -2,7 +2,7 @@
 # =============================================================================
 # scripts/demo/showcase_system.sh — BusTub + Raft 系统 5 分钟演示（5 幕）
 #
-# 设计依据：docs/整合/_drafts/48a_demo_5min.md（5 分钟面试精简版方案）。
+# 5 分钟演示：3 节点启动 → SQL 写 → kill/重启追平 → 快照 + PITR → 探针/FENCE 负例。
 # 一条命令演完 5 件事，每一步都打印 动作 / 观察 / 断言 / 结论：
 #   幕 1 启动 3 节点（3 进程、独立 WAL/快照/硬状态，自动选主）
 #   幕 2 SQL 写入（CREATE + INSERT 0..9，COUNT/SUM，commit==applied、apply_lag=0）

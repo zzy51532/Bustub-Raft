@@ -455,7 +455,7 @@ DST 必须在 80 个种子内抓到违规——抓不到就说明测试太弱。
 
 ---
 
-## 11. 修过的 bug（真实故事，面试可讲）
+## 11. 修过的 bug（真实案例）
 
 1. **Histogram 越界**：`+Inf` bucket 少分配了一个，ASan 报 `heap-buffer-overflow`。修：`buckets_.size()+1`。
 2. **ticker UAF**：`ReplicatedWal` 的 ticker 线程比 `TcpTransport` 活得久。修：`Shutdown()` + 调整成员声明顺序。
@@ -575,7 +575,7 @@ bash scripts/linux/ci.sh
 - **"最大的坑？"** → FlushCommitted 并发重复写盘（compaction 偶发失败的真因）；
   ReplicaServer 析构留下 joinable 线程；快照只删 WAL 没压缩内存日志。
 
-### 15.4 简历 bullet（可直接用）
+### 15.4 项目要点（可直接用）
 
 - 在 BusTub 上实现可部署的 Raft 复制层：fsync-before-ACK、组提交（200 次 append → 25 次 fsync）、
   PreVote/CheckQuorum、客户端去重。
@@ -4022,27 +4022,6 @@ auto StateDigest() const -> std::string {
 
 > 用法建议：讲项目时按“功能 → 这段代码 → 这个测试”三件套展开，每个 M.x 小节就是一个 1–2 分钟的讲解单元；
 > 需要深挖时再跳到附录 A–L 里对应的模块章节。
-
----
-
-# 附录 N：讲解稿（6 篇独立稿）
-
-附录 M 是按功能查代码的“字典”；如果要**讲**，用拆好的 6 篇独立讲解稿（每篇含开场、板书、
-口播、追问、精简路线和动手验证）：
-
-| # | 讲解稿 | 时长（可压到） | 主题一句话 |
-|---|---|---|---|
-| 01 | [`talks/01-P0-不丢数据.md`](talks/01-P0-不丢数据.md) | 15 min（5） | 不丢数据 = 四个顺序 |
-| 02 | [`talks/02-P1-可观测.md`](talks/02-P1-可观测.md) | 8 min（3） | 没有指标就没有验收 |
-| 03 | [`talks/03-P2-分段WAL.md`](talks/03-P2-分段WAL.md) | 12 min（4） | 回收不是重写，是删除 |
-| 04 | [`talks/04-P3-状态机快照.md`](talks/04-P3-状态机快照.md) | 15 min（5） | 快照的输入是状态，不是日志 |
-| 05 | [`talks/05-P4-部署运维.md`](talks/05-P4-部署运维.md) | 10 min（4） | 上线是让它能被托管、重启、观察 |
-| 06 | [`talks/06-P5-验证体系.md`](talks/06-P5-验证体系.md) | 15 min（5） | 测试不是跑通，是能定义什么叫“错” |
-
-组合建议、30/60/10 分钟议程、讲前准备清单见 [`talks/README.md`](talks/README.md)。
-
-> 面试视角的姊妹材料：[`interview/面试视角-复制层项目.md`](interview/面试视角-复制层项目.md)
-> （简历写法、1/3 分钟自述、9 层问题库、高频陷阱、30 分钟模拟面试逐字稿、数字卡与雷区）。
 
 ---
 

@@ -17,7 +17,6 @@
 | `03_查询执行.md` | binder/planner/optimizer/execution/type |
 | `04_公共基础.md` | common/primer |
 | `05_工具与命令行.md` | tools |
-| `06_面试重点分类.md` | 结合简历的 S/A/B/C 分级与 8 条必会执行链 |
 | `函数清单.tsv` | 机器可读索引：模块/文件/行号/类/函数/签名/作用/输入/输出 |
 
 ## 生成与维护

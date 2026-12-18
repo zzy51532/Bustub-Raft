@@ -227,7 +227,7 @@ load snapshot (DB dir) → replay WAL/raft log from snapshot index+1
 
 ---
 
-## 5. 五个最难的坑（面试时重点讲）
+## 5. 五个最难的坑（设计要点）
 
 ### 坑 1：索引没有完整 WAL
 

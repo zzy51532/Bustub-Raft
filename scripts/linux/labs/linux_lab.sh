@@ -53,7 +53,7 @@ run_check "cp -a 保留属性" "echo hi > $WORK/a/f.txt && cp -a $WORK/a/f.txt $
 run_check "mv 重命名" "mv $WORK/a/g.txt $WORK/a/h.txt && ls $WORK/a"
 run_check "stat 看 inode 与三种时间" "stat -c 'inode=%i links=%h size=%s' $WORK/a/f.txt"
 
-h2 "1.2 硬链接 vs 软链接（面试必考）"
+h2 "1.2 硬链接 vs 软链接（重点）"
 run_check "硬链接与软链接的 inode 对比" \
   "echo data > $WORK/hard_src; ln $WORK/hard_src $WORK/hard_link; ln -s $WORK/hard_src $WORK/soft_link; stat -c '%n inode=%i links=%h type=%F' $WORK/hard_src $WORK/hard_link $WORK/soft_link"
 run_check "删除源文件后：硬链接仍可读，软链接失效" \

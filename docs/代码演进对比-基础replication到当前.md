@@ -1,11 +1,11 @@
-> **2026-11-25 资料校验**：本文是历史版本/旧口径。当前复制层 CI 为 **143 用例、79.0% 行 / 93.0% 函数、TSan 0 races**；SQL 复制为 **28 个单测**。旧文中的 124 用例 / 83.5% / 81.8% / 951 ms 等数字只用于对比，不要当最新答案；当前口径以 `docs/整合/03_分布式与Raft.md` 和 `docs/整合/04_面试与论文.md` 为准；网络混沌与线性一致性专项进展见 [混沌测试与线性一致性](混沌测试与线性一致性.md)、[chaos-v3-contract.md](chaos-v3-contract.md)（2026-12-17）。
+> **2026-11-25 资料校验**：本文是历史版本/旧口径。当前复制层 CI 为 **143 用例、79.0% 行 / 93.0% 函数、TSan 0 races**；SQL 复制为 **28 个单测**。旧文中的 124 用例 / 83.5% / 81.8% / 951 ms 等数字只用于对比，不要当最新答案；当前口径以 `docs/整合/51_P2完成报告.md` 与 `docs/混沌测试与线性一致性.md` 为准；网络混沌与线性一致性专项进展见 [混沌测试与线性一致性](混沌测试与线性一致性.md)、[chaos-v3-contract.md](chaos-v3-contract.md)（2026-12-17）。
 
 # 代码演进对比：基础 replication → 当前版本
 
-> 用途：面试时回答“你相比最初的 replication 代码改了哪些部分、为什么改”。
+> 用途：对照最初的 replication 代码，说明改了哪些部分、为什么改。
 > 基线按仓库文档里记录的“改造前”状态描述：**已有内存日志/AppendEntries/简单选主和单文件 WAL，
 > 但没有 follower 持久化、没有投票持久化、没有快照/组提交/PreVote/CheckQuorum/多进程运维/观测/验证体系**。
-> 如果面试官问“基础版到底长什么样”，先说明这是按仓库改造记录定义的基线。
+> 如果要对照“基础版到底长什么样”，先说明这是按仓库改造记录定义的基线。
 >
 > 当前版本不是“重写一遍 Raft”，而是**保留 Raft 语义、补齐正确性/存储/运维/验证四层**，
 > 并把测试 harness 和生产网络实现分开。
@@ -64,14 +64,14 @@
   - 失败时 `persist_errors_++`、`persist_fail` 日志，leader 会重发；
   - 冲突截断时 `WalFile::RewindTo`/`WalLog::TruncateSegmentTo` 同步回退磁盘，避免重启把被覆盖条目“恢复”出来。
 - **文件**：`tcp_transport.cpp` 的 `Apply`、`wal_writer.cpp`、`wal_log.cpp`、`wal_file.cpp`。
-- **面试点**：“follower 的 ACK 在 fsync 之前还是之后？”——现在必须在之后。
+- **要点**：“follower 的 ACK 在 fsync 之前还是之后？”——现在必须在之后。
 
 ### 2.2 hard state：投票/任期先落盘
 
 - **基线**：`ReplicaState{current_term,voted_for}` 全内存，重启 term 归零、投票记录丢失。
 - **当前**：新增 `HardState`（20 字节：magic+version+term+voted_for+CRC32），`tmp→fsync→rename→父目录 fsync`；投票和抬 term 前持久化，失败回滚并拒绝投票。
 - **文件**：`src/include/replication/hard_state.h`、`src/replication/hard_state.cpp`。
-- **面试点**：“fsync 成功但回复前崩溃会怎样？”——重启后仍记得投过谁，同 term 不会投第二人。
+- **要点**：“fsync 成功但回复前崩溃会怎样？”——重启后仍记得投过谁，同 term 不会投第二人。
 
 ### 2.3 单文件 WAL → 分段 WalLog
 
@@ -81,7 +81,7 @@
   - 懒切段、整段回收（`TruncateBefore`）、段内回退（`TruncateSegmentTo`）、扫描时截断半条记录；
   - `WalFile` 保留为单文件/兼容路径。
 - **文件**：`wal_log.h/.cpp`、`wal_file.h/.cpp`、`wal_storage.h`。
-- **面试点**：为什么只删整段？——段是回收单位，避免重写；活动段永远保留。
+- **要点**：为什么只删整段？——段是回收单位，避免重写；活动段永远保留。
 
 ### 2.4 组提交：`WalWriter`
 
@@ -120,7 +120,7 @@
 - **基线**：无 InstallSnapshot，落后只能逐条 AppendEntries（大前缀追不上/顶爆帧）。
 - **当前**：64KiB 块 + offset/CRC + 预算（默认 8 块/轮）+ `.part` 暂存 + 续传；最后 `Save → Restore → ResetToBase/ResetAtBase`；失败清暂存、重传。
 - **文件**：`tcp_transport.cpp` 的 `SendSnapshotToPeer/InstallSnapshotChunk`。
-- **面试点**：为什么最后要 `apply_latch_` 停写窗口？换状态机/换日志不能和 AppendEntries 交错。
+- **要点**：为什么最后要 `apply_latch_` 停写窗口？换状态机/换日志不能和 AppendEntries 交错。
 
 ### 3.4 自动/手动快照
 
@@ -187,7 +187,7 @@
   - CI 14 阶段：build/unit/layer/docs/format/online backup/p4/p5/stress/ASan/TSan/UBSan/Valgrind/coverage；
   - 覆盖率 81.8% 行 / 94.7% 函数；
   - `scripts/linux/ci.sh`、`verify_p4/p5`、`showcase`。
-- **面试点**：基础版没有验证体系；当前能说“每个失败点都有对应测试/证据”。
+- **要点**：基础版没有验证体系；当前能说“每个失败点都有对应测试/证据”。
 
 ---
 
@@ -213,7 +213,7 @@
 
 ---
 
-## 11. 面试 3 分钟讲法
+## 11. 3 分钟概览
 
 > “基础版是‘内存日志 + 简单 TCP AppendEntries’，能复制但不敢说安全。
 > 我主要改了四块：

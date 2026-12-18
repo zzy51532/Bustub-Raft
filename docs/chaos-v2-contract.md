@@ -18,8 +18,7 @@ machine-readable reports**. Week 2 adds:
 6. `scripts/linux/verify_chaos.sh` plus a `chaos smoke` step in `ci.sh --quick`.
 
 Not in scope and not done: netem, SQL workloads, Raft/replicationd core changes,
-`tools/raftctl`, `src/replication/**`, `src/bustub_replica/**`, `artifacts/`,
-`docs/talks/*`, `面试资料/`. No commit/push.
+`tools/raftctl`, `src/replication/**`, `src/bustub_replica/**`, `artifacts/`.
 
 ## Files changed / added
 

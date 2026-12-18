@@ -28,7 +28,7 @@
 **Phase 1–6 已完成。** 不能把系统称为"Ports & Adapters 全量重构完成"
 （`SnapshotBackend` Port 未交付、`replicationd` 未迁移、指标注销句柄未做、对象存储指标缺失），
 也不能声称生产级分布式 SQL 或"支持 S3/OSS / 自动备份 / 秒级 PITR"
-（边界见 [`00_总纲.md`](00_总纲.md) §3 与 [`28_Phase6完成报告.md`](28_Phase6完成报告.md) §12）。
+（边界见 [`28_Phase6完成报告.md`](28_Phase6完成报告.md) §12）。
 
 ---
 
