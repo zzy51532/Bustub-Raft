@@ -472,11 +472,13 @@ DST 必须在 80 个种子内抓到违规——抓不到就说明测试太弱。
 
 | 类别 | 用例/脚本 | 结果 |
 |---|---|---|
-| 单元/集成（Linux 过滤集） | `ctest -R '...'` | **143/143** |
-| Windows MinGW 13.2 | `wal_log` 15、`snapshot_state` 10、`chunked` 5、`fault` 4、`startup` 6、`linearizability` 7 等 | 全过 |
-| 全量 CI | build / unit / p4 drills / p5 drills / stress×10 / ASan / UBSan / Valgrind | 全绿 |
-| TSan | 数据竞争 | **0 races** |
-| 覆盖率 | lines / functions | **79.0%（3982/5039）/ 93.0%（305/328）**（新增在线备份/认证/ReadIndex 代码摊薄比例；当前口径 3982/5039） |
+| 默认单测/集成 | `ci.sh --quick` / gtest | **58 target / 559 例（553 PASS + 6 SKIP；legacy 8/35 独立 job）** |
+| Windows MinGW 13.2 | `wal_log` 15、`snapshot_state` 10、`chunked` 5、`fault` 4、`startup` 6、`linearizability` 14 等 | 全过（POSIX-only 为空跑） |
+| 全量 CI | build / unit / layer / docs / format / online backup / p6 / pitr / chaos smoke / stress×10 / ASan / TSan / UBSan / Valgrind / coverage | 全绿；TSan 0 races |
+| 覆盖率 | lines | **84.7%（7890/9317）**，只统计 `src/replication`，门禁 ≥83.7% |
+| 网络混沌（KV+proxy） | 7 场景 × 3 seeds | **21/21 PASS** |
+| netns + tc netem | healthy/delay-jitter/loss-reorder-dup/isolate-leader（root） | **4/4 PASS**；isolate-leader RTO ≈10.5s（`election_timeout=3000ms`） |
+| SQL 混沌 | healthy/kill-leader/isolate-leader/dedup（proxy） | **4/4 PASS**；dedup `COUNT(*)=100` |
 | 多进程 demo | 3 follower × 70 条（kill/restart 一次） | **70/70/70 PASS** |
 | 对称 demo | 3 节点 × 71 条（kill/restart node 1） | **71/71/71 PASS** |
 | 快照追平 | 分区后重启 follower，自动分块安装 | **951 ms** 追平 |
@@ -484,6 +486,8 @@ DST 必须在 80 个种子内抓到违规——抓不到就说明测试太弱。
 | P5 soak | 20s，13 次 kill -9 | ACK **244**，`log=commit=244` |
 | 线性一致性 | 真集群 + 分区/丢包历史 | 通过（485 ms） |
 | DST | 40 种子 × 30 步 + 突变校准 | 全部通过，突变 80 种子内被抓 |
+
+> 口径说明（2026-12-18）：上表前 8 行已同步当前默认口径；多进程 demo / 对称 demo / 快照追平 / P4 演练 / P5 soak 是历史实测记录，保留作当时对比；网络混沌见 [混沌测试与线性一致性](混沌测试与线性一致性.md)。
 
 ---
 
@@ -517,10 +521,13 @@ DATA_DIR=/tmp/demo bash scripts/linux/run_demo.sh 18301
 # 4. 部署/运维演练
 bash scripts/linux/verify_p4.sh 21000
 
-# 5. 故障注入 + soak
+# 5. 网络混沌（KV proxy；netns 需 root，SQL 用 --backend sql）
+bash scripts/linux/verify_chaos.sh --scenarios healthy,kill-follower,kill-leader,partition-follower,isolate-leader,split-brain-1-vs-2,delay-jitter --seeds 1,2,3 --out /var/tmp/chaos-verify --work-root /var/tmp/chaos-work
+
+# 6. 故障注入 + soak
 SOAK_SECONDS=20 bash scripts/linux/verify_p5.sh 24100
 
-# 6. 全量 CI（含 P4/P5 阶段）
+# 7. 全量 CI（含 P4/P5 阶段与 chaos smoke）
 bash scripts/linux/ci.sh
 ```
 
@@ -537,8 +544,8 @@ bash scripts/linux/ci.sh
 > "在 BusTub 的 WAL 之上补了一层可部署的 Raft 复制：每副本先落盘再 ACK、
 > 组提交把 200 次 fsync 合并成 25 次；WAL 按段组织，回收只删整段；
 > 快照从'日志前缀'换成状态机序列化 + 世代目录，落后副本用 64 KiB 分块安装、支持续传；
-> 配置/指标/优雅停机/K8s 都有，最后用故障注入、崩溃矩阵、soak、网络分区+线性一致性检查
-> 和一套带突变校准的 DST 证明它。"
+> 配置/指标/优雅停机/K8s 都有，最后用故障注入、崩溃矩阵、soak、协议内网络分区+线性一致性、
+> 进程级代理与内核 netns/tc netem 混沌和一套带突变校准的 DST 证明它。"
 
 ### 15.2 3 分钟
 
@@ -563,8 +570,8 @@ bash scripts/linux/ci.sh
   不连续就回 `next_offset`，落盘成功才发布成新代。
 - **"为什么 commit 只提交当前任期？"** → Raft §5.4.2；旧任期条目可能来自未提交的旧 leader。
   kill 后新 leader 需要一条当前任期记录才能推进 commit（soak 里的 drain 提案）。
-- **"怎么测的？"** → 单元/集成 124、Windows 交叉、故障注入、崩溃矩阵、soak、
-  网络故障+线性一致性、DST（种子可复现 + 突变校准）、CI 全绿 + TSan 0 races。
+- **"怎么测的？"** → 默认 58 target / 559 例（553 PASS + 6 SKIP）、Windows 交叉、故障注入、崩溃矩阵、soak、
+  协议内网络故障+线性一致性、进程级代理/netns+tc netem 混沌（21/21、4/4、SQL 4/4）、DST（种子可复现 + 突变校准）、CI 全绿 + TSan 0 races。
 - **"最大的坑？"** → FlushCommitted 并发重复写盘（compaction 偶发失败的真因）；
   ReplicaServer 析构留下 joinable 线程；快照只删 WAL 没压缩内存日志。
 
@@ -1870,7 +1877,7 @@ WAL 的写由 `io_mutex_` 串行，存储实现内部不再拿 Raft 锁。
 
 | 脚本 | 作用 |
 |---|---|
-| `scripts/linux/ci.sh` | 全量 CI：build/unit/p4 drills/p5 drills/stress/ASan/TSan/UBSan/Valgrind/coverage |
+| `scripts/linux/ci.sh` | 全量 CI：build/unit/layer/docs/format/backup/PITR/chaos smoke/stress/ASan/TSan/UBSan/Valgrind/coverage |
 | `scripts/linux/run_tests.sh` | 复制层测试 + demo |
 | `scripts/linux/run_demo.sh` | 多进程 demo（可带 `--data-dir`） |
 | `scripts/linux/verify_p4.sh` | SIGTERM/kill -9/滚动重启/备份恢复 |

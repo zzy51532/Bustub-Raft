@@ -25,16 +25,17 @@
 
 | 数字 | 含义与条件 |
 |---|---|
-| **143/143** | Linux 复制层过滤集（`ctest`）；Windows 上 POSIX-only 用例为空跑，数量更少 |
-| **79.0% 行 / 92.7% 函数** | 覆盖率只统计 `src/replication`（3982/5039 行、332/358 函数）；`src/bustub_replica` 不计入 |
-| **TSan 0 races** | 全量 CI 的 TSan 构建在**当前测试矩阵**内未报竞争；不等于“无线程 bug” |
+| **58 target / 559 例** | 默认 gtest：553 PASS + 6 SKIP（原 552 + 新增 7 个 linearizability 用例）；legacy 8 target / 35 例由独立 job 覆盖 |
+| **84.7% 行** | 覆盖率只统计 `src/replication`（7890/9317 行，门禁 ≥83.7%）；`src/bustub_replica` 不计入 |
+| **TSan 0 races** | 全量 CI 的 TSan 构建在当前 58 target 内未报竞争；不等于“无线程 bug” |
+| **网络混沌** | KV+proxy 7 场景 × 3 seeds = 21/21；netns/tc netem 4/4（root）；SQL 4/4（dedup `COUNT(*)=100`） |
 | **P5 soak 20 s** | 3 节点持续写、13 次 kill -9：ACK **244**，三副本 `log=commit=244` |
 | **showcase** | 3 节点 D7 剧本 ACK 40/40（404 ms）、kill leader 706 ms、追平 201.5 ms；另有 5 节点报告 60/60、596 ms、124 ms，场景不同不要混用 |
 | **N=5 集群 3 项** | `multi_node_test` 真实 socket：选举+复制 20 条、挂 2 follower 仍可写、挂 3 个失 quorum 写失败 |
 | **SQL 复制 28 个单测** | `SqlCommandTest` 5 个 + `SqlStateMachineTest` 16 个（含事务/fence/no-op/快照去重/重启保持 fence/快照恢复不清 fence 等） |
 | **SQL 快照实测** | 单节点 `snapshot index=6`；三节点物理快照 `index=5 bytes≈139k`，清空 follower 后自动安装并查回数据 |
 
-> 旧文档里的 124 用例 / 83.5% / 951 ms 追平 / 862 ms 选主是改造前数字，不要在面试中当“当前值”用。
+> 历史口径（143/143、79.0%、552 例、124 用例 / 83.5% / 951 ms 追平 / 862 ms 选主）是改造前数字，不要在面试中当“当前值”用。当前网络混沌口径见 [混沌测试与线性一致性](../混沌测试与线性一致性.md)。
 
 ### 0.3 三句话概括这个项目
 
@@ -528,10 +529,13 @@ DST 必须在 80 个种子内抓到违规；抓不到就说明测试太弱。它
 
 | 类别 | 证据 | 结果 |
 |---|---|---|
-| 单测/集成（Linux 过滤集） | `ctest` | **143/143** |
-| Windows MinGW | `wal_log` 15、`snapshot_state` 10、`chunked` 5、`fault` 4、`startup` 6、`linearizability` 7 等 | 全过（POSIX-only 为空跑） |
-| 全量 CI | build/unit/layer/docs/format/online backup/p4/p5/stress×10/ASan/TSan/UBSan/Valgrind | 全绿；TSan 0 races |
-| 覆盖率 | lines/functions | **79.0%（3982/5039）/ 93.1%（332/358）**，只统计 `src/replication` |
+| 默认单测/集成 | `ci.sh --quick` / gtest | **58 target / 559 例（553 PASS + 6 SKIP；legacy 8/35 独立 job）** |
+| Windows MinGW | `wal_log` 15、`snapshot_state` 10、`chunked` 5、`fault` 4、`startup` 6、`linearizability` 14 等 | 全过（POSIX-only 为空跑） |
+| 全量 CI | build/unit/layer/docs/format/online backup/p6/pitr/chaos smoke/stress×10/ASan/TSan/UBSan/Valgrind/coverage | 全绿；TSan 0 races |
+| 覆盖率 | lines | **84.7%（7890/9317）**，只统计 `src/replication`，门禁 ≥83.7% |
+| 网络混沌（KV+proxy） | 7 场景 × 3 seeds | **21/21 PASS**（healthy/kill-follower/kill-leader/partition-follower/isolate-leader/split-brain-1-vs-2/delay-jitter） |
+| netns + tc netem | healthy/delay-jitter/loss-reorder-dup/isolate-leader（root） | **4/4 PASS**；isolate-leader 用 `election_timeout=3000ms`，RTO ≈10.5s |
+| SQL 混沌 | healthy/kill-leader/isolate-leader/dedup（proxy） | **4/4 PASS**；dedup `COUNT(*)=100`、重放 5/5；SQL 不支持 netns 后端 |
 | 多进程 demo | 3 follower × 70 条（kill/restart 一次） | 70/70/70 |
 | 对称 demo | 3 节点 × 71 条（kill/restart node 1） | 71/71/71 |
 | 快照追平 | 分区后重启 follower，自动分块安装 | 951 ms（改造前版本；新报告用 201.5/124 ms，注意场景） |
@@ -539,7 +543,7 @@ DST 必须在 80 个种子内抓到违规；抓不到就说明测试太弱。它
 | 线性一致性 | 真集群 + 分区/丢包历史 | 通过（485 ms） |
 | DST | 40 种子 × 30 步 + 突变校准 | 全部通过；突变 80 种子内被抓 |
 
-> 讲数字的规矩：**先说条件，再说数字，最后说它不能证明什么。** 例如“143/143 是 Linux 复制层过滤集在普通单测阶段的计数，
+> 讲数字的规矩：**先说条件，再说数字，最后说它不能证明什么。** 例如“58 target / 559 例是默认 gtest 在 Linux 上的计数（其中 6 个 SKIP），
 > 它证明这些用例覆盖的行为没回归，不证明没有未知 bug。”
 
 ---
@@ -1554,14 +1558,13 @@ checkpoint-<applied_index>/
 - **追问**：如果新 leader 一直没写新记录呢？→ commit 不前进，读点也不前进；no-op 在真实运行时会补这一条。
 - **危险答案**：“commit 落后于 ACK 就是 bug。” / “drain 是测试作弊。”
 
-#### F4 🔴 143/143、79.0%、TSan 0 races 各自的测量条件？哪些结论不能从这些数字推出来？
+#### F4 🔴 58 target / 559 例、84.7%、TSan 0 races 各自的测量条件？哪些结论不能从这些数字推出来？
 
 - **落点**：`scripts/linux/ci.sh`、覆盖率报告、[interview/项目完成版-面试问题清单.md](../interview/项目完成版-面试问题清单.md) §0。
-- **参考答法**：143 是 Linux 复制层过滤集的用例数（Windows 上 POSIX-only 为空跑）；79.0% 只统计 `src/replication`
-  （`src/bustub_replica` 不计入），覆盖行数 3400→3768，比例下降是新代码摊薄；TSan 0 races 是当前测试矩阵的观测结果。
-  不能推出“没有未知 bug”“SQL 复制也覆盖 79.0%”“所有平台都 143”“线性一致已证明”。
-- **追问**：覆盖率为什么降了？→ 新增指标/日志/备份/认证/ReadIndex 代码摊薄；覆盖行数 +368，不是退步。
-- **危险答案**：“143 全绿说明系统没 bug。” / “TSan 0 就代表线程安全。”
+- **参考答法**：559 是默认 gtest 用例数（553 PASS + 6 SKIP；原 552 + 新增 7 个 linearizability；legacy 8 target / 35 例另 job）；Windows 上 POSIX-only 为空跑；84.7% 只统计 `src/replication` 行覆盖（7890/9317，门禁 ≥83.7%），`src/bustub_replica` 不计入；TSan 0 races 是当前 58 target 矩阵的观测结果。
+  不能推出“没有未知 bug”“SQL 复制也覆盖 84.7%”“所有平台都 559”“线性一致已证明”。
+- **追问**：为什么和旧文档的 143/79.0% 不一样？→ 那是 2026-11-25 的历史口径；当前默认矩阵是 58 target / 559 例，覆盖率 84.7%；历史数字只能用于对比。
+- **危险答案**：“58 target 全绿说明系统没 bug。” / “TSan 0 就代表线程安全。”
 
 ---
 
@@ -1693,7 +1696,7 @@ build-linux-debug/bin/raftctl --port 27300 --port 27301 --port 27302 --snapshot
 
 - [ ] 能主动说出“SQL 复制是命令级，不是 WAL 记录级”。
 - [ ] 能主动说出“没有成员变更、mTLS、PITR；token 不是 mTLS”。
-- [ ] 能主动说出“143/79.0%/TSan 0 的测量条件与不能证明什么”。
+- [ ] 能主动说出“58 target/559 例、84.7%、TSan 0 的测量条件与不能证明什么”。
 - [ ] 能主动说出“`WalLog` 段内一次 fsync、跨段每段一次，切段还有段头/manifest 成本”。
 - [ ] 能主动说出“`lsn_t` 是 int32，长期运行会溢出”。
 - [ ] 能主动说出“Step 1 后默认 leader 读走 ReadIndex；follower 默认读返回 NOT_LEADER，只有 --stale-read 才本地旧读”。
@@ -1809,7 +1812,7 @@ WAL ：wal-<start>.log + CURRENT；懒切段；GC 删整段；回退只截目标
 SQL ：SQLC v2 命令 → Raft 多数派 → leader 执行 → follower 同序执行 → request_id 去重 → 失败 fence
 读  ：默认 leader 读走 ReadIndex；--stale-read 本地旧读；--read-follower 取 read_index + min_apply_index
 部署：--check-config / SIGTERM 排空 / --log-json / --bind / systemd+K8s / raftctl
-验证：143 用例 / crash matrix / 20s soak 244 / 分区+线性一致 / DST 40 种子+突变
+验证：58 target/559 例 / 28 崩溃点 / 20s soak 244 / 网络混沌 21+4+4 / 分区+线性一致 / DST 40 种子+突变
 边界：无成员变更、无 mTLS、无 PITR；命令级非 WAL 记录级；lease 默认关；int32 上限
 ```
 
