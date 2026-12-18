@@ -119,6 +119,7 @@ DELAY_JITTER_DEFAULT_MS = 25.0
 SCENARIOS = (
     "healthy", "kill-leader", "kill-follower", "partition-follower",
     "isolate-leader", "split-brain-1-vs-2", "delay-jitter", "loss-reorder-dup", "dedup",
+    "membership-reconfig",
 )
 PARTITION_SCENARIOS = ("partition-follower", "isolate-leader", "split-brain-1-vs-2")
 SQL_SCENARIOS = ("healthy", "kill-leader", "kill-follower", "isolate-leader", "delay-jitter", "dedup")
@@ -866,6 +867,8 @@ class Orchestrator:
     def _op_delay_ms(self) -> int:
         if self.args.op_delay_ms is not None:
             return int(self.args.op_delay_ms)
+        if self.args.scenario == "membership-reconfig":
+            return 150
         if self.args.scenario == "delay-jitter":
             return 30
         if self.args.scenario == "healthy":
@@ -875,6 +878,8 @@ class Orchestrator:
     def _client_timeout_ms(self) -> int:
         if self.args.timeout_ms is not None:
             return int(self.args.timeout_ms)
+        if self.args.scenario == "membership-reconfig":
+            return 20000
         if self.args.scenario in ("isolate-leader", "split-brain-1-vs-2", "delay-jitter",
                                   "loss-reorder-dup", "dedup"):
             return 15000
@@ -1102,6 +1107,10 @@ class Orchestrator:
 
     # ---- prepare -----------------------------------------------------------------
     def prepare(self) -> None:
+        if self.args.scenario == "membership-reconfig":
+            import membership_reconfig
+            membership_reconfig.prepare_membership(self, globals())
+            return
         self.work_dir.mkdir(parents=True, exist_ok=False)
         self.out_dir.mkdir(parents=True, exist_ok=True)
         # Remove stale artifacts of a previous run that targeted the same --out dir.
@@ -3640,6 +3649,10 @@ def render_markdown(r: dict) -> str:
     if fault:
         render_fault_section(add, r)
 
+    if r.get("membership"):
+        import membership_reconfig
+        membership_reconfig.render_membership_section(add, r)
+
     if r.get("dedup") is not None:
         render_dedup_section(add, r)
     else:
@@ -3790,7 +3803,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--writers", type=int, default=2)
     parser.add_argument("--readers", type=int, default=2)
-    parser.add_argument("--ops", type=int, default=100)
+    parser.add_argument("--ops", type=int, default=None,
+                        help="total operations (default 100; membership-reconfig 900)")
     parser.add_argument("--keep-work", action="store_true", help="keep /tmp/chaos-<runid> even on success")
     parser.add_argument("--initial", default="", help="initial value of key k passed to chaos-client/lincheck (default empty)")
     parser.add_argument("--timeout-ms", type=int, default=None,
@@ -3807,6 +3821,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help=f"delay-jitter scenario jitter in ms (default {DELAY_JITTER_DEFAULT_MS:g} proxy, "
                              f"{NETEM_JITTER_DEFAULT_MS:g} netns)")
     args = parser.parse_args(argv)
+    if args.ops is None:
+        args.ops = 900 if args.scenario == "membership-reconfig" else 100
 
     def bad(message: str) -> None:
         parser.error(message)
@@ -3828,7 +3844,9 @@ def parse_args(argv=None) -> argparse.Namespace:
         bad(f"--backend sql supports scenarios {', '.join(SQL_SCENARIOS)}; got {args.scenario}")
     if args.network == "netns" and args.scenario not in NETNS_SCENARIOS:
         bad(f"--network netns supports scenarios {', '.join(NETNS_SCENARIOS)}; got {args.scenario}")
-    if args.scenario in ("isolate-leader", "split-brain-1-vs-2", "delay-jitter", "loss-reorder-dup", "dedup"):
+    if args.scenario == "membership-reconfig":
+        default_timeout = 20000
+    elif args.scenario in ("isolate-leader", "split-brain-1-vs-2", "delay-jitter", "loss-reorder-dup", "dedup"):
         default_timeout = 15000
     elif args.scenario in ("kill-leader", "kill-follower", "partition-follower"):
         default_timeout = 8000
@@ -3838,6 +3856,8 @@ def parse_args(argv=None) -> argparse.Namespace:
         default_delay = 30
     elif args.scenario == "healthy":
         default_delay = 0
+    elif args.scenario == "membership-reconfig":
+        default_delay = 150
     else:
         default_delay = 50
     timeout_ms = args.timeout_ms if args.timeout_ms is not None else default_timeout
@@ -3917,6 +3937,9 @@ def main(argv=None) -> int:
                 orch.scenario_delay_jitter()
         elif args.scenario == "loss-reorder-dup":
             orch._scenario_netns_loss_reorder_dup()
+        elif args.scenario == "membership-reconfig":
+            import membership_reconfig
+            membership_reconfig.run_membership_reconfig(orch, globals())
         else:
             raise Failure("scenario", f"unknown scenario {args.scenario}")
         orch.report["result"] = "PASS"
@@ -3987,6 +4010,13 @@ def main(argv=None) -> int:
                         f"replay_ok={dedup.get('replay_ok')} old_leader={fault.get('old_leader')} "
                         f"new_leader={fault.get('new_leader')} rto_ms={fault.get('rto_ms')} "
                         f"ops_with_retries={ops.get('ops_with_retries')}")
+        elif args.scenario == "membership-reconfig":
+            m = report.get("membership") or {}
+            cs = m.get("config_summary") or {}
+            summary += (f" final_voters={cs.get('final_voters')} phases={len(m.get('phases') or [])} "
+                        f"promote_rev={cs.get('promote_revision')} remove_rev={cs.get('remove_revision')} "
+                        f"replace_rev={cs.get('replace_revision')} "
+                        f"failed={ops.get('failed')} unknown={ops.get('unknown')}")
         print(summary)
         print(f"report={report_md}")
         print("RESULT: PASS")

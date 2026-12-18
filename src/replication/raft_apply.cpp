@@ -68,12 +68,14 @@ auto RaftNode::ApplyCommitted() -> bool {
     if (target <= last_applied_) {
       return true;  // 已经 apply 过（幂等空操作）
     }
-    entries.reserve(static_cast<std::size_t>(target - last_applied_));
-    for (int index = last_applied_ + 1; index <= target; ++index) {
-      auto entry = log_.EntryAt(index);
-      entry.index = index;
-      entries.push_back(std::move(entry));
-    }
+    // M1：配置条目（保留前缀）永远不会交给业务状态机（SQL/log/kv 一律跳过）。
+    CollectApplyEntriesLocked(last_applied_ + 1, target, &entries);
+  }
+  if (entries.empty()) {
+    std::scoped_lock lock(latch_);
+    last_applied_ = std::max(last_applied_, target);
+    SyncAppliedConfigLocked();
+    return true;
   }
   // 状态机 Apply 放在 raft 锁外：apply 慢不阻塞选举/心跳/复制。
   //
@@ -115,6 +117,7 @@ auto RaftNode::ApplyCommitted() -> bool {
   InvokeTestHook(deps_.test_hooks.after_apply_before_last_applied, target);
   std::scoped_lock lock(latch_);
   last_applied_ = std::max(last_applied_, target);
+  SyncAppliedConfigLocked();
   return true;
 }
 }  // namespace bustub::replication

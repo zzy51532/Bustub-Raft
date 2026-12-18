@@ -158,12 +158,7 @@ void ReplicaServer::ServeConnection(std::uintptr_t connection_value) {
       return;
     }
   }
-  //===--------------------------------------------------------------------===//
-  // C6：SQL RPC 协议会话状态（每个连接独立，worker 线程私有）
-  //   - 没收到 kProtocolHello 的连接按 legacy v1 处理（旧 client 逐字节兼容）；
-  //   - hello 成功后，后续 kSqlQuery 必须声明与协商版本一致，否则回明确错误并关连接。
-  // 注意：Raft/控制面消息不经过这里，仍按原有固定编码，行为不变。
-  //===--------------------------------------------------------------------===//
+  // C6：SQL RPC 协议会话状态（每连接独立；未 hello 按 legacy v1，hello 后版本必须一致）。
   std::uint32_t sql_session_version = kSqlRpcProtocolVersionV1;
   bool sql_protocol_negotiated = false;
   /** 给 kSqlQuery 写一个"明确错误"应答：encode_version 决定是否带 v2 尾字段。 */
@@ -228,6 +223,13 @@ void ReplicaServer::ServeConnection(std::uintptr_t connection_value) {
       }
       if (!hello_reply.ok) {
         break;  // 明确错误已送达；不继续用未知版本语义
+      }
+      continue;
+    }
+    if (type == MsgType::kMembershipStatusRequest || type == MsgType::kMembershipChangeRequest ||
+        type == MsgType::kJoinRequest) {
+      if (!ServeMembershipRpc(connection_value, static_cast<unsigned char>(type), body)) {
+        break;
       }
       continue;
     }
@@ -332,12 +334,7 @@ void ReplicaServer::ServeConnection(std::uintptr_t connection_value) {
       continue;
     }
     if (type == MsgType::kSqlQuery) {
-      // C6：版本判定规则（任何不匹配都必须回明确错误，禁止静默错位）：
-      //   1) 未协商（老 client 或没发 hello）→ 只接受 legacy v1（缺失=1），回 legacy 应答；
-      //   2) 已协商 vN → 请求声明版本必须恰好等于 N（v2 客户端一定带尾字段；缺失=1 说明
-      //      对方以为是 v1，属于不匹配）；
-      //   3) 请求体畸形 → 回 "malformed sql request" 错误后关连接。
-      // 错误应答的编码版本用"本连接协商版本"（未协商=1），保证对方用同一套解码能读出 error。
+      // C6：版本判定（不匹配必须回明确错误；错误应答按本连接协商版本编码）。
       SqlRequest request;
       if (!DecodeSqlRequest(body, &request)) {
         // 畸形请求：给明确错误（老 client 解 legacy 应答也读得懂 error）；然后关连接。

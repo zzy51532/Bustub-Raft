@@ -45,7 +45,20 @@ auto RaftNode::MajorityIndexLocked() -> int {
   // persisted_index_ 因截断/安装快照暂时超过内存末尾的窗口。
   // 算法与 n==0（单节点）语义由纯函数 MajorityIndex 负责（SetClusterPorts 保证两者同尺寸）。
   const int self_persisted = std::min(log_.LastIndex(), persisted_index_);
-  return RaftNode::MajorityIndex(node_id_, self_persisted, match_index_);
+  if (!membership_enabled_) {
+    return RaftNode::MajorityIndex(node_id_, self_persisted, match_index_);
+  }
+  if (latest_config_.Empty()) {
+    return 0;  // 还没有配置（空盘 join）：不能推进 commit
+  }
+  // M1/M2：多数派只由 voter 组成；learner 的 match_index 再高也不参与 commit 候选。
+  // joint 配置对 old voters 与 new voters 分别取多数派下标，再取较小值
+  // （= old majority AND new majority，绝不是按并集取多数派）。
+  //
+  // 成员模式额外把候选夹到 leader 自己已 fsync 的位置：刚追加但 WAL 尚未落盘的
+  // 配置条目即使已被多数 follower 收到，也不能被 leader 计为已提交（否则 WAL
+  // append/fsync 失败回滚日志时，committed_config_ 会越过被截断的条目而无法恢复）。
+  return std::min(QuorumCandidateIndex(latest_config_, node_id_, self_persisted, match_index_), self_persisted);
 }
 
 void RaftNode::AdvanceCommitLocked() {
@@ -57,6 +70,22 @@ void RaftNode::AdvanceCommitLocked() {
                                                               CommitAdvance{commit_index_, current_term_committed_});
   commit_index_ = progress.commit_index;
   current_term_committed_ = progress.current_term_committed;
+  SyncCommittedConfigLocked();
+  if (membership_enabled_ && raft_state_.RoleValue() == Role::LEADER && !committed_config_.Empty() &&
+      !committed_config_.IsVoter(node_id_) && !latest_config_.IsVoter(node_id_)) {
+    // M5 fix: a learner promoted by an uncommitted joint config may legally win
+    // a joint-quorum election.  Its committed config is still the pre-promotion
+    // simple config (where it is only a learner), so checking committed alone
+    // made it step down on the first replication tick, before joint/C_new could
+    // commit (election livelock).  Self-removal only applies once neither the
+    // committed nor the latest configuration lists this node as a voter.
+    // M-6：C_new 已提交且 committed config 不再包含自己，退位/retired 之前的崩溃点。
+    InvokeTestHook(deps_.test_hooks.leader_c_new_committed_before_retire, committed_config_.index);
+    // M3 自移除的前置保障：new voters 不含自己时，只在 C_new 已提交（committed
+    // 配置不再把自己算作 voter）后停止服务，绝不用旧配置继续当 leader。
+    BecomeFollowerLocked(-1);
+    Logger::Event(LogLevel::kInfo, "step_down", {{"reason", "leader_removed_by_committed_config"}});
+  }
 }
 
 //===----------------------------------------------------------------------===//
@@ -64,10 +93,27 @@ void RaftNode::AdvanceCommitLocked() {
 // 只把状态前缀换成 RaftNode 直接成员、ReplicaServer 成员依赖换成 deps_ 借来的指针）
 //===----------------------------------------------------------------------===//
 
-/** Apply one AppendEntries request to the local log (paper Figure 2, follower side). */
+/**
+ * Apply one AppendEntries request to the local log (paper Figure 2, follower side).
+ *
+ * M4 race fix: the whole follower append + WAL persist is serialized with leader-side
+ * appends (Propose / StartElection no-op / config append) via log_append_latch_.
+ * Without this, a node that just won an election and queued its no-op in WAL but has
+ * not yet advanced persisted_index_ can also process an AppendEntries from another
+ * leader. The follower path then starts to_persist at persisted_index_+1 and writes
+ * the already-queued no-op a SECOND time; every later log entry is shifted by one in
+ * the WAL, so recovery rejects config entries with "config index/term does not match
+ * its log entry". Lock order: log_append_latch_ -> apply_latch_ -> latch_ (no path
+ * holding apply_latch_ ever waits for log_append_latch_).
+ *
+ * M5: `RewindTo(records)` takes a count of records after the snapshot base, never
+ * an absolute index; truncating a conflicting tail with base>0 must subtract
+ * `log_.BaseIndex()` or the follow-up persist fails forever.  ACK visibility:
+ * `after_apply_before_reply` (A-3) and `after_apply_before_ack` (A-4) fire after
+ * ApplyCommitted, before reply returns; WAL success alone gates replication ACK
+ * (apply failure is counted internally and never turns an ACK into a lie).
+ */
 auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntriesReply {
-  // 方向一 C3/C4：安装失败已 fence：拒绝入站写（继续收日志会推进一个 base 未对齐的日志）。
-  // 返回 success=false 是安全的：leader 会当丢包/落后重发；本节点只能靠重启恢复。
   if (install_fenced_.load(std::memory_order_acquire)) {
     AppendEntriesReply reply;
     std::scoped_lock lock(latch_);
@@ -84,15 +130,13 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
     reply.success = false;
     return reply;
   }
+  std::scoped_lock log_append_lock(log_append_latch_);
   // 整条请求串行化：日志落盘要被排在同一顺序上（follower 只有一个 leader，不会成为瓶颈）。
   std::scoped_lock apply_lock(apply_latch_);
-
   AppendEntriesReply reply;
   std::vector<WalEntry> to_persist;
+  bool has_config_entry = false;
   int rewind_records = -1;
-  // 方向一 C2（W2/I7/I8）：WAL 失败时把内存日志回滚到"本请求之前"所需的前置快照。
-  //   - before_last_index / after_last_index：请求进入时 / 改完后内存日志末尾；
-  //   - conflict_index / replaced_tail：本请求发生冲突截断时，被丢掉的旧尾部（回滚时原样找回）。
   int before_last_index = 0;
   int after_last_index = 0;
   int conflict_index = -1;
@@ -101,7 +145,8 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
 
   {
     std::scoped_lock lock(latch_);
-    if (request.term < raft_state_.CurrentTerm()) {
+    // M3: retired nodes ignore replication and never bump their term for it.
+    if (IsRetiredLocked() || request.term < raft_state_.CurrentTerm()) {
       reply.term = raft_state_.CurrentTerm();
       return reply;
     }
@@ -113,9 +158,6 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
         return reply;
       }
     } else {
-      // 同 term 的合法 leader AE：candidate（或同 term 双 leader）必须退位。
-      // 不能清票——本任期可能已经投给别人，清票会破坏"一任期一票"；
-      // 但 leader 易失状态（current_term_committed_ / lease）必须统一清掉（R-INV-04）。
       BecomeFollowerLocked(request.leader_id);
     }
     reply.term = raft_state_.CurrentTerm();
@@ -136,6 +178,10 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
       reply.x_index = x_index;
       return reply;
     }
+    if (!ValidateIncomingConfigEntriesLocked(request)) {
+      reply.success = false;
+      return reply;
+    }
 
     int truncated_at = -1;
     for (size_t i = 0; i < request.entries.size(); i++) {
@@ -144,6 +190,9 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
         continue;  // 已经压进快照的前缀：跳过，不重复写
       }
       const auto &entry = request.entries[i];
+      if (IsMembershipEntryPayload(entry.payload)) {
+        has_config_entry = true;
+      }
       if (index <= log_.LastIndex()) {
         if (log_.TermAt(index) != entry.term) {
           // 方向一 C2：第一次冲突截断前保存被覆盖的旧尾部（F-2 回滚用）。
@@ -160,10 +209,11 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
       }
     }
     after_last_index = log_.LastIndex();
+    (void)RebuildLatestConfigLocked();
 
     if (deps_.wal_writer != nullptr) {
       if (truncated_at > 0) {
-        rewind_records = truncated_at - 1;
+        rewind_records = truncated_at - 1 - log_.BaseIndex();
       }
       const int start_index =
           std::max({(truncated_at > 0) ? truncated_at : persisted_index_ + 1, log_.BaseIndex() + 1});
@@ -194,15 +244,14 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
       if (ok) {
         // 方向一 C2：F-3 崩溃点探针——WAL fsync 成功、reply.success=true 尚未发出。
         InvokeTestHook(deps_.test_hooks.follower_after_wal_fsync, after_last_index);
+        if (has_config_entry) {
+          InvokeTestHook(deps_.test_hooks.follower_after_config_fsync, after_last_index);
+        }
       }
     }
     wal_append_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - wal_started).count());
     if (!ok) {
-      // 方向一 C2（W2/R-INV-06）：只有 WAL 成功才允许 ACK。
-      // 失败时必须把内存日志回滚到"本请求之前"，否则内存比磁盘多出未持久条目：
-      //   - 重启前后 LastIndex 不一致；
-      //   - 这些未持久条目可能被 leader 当成已复制，进而被多数派误提交（崩溃后丢失）。
-      // 同时 reply.success=false / match_index=0：leader 侧不会推进 match/next，只会重发。
+      // C2（W2/R-INV-06）：WAL 失败不得 ACK，回滚内存日志并让 leader 重发。
       persist_errors_++;
       Logger::Event(LogLevel::kError, "persist_fail",
                     {{"op", "append_entries"}, {"match_index", std::to_string(after_last_index)}});
@@ -222,11 +271,10 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
             log_.TruncateFrom(before_last_index + 1);
           }
           rollback_done = true;
-          // RewindTo 成功时磁盘已经只剩 rewind_records 条：persisted_index_ 必须夹到它，
-          // 否则 MajorityIndexLocked（min(LastIndex, persisted_index_)）会把已被磁盘丢弃
-          // 的进度算成"本节点已持久"。
+          (void)RebuildLatestConfigLocked();
+          // RewindTo 成功：persisted_index_ 必须夹到 base+rewind_records。
           if (rewind_applied) {
-            persisted_index_ = std::min(persisted_index_, rewind_records);
+            persisted_index_ = std::min(persisted_index_, log_.BaseIndex() + rewind_records);
           }
         }
         reply.term = raft_state_.CurrentTerm();
@@ -248,18 +296,11 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
     }
     if (request.leader_commit > commit_index_) {
       commit_index_ = std::min(request.leader_commit, log_.LastIndex());
+      SyncCommittedConfigLocked();
     }
     reply.success = true;
     reply.match_index = log_.LastIndex();
   }
-  // INVARIANT（ACK）：先把提交点推进到状态机——客户端看到 success 时，状态已经可见。
-  // 方向一 C2：日志复制 ACK **只看 WAL 落盘**（保持 Raft 语义）；apply 失败不改变复制
-  // ACK，只由 ApplyCommitted 内部 apply_errors_ 计数 + `apply_fail` 告警，供健康检查/测试观测。
-  //
-  // 方向一 C5（doc34 §6 A-3/A-4）：apply 返回后、reply 返回前的两个崩溃点探针：
-  //   - after_apply_before_reply：last_applied_ 已写回、reply 尚未对外发出（A-3）；
-  //   - after_apply_before_ack  ：ACK 结论已 finalize、即将 return（A-4 的进程内最近边界）。
-  // 锁外调用；默认 nullptr 生产零行为变化。
   (void)ApplyCommitted();
   InvokeTestHook(deps_.test_hooks.after_apply_before_reply, reply.match_index);
   InvokeTestHook(deps_.test_hooks.after_apply_before_ack, reply.success, reply.match_index);
@@ -271,6 +312,16 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
 // 错误路径 / 时序常量逐字保留，只把状态前缀换成 RaftNode 直接成员、ReplicaServer
 // 成员依赖换成 deps_ 借来的指针 / 钩子；Raft 线程对象仍由本类拥有）
 //===----------------------------------------------------------------------===//
+
+void RaftNode::RenewLeaseIfQuorumLocked(int round_term, const std::vector<int> &round_acked) {
+  if (lease_read_enabled_ && LeaseConfigSafeLocked() && (!membership_enabled_ || HasStableSimpleConfigLocked()) &&
+      QuorumAckedInCurrentTermLocked(round_term, round_acked)) {
+    lease_term_ = round_term;
+    lease_config_revision_ = membership_enabled_ ? latest_config_.revision : 0;
+    lease_expiry_ = MonotonicNow() + std::chrono::milliseconds(lease_duration_ms_);
+    lease_renewals_total_.Inc();
+  }
+}
 
 void RaftNode::ReplicateOnce() {
   // T05/C15-6：停机中不再组包、不再发 RPC、不再推进 commit/lease（LK15-15）。
@@ -284,7 +335,7 @@ void RaftNode::ReplicateOnce() {
   std::vector<Outgoing> outgoing;
   std::vector<int> need_snapshot;
   int round_term = 0;
-  int round_acks = 1;  // 自己
+  std::vector<int> round_acked{node_id_};  // 自己（是否计入某侧由 voter 集合决定）
   {
     std::scoped_lock lock(latch_);
     if (raft_state_.RoleValue() != Role::LEADER || transport_ == nullptr) {
@@ -292,14 +343,13 @@ void RaftNode::ReplicateOnce() {
     }
     round_term = raft_state_.CurrentTerm();
     last_round_ = MonotonicNow();
-    for (int peer = 0; peer < static_cast<int>(cluster_ports_.size()); ++peer) {
+    for (int peer : ReplicaIdsLocked()) {
       if (peer == node_id_) {
         continue;
       }
       // follower 需要的位置已经被压进快照：逐条 AppendEntries 已经补不上了，
       // 只能整份状态传过去（分块）。
-      if (log_.BaseIndex() > 0 && next_index_[peer] <= log_.BaseIndex() && deps_.snapshot_store != nullptr) {
-        need_snapshot.push_back(peer);
+      if (log_.BaseIndex() > 0 && next_index_[peer] <= log_.BaseIndex() && QueueSnapshotLocked(peer, &need_snapshot)) {
         continue;
       }
       const int next = std::max(1, std::min(next_index_[peer], log_.LastIndex() + 1));
@@ -343,7 +393,10 @@ void RaftNode::ReplicateOnce() {
     }
     last_ack_[item.peer] = MonotonicNow();
     if (reply.success) {
-      round_acks++;  // lease 续约的"当前任期多数派成功确认"计数（R-INV-15）
+      // M1：只有 voter 的 ACK 才计入当前任期多数派确认（learner 不计票）。
+      if (IsVoterLocked(item.peer)) {
+        round_acked.push_back(item.peer);
+      }
       match_index_[item.peer] = std::max(match_index_[item.peer], reply.match_index);
       next_index_[item.peer] = match_index_[item.peer] + 1;
     } else if (reply.x_len > 0 && reply.x_term == 0) {
@@ -375,14 +428,7 @@ void RaftNode::ReplicateOnce() {
 
   {
     std::scoped_lock lock(latch_);
-    // R-INV-15：quorum 判据统一走 QuorumAckedInCurrentTermLocked（内部用 QuorumSize）；
-    // R-INV-14：lease 安全边界不满足时绝不续约（即使 enable 时合法，运行期配置也可能被改差）。
-    if (lease_read_enabled_ && LeaseConfigSafeLocked() && QuorumAckedInCurrentTermLocked(round_term, round_acks)) {
-      lease_term_ = round_term;
-      // 方向一 C5：续约时间与到期判定使用同一个可注入单调钟（LeaseValidLocked 再加 drift 余量）。
-      lease_expiry_ = MonotonicNow() + std::chrono::milliseconds(lease_duration_ms_);
-      lease_renewals_total_.Inc();
-    }
+    RenewLeaseIfQuorumLocked(round_term, round_acked);
     AdvanceCommitLocked();
   }
   // commit 推进后要把状态机推到新的 commit 点，否则 ReadIndex 等 last_applied 会超时。
@@ -395,7 +441,10 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
   const auto propose_start = std::chrono::steady_clock::now();
   ProposeReply reply;
   WalEntry entry;
-  // 方向一 C3/C4：安装失败已 fence：写路径一律拒绝（继续写会把半安装状态固化到磁盘）。
+  // M1：配置条目的保留前缀只允许内部成员变更路径写入，客户端 Propose 一律拒绝。
+  if (IsMembershipEntryPayload(payload)) {
+    return RejectMembershipProposal(&reply, propose_start);
+  }
   if (install_fenced_.load(std::memory_order_acquire)) {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
@@ -404,8 +453,6 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
     propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
     return reply;
   }
-  // T05/C15-6：停机中入口快速失败——不发 RPC、不写 WAL、不等满 10s 的提交 deadline。
-  // 没有这一条时 Stop() 的 worker join 最坏要等 Propose 的 10s 轮询（LK15-15/R-TH-03）。
   if (deps_.stopping != nullptr && deps_.stopping->load()) {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
@@ -425,7 +472,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
       std::scoped_lock lock(latch_);
       reply.term = raft_state_.CurrentTerm();
       reply.leader_id = raft_state_.LeaderId();
-      if (raft_state_.RoleValue() != Role::LEADER) {
+      if (raft_state_.RoleValue() != Role::LEADER || (membership_enabled_ && !latest_config_.IsMember(node_id_))) {
         append_rejects_total_.Inc();
         propose_failures_total_.Inc();
         propose_latency_.Observe(
@@ -479,14 +526,14 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
       reply.success = false;
       return reply;
     }
-  }
-  // 方向一 C2：P-3 崩溃点探针——WAL write+fsync 已成功、persisted_index_ 尚未更新。
-  if (deps_.wal_writer != nullptr) {
-    InvokeTestHook(deps_.test_hooks.after_wal_append, reply.index);
-  }
-  {
-    std::scoped_lock lock(latch_);
-    persisted_index_ = std::max(persisted_index_, reply.index);
+    // 方向一 C2：P-3 崩溃点探针——WAL write+fsync 已成功、persisted_index_ 尚未更新（仍持 log_append_latch_）。
+    if (deps_.wal_writer != nullptr) {
+      InvokeTestHook(deps_.test_hooks.after_wal_append, reply.index);
+    }
+    {
+      std::scoped_lock lock(latch_);
+      persisted_index_ = std::max(persisted_index_, reply.index);
+    }
   }
 
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(10000);
@@ -538,7 +585,6 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
     propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
     return reply;
   }
-  // 10s 内没等到多数派提交：失败返回，让客户端带 leader 提示重试。
   propose_failures_total_.Inc();
   propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
   std::scoped_lock lock(latch_);

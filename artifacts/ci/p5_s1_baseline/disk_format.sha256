@@ -1,3 +1,4 @@
+# M1 membership 2026-12-18: snapshot_store.h / snapshot_store.cpp add CONFIG generation support; legacy Save/SaveFromFile MANIFEST version=2 bytes unchanged (new SaveWithConfig writes version=3). Only these 2 hashes re-baselined; other 23 unchanged.
 # 2026-12-11 rebaseline: comment/format normalization + SQP6 snapshot format (deliberate); see docs/门禁修复记录_2026-12-11.md
 # P2-5b format rebaseline（2026-12-02，P2-5b / P2_B0 REPORT §8）：`wal_log.h` / `wal_log.cpp`
 # 仅做 clang-format 19.1.5 纯格式化（代码 token 流逐 token 相等、落盘格式常量/布局未动；
@@ -46,8 +47,8 @@ fc63ff4136ee394b2d4644c9cdc97012109f0e6f6ac811111cca1ea6ea54e90c  src/replicatio
 05dc24bd8806c6402efaa99ac38d6b0cf931a9c508569dd297289de7fa7be7aa  src/include/replication/log.h
 97de421a5247c083124737b49843b3713cad138c61cbe82d4fe56620bc155be5  src/include/replication/log_store.h
 969b841ef97a536c77445683c5c720679a044cfb3234cfc8f4a23b82ff14d72f  src/replication/log.cpp
-cb1a411328768fb35cb57ad7459b51667ca7b4afe77caabfbbe015696dcc830b  src/include/replication/snapshot_store.h
-76b058afbe7b1480266889d676b5fb094b7facc91ed73bd9646467d0b037d5bd  src/replication/snapshot_store.cpp
+11d680a8ffab01e532d0e9df04567a1dec005a749edfc27e54c0e82b87db758b  src/include/replication/snapshot_store.h
+214b2677c313ca9b58c751874bca0bc362c238e55e69f497571daa9ca02b57ef  src/replication/snapshot_store.cpp
 307e619a9f18119ac85288b9fe60ed3cc29714492d355c2988b2b02cf23fba15  src/include/replication/snapshot_file.h
 90f646d88ba18debaff35bad74154ef6d8f044cf204374563aa2f47ceece1d33  src/replication/snapshot_file.cpp
 2c5dfe1672e10a9d6e82a55ed5f84d438c154436956b1eb7a5db6b272792bf93  src/include/replication/hard_state.h

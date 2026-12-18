@@ -12,6 +12,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <fstream>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -42,6 +43,8 @@ enum class SnapshotTestStage : int {
   kInstallAfterRestore = 13,
   kInstallAfterPublish = 14,
   kInstallAfterInstallBase = 15,
+  /** M-5：带 CONFIG 的快照代已发布（restore 已完成），install_base 尚未执行。 */
+  kInstallConfigPublished = 16,
 };
 
 struct SnapshotContext {
@@ -97,6 +100,15 @@ struct SnapshotContext {
    * （不得重入 SnapshotService/RaftNode、不得发起 RPC）。
    */
   void (*test_stage)(SnapshotTestStage stage){nullptr};
+  // ── M1：带 CONFIG 的快照 ────────────────────────────────────────────────
+  /** 成员模式开：分块流使用 snapshot_envelope（CONFIG + state），安装时发布 CONFIG。 */
+  std::function<bool()> membership_enabled;
+  /** 当前 applied_config 的规范化 CONFIG 字节（成员模式必须非空，否则快照失败）。 */
+  std::function<std::vector<char>()> applied_config;
+  /** 带 CONFIG 的安装收尾：restore → publish(带 CONFIG) → install_base_with_config。 */
+  std::function<bool(int, int, const std::string &)> install_base_with_config;
+  /** 成员模式下没有可用（带 CONFIG 的）快照时上报原因（RaftNode 记录 snapshot_unavailable）。 */
+  std::function<void(int, const std::string &)> on_snapshot_unavailable;
 };
 
 struct SnapshotMetrics {
@@ -134,6 +146,26 @@ class SnapshotService {
   auto TakeSnapshot() -> int;
   /** 分块发送最新快照给 peer；同一 peer 500 ms 内不重发。 */
   auto SendToPeer(int peer) -> bool;
+  /** 成员模式是否启用（context_.membership_enabled 为空/为 false = 静态路径）。 */
+  auto MembershipMode() const -> bool;
+  /** 构造 <<BSC2 header><CONFIG>> 前缀；失败时通过 on_snapshot_unavailable 上报。 */
+  auto BuildEnvelopePrefix(int peer, int index, int term, std::uint64_t state_size, std::string *prefix) -> bool;
+  /** 从（可选前缀 + state.bin）的合成流里读一段；静态模式 prefix 为空。 */
+  auto ReadSendChunk(std::ifstream &input, const std::string &prefix, std::uint64_t offset, std::size_t length,
+                     std::vector<char> *out) -> bool;
+  /** 分块发送主体（从 SendToPeer 拆出，保持函数长度/嵌套约束）。 */
+  auto SendSnapshotChunks(int peer, int index, int term, const std::string &state_path, std::uint64_t state_size,
+                          const std::string &envelope_prefix) -> bool;
+  /** 失败块处理：最多重试 2 次后清零；返回 false 表示应中止本轮。 */
+  auto HandleChunkFailure(int peer, int *failures, std::uint64_t next_offset, std::uint64_t total,
+                          std::uint64_t *offset) -> bool;
+  /** 块回复带更高 term：走上下文降级并记录落盘失败；返回 false（本轮结束）。 */
+  auto HandleHigherTermReply(int reply_term) -> bool;
+  /** 收尾段（restore → publish → install_base）；调用方已持 snapshot_stage_latch_。 */
+  auto FinalizeInstall(const SnapshotChunkRequest &request, const std::string &state_path, const std::string &config,
+                       bool with_config) -> SnapshotChunkReply;
+  /** 清理 staging 文件（含 envelope 派生的 `.state`）并复位 stage 字段；调用方已持 stage 锁。 */
+  void ClearSnapshotStage();
   /** 取最新完整快照的 index/term/路径/字节数；没有就先生成一份。 */
   auto LoadForSend(int *index, int *term, std::string *state_path, std::uint64_t *state_size) -> bool;
   /**

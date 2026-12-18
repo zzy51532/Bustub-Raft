@@ -31,20 +31,51 @@ namespace {
 // 索引即 CrashPointId 的枚举值；顺序与 docs/整合/34 的编号一致。
 constexpr std::string_view kCrashPointNames[] = {
     // P 类
-    "P-1", "P-2", "P-3", "P-4", "P-5", "P-6",
+    "P-1",
+    "P-2",
+    "P-3",
+    "P-4",
+    "P-5",
+    "P-6",
     // F 类
-    "F-1", "F-2", "F-3", "F-4", "F-5", "F-6",
+    "F-1",
+    "F-2",
+    "F-3",
+    "F-4",
+    "F-5",
+    "F-6",
     // S 类
-    "S-1", "S-2", "S-3", "S-4", "S-5",
+    "S-1",
+    "S-2",
+    "S-3",
+    "S-4",
+    "S-5",
     // I 类
-    "I-1", "I-2", "I-3", "I-4", "I-5", "I-6", "I-7",
+    "I-1",
+    "I-2",
+    "I-3",
+    "I-4",
+    "I-5",
+    "I-6",
+    "I-7",
     // A 类
-    "A-1", "A-2", "A-3", "A-4",
+    "A-1",
+    "A-2",
+    "A-3",
+    "A-4",
+    // M 类（M5）
+    "M-1",
+    "M-2",
+    "M-3",
+    "M-4",
+    "M-5",
+    "M-6",
 };
 
 constexpr std::size_t kCrashPointCount = sizeof(kCrashPointNames) / sizeof(kCrashPointNames[0]);
 static_assert(kCrashPointCount == static_cast<std::size_t>(CrashPointId::kCount),
-              "kCrashPointNames 必须覆盖全部 28 个崩溃点");
+              "kCrashPointNames 必须覆盖全部 P/F/S/I/A/M 崩溃点");
+constexpr std::size_t kLegacyCrashPointCount = 28;  // P-1..A-4：旧 28 点口径不变
 
 auto TrimAscii(std::string_view text) -> std::string_view {
   std::size_t begin = 0;
@@ -120,7 +151,10 @@ auto CrashPointCategory(CrashPointId point) -> char {
   if (index < 24) {
     return 'I';
   }
-  return 'A';
+  if (index < kLegacyCrashPointCount) {
+    return 'A';
+  }
+  return 'M';
 }
 
 auto ParseCrashPoint(std::string_view text) -> std::optional<CrashPointId> {
@@ -147,12 +181,19 @@ auto ParseCrashAction(std::string_view text) -> std::optional<CrashAction> {
 auto AllCrashPoints() -> const std::vector<CrashPointId> & {
   static const std::vector<CrashPointId> points = [] {
     std::vector<CrashPointId> all;
-    all.reserve(kCrashPointCount);
-    for (std::size_t index = 0; index < kCrashPointCount; index++) {
+    all.reserve(kLegacyCrashPointCount);
+    for (std::size_t index = 0; index < kLegacyCrashPointCount; index++) {
       all.push_back(static_cast<CrashPointId>(index));
     }
     return all;
   }();
+  return points;
+}
+
+auto AllMembershipCrashPoints() -> const std::vector<CrashPointId> & {
+  static const std::vector<CrashPointId> points = {
+      CrashPointId::kM1, CrashPointId::kM2, CrashPointId::kM3, CrashPointId::kM4, CrashPointId::kM5, CrashPointId::kM6,
+  };
   return points;
 }
 
@@ -165,7 +206,7 @@ auto CrashPointConfigFromEnv(std::string *error) -> std::optional<CrashPointConf
   if (!point.has_value()) {
     if (error != nullptr) {
       *error = std::string("invalid ") + kCrashPointEnv + "=\"" + *raw_point +
-               "\" (expected P-1..P-6/F-1..F-6/S-1..S-5/I-1..I-7/A-1..A-4)";
+               "\" (expected P-1..P-6/F-1..F-6/S-1..S-5/I-1..I-7/A-1..A-4/M-1..M-6)";
     }
     return std::nullopt;
   }

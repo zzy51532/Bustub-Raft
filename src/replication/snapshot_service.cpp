@@ -12,6 +12,7 @@
 #include "replication/crc32.h"
 #include "replication/log.h"
 #include "replication/raft_messages.h"
+#include "replication/snapshot_envelope.h"
 
 namespace bustub::replication {
 namespace {
@@ -81,7 +82,17 @@ auto SnapshotService::TakeSnapshotImpl(bool *saved_new) -> int {
     return up_to;
   }
   const int term = (context_.base_index && up_to == context_.base_index()) ? 0 : context_.term_at(up_to);
+  // M1：成员模式快照必须带 applied_config 的规范化 CONFIG；拿不到就不发布（不能在成员模式
   Logger::Event(LogLevel::kInfo, "snapshot_start", {{"index", std::to_string(up_to)}, {"term", std::to_string(term)}});
+  const bool with_config = MembershipMode();
+  std::vector<char> applied_config;
+  if (with_config) {
+    applied_config = context_.applied_config ? context_.applied_config() : std::vector<char>{};
+    if (applied_config.empty()) {
+      Logger::Event(LogLevel::kError, "snapshot_fail", {{"stage", "config"}, {"index", std::to_string(up_to)}});
+      return -1;
+    }
+  }
 
   std::uint64_t bytes = 0;
   std::string error;
@@ -95,7 +106,9 @@ auto SnapshotService::TakeSnapshotImpl(bool *saved_new) -> int {
     bytes = static_cast<std::uint64_t>(std::filesystem::file_size(temp_path, fs_error));
     // doc34 S-1：`take-<index>.bin` 已完整写出、尚未发布成正式代。
     NotifyTestStage(SnapshotTestStage::kTakeAfterSerialize);
-    saved = !fs_error && bytes > 0 && store_->SaveFromFile(up_to, term, temp_path, &error);
+    saved = !fs_error && bytes > 0 &&
+            (with_config ? store_->SaveFromFileWithConfig(up_to, term, temp_path, applied_config, &error)
+                         : store_->SaveFromFile(up_to, term, temp_path, &error));
     std::filesystem::remove(temp_path, fs_error);
   } else {
     std::vector<char> state;
@@ -109,7 +122,8 @@ auto SnapshotService::TakeSnapshotImpl(bool *saved_new) -> int {
     bytes = state.size();
     // doc34 S-1（内存路径）：状态已序列化到内存、尚未发布成正式代。
     NotifyTestStage(SnapshotTestStage::kTakeAfterSerialize);
-    saved = store_->Save(up_to, term, state, &error);
+    saved = with_config ? store_->SaveWithConfig(up_to, term, state, applied_config, &error)
+                        : store_->Save(up_to, term, state, &error);
   }
   if (!saved) {
     if (metrics_.persist_errors != nullptr) {
@@ -125,12 +139,13 @@ auto SnapshotService::TakeSnapshotImpl(bool *saved_new) -> int {
   if (metrics_.snapshots_total != nullptr) {
     metrics_.snapshots_total->Inc();
   }
-  Logger::Event(LogLevel::kInfo, "snapshot_complete",
-                {{"index", std::to_string(up_to)},
-                 {"bytes", std::to_string(bytes)},
-                 {"elapsed_ms", std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                                    std::chrono::steady_clock::now() - started)
-                                                    .count())}});
+  Logger::Event(
+      LogLevel::kInfo, "snapshot_complete",
+      {{"index", std::to_string(up_to)},
+       {"bytes", std::to_string(bytes)},
+       {"elapsed_ms",
+        std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started)
+                           .count())}});
   return up_to;
 }
 
@@ -190,14 +205,24 @@ auto SnapshotService::SendToPeer(int peer) -> bool {
   int index = 0;
   int term = 0;
   std::string state_path;
-  std::uint64_t total = 0;
-  if (!LoadForSend(&index, &term, &state_path, &total) || total == 0) {
+  std::uint64_t state_size = 0;
+  if (!LoadForSend(&index, &term, &state_path, &state_size) || state_size == 0) {
     return false;
   }
+  std::string envelope_prefix;
+  if (MembershipMode() && !BuildEnvelopePrefix(peer, index, term, state_size, &envelope_prefix)) {
+    return false;
+  }
+  return SendSnapshotChunks(peer, index, term, state_path, state_size, envelope_prefix);
+}
+
+auto SnapshotService::SendSnapshotChunks(int peer, int index, int term, const std::string &state_path,
+                                         std::uint64_t state_size, const std::string &envelope_prefix) -> bool {
   std::ifstream input(state_path, std::ios::binary);
   if (!input) {
     return false;
   }
+  const std::uint64_t total = static_cast<std::uint64_t>(envelope_prefix.size()) + state_size;
   std::uint64_t offset = 0;
   {
     std::scoped_lock lock(send_latch_);
@@ -209,7 +234,7 @@ auto SnapshotService::SendToPeer(int peer) -> bool {
     snapshot_send_total_bytes_[static_cast<std::size_t>(peer)] = total;
   }
   SnapshotChunkRequest request;
-  request.leader_id = self;
+  request.leader_id = context_.node_id();
   request.last_index = index;
   request.last_term = term;
   request.total_bytes = total;
@@ -220,10 +245,7 @@ auto SnapshotService::SendToPeer(int peer) -> bool {
     const auto size = std::min<std::uint64_t>(kMaxSnapshotChunkBytes, total - offset);
     request.term = context_.current_term();
     request.offset = offset;
-    request.data.resize(static_cast<std::size_t>(size));
-    input.seekg(static_cast<std::streamoff>(offset));
-    input.read(request.data.data(), static_cast<std::streamsize>(size));
-    if (input.gcount() != static_cast<std::streamsize>(size)) {
+    if (!ReadSendChunk(input, envelope_prefix, offset, static_cast<std::size_t>(size), &request.data)) {
       std::scoped_lock lock(send_latch_);
       snapshot_offset_[static_cast<std::size_t>(peer)] = offset;
       last_snapshot_attempt_[static_cast<std::size_t>(peer)] = std::chrono::steady_clock::now();
@@ -238,30 +260,13 @@ auto SnapshotService::SendToPeer(int peer) -> bool {
       return false;
     }
     if (reply.term > context_.current_term()) {
-      // B4（C4）：on_higher_term 返回 hard state 的落盘结果。false = "抬 term 了但没落盘"，
-      // 绝不能假装降级成功（重启后可能在同一任期重复投票/继续当 leader）。
-      bool stepped_down = true;
-      if (context_.on_higher_term) {
-        stepped_down = context_.on_higher_term(reply.term);
-      }
-      if (!stepped_down) {
-        if (metrics_.persist_errors != nullptr) {
-          (*metrics_.persist_errors)++;
-        }
-        Logger::Event(LogLevel::kError, "persist_fail",
-                      {{"op", "snapshot_step_down"}, {"term", std::to_string(reply.term)}});
-      }
+      (void)HandleHigherTermReply(reply.term);
       return false;
     }
     if (!reply.success) {
-      failures++;
-      if (failures > 2) {
-        std::scoped_lock lock(send_latch_);
-        snapshot_offset_[static_cast<std::size_t>(peer)] = 0;
-        last_snapshot_attempt_[static_cast<std::size_t>(peer)] = std::chrono::steady_clock::now();
+      if (!HandleChunkFailure(peer, &failures, reply.next_offset, total, &offset)) {
         return false;
       }
-      offset = reply.next_offset <= total ? reply.next_offset : 0;
       continue;
     }
     offset = request.offset + size;
@@ -293,7 +298,6 @@ auto SnapshotService::SendToPeer(int peer) -> bool {
   }
   return true;
 }
-
 
 auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply {
   // R-SNAP-01：调用方 ReplicaServer::InstallSnapshotChunk 持有 apply_latch_（与 v1 InstallSnapshot
@@ -400,112 +404,22 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
   }
   // doc34 I-2：staging 已完整、restore 尚未调用。
   NotifyTestStage(SnapshotTestStage::kInstallBeforeRestore);
-  // ---- 收尾段（R-SNAP-03 + R-SNAP-04）：整段都在调用方的 apply_latch_ 下 ----
-  // 顺序固定为 restore → publish → install_base：
-  //   1) restore 放最前：旧实现先 SaveFromFile(publish) 再 RestoreFromFile；状态机一旦拒绝
-  //      这份 payload，store 里就留下一份"装不上"的新快照，重启 RecoverFromWal 会直接
-  //      起不来（R-SNAP-04）。现在 restore 失败时绝不会 publish。
-  //   2) install_base 放最后：它 Reset WAL 是破坏性步骤。publish 失败时 base/WAL/内存都还没动；
-  //      publish 成功后即使在 install_base 前崩溃，RecoverFromWal 也会按 store 的 base
-  //      跳过 WAL 旧前缀，仍能正常启动。
-  //   3) 安装前先序列化一份当前状态机（best effort）：restore/publish/install_base 失败时回滚，
-  //      避免留下"状态机已经换成新 payload、日志/WAL 没换"的半安装。
-  // 整个收尾段仍与 Apply()/AppendEntries 互斥（R-SNAP-01），commit/applied 只前进不回退。
-  std::vector<char> previous_state;
-  const bool have_previous_state = host_->Serialize(&previous_state);
-  const auto count_install_failure = [this] {
-    if (metrics_.persist_errors != nullptr) {
-      (*metrics_.persist_errors)++;
-    }
-  };
-  const auto rollback_state_machine = [this, &previous_state, have_previous_state] {
-    if (have_previous_state) {
-      (void)host_->Restore(previous_state.data(), previous_state.size());
-    }
-  };
-  const auto clear_stage = [this] {
-    std::error_code ignored;
-    if (!snapshot_stage_path_.empty()) {
-      std::filesystem::remove(snapshot_stage_path_, ignored);
-    }
-    snapshot_stage_path_.clear();
-    snapshot_stage_index_ = 0;
-    snapshot_stage_bytes_ = 0;
-    snapshot_stage_adopted_term_.store(-1);
-  };
-  std::string error;
-  bool restored = host_->RestoreFromFile(snapshot_stage_path_);
-  if (!restored) {
-    std::ifstream fallback(snapshot_stage_path_, std::ios::binary | std::ios::ate);
-    if (fallback) {
-      const auto size = static_cast<std::size_t>(fallback.tellg());
-      fallback.seekg(0);
-      std::vector<char> bytes(size);
-      if (size != 0 && fallback.read(bytes.data(), static_cast<std::streamsize>(size))) {
-        restored = host_->Restore(bytes.data(), bytes.size());
-      }
+  std::string state_path = snapshot_stage_path_;
+  std::string config;
+  const bool with_config = MembershipMode();
+  if (with_config) {
+    state_path = snapshot_stage_path_ + ".state";
+    std::string envelope_error;
+    if (!ExtractSnapshotEnvelopeFile(snapshot_stage_path_, state_path, &config, &envelope_error)) {
+      Logger::Event(LogLevel::kError, "install_fail",
+                    {{"stage", "envelope"}, {"index", std::to_string(request.last_index)}, {"error", envelope_error}});
+      ClearSnapshotStage();
+      reply.success = false;
+      reply.next_offset = 0;
+      return reply;
     }
   }
-  if (!restored) {
-    rollback_state_machine();  // Restore 可能部分改写了状态机（实现不保证强异常安全）
-    count_install_failure();   // R-SNAP-08：install 失败必须计数，不能静默
-    Logger::Event(LogLevel::kError, "install_fail",
-                  {{"stage", "restore"}, {"index", std::to_string(request.last_index)}});
-    clear_stage();
-    reply.success = false;
-    reply.next_offset = 0;
-    return reply;
-  }
-  // doc34 I-3：restore 已成功（内存状态机==快照状态）、publish 尚未执行；崩溃即丢内存状态。
-  NotifyTestStage(SnapshotTestStage::kInstallAfterRestore);
-  if (!store_->SaveFromFile(request.last_index, request.last_term, snapshot_stage_path_, &error)) {
-    rollback_state_machine();
-    count_install_failure();
-    Logger::Event(LogLevel::kError, "install_fail",
-                  {{"stage", "publish"}, {"index", std::to_string(request.last_index)}, {"error", error}});
-    clear_stage();
-    reply.success = false;
-    reply.next_offset = 0;
-    return reply;
-  }
-  // doc34 I-4（最危险窗口）：新代 `snap-<N>` 已发布、install_base 尚未执行（WAL 未 reset）。
-  // 崩溃后由 `RecoverFromWal` 按 store 的 base 自洽恢复（WAL 前缀被跳过 / 空 WAL 被重置到 base）。
-  NotifyTestStage(SnapshotTestStage::kInstallAfterPublish);
-  if (!context_.install_base || !context_.install_base(request.last_index, request.last_term)) {
-    // R-SNAP-03：install_base 已在实现内 persist_errors_++ 并记录 `install_fail{stage=wal_reset}`；
-    // 服务层再记一条 `install_fail{stage=install_base}`，让"装到哪一步失败"可观测。
-    // **失败语义（C3/C4 冻结）**：restore 之后 WAL reset 失败 = 内存状态机已是新快照状态、
-    // 但日志/WAL base 没推进（半安装），进程不得继续服务；实现方（RaftNode::InstallBase）
-    // 必须据此进入 fence（Propose/Query/AppendEntries/HandleSql 全部拒绝），只能靠重启恢复。
-    // 这里不推进 SetPosition（snapshot_index/bytes 保持旧值），leader 会从 offset 0 重试；
-    // store 里这一代快照保留：重启时 RecoverFromWal 以 snapshot base 为准，仍能自洽启动。
-    Logger::Event(LogLevel::kError, "install_fail",
-                  {{"stage", "install_base"}, {"index", std::to_string(request.last_index)}});
-    clear_stage();
-    reply.success = false;
-    reply.next_offset = 0;
-    return reply;
-  }
-  // doc34 I-6：install_base 已成功（base/WAL 已推进）、reply 尚未发出；重装幂等。
-  NotifyTestStage(SnapshotTestStage::kInstallAfterInstallBase);
-  SetPosition(request.last_index, request.total_bytes);
-  if (metrics_.install_snapshots_total != nullptr) {
-    metrics_.install_snapshots_total->Inc();
-  }
-  if (metrics_.install_snapshot_latency != nullptr) {
-    metrics_.install_snapshot_latency->Observe(
-        std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count());
-  }
-  std::error_code ignored;
-  std::filesystem::remove(snapshot_stage_path_, ignored);
-  snapshot_stage_path_.clear();
-  snapshot_stage_index_ = 0;
-  snapshot_stage_bytes_ = 0;
-  snapshot_stage_adopted_term_.store(-1);
-  reply.success = true;
-  reply.installed = true;
-  reply.next_offset = request.total_bytes;
-  return reply;
+  return FinalizeInstall(request, state_path, config, with_config);
 }
 
 }  // namespace bustub::replication

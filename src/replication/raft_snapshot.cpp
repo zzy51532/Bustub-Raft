@@ -37,6 +37,7 @@
 #include "replication/wal_writer.h"
 
 namespace bustub::replication {
+using raft_internal::ApplyEntriesToStateMachine;
 using raft_internal::InvokeTestHook;  // P1-S4 起模板在 raft_node_internal.h
 
 auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply {
@@ -52,6 +53,10 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
   {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
+    if (IsRetiredLocked()) {
+      reply.success = false;  // M3: retired nodes ignore snapshot installs and higher terms
+      return reply;
+    }
     if (request.last_index <= 0 || request.entries.size() != static_cast<std::size_t>(request.last_index)) {
       reply.success = false;  // 只接受"1..last_index 的完整前缀"
       return reply;
@@ -63,6 +68,9 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
     // 关键：前缀不再保留在内存里，只记住 base 的 index/term。
     log_.ResetToBase(request.last_index, request.last_term);
     commit_index_ = request.last_index;
+    if (membership_enabled_) {
+      RebuildConfigsFromV1PrefixLocked(request.entries, request.last_index);
+    }
   }
   // doc34 I-7（v1）：内存 base 已重置、SnapshotFile::Write 尚未开始（崩溃后磁盘仍是旧状态）。
   InvokeTestHook(deps_.test_hooks.on_install_stage, 1);
@@ -108,9 +116,7 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
   // 状态机用快照里的前缀重建（v1 协议里前缀就是日志条目，重放即"恢复状态"）。
   if (deps_.state_machine_host != nullptr && deps_.state_machine_host->HasStateMachine()) {
     deps_.state_machine_host->Reset();
-    for (const auto &entry : request.entries) {
-      deps_.state_machine_host->Apply(entry);
-    }
+    ApplyEntriesToStateMachine(deps_.state_machine_host, request.entries);
   }
   if (deps_.install_snapshots_total != nullptr) {
     deps_.install_snapshots_total->Inc();
@@ -156,6 +162,9 @@ void RaftNode::OnSnapshotSent(int peer, int index) {
 
 auto RaftNode::AdoptLeader(int term, int leader_id) -> bool {
   std::scoped_lock lock(latch_);
+  if (IsRetiredLocked()) {
+    return false;  // M3: retired nodes ignore snapshot chunks/terms (no term bump, no install)
+  }
   if (term < raft_state_.CurrentTerm()) {
     return false;
   }

@@ -33,10 +33,19 @@
 
 namespace bustub::replication {
 
+auto RaftNode::MembershipReadPathValid(int term, int read_index, int config_revision) -> bool {
+  std::scoped_lock lock(latch_);
+  if (!HasStableSimpleConfigLocked() || !latest_config_.IsVoter(node_id_) ||
+      latest_config_.revision != config_revision) {
+    return false;
+  }
+  return raft_state_.RoleValue() == Role::LEADER && raft_state_.CurrentTerm() == term && commit_index_ >= read_index &&
+         last_applied_ >= read_index;
+}
+
 auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
   QueryReply reply;
-  // 方向一 C3/C4：安装失败已 fence（内存状态机可能已是新快照、base 未推进）。
-  // 不读、不返回任何状态；失败保持 read_index=-1（不得泄漏读点）。
+  // 方向一 C3/C4：安装失败已 fence（内存状态机可能已是新快照、base 未推进）；失败保持 read_index=-1。
   if (install_fenced_.load(std::memory_order_acquire)) {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
@@ -54,12 +63,18 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
   int read_index = 0;
   int last_index = 0;
   int last_term = 0;
+  int config_revision = 0;
+  bool membership_mode = false;
   bool lease_fast = false;
   std::vector<int> peers;
   {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
     reply.leader_id = raft_state_.LeaderId();
+    if (IsRetiredLocked()) {
+      // M3: retired nodes serve no reads and do not bump their term for clients.
+      return reply;
+    }
     if (request.term > raft_state_.CurrentTerm()) {
       // P0-1：客户端带来的更高任期同样走统一降级（role / lease / committed 一起收口）。
       (void)StepDownLocked(request.term, -1);
@@ -72,27 +87,25 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
     if (!current_term_committed_) {
       return reply;  // no-op 还没提交：commit_index 可能不含上一任期已提交的条目
     }
+    // M2: reads are only served in a stable simple config; joint / pending changes are rejected.
+    if (membership_enabled_ && (!HasStableSimpleConfigLocked() || !latest_config_.IsVoter(node_id_))) {
+      return reply;
+    }
+    membership_mode = membership_enabled_;
+    config_revision = membership_enabled_ ? latest_config_.revision : 0;
     term = raft_state_.CurrentTerm();
     read_index = commit_index_;
     last_index = log_.LastIndex();
     last_term = log_.LastTerm();
-    peers = cluster_ports_;
-    // R-INV-14：lease 快路径同样要求安全边界成立（运行期配置改动不能留下"仍有效"的假象）。
-    // 方向一 C5：判定统一走 LeaseValidLocked —— 单调钟可注入 + max_clock_drift 到期余量。
+    peers = VoterIdsLocked();
+    // R-INV-14/C5：lease 快路径统一走 LeaseValidLocked（单调钟可注入 + max_clock_drift 余量）。
     if (LeaseValidLocked()) {
       lease_fast = true;
       lease_reads_total_.Inc();
     }
   }
 
-  // 严格 ReadIndex：在**读时刻**向多数派发一轮空 AppendEntries，确认自己仍是 term 的 leader。
-  // lease 有效时走快路径（不发 RPC）；lease 失效/未开启时走回退路径。
-  //
-  // R-INV-12（心跳语义）：本函数发的空 AppendEntries 把 `prev_log_index` 设成本 leader 当前的
-  // 日志末尾、`leader_commit` 设成当前 commit。对日志落后的 follower 它必然回 `x_len/x_term`
-  // （success=false）——这条心跳是**任期探针**：只用来确认多数派仍然承认本 term 的 leader，
-  // **不要求** follower 已经包含读点条目。因此读点取"多数派确认之后"的 `commit_index_`
-  // （下方重新读取），而不是 follower 回包里的任何下标。
+  // 严格 ReadIndex：向多数派发一轮空 AppendEntries 确认领导权（R-INV-12 任期探针，读点取确认后的 commit_index_）。
   if (peers.size() > 1 && !lease_fast) {
     if (lease_read_enabled_) {
       readindex_fallbacks_total_.Inc();
@@ -101,10 +114,9 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
       reply.term = term;
       return reply;
     }
-    int acks = 1;  // 自己
-    for (int peer = 0; peer < static_cast<int>(peers.size()); ++peer) {
-      // R-INV-13：无效 peer 的唯一判据是"peer == 自己"，不再用端口号 <= 0 当 sentinel
-      // （端口合法值/其它 sentinel 会让 quorum 计算静默失效）。
+    std::vector<int> acked{node_id_};  // 自己（learner/非 voter 不计入 voter 集合）
+    for (int peer : peers) {
+      // R-INV-13：无效 peer 的唯一判据是"peer == 自己"。
       if (peer == node_id_) {
         continue;
       }
@@ -129,24 +141,19 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
         reply.leader_id = raft_state_.LeaderId();
         return reply;
       }
-      // R-INV-11：严格 ReadIndex 的 ack 条件 = `reply.term == term && reply.success`。
-      //   - 旧 term 回包（term 更小）不是"承认本任期领导权"（协议上只依赖实现细节才不出现，
-      //     不能把它当 ack，否则被伪造/延迟回包就能骗出一次线性一致读）；
-      //   - success=false 表示 follower 没有接受心跳（落后/正在被别的 leader 覆盖），
-      //     同样不能算当前 term 的多数派确认。
+      // R-INV-11：严格 ReadIndex 的 ack 条件 = reply.term == term && reply.success。
       if (heartbeat_reply.term != term || !heartbeat_reply.success) {
         continue;
       }
-      acks++;
+      acked.push_back(peer);
       std::scoped_lock lock(latch_);
       if (peer < static_cast<int>(last_ack_.size())) {
         last_ack_[peer] = MonotonicNow();
       }
     }
-    // R-INV-15：quorum 判据统一走同一个 helper（角色/term 也在 helper 内复核，
-    // 等价于分别比较 acks 与 role/term，但阈值只有一处定义）。
+    // R-INV-15：quorum 判据统一走 helper（角色/term 在 helper 内复核）。
     std::scoped_lock lock(latch_);
-    if (!QuorumAckedInCurrentTermLocked(term, acks) || !current_term_committed_) {
+    if (!QuorumAckedInCurrentTermLocked(term, acked) || !current_term_committed_) {
       reply.term = raft_state_.CurrentTerm();
       reply.leader_id = raft_state_.LeaderId();
       return reply;
@@ -163,8 +170,7 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
     read_index = commit_index_;
   }
 
-  // ReadIndex 的等待部分：状态机必须至少应用到读点，否则可能读到旧值。
-  // 停机中直接退出等待（失败返回），不让 Shutdown 的 worker join 等满 2s。
+  // ReadIndex 等待状态机应用到读点；停机中直接退出等待。
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(2000);
   while (!(deps_.stopping != nullptr && deps_.stopping->load()) && std::chrono::steady_clock::now() < deadline) {
     if (LastApplied() >= read_index) {
@@ -175,14 +181,17 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
   if ((deps_.stopping != nullptr && deps_.stopping->load()) || LastApplied() < read_index) {
     return reply;  // 超时/停机：宁可失败也不返回可能过期的值
   }
+  // M2: the config must still be the same stable simple config and the read point applied by this leader.
+  if (membership_mode && !MembershipReadPathValid(term, read_index, config_revision)) {
+    std::scoped_lock lock(latch_);
+    reply.term = raft_state_.CurrentTerm();
+    reply.leader_id = raft_state_.LeaderId();
+    return reply;
+  }
 
   reply.found = deps_.state_machine_host->Query(request.key, &reply.value);
   reply.success = true;
-  // 方向一 C3（G11）：把本次线性一致读的 ReadIndex 读点回填给调用方。`QueryReply.read_index`
-  // 是 wire 里**已有**的字段（tcp_transport 的编解码早已逐字节包含它），因此本修复不改 wire；
-  // 客户端"两步 follower 读"（先向 leader 取 read_index，再让 follower 等 min_apply_index）
-  // 依赖它——旧实现只把读点放在局部变量里，客户端拿到 0 就退化成不等待的陈旧读。
-  // 失败路径一律保持默认 -1：不得把局部读点/旧读点泄漏给"没读成功"的请求。
+  // 方向一 C3（G11）：成功路径回填 QueryReply.read_index；失败路径保持默认 -1。
   reply.read_index = read_index;
   return reply;
 }

@@ -134,6 +134,20 @@ auto RaftNode::BecomeCandidateLocked() -> bool {
 auto RaftNode::Vote(const RequestVoteRequest &request) -> RequestVoteReply {
   std::scoped_lock lock(latch_);
   RequestVoteReply reply;
+  reply.term = raft_state_.CurrentTerm();
+  // M1：learner / 空盘 join 节点不投票；成员模式下候选人必须是配置里的 voter。
+  if (!EligibleVoterForRequestLocked(request.candidate_id)) {
+    // A departing leader (appended C_new that drops itself, still driving it to
+    // commit) is no longer a voter in the latest config, so it must not vote.
+    // It must still step down on a higher-term formal vote request so the new
+    // configuration can elect a leader without waiting for this term to expire.
+    if (!request.pre_vote && membership_enabled_ && raft_state_.RoleValue() == Role::LEADER &&
+        !latest_config_.Empty() && !latest_config_.IsVoter(node_id_) && request.term > raft_state_.CurrentTerm()) {
+      (void)StepDownLocked(request.term, -1);
+      reply.term = raft_state_.CurrentTerm();
+    }
+    return reply;
+  }
 
   if (request.pre_vote) {
     // PreVote 只回答"如果你真来拉票我会不会投你"：不抬任期、不落盘、不记票。
@@ -259,6 +273,27 @@ void RaftNode::StopRaft() {
   }
 }
 
+void RaftNode::LeaderLoopTickLocked(std::chrono::steady_clock::time_point now, bool *replicate,
+                                    bool *auto_complete_c_new) {
+  const auto acked = RecentlyAckedIdsLocked(now);
+  const int acks = static_cast<int>(acked.size());
+  const bool within_grace = (now - leader_since_) < std::chrono::milliseconds(election_timeout_ms_ * 3);
+  if (!within_grace && !QuorumAckedInCurrentTermLocked(raft_state_.CurrentTerm(), acked)) {
+    BecomeFollowerLocked(-1);
+    Logger::Event(LogLevel::kWarn, "step_down",
+                  {{"reason", "check_quorum"},
+                   {"term", std::to_string(raft_state_.CurrentTerm())},
+                   {"acks", std::to_string(acks)}});
+  } else if (now - last_round_ >= std::chrono::milliseconds(heartbeat_ms_)) {
+    *replicate = true;
+  }
+  // M2：joint 配置已提交但尚无 C_new 时，leader 必须自动追加对应的 simple C_new。
+  if (membership_enabled_ && committed_config_.joint && latest_config_.joint &&
+      committed_config_.index == latest_config_.index && committed_config_.revision == latest_config_.revision) {
+    *auto_complete_c_new = true;
+  }
+}
+
 void RaftNode::RaftLoop() {
   if (deps_.mark_server_thread) {
     deps_.mark_server_thread();  // B6/T05：标记线程归属，禁止本线程回调 Stop/Shutdown（C15-6）
@@ -270,33 +305,12 @@ void RaftNode::RaftLoop() {
     }
     bool elect = false;
     bool replicate = false;
+    bool auto_complete_c_new = false;
     {
       std::scoped_lock lock(latch_);
       const auto now = MonotonicNow();
       if (raft_state_.RoleValue() == Role::LEADER) {
-        int acks = 1;
-        for (int peer = 0; peer < static_cast<int>(cluster_ports_.size()); ++peer) {
-          if (peer == node_id_) {
-            continue;
-          }
-          if (now - last_ack_[peer] <= std::chrono::milliseconds(election_timeout_ms_)) {
-            acks++;
-          }
-        }
-        // 宽限期要覆盖"第一轮复制可能被死节点拖住"的时间，否则刚当选就被自己误杀。
-        const bool within_grace = (now - leader_since_) < std::chrono::milliseconds(election_timeout_ms_ * 3);
-        // R-INV-15：CheckQuorum 的阈值/角色/term 判据同样走统一 helper（ack 来源仍是
-        // last_ack_ 时间窗；这三处"多数派确认"共享同一个 quorum size 定义）。
-        if (!within_grace && !QuorumAckedInCurrentTermLocked(raft_state_.CurrentTerm(), acks)) {
-          // R-INV-04：同 term 退位也必须清 leader 契约（current_term_committed_ / lease 等）。
-          BecomeFollowerLocked(-1);
-          Logger::Event(LogLevel::kWarn, "step_down",
-                        {{"reason", "check_quorum"},
-                         {"term", std::to_string(raft_state_.CurrentTerm())},
-                         {"acks", std::to_string(acks)}});
-        } else if (now - last_round_ >= std::chrono::milliseconds(heartbeat_ms_)) {
-          replicate = true;
-        }
+        LeaderLoopTickLocked(now, &replicate, &auto_complete_c_new);
       } else if (now >= election_deadline_) {
         elect = true;
       }
@@ -307,12 +321,66 @@ void RaftNode::RaftLoop() {
     if (elect) {
       StartElection();
     }
+    if (auto_complete_c_new) {
+      if (MaybeAppendCNew()) {
+        ReplicateOnce();
+      }
+    }
   }
 }
 
+auto RaftNode::AbortElectionOnHigherVoteTerm(bool pre_vote, int term, int reply_term) -> void {
+  std::scoped_lock lock(latch_);
+  if (pre_vote) {
+    if (reply_term > raft_state_.CurrentTerm()) {
+      (void)StepDownLocked(reply_term, -1);
+    } else {
+      BecomeFollowerLocked(-1);
+    }
+    Logger::Event(LogLevel::kInfo, "election_abort",
+                  {{"reason", "peer_term_higher"}, {"reply_term", std::to_string(reply_term)}});
+    return;
+  }
+  if (reply_term > raft_state_.CurrentTerm()) {
+    (void)StepDownLocked(reply_term, -1);
+  }
+  Logger::Event(LogLevel::kWarn, "step_down",
+                {{"reason", "vote_reply_higher_term"},
+                 {"old_term", std::to_string(term)},
+                 {"new_term", std::to_string(reply_term)}});
+}
+
+auto RaftNode::RequestVotesFromPeers(int term, int last_index, int last_term, bool pre_vote,
+                                     const std::vector<int> &voter_ids, std::vector<int> *granted) -> bool {
+  for (const int peer : voter_ids) {
+    if (peer == node_id_) {
+      continue;
+    }
+    RequestVoteRequest request;
+    request.term = term;
+    request.candidate_id = node_id_;
+    request.last_log_index = last_index;
+    request.last_log_term = last_term;
+    request.pre_vote = pre_vote;
+    RequestVoteReply reply;
+    if (!transport_->RequestVote(peer, request, &reply)) {
+      continue;
+    }
+    if (reply.granted) {
+      granted->push_back(peer);
+      continue;
+    }
+    if ((pre_vote && reply.term >= term) || (!pre_vote && reply.term > term)) {
+      AbortElectionOnHigherVoteTerm(pre_vote, term, reply.term);
+      return false;
+    }
+  }
+  return true;
+}
+
 auto RaftNode::StartElection() -> bool {
-  if (cluster_ports_.empty() || transport_ == nullptr) {
-    return false;
+  if (cluster_ports_.empty() || transport_ == nullptr || !CanCampaignLocked()) {
+    return AttemptJoinIfNeeded();
   }
   const auto election_started = std::chrono::steady_clock::now();
 
@@ -323,11 +391,24 @@ auto RaftNode::StartElection() -> bool {
   int prevote_term = 0;
   int last_index = 0;
   int last_term = 0;
+  bool membership_mode = false;
+  std::vector<int> voter_ids;
+  std::vector<int> prevote_grants;
   {
     std::scoped_lock lock(latch_);
     if (raft_state_.RoleValue() == Role::LEADER) {
       return false;  // 已经是 leader，不需要选举
     }
+    membership_mode = membership_enabled_;
+    if (membership_mode) {
+      if (latest_config_.Empty() || !latest_config_.IsVoter(node_id_)) {
+        return false;  // learner / 空配置不竞选
+      }
+      voter_ids = latest_config_.VoterIds();
+    } else {
+      voter_ids = VoterIdsLocked();
+    }
+    prevote_grants.push_back(node_id_);
     prevote_term = raft_state_.CurrentTerm() + 1;  // 只是"想抬到"的任期，先不写
     last_index = log_.LastIndex();
     last_term = log_.LastTerm();
@@ -338,49 +419,32 @@ auto RaftNode::StartElection() -> bool {
                  {"last_index", std::to_string(last_index)},
                  {"last_term", std::to_string(last_term)}});
 
-  int prevotes = 1;
-  for (int peer = 0; peer < static_cast<int>(cluster_ports_.size()); ++peer) {
-    if (peer == node_id_) {
-      continue;
+  if (!RequestVotesFromPeers(prevote_term, last_index, last_term, true, voter_ids, &prevote_grants)) {
+    return false;
+  }
+  int prevote_quorum = 0;
+  bool prevote_ok = false;
+  {
+    std::scoped_lock lock(latch_);
+    if (membership_mode && membership_enabled_) {
+      // joint: 必须 old AND new 两套 voter 集合各自达到多数派；事实上的
+      // granted 集合按 latest 配置重新判定（配置在拉票期间变化时不会误胜）。
+      prevote_ok = ElectionQuorumLocked(prevote_grants);
+    } else {
+      prevote_quorum = RaftNode::QuorumSize(VoterCountLocked());
+      prevote_ok = RaftNode::HasQuorum(static_cast<int>(prevote_grants.size()), VoterCountLocked());
     }
-    RequestVoteRequest request;
-    request.term = prevote_term;
-    request.candidate_id = node_id_;
-    request.last_log_index = last_index;
-    request.last_log_term = last_term;
-    request.pre_vote = true;
-    RequestVoteReply reply;
-    if (!transport_->RequestVote(peer, request, &reply)) {
-      continue;  // 当丢包
-    }
-    if (reply.granted) {
-      prevotes++;
-      continue;
-    }
-    if (reply.term >= prevote_term) {
-      // 对端任期不低于我们"想抬到"的任期：说明有人更合适，别打断；顺便把任期对齐。
-      std::scoped_lock lock(latch_);
-      if (reply.term > raft_state_.CurrentTerm()) {
-        // P0-1：看到更高任期统一降级（含清 current_term_committed_ / 失效 lease）。
-        (void)StepDownLocked(reply.term, -1);
-      } else {
-        // 同 term：对端已经是这个任期，说明我落后了；退位并清 leader 易失状态。
-        BecomeFollowerLocked(-1);
-      }
+    if (!prevote_ok) {
+      // R-INV-04：预投票失败也走统一降级；leader_id 保留"最后已知 leader"（不伪造新 leader）。
+      BecomeFollowerLocked(raft_state_.LeaderId());
       Logger::Event(LogLevel::kInfo, "election_abort",
-                    {{"reason", "peer_term_higher"}, {"reply_term", std::to_string(reply.term)}});
-      return false;
+                    {{"reason", "prevote_no_quorum"},
+                     {"grants", std::to_string(prevote_grants.size())},
+                     {"quorum", std::to_string(prevote_quorum)}});
     }
   }
-  const int prevote_quorum = RaftNode::QuorumSize(static_cast<int>(cluster_ports_.size()));
-  if (!RaftNode::HasQuorum(prevotes, static_cast<int>(cluster_ports_.size()))) {
-    std::scoped_lock lock(latch_);
+  if (!prevote_ok) {
     // R-INV-04：预投票失败也走统一降级；leader_id 保留"最后已知 leader"（不伪造新 leader）。
-    BecomeFollowerLocked(raft_state_.LeaderId());
-    Logger::Event(LogLevel::kInfo, "election_abort",
-                  {{"reason", "prevote_no_quorum"},
-                   {"grants", std::to_string(prevotes)},
-                   {"quorum", std::to_string(prevote_quorum)}});
     return false;  // 预投票都没过：不抬 term、不写盘
   }
 
@@ -389,6 +453,8 @@ auto RaftNode::StartElection() -> bool {
   int term = 0;
   int ballot_last_index = 0;
   int ballot_last_term = 0;
+  std::vector<int> ballot_voters;
+  bool ballot_membership = false;
   {
     std::scoped_lock lock(latch_);
     // 方向一 C5：统一的 term 变更入口——先 fsync (term+1, self)，成功后才改内存；
@@ -400,46 +466,37 @@ auto RaftNode::StartElection() -> bool {
     // 候选人的选票日志快照必须与"抬 term 之后"的日志一致（本临界区内没有 append 路径）。
     ballot_last_index = log_.LastIndex();
     ballot_last_term = log_.LastTerm();
+    ballot_membership = membership_enabled_;
+    ballot_voters = ballot_membership ? latest_config_.VoterIds() : VoterIdsLocked();
   }
 
-  int votes = 1;
-  for (int peer = 0; peer < static_cast<int>(cluster_ports_.size()); ++peer) {
-    if (peer == node_id_) {
-      continue;
-    }
-    RequestVoteRequest request;
-    request.term = term;
-    request.candidate_id = node_id_;
-    request.last_log_index = ballot_last_index;
-    request.last_log_term = ballot_last_term;
-    request.pre_vote = false;
-    RequestVoteReply reply;
-    if (!transport_->RequestVote(peer, request, &reply)) {
-      continue;
-    }
-    if (reply.granted) {
-      votes++;
-    } else if (reply.term > term) {
-      std::scoped_lock lock(latch_);
-      if (reply.term > raft_state_.CurrentTerm()) {
-        // P0-1：正式投票回复更高任期，统一降级（leader 提示与 current_term_committed_ 一起收口）。
-        (void)StepDownLocked(reply.term, -1);
-      }
-      Logger::Event(LogLevel::kWarn, "step_down",
-                    {{"reason", "vote_reply_higher_term"},
-                     {"old_term", std::to_string(term)},
-                     {"new_term", std::to_string(reply.term)}});
-      return false;
-    }
+  std::vector<int> votes_granted{node_id_};
+  if (!RequestVotesFromPeers(term, ballot_last_index, ballot_last_term, false, ballot_voters, &votes_granted)) {
+    return false;
   }
 
-  const int quorum = RaftNode::QuorumSize(static_cast<int>(cluster_ports_.size()));
-  if (!RaftNode::HasQuorum(votes, static_cast<int>(cluster_ports_.size()))) {
+  int quorum = 0;
+  bool vote_ok = false;
+  {
     std::scoped_lock lock(latch_);
-    // R-INV-04：新任期里没当选，leader 未知，不能保留旧 term 的 leader 契约。
-    BecomeFollowerLocked(-1);
-    Logger::Event(LogLevel::kInfo, "election_abort",
-                  {{"reason", "vote_no_quorum"}, {"votes", std::to_string(votes)}, {"quorum", std::to_string(quorum)}});
+    const bool still_candidate = raft_state_.CurrentTerm() == term && raft_state_.RoleValue() == Role::CANDIDATE;
+    if (ballot_membership && membership_enabled_) {
+      // joint: old AND new 两套多数派；候选人必须仍在 latest voter 集合内。
+      vote_ok = still_candidate && latest_config_.IsVoter(node_id_) && ElectionQuorumLocked(votes_granted);
+    } else {
+      quorum = RaftNode::QuorumSize(VoterCountLocked());
+      vote_ok = still_candidate && RaftNode::HasQuorum(static_cast<int>(votes_granted.size()), VoterCountLocked());
+    }
+    if (!vote_ok) {
+      // R-INV-04：新任期里没当选，leader 未知，不能保留旧 term 的 leader 契约。
+      BecomeFollowerLocked(-1);
+      Logger::Event(LogLevel::kInfo, "election_abort",
+                    {{"reason", "vote_no_quorum"},
+                     {"votes", std::to_string(votes_granted.size())},
+                     {"quorum", std::to_string(quorum)}});
+    }
+  }
+  if (!vote_ok) {
     return false;
   }
 
@@ -453,6 +510,9 @@ auto RaftNode::StartElection() -> bool {
     std::scoped_lock log_append_lock(log_append_latch_);
     {
       std::scoped_lock lock(latch_);
+      if (raft_state_.CurrentTerm() != term || raft_state_.RoleValue() != Role::CANDIDATE) {
+        return false;  // M5 fix: a higher term arrived while waiting for log_append_latch_
+      }
       leader_changes_total_.Inc();
       raft_state_.SetRole(Role::LEADER);
       raft_state_.SetLeaderId(node_id_);
@@ -498,6 +558,12 @@ auto RaftNode::StartElection() -> bool {
   if (!noop_persist_ok) {
     Logger::Event(LogLevel::kError, "persist_fail", {{"op", "leader_noop"}, {"index", std::to_string(noop_index)}});
     return false;
+  }
+  {
+    std::scoped_lock lock(latch_);
+    if (raft_state_.CurrentTerm() != term || raft_state_.RoleValue() != Role::LEADER) {
+      return false;  // M5 fix: stepped down during the no-op fsync; never announce/replicate as leader
+    }
   }
   Logger::Event(LogLevel::kInfo, "election_win",
                 {{"term", std::to_string(term)},

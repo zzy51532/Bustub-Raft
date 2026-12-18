@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "replication/log_store.h"
+#include "replication/membership.h"
 #include "replication/metrics.h"
 #include "replication/raft_state.h"
 #include "replication/raft_test_hooks.h"
@@ -46,6 +47,14 @@ struct SnapshotRequest;
 struct ProposeReply;
 struct QueryReply;
 struct QueryRequest;
+struct JoinReply;
+struct JoinRequest;
+struct MembershipChangeReply;
+struct MembershipChangeRequest;
+struct MembershipStatusReply;
+struct PeerProgress;
+struct SnapshotSelection;
+class DynamicTcpTransport;
 
 /**
  * RaftNode 的外部依赖集合：全部是借来的指针（不拥有）。
@@ -120,6 +129,8 @@ struct RaftDeps {
    * 类型定义见 replication/raft_test_hooks.h（P2-1a 从本头拆出，字段/契约原样搬移）。
    */
   RaftTestHooks test_hooks{};
+  /** M1：成员模式的动态出站 transport（借来的指针；仅 --membership 时由 Builder 装配）。 */
+  DynamicTcpTransport *dynamic_transport{nullptr};
 };
 
 /**
@@ -130,27 +141,6 @@ struct RaftDeps {
 struct CommitAdvance {
   int commit_index{0};
   bool current_term_committed{false};
-};
-
-/**
- * Raft 指标对象的借用视图（RaftNode 常驻，指标对象不重建、地址稳定）。
- *
- * ReplicaServer::SetMetrics 与构造期 SnapshotMetrics 直接用这些指针注册——注册地址与 RaftNode
- * 成员的地址一致，指标句柄在节点生命周期内始终有效。
- */
-struct RaftMetricRefs {
-  Counter *appends_total{nullptr};
-  Counter *append_rejects_total{nullptr};
-  Counter *elections_total{nullptr};
-  Counter *leader_changes_total{nullptr};
-  Histogram *propose_latency{nullptr};
-  Counter *wal_compactions_total{nullptr};
-  Counter *propose_failures_total{nullptr};
-  Histogram *wal_append_latency{nullptr};
-  Counter *lease_renewals_total{nullptr};
-  Counter *lease_reads_total{nullptr};
-  Counter *readindex_fallbacks_total{nullptr};
-  std::atomic<int> *persist_errors{nullptr};
 };
 
 /**
@@ -310,6 +300,37 @@ class RaftNode {
    * next = lastIndex + 1、match = 0、last_ack = now，与 ReplicaServer::SetClusterPorts 的初值一致。
    */
   void SetClusterSize(int size);
+
+  // ===== M1/M2/M3：成员配置（learner-only simple + joint consensus promote/remove/replace）=====
+  /** 启动期注入的成员引导参数：静态 bootstrap 成员、advertise 地址、join seed。 */
+  struct MembershipBootstrap {
+    std::vector<MembershipMember> members;  // 空 = 空盘 join 节点（还没有任何配置）
+    std::string join_host;
+    int join_port{0};
+    std::string advertise_host;
+    int advertise_port{0};
+    /** M3: false = fabricated single-voter fallback (replicationd without --peers/--join). */
+    bool explicit_bootstrap{true};
+  };
+  /** 开启成员模式并写入 bootstrap；必须在 RecoverFromWal/StartRaft 之前调用。 */
+  void EnableMembership(const MembershipBootstrap &bootstrap, DynamicTcpTransport *dynamic_transport);
+  auto MembershipEnabled() -> bool;
+  /** M3: true when membership is enabled and latest config no longer contains self (retired). */
+  auto IsRetired() -> bool;
+  /** M4: true when membership is enabled and self is a member (voter or learner) of the latest config. */
+  auto IsMember() -> bool;
+  /** M4: true when started with a join seed, not retired, and not yet a member of the latest config. */
+  auto IsJoining() -> bool;
+  /** applied_config 的规范化字节（成员模式且已知配置时非空；供快照 CONFIG 使用）。 */
+  auto AppliedConfigBytes() -> std::vector<char>;
+  /** 管理 RPC：成员状态 / 成员变更（add_learner/promote/remove/replace）/ Join。 */
+  auto HandleMembershipStatus() -> MembershipStatusReply;
+  auto HandleMembershipChange(const MembershipChangeRequest &request) -> MembershipChangeReply;
+  auto HandleJoin(const JoinRequest &request) -> JoinReply;
+  /** 成员模式下快照不可用（无 CONFIG 代 / 未配置 store）时记录原因并计数。 */
+  void OnSnapshotUnavailable(int peer, const std::string &reason);
+  /** 带 CONFIG 的 v2 快照安装收尾：restore 成功后由 SnapshotService 回调。 */
+  auto InstallBaseWithConfig(int index, int term, const std::string &config_bytes) -> bool;
 
   // ===== 观测 / 配置 / lease（S5a：方法体自 ReplicaServer 迁入）=====
   //
@@ -564,6 +585,8 @@ class RaftNode {
   auto LeaseFallbacks() const -> std::uint64_t;
   /** 指标对象借用视图（地址稳定；SetMetrics / SnapshotMetrics 注册用）。 */
   auto MetricRefs() -> RaftMetricRefs;
+  /** M4: membership gauges snapshot (locks latch_; do not call while holding it). */
+  auto MembershipMetricSnapshot() -> MembershipMetrics;
   /** 集群端口表副本（原 SetMetrics 在锁内复制 cluster_ports_；锁内拷贝后返回）。 */
   auto ClusterPorts() -> std::vector<int>;
   /** peer 落后条目数（原 raft_follower_lag_entries gauge 的临界区；越界返回 0）。 */
@@ -599,10 +622,83 @@ class RaftNode {
    */
   void FenceInstall(const std::string &reason);
 
+  // ===== M1：成员配置内部 helper（调用方必须持 latch_，除 AttemptJoinIfNeeded）=====
+  auto VoterIdsLocked() const -> std::vector<int>;
+  auto ReplicaIdsLocked() const -> std::vector<int>;
+  auto VoterCountLocked() const -> int;
+  auto IsVoterLocked(int id) const -> bool;
+  auto IsMemberLocked(int id) const -> bool;
+  auto CanCampaignLocked() const -> bool;
+  auto EligibleVoterForRequestLocked(int candidate_id) const -> bool;
+  auto RecentlyAckedIdsLocked(std::chrono::steady_clock::time_point now) const -> std::vector<int>;
+  /** Majority check for the effective latest config (static mode: cluster ids). Caller holds latch_. */
+  auto ElectionQuorumLocked(const std::vector<int> &granted_ids) const -> bool;
+  /** Stable simple = latest == committed, non-joint, non-empty. Caller holds latch_. */
+  auto HasStableSimpleConfigLocked() const -> bool;
+  /** Final read-path gate for membership mode (stable simple, same revision, still leader/applied). */
+  auto MembershipReadPathValid(int term, int read_index, int config_revision) -> bool;
+  auto HasPendingConfigLocked() const -> bool;
+  /** M3: self is retired (latest config known, self neither voter nor learner, not departing leader). */
+  auto IsRetiredLocked() const -> bool;
+  /** M3 catch-up gate for promote/replace: match reaches leader log end and no snapshot is pending. */
+  auto PeerCaughtUpLocked(int id) const -> bool;
+  auto LeaderEndpointLocked(std::string *host, int *port) const -> bool;
+  auto AttemptJoinIfNeeded() -> bool;
+  void ConfigureMembershipSlotsLocked();
+  void SyncMembershipEndpointsLocked();
+  auto RebuildLatestConfigLocked() -> bool;
+  void SyncCommittedConfigLocked();
+  void SyncAppliedConfigLocked();
+  auto ValidateIncomingConfigEntriesLocked(const AppendEntriesRequest &request) const -> bool;
+  void CollectApplyEntriesLocked(int from, int to, std::vector<WalEntry> *entries) const;
+  auto RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &entries, int last_index) -> bool;
+  auto AdvanceRecoveryMembershipLocked(const std::vector<WalEntry> &tail, int base_index) -> bool;
+  auto AdvanceImplicitRecoveryMembershipLocked(const std::vector<WalEntry> &tail, int base_index) -> bool;
+  auto AdoptRecoverySnapshotConfig(const std::string &config_path, int base_index, std::string *error) -> bool;
+  auto BuildPeerProgressLocked(const MembershipMember &member, std::chrono::steady_clock::time_point now) const
+      -> PeerProgress;
+  auto BuildLearnerConfigLocked(int id, const std::string &host, int port, MembershipConfig *candidate,
+                                std::string *error) const -> bool;
+  auto BuildPromoteConfigLocked(const std::vector<int> &promote_ids, MembershipConfig *candidate, bool *already_voter,
+                                std::string *error) const -> bool;
+  auto BuildRemoveConfigLocked(const std::vector<int> &remove_ids, MembershipConfig *candidate,
+                               MembershipChangeReply *reply) const -> bool;
+  auto BuildReplaceConfigLocked(const std::vector<int> &old_ids, const std::vector<int> &new_ids,
+                                MembershipConfig *candidate, MembershipChangeReply *reply) const -> bool;
+  /** Admin RPC preparation helpers (caller holds latch_); split to keep handlers short. */
+  auto PrepareMembershipChangeLocked(const MembershipChangeRequest &request,
+                                     std::vector<MembershipMember> *probe_members, MembershipChangeReply *reply) const
+      -> bool;
+  auto ValidateAddLearnerRequestLocked(const MembershipChangeRequest &request, MembershipChangeReply *reply) const
+      -> bool;
+  auto BuildMembershipCandidateLocked(const MembershipChangeRequest &request, MembershipConfig *candidate,
+                                      MembershipChangeReply *reply) const -> bool;
+  /** Admin handler body (capability gate + atomic config append); use HandleMembershipChange for metrics. */
+  auto HandleMembershipChangeInternal(const MembershipChangeRequest &request) -> MembershipChangeReply;
+  /** Append a CONFIG entry with WAL persistence; caller holds latch_ and log_append_latch_ (see cpp). */
+  auto AppendConfigEntryLocked(WalEntry *entry, const char *reason) -> bool;
+  /** Leader only: if a committed joint config has no C_new appended yet, append it (one attempt). */
+  auto MaybeAppendCNew() -> bool;
+  auto WaitForCommitIndex(int index, int term, int timeout_ms) -> bool;
+  auto QueueSnapshotLocked(int peer, std::vector<int> *need_snapshot) -> bool;
+  void RecordSnapshotUnavailableLocked(int peer, const std::string &reason);
+  auto RejectMembershipProposal(ProposeReply *reply, std::chrono::steady_clock::time_point started) -> ProposeReply;
+  auto TryRestoreV1SnapshotForRecovery(int *base_index, int *base_term, bool *state_restored, std::string *error)
+      -> bool;
+  auto RestoreV2SnapshotForRecovery(const SnapshotSelection &selection, bool *state_restored, std::string *error)
+      -> bool;
+
   // ===== S5d：leader 循环 / 客户端路径的私有主体 =====
 
   /** Raft 定时器线程主体（原 ReplicaServer::RaftLoop）：10ms 轮询 / CheckQuorum / 心跳节奏逐字保留。 */
   void RaftLoop();
+  /** Leader tick helper (CheckQuorum + heartbeat + auto C_new flag); caller holds latch_. */
+  void LeaderLoopTickLocked(std::chrono::steady_clock::time_point now, bool *replicate, bool *auto_complete_c_new);
+  /** Send RequestVote (or PreVote) to all peers in voter_ids; false = abort election on higher term. */
+  auto RequestVotesFromPeers(int term, int last_index, int last_term, bool pre_vote, const std::vector<int> &voter_ids,
+                             std::vector<int> *granted) -> bool;
+  /** Abort an election after a peer answered a vote/pre-vote with a higher term. */
+  auto AbortElectionOnHigherVoteTerm(bool pre_vote, int term, int reply_term) -> void;
   /** 两阶段选举（原 ReplicaServer::StartElection）：PreVote → 正式选举 → no-op 提交。 */
   auto StartElection() -> bool;
   /**
@@ -685,7 +781,9 @@ class RaftNode {
    * R-INV-11：ack 的**计入条件**必须同时看成功与 term（`reply.term == term && reply.success`），
    * 旧 reply（term 更小）和失败 reply 都不能当作"承认本任期领导权"，更不能推进 commit。
    */
-  auto QuorumAckedInCurrentTermLocked(int term, int acked_in_term) -> bool;
+  auto QuorumAckedInCurrentTermLocked(int term, const std::vector<int> &acked_ids) -> bool;
+  /** Renew the leader lease only in a stable simple config with a voter-majority ack set. */
+  void RenewLeaseIfQuorumLocked(int round_term, const std::vector<int> &round_acked);
 
   /**
    * R-INV-14：leader lease 的时钟安全边界（调用方必须持有 latch_）。
@@ -828,6 +926,8 @@ class RaftNode {
   int max_clock_drift_ms_{20};
   std::chrono::steady_clock::time_point lease_expiry_{};
   int lease_term_{-1};
+  /** Config revision at which the current lease was renewed (membership mode lease gate). */
+  int lease_config_revision_{-1};
   Counter lease_renewals_total_;
   Counter lease_reads_total_;
   Counter readindex_fallbacks_total_;
@@ -840,6 +940,10 @@ class RaftNode {
   Counter elections_total_;
   Counter leader_changes_total_;
   Counter propose_failures_total_;
+  /** M4 membership change outcome counters (registered by ReplicaServer::SetMetrics). */
+  Counter membership_changes_total_;
+  Counter membership_change_failures_total_;
+  Counter membership_capability_rejects_total_;
   Histogram propose_latency_{std::vector<double>{0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1.0, 2.0, 5.0}};
   /** 组提交等待 + fsync 的端到端耗时（Apply/Propose 路径）。 */
   Histogram wal_append_latency_;
@@ -856,6 +960,25 @@ class RaftNode {
   RecoveryDiagnostics recovery_diag_{};
   /** 借来的依赖指针（非拥有）；生命周期见 RaftDeps 注释。 */
   RaftDeps deps_;
+
+  // ---- M1：成员配置（三态 latest/committed/applied；唯一真相 = 日志 + 快照 CONFIG）----
+  bool membership_enabled_{false};
+  bool bootstrap_explicit_{true};
+  bool bootstrap_implicit_single_{false};
+  bool ever_member_{false};
+  MembershipConfig bootstrap_config_;
+  MembershipConfig latest_config_;
+  MembershipConfig committed_config_;
+  MembershipConfig applied_config_;
+  int committed_scanned_{0};
+  int applied_scanned_{0};
+  std::string join_host_;
+  int join_port_{0};
+  std::string advertise_host_;
+  int advertise_port_{0};
+  std::chrono::steady_clock::time_point next_join_attempt_{};
+  std::uint64_t snapshot_unavailable_total_{0};
+  std::string snapshot_unavailable_reason_;
 };
 
 }  // namespace bustub::replication

@@ -55,6 +55,9 @@ struct SnapshotSelection {
   std::string state_path;               ///< 选中代的 state.bin 路径（交给状态机恢复）
   std::size_t generations_seen{0};      ///< 磁盘上"形态完整"的代数（`Scan()` 结果）
   std::size_t generations_rejected{0};  ///< 从新到旧被 MANIFEST/尺寸/CRC 校验拒绝的代数
+  // M1：MANIFEST version=3 的配置代（CONFIG 与 state.bin 同标号同代、CRC 已校验）。
+  bool has_config{false};
+  std::string config_path;  ///< 选中代的 CONFIG 路径（has_config=false 时为空）
 };
 
 /**
@@ -83,6 +86,22 @@ class SnapshotStore {
 
   /** 读最新一代快照；没有/损坏都返回 false 并填 error。 */
   auto Load(int *last_index, int *last_term, std::vector<char> *state, std::string *error) -> bool;
+
+  /**
+   * M1：带 CONFIG 的原子发布（MANIFEST version=3）。发布顺序与 Save 相同，只是在
+   * state.bin 与 MANIFEST 之间多写一个 fsync 过的 CONFIG；旧 Save/SaveFromFile 仍写
+   * MANIFEST version=2 的原有字节，静态路径零变化。
+   */
+  auto SaveWithConfig(int last_index, int last_term, const std::vector<char> &state, const std::vector<char> &config,
+                      std::string *error) -> bool;
+  auto SaveFromFileWithConfig(int last_index, int last_term, const std::string &state_path,
+                              const std::vector<char> &config, std::string *error) -> bool;
+  /** 与 Load 相同，但额外返回最新代的 CONFIG（has_config=false 表示旧版无配置代）。 */
+  auto LoadWithConfig(int *last_index, int *last_term, std::vector<char> *state, std::vector<char> *config,
+                      bool *has_config, std::string *error) -> bool;
+  /** 最新一代 CONFIG 的路径/尺寸/CRC（校验过 MANIFEST 与目录名；无 CONFIG 代返回 false）。 */
+  auto LatestConfig(std::string *config_path, std::uint64_t *config_bytes, std::uint32_t *config_crc,
+                    std::string *error) const -> bool;
 
   /** 文件快照：把已写好的 state 文件发布成一代，不把整份状态读进内存。 */
   auto SaveFromFile(int last_index, int last_term, const std::string &state_path, std::string *error) -> bool;
@@ -136,7 +155,7 @@ class SnapshotStore {
 
   auto Scan() const -> std::vector<Generation>;
   auto ReadGeneration(const Generation &generation, int *last_index, int *last_term, std::vector<char> *state,
-                      std::string *error) const -> bool;
+                      std::vector<char> *config, bool *has_config, std::string *error) const -> bool;
   /**
    * 解析一代的 MANIFEST 文本并校验"目录名 == last_index"。
    *
@@ -144,14 +163,20 @@ class SnapshotStore {
    * 两处解析规则漂移。`expected_index` 是从目录名解析出的下标。
    */
   auto ParseManifest(const Generation &generation, int *last_index, int *last_term, std::uint64_t *state_bytes,
-                     std::uint32_t *state_crc, std::string *error) const -> bool;
+                     std::uint32_t *state_crc, int *manifest_version, std::uint64_t *config_bytes,
+                     std::uint32_t *config_crc, std::string *error) const -> bool;
+  /** 校验一代的 CONFIG 文件：尺寸 + CRC + 解码/语义校验 + config.index <= 快照下标。 */
+  auto ValidateConfigBlob(const Generation &generation, std::uint64_t config_bytes, std::uint32_t config_crc,
+                          std::string *error) const -> bool;
+  /** 读取并校验 CONFIG 文件；成功时把规范化字节放进 `bytes`（可为 nullptr）。 */
+  auto ReadConfigBytes(const Generation &generation, std::uint64_t config_bytes, std::uint32_t config_crc,
+                       std::vector<char> *bytes, std::string *error) const -> bool;
   /**
    * 流式校验一代快照（MANIFEST + state.bin 尺寸 + CRC32）。
    *
    * 只读不装载：恢复前判断"这一代能不能信"；true 时填 index/term/state 路径。
    */
-  auto ValidateGeneration(const Generation &generation, int *last_index, int *last_term, std::string *state_path,
-                          std::string *error) const -> bool;
+  auto ValidateGeneration(const Generation &generation, SnapshotSelection *selection, std::string *error) const -> bool;
   void CleanupOlderThan(const std::vector<Generation> &generations);
 
   /** TEST HOOK: 调用 `test_stage_hook_`（默认 nullptr = 零行为变化）。 */

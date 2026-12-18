@@ -102,11 +102,11 @@ auto RaftNode::QuorumSize(int node_count) -> int {
 
 auto RaftNode::HasQuorum(int acked_nodes, int node_count) -> bool { return acked_nodes >= QuorumSize(node_count); }
 
-auto RaftNode::QuorumAckedInCurrentTermLocked(int term, int acked_in_term) -> bool {
+auto RaftNode::QuorumAckedInCurrentTermLocked(int term, const std::vector<int> &acked_ids) -> bool {
   if (raft_state_.RoleValue() != Role::LEADER || raft_state_.CurrentTerm() != term) {
     return false;
   }
-  return HasQuorum(acked_in_term, static_cast<int>(cluster_ports_.size()));
+  return ElectionQuorumLocked(acked_ids);
 }
 
 auto RaftNode::LeaseConfigSafeLocked() const -> bool {
@@ -134,7 +134,10 @@ void RaftNode::RevalidateLeaseLocked() {
   }
 }
 
-void RaftNode::InvalidateLeaseLocked() { lease_term_ = -1; }
+void RaftNode::InvalidateLeaseLocked() {
+  lease_term_ = -1;
+  lease_config_revision_ = -1;
+}
 
 auto RaftNode::GetRole() -> Role {
   std::scoped_lock lock(latch_);
@@ -170,6 +173,9 @@ auto RaftNode::CurrentTermCommitted() -> bool {
 
 void RaftNode::SetClusterPorts(std::vector<int> ports) {
   std::scoped_lock lock(latch_);
+  if (membership_enabled_) {
+    return;  // M1：成员模式的拓扑由日志/快照配置驱动，忽略静态 peers 覆盖
+  }
   cluster_ports_ = std::move(ports);
   const auto now = MonotonicNow();
   last_ack_.assign(cluster_ports_.size(), now);
@@ -246,6 +252,16 @@ auto RaftNode::LeaseValidLocked() const -> bool {
   }
   if (lease_term_ != raft_state_.CurrentTerm()) {
     return false;
+  }
+  if (membership_enabled_) {
+    // M2: reads/lease are only served in a stable simple configuration; a config
+    // append/truncate or term change invalidates the lease (revision check +
+    // explicit InvalidateLeaseLocked on every latest-config change).
+    if (latest_config_.joint || committed_config_.joint || HasPendingConfigLocked() ||
+        latest_config_.revision != lease_config_revision_ || !current_term_committed_ ||
+        !latest_config_.IsVoter(node_id_)) {
+      return false;
+    }
   }
   const auto now = MonotonicNow();
   const auto drift = std::chrono::milliseconds(std::max(0, max_clock_drift_ms_));
@@ -343,6 +359,9 @@ auto RaftNode::MetricRefs() -> RaftMetricRefs {
   refs.lease_renewals_total = &lease_renewals_total_;
   refs.lease_reads_total = &lease_reads_total_;
   refs.readindex_fallbacks_total = &readindex_fallbacks_total_;
+  refs.membership_changes_total = &membership_changes_total_;
+  refs.membership_change_failures_total = &membership_change_failures_total_;
+  refs.membership_capability_rejects_total = &membership_capability_rejects_total_;
   refs.persist_errors = &persist_errors_;
   return refs;
 }

@@ -1,5 +1,10 @@
 # Chaos v2 contract (week 2: ok/failed/unknown linearizability, partitions, delay/jitter)
 
+> Later updates: week 3 adds netns/SQL (see [chaos-v3-contract.md](chaos-v3-contract.md));
+> M5 adds the optional KV/proxy `membership-reconfig` scenario and M-1…M-6 crash points (see
+> [chaos-v3-contract.md](chaos-v3-contract.md) "M5 update" and
+> [动态成员变更.md](动态成员变更.md) §11). The week-2 contract below is unchanged.
+
 Status: implemented in week 2 on top of [chaos-v1-contract.md](chaos-v1-contract.md).
 Scope is still **three real `replicationd` processes, one userspace TCP fault proxy
 per directed inter-node link, a concurrent single-key KV workload, and

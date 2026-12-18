@@ -29,6 +29,7 @@
 
 #include "replication/client_messages.h"
 #include "replication/log_store.h"
+#include "replication/membership_messages.h"
 #include "replication/raft_messages.h"
 #include "socket_internal.h"
 
@@ -62,6 +63,16 @@ enum class MsgType : uint8_t {
   //   kProtocolReply = server 回交集上界（min(client.max, server.max)）或明确错误
   kProtocolHello = 23,
   kProtocolReply = 24,
+  // M1：成员管理 RPC（只追加 25..30；既有 1..24 与帧头 kProtocolVersion=3 一个不动）。
+  //   kMembershipStatusRequest -> kMembershipStatusReply
+  //   kMembershipChangeRequest -> kMembershipChangeReply（--add-learner 等）
+  //   kJoinRequest             -> kJoinReply（空盘 learner 注册）
+  kMembershipStatusRequest = 25,
+  kMembershipStatusReply = 26,
+  kMembershipChangeRequest = 27,
+  kMembershipChangeReply = 28,
+  kJoinRequest = 29,
+  kJoinReply = 30,
 };
 
 /** 只负责按小端写字节，不关心结构体布局。 */
@@ -144,5 +155,16 @@ auto EncodeRequestVote(const RequestVoteRequest &request, ByteWriter *body) -> v
 auto DecodeRequestVote(const std::vector<char> &body, RequestVoteRequest *request) -> bool;
 auto EncodeRequestVoteReply(const RequestVoteReply &reply, ByteWriter *body) -> void;
 auto DecodeRequestVoteReply(const std::vector<char> &body, RequestVoteReply *reply) -> bool;
+// M1 membership messages (implementation lives in membership_wire.cpp).
+auto EncodeJoinRequest(const JoinRequest &request, ByteWriter *body) -> void;
+auto DecodeJoinRequest(const std::vector<char> &body, JoinRequest *request) -> bool;
+auto EncodeJoinReply(const JoinReply &reply, ByteWriter *body) -> void;
+auto DecodeJoinReply(const std::vector<char> &body, JoinReply *reply) -> bool;
+auto EncodeMembershipChangeRequest(const MembershipChangeRequest &request, ByteWriter *body) -> void;
+auto DecodeMembershipChangeRequest(const std::vector<char> &body, MembershipChangeRequest *request) -> bool;
+auto EncodeMembershipChangeReply(const MembershipChangeReply &reply, ByteWriter *body) -> void;
+auto DecodeMembershipChangeReply(const std::vector<char> &body, MembershipChangeReply *reply) -> bool;
+auto EncodeMembershipStatusReply(const MembershipStatusReply &reply, ByteWriter *body) -> void;
+auto DecodeMembershipStatusReply(const std::vector<char> &body, MembershipStatusReply *reply) -> bool;
 
 }  // namespace bustub::replication::tcp_internal

@@ -24,6 +24,7 @@ class HttpServer;
 class MetricsRegistry;
 class ObjectStore;
 class RaftTransport;
+class ReplicaServer;
 class SnapshotFile;
 class SnapshotStore;
 class StateMachine;
@@ -189,6 +190,9 @@ class ReplicaBuilder {
   auto ValidateInputs(const replication::ReplicaConfig &config, std::string *error) -> bool;
   /** owned runtime 的装配顺序；失败返回 nullptr 并填 error/分类。 */
   auto BuildOwnedRuntime(replication::ReplicaConfig config, std::string *error) -> std::unique_ptr<ReplicaApp>;
+  /** M1/M4：成员模式装配（把规范化后的 bootstrap/join 参数与 DynamicTcpTransport 注入 ReplicaServer）。 */
+  auto SetupMembership(replication::ReplicaServer &server, const replication::ReplicaConfig &config, std::string *error)
+      -> bool;
   /**
    * 按 `config.object_store_uri` 创建对象存储 + 归档服务。
    *

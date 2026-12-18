@@ -127,6 +127,8 @@ auto ParseOptions(int argc, char **argv, Options *options, std::string *error) -
   // Phase 6 S5：对象存储归档（可选；空 = 关闭）。旧 15 个 flag 的解析顺序/语义不变。
   GetArg(argc, argv, "--object-store-uri", &options->object_store_uri);
   GetArg(argc, argv, "--archive-prefix", &options->archive_prefix);
+  GetArg(argc, argv, "--join", &options->join_endpoint);
+  GetArg(argc, argv, "--advertise-host", &options->advertise_host);
 
   // ── 布尔 flag（旧 main 同款整串精确匹配；新增 --check-config/--help/--version）──
   options->interactive = HasFlag(argc, argv, "--interactive");
@@ -136,6 +138,7 @@ auto ParseOptions(int argc, char **argv, Options *options, std::string *error) -
   options->archive_now = HasFlag(argc, argv, "--archive-now");
   options->help = HasFlag(argc, argv, "--help") || HasFlag(argc, argv, "-h");
   options->version = HasFlag(argc, argv, "--version");
+  options->membership_enabled = HasFlag(argc, argv, "--membership") || !options->join_endpoint.empty();
 
   // --help/--version：不要求端口/id 合法（与 replicationd 的扫描期处理一致）。
   if (options->help || options->version) {
@@ -150,16 +153,26 @@ auto ParseOptions(int argc, char **argv, Options *options, std::string *error) -
     return false;
   }
   options->ports = ParsePorts(peers);
-  if (options->ports.empty()) {
+  // 成员模式：空 --peers 是合法输入（无 --join = provisional 单节点；有 --join = 空配置入群），
+  // 不能再合成为 {port}（否则 join 节点会错误地把自造单节点配置当成 bootstrap，id 越界）。
+  // 非成员模式（默认静态路径）保持旧行为逐字不变。
+  if (!options->membership_enabled && options->ports.empty()) {
     options->ports = {options->port};
   }
-  if (options->id < 0 || options->id >= static_cast<int>(options->ports.size())) {
+  const bool join_mode = options->membership_enabled && !options->join_endpoint.empty();
+  const bool id_outside_peers = join_mode
+                                    ? false
+                                    : (options->membership_enabled && options->ports.empty()
+                                           ? options->id < 0
+                                           : options->id < 0 || options->id >= static_cast<int>(options->ports.size()));
+  if (id_outside_peers) {
     if (error != nullptr) {
       *error = "--id must be within --peers";
     }
     return false;
   }
-  if (options->ports[static_cast<std::size_t>(options->id)] == 0) {
+  if (!join_mode && options->id >= 0 && options->id < static_cast<int>(options->ports.size()) &&
+      options->ports[static_cast<std::size_t>(options->id)] == 0) {
     options->ports[static_cast<std::size_t>(options->id)] = options->port;
   }
   if (error != nullptr) {
@@ -180,6 +193,9 @@ auto MakeReplicaConfig(const Options &options) -> replication::ReplicaConfig {
   // Phase 6 S5：可选对象存储归档（ValidateConfig 只校验格式；空 URI = 关闭）。
   config.object_store_uri = options.object_store_uri;
   config.archive_prefix = options.archive_prefix;
+  config.membership_enabled = options.membership_enabled;
+  config.join_endpoint = options.join_endpoint;
+  config.advertise_host = options.advertise_host;
 
   const auto root = DefaultNodeRoot(options);
   config.db_path = options.db_path.empty() ? (root / "bustub.db").string() : options.db_path;
@@ -208,7 +224,19 @@ auto CheckConfig(const Options &options) -> int {
     std::cerr << report;  // warning：只提示，不影响退出码
   }
   std::cout << "bustub-replica: config ok (node=" << config.node_id << " port=" << config.port
-            << " peers=" << config.peers.size() << " state_machine=" << config.state_machine << ")\n";
+            << " peers=" << config.peers.size() << " state_machine=" << config.state_machine;
+  if (config.membership_enabled) {
+    std::cout << " membership=on";
+    if (!config.join_endpoint.empty()) {
+      std::cout << " join=" << config.join_endpoint;
+    } else if (config.peers.empty()) {
+      std::cout << " bootstrap=single";
+    } else {
+      std::cout << " bootstrap=peers";
+    }
+    std::cout << " advertise_host=" << config.advertise_host;
+  }
+  std::cout << ")\n";
   return 0;
 }
 
@@ -243,6 +271,10 @@ void PrintUsage(std::ostream &out) {
          "  --object-store-uri <uri>  object store URI for snapshot/WAL archiving (file:///abs/root; empty = off)\n"
          "  --archive-prefix <p> object store key prefix for archives (default: none)\n"
          "  --archive-now        trigger one background-coordinator archive pass and exit (0 = ok, 1 = failed)\n"
+         "  --membership         enable dynamic membership (simple/joint consensus, learner join, remove/replace;\n"
+         "                       without --peers/--join bootstraps a provisional single-voter cluster)\n"
+         "  --join <host:port>   learner join seed (implies --membership; starts with an empty config until accepted)\n"
+         "  --advertise-host <h> host advertised in membership endpoints / Join (default 127.0.0.1)\n"
          "  --check-config       validate config/dirs and exit (0 = ok, 2 = invalid)\n"
          "  --version            print version and exit\n"
          "  --help, -h           print this help and exit\n";

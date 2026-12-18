@@ -62,3 +62,25 @@ historical planning docs or private notes are modified.
 
 No `src/replication/**`, `src/bustub_replica/**`, `tools/bustub-replica/**`, `tools/lincheck/**` or
 `tools/raftctl/**` files were modified in week 3. `scripts/linux/ci.sh` was not modified in week 3.
+
+## M5 update (2026-12-18): optional membership-reconfig scenario
+
+The week-3 contract above is preserved. M5 adds one **optional KV/proxy** scenario to
+`scripts/chaos/run_chaos.py` (implementation in `scripts/chaos/membership_reconfig.py`):
+`membership-reconfig` runs real `replicationd --membership/--join` processes with a per-member ingress
+proxy, a concurrent KV workload (`--ops 900 --writers 2 --readers 2 --op-delay-ms 150`, timeout
+20000 ms), snapshot CONFIG catch-up for learners 3/4, delayed-proxy promote followed by SIGKILL of the
+leader after committed joint, 5→3 remove, and replace of the current leader with a fresh learner 5
+whose predecessor must report `retired=true` (immediately and after disk restart). It writes
+`report.json` `membership` evidence plus report.md sections and keeps `lincheck`/workload checks.
+
+- Default seven-scenario matrix, SQL/netns combinations and `ci.sh --quick` chaos smoke are unchanged.
+- Batch runner: `bash scripts/chaos/verify_membership_reconfig.sh --seeds 7,11,23` (each seed runs once,
+  no retries); `verify_chaos.sh --scenarios membership-reconfig` is also accepted for kv/proxy.
+- Actual results (after M5 fixes): seeds 7/11/23 and extra seeds 31/41/43 all PASS (900/900 ops,
+  failed=0, unknown=0, lincheck PASS; `leader_term_violations=0`); full
+  evidence and limitations (only KV/proxy; proxy covers inter-member Raft traffic, management/client
+  loopback direct; live removed-voter `raftctl` probes may follow leader hints) are in
+  [动态成员变更.md](动态成员变更.md) §11 and [混沌测试与线性一致性.md](混沌测试与线性一致性.md) §11.
+- M-1…M-6 real-crash membership points live in `test/recovery/membership_crash_points_test.cpp` and
+  the crash matrix gate (`ci.sh TARGETS` 68); see 整合/34 §14.

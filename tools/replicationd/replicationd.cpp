@@ -39,6 +39,7 @@
 #include "bustub_replica/replica_builder.h"
 #include "bustub_replica/replica_readiness.h"
 #include "replication/config.h"
+#include "replication/dynamic_tcp_transport.h"
 #include "replication/hard_state.h"
 #include "replication/http_server.h"
 #include "replication/log.h"
@@ -80,7 +81,8 @@ void Usage() {
       "  --metrics-port <p> expose /metrics /healthz /readyz on this port (0 = off)\n"
       "  --metrics-bind <addr> metrics bind address (default 127.0.0.1; use 0.0.0.0 in containers)\n"
       "  --auth-token <s> shared-secret for RPC auth (all peers must match; empty = off)\n"
-      "  --object-store-uri <uri>  object store URI (Phase 6; parsed/validated, archive service not run by replicationd)\n"
+      "  --object-store-uri <uri>  object store URI (Phase 6; parsed/validated, archive service not run by "
+      "replicationd)\n"
       "  --archive-prefix <p>     object store key prefix for archives (Phase 6; same as config key archive_prefix)\n"
       "  --allow-fault-rpc enable remote SetPeerFaults (default off; demo/test only)\n"
       "  --lease-read     enable leader-lease fast reads (requires bounded clock drift; default off)\n"
@@ -90,7 +92,11 @@ void Usage() {
       "  --log-level <l>  debug|info|warn|error (default: info)\n"
       "  --check-config   validate config/dirs and exit (0 = ok, 2 = invalid)\n"
       "  --version        print version and exit\n"
-      "  --import-v1-snapshot <file>  convert a v1 single-file snapshot into a v2 generation\n");
+      "  --import-v1-snapshot <file>  convert a v1 single-file snapshot into a v2 generation\n"
+      "  --membership     enable dynamic membership: learner join + joint consensus promote/remove/replace\n"
+      "                   (default off; config: membership; without --peers/--join bootstraps single voter)\n"
+      "  --join <host:port>  empty-disk learner: seed address used to send Join (implies --membership)\n"
+      "  --advertise-host <h>  host advertised in membership endpoints / Join (default 127.0.0.1)\n");
 }
 
 /**
@@ -107,8 +113,8 @@ class MemoryOnlyWalStorage final : public bustub::replication::WalStorage {
     return true;
   }
 
-  auto AppendBatch(const std::vector<bustub::replication::WalEntry> & /*entries*/,
-                   std::string * /*error*/) -> bool override {
+  auto AppendBatch(const std::vector<bustub::replication::WalEntry> & /*entries*/, std::string * /*error*/)
+      -> bool override {
     return true;
   }
 
@@ -181,6 +187,9 @@ auto main(int argc, char **argv) -> int {
   int lease_duration_ms = 150;
   int max_clock_drift_ms = 20;
   std::string import_snapshot_path;
+  bool membership_enabled = config.membership_enabled;
+  std::string join_endpoint = config.join_endpoint;
+  std::string advertise_host = config.advertise_host.empty() ? "127.0.0.1" : config.advertise_host;
   bool log_json = false;
   bustub::replication::LogLevel log_level = bustub::replication::LogLevel::kInfo;
   bool check_config_only = false;
@@ -236,6 +245,13 @@ auto main(int argc, char **argv) -> int {
       max_clock_drift_ms = next_int(max_clock_drift_ms);
     } else if (arg == "--import-v1-snapshot") {
       import_snapshot_path = (i + 1 < argc) ? argv[++i] : "";
+    } else if (arg == "--membership") {
+      membership_enabled = true;
+    } else if (arg == "--join") {
+      join_endpoint = (i + 1 < argc) ? argv[++i] : "";
+      membership_enabled = true;
+    } else if (arg == "--advertise-host") {
+      advertise_host = (i + 1 < argc) ? argv[++i] : "127.0.0.1";
     } else if (arg == "--log-json") {
       log_json = true;
     } else if (arg == "--log-level") {
@@ -271,6 +287,11 @@ auto main(int argc, char **argv) -> int {
   // 解析 --peers：id:port 或 id:host:port（host 可以是 IP 或 DNS 名），逗号分隔。
   std::vector<int> cluster_ports = config.peers;
   std::vector<std::string> peer_hosts(cluster_ports.size(), "127.0.0.1");
+  for (std::size_t index = 0; index < config.peer_hosts.size() && index < peer_hosts.size(); index++) {
+    if (!config.peer_hosts[index].empty()) {
+      peer_hosts[index] = config.peer_hosts[index];
+    }
+  }
   if (!peers.empty()) {
     cluster_ports.clear();
     peer_hosts.clear();
@@ -305,7 +326,7 @@ auto main(int argc, char **argv) -> int {
       peer_hosts.resize(static_cast<std::size_t>(id + 1), "127.0.0.1");
     }
     cluster_ports[static_cast<std::size_t>(id)] = port;
-    peer_hosts[static_cast<std::size_t>(id)] = bind_address;
+    peer_hosts[static_cast<std::size_t>(id)] = advertise_host;
   }
 
   // ---- 一次性迁移：v1 单文件快照（内容=日志前缀）→ v2 世代目录 ----
@@ -363,6 +384,10 @@ auto main(int argc, char **argv) -> int {
   effective.metrics_port = metrics_port;
   effective.object_store_uri = object_store_uri;
   effective.archive_prefix = archive_prefix;
+  effective.membership_enabled = membership_enabled;
+  effective.join_endpoint = join_endpoint;
+  effective.advertise_host = advertise_host;
+  effective.peer_hosts = peer_hosts;
 
   const auto check = bustub::replication::ValidateConfig(effective);
   for (const auto &warning : check.warnings) {
@@ -394,8 +419,9 @@ auto main(int argc, char **argv) -> int {
     }
   }
   if (check_config_only) {
-    std::printf("replicationd: config ok (node=%d port=%d peers=%zu%s%s)\n", id, port, cluster_ports.size(),
-                data_dir.empty() ? " memory-only" : " wal=segmented", snapshot_dir.empty() ? "" : " snapshot=v2");
+    std::printf("replicationd: config ok (node=%d port=%d peers=%zu%s%s%s)\n", id, port, cluster_ports.size(),
+                data_dir.empty() ? " memory-only" : " wal=segmented", snapshot_dir.empty() ? "" : " snapshot=v2",
+                membership_enabled ? " membership=on" : "");
     return 0;
   }
   // 防御（ValidateConfig 已拒绝该组合）：--snapshot-interval-ms 必须有 --snapshot-dir，
@@ -473,15 +499,27 @@ auto main(int argc, char **argv) -> int {
     }
   }
 
-  bustub::replication::TcpTransport transport{cluster_ports};
-  if (!auth_token.empty()) {
-    transport.SetAuthToken(auth_token);
-  }
-  for (std::size_t peer = 0; peer < cluster_ports.size(); peer++) {
-    if (cluster_ports[peer] > 0) {
-      const std::string host = peer < peer_hosts.size() ? peer_hosts[peer] : "127.0.0.1";
-      transport.SetPeerAddress(static_cast<int>(peer), host, cluster_ports[peer]);
+  std::unique_ptr<bustub::replication::DynamicTcpTransport> dynamic_transport;
+  std::unique_ptr<bustub::replication::TcpTransport> static_transport;
+  bustub::replication::RaftTransport *transport = nullptr;
+  if (membership_enabled) {
+    dynamic_transport = std::make_unique<bustub::replication::DynamicTcpTransport>(id);
+    if (!auth_token.empty()) {
+      dynamic_transport->SetAuthToken(auth_token);
     }
+    transport = dynamic_transport.get();
+  } else {
+    static_transport = std::make_unique<bustub::replication::TcpTransport>(cluster_ports);
+    if (!auth_token.empty()) {
+      static_transport->SetAuthToken(auth_token);
+    }
+    for (std::size_t peer = 0; peer < cluster_ports.size(); peer++) {
+      if (cluster_ports[peer] > 0) {
+        const std::string host = peer < peer_hosts.size() ? peer_hosts[peer] : "127.0.0.1";
+        static_transport->SetPeerAddress(static_cast<int>(peer), host, cluster_ports[peer]);
+      }
+    }
+    transport = static_transport.get();
   }
 
   std::unique_ptr<bustub::replication::HttpServer> http_server;
@@ -521,10 +559,10 @@ auto main(int argc, char **argv) -> int {
   builder.WithConfig(runtime_config)
       .WithStateMachine(state_machine.get())
       .WithStorageEngine(wal_storage.get())
-      .WithTransport(&transport)
+      .WithTransport(transport)
       .WithRecovery()
       .WithPeerNormalization(false)
-      .WithStartRaft(!cluster_ports.empty());
+      .WithStartRaft(membership_enabled || !cluster_ports.empty());
   if (snapshot_store != nullptr) {
     builder.WithSnapshotStore(snapshot_store.get());
   }
@@ -548,8 +586,7 @@ auto main(int argc, char **argv) -> int {
   // server 析构（C15-9），因此路由回调在生命周期内始终指向存活对象。
   if (http_server != nullptr) {
     auto *metrics = app->Metrics();
-    http_server->Route("/metrics",
-                       [metrics]() { return bustub::replication::HttpResponse{200, metrics->Render()}; });
+    http_server->Route("/metrics", [metrics]() { return bustub::replication::HttpResponse{200, metrics->Render()}; });
     http_server->Route("/healthz", []() { return bustub::replication::HttpResponse{200, "ok\n"}; });
     // P0-5：/readyz 统一语义（进程存活 + 未 FENCE + Raft 已启动 + 有 leader），
     // 与 ReplicaBuilder 的 owned-runtime 路径调用同一个 `InstallReadinessRoute`。
@@ -584,7 +621,7 @@ auto main(int argc, char **argv) -> int {
       {{"port", std::to_string(port)},
        {"log", std::to_string(app->Server().LogSize())},
        {"term", std::to_string(app->Server().Term())},
-       {"mode", cluster_ports.empty() ? "single" : "symmetric"},
+       {"mode", membership_enabled ? "membership" : (cluster_ports.empty() ? "single" : "symmetric")},
        {"wal", data_dir.empty() ? (wal_path.empty() ? "memory" : "single-file") : "segmented"},
        {"snapshot", snapshot_dir.empty() ? "off" : "v2"},
        {"state_machine", state_machine_kind},

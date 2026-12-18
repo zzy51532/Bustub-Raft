@@ -18,6 +18,7 @@
 #include <set>
 #include <sstream>
 
+#include "replication/membership.h"
 #include "replication/object_store.h"
 
 namespace bustub::replication {
@@ -88,14 +89,40 @@ void CheckLeaseSafety(const ReplicaConfig &config, ConfigCheck *check) {
   if (!config.lease_read) {
     return;
   }
-  const long long lease_budget =
-      static_cast<long long>(config.lease_duration_ms) + static_cast<long long>(config.max_clock_drift_ms) +
-      static_cast<long long>(kLeaseRttMarginMs);
+  const long long lease_budget = static_cast<long long>(config.lease_duration_ms) +
+                                 static_cast<long long>(config.max_clock_drift_ms) +
+                                 static_cast<long long>(kLeaseRttMarginMs);
   if (lease_budget >= static_cast<long long>(config.election_timeout_ms)) {
     check->errors.push_back("unsafe lease config: lease_duration_ms (" + std::to_string(config.lease_duration_ms) +
                             ") + max_clock_drift_ms (" + std::to_string(config.max_clock_drift_ms) + ") + " +
                             std::to_string(kLeaseRttMarginMs) + " must be < election_timeout_ms (" +
                             std::to_string(config.election_timeout_ms) + ")");
+  }
+}
+
+/** M1 成员模式 flag 校验（默认关闭；关闭时 join 地址没有意义）。 */
+void CheckMembershipConfig(const ReplicaConfig &config, ConfigCheck *check) {
+  if (!config.membership_enabled) {
+    if (!config.join_endpoint.empty()) {
+      check->errors.push_back("join_endpoint requires membership_enabled");
+    }
+    return;
+  }
+  std::string host;
+  int port = 0;
+  if (!config.join_endpoint.empty() && !ParseHostPort(config.join_endpoint, &host, &port)) {
+    check->errors.push_back("join_endpoint must be host:port");
+  }
+  if (config.advertise_host.empty()) {
+    check->errors.push_back("advertise_host must not be empty in membership mode");
+  } else if (config.advertise_host.find_first_of(" \t\r\n/:") != std::string::npos) {
+    check->errors.push_back("advertise_host must be a bare host name or IPv4 literal (no scheme, path or port)");
+  }
+  if (!config.join_endpoint.empty() && !config.peers.empty()) {
+    check->errors.push_back("join_endpoint cannot be combined with peers (a joining node starts with an empty config)");
+  }
+  if (config.peers.empty() && config.join_endpoint.empty()) {
+    check->warnings.push_back("membership mode without peers or join: bootstrapping a single-voter cluster");
   }
 }
 
@@ -144,6 +171,7 @@ auto ValidateConfig(const ReplicaConfig &config) -> ConfigCheck {
   if (config.node_id < 0) {
     check.errors.push_back("node_id must be >= 0");
   }
+  CheckMembershipConfig(config, &check);
   if (config.port <= 0 || config.port > 65535) {
     check.errors.push_back("port must be in 1..65535");
   }
@@ -153,7 +181,6 @@ auto ValidateConfig(const ReplicaConfig &config) -> ConfigCheck {
   if (config.metrics_port != 0 && config.metrics_port == config.port) {
     check.errors.push_back("metrics_port must differ from the raft port (monitoring must not share the data path)");
   }
-
   // ── 网络 / 背压 ──────────────────────────────────────────────
   if (config.bind_address.empty()) {
     check.errors.push_back("bind_address must not be empty");
@@ -193,10 +220,10 @@ auto ValidateConfig(const ReplicaConfig &config) -> ConfigCheck {
     check.warnings.push_back("election_timeout_ms < 2 * heartbeat_ms: leader may be falsely suspected");
   }
   CheckLeaseSafety(config, &check);
-
   // ── peers / peer_hosts（下标必须一一对应）────────────────────
   if (!config.peers.empty()) {
-    if (config.node_id >= static_cast<int>(config.peers.size())) {
+    const bool join_mode = config.membership_enabled && !config.join_endpoint.empty();
+    if (!join_mode && config.node_id >= static_cast<int>(config.peers.size())) {
       check.errors.push_back("node_id is outside the peers list");
     }
     std::set<int> seen;

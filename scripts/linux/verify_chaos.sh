@@ -25,6 +25,8 @@
 #
 # Scenario sets:
 #   kv/proxy  (default): the seven week-2 scenarios
+#   kv/proxy optional (M5): membership-reconfig (defaults --ops 900 --op-delay-ms 150;
+#                        not part of the default seven-scenario matrix)
 #   kv/netns  (default): healthy,delay-jitter,loss-reorder-dup,isolate-leader
 #                        (+ kill-leader,kill-follower,partition-follower,split-brain-1-vs-2 allowed)
 #   sql/proxy (default): healthy,kill-leader,isolate-leader,dedup (+ kill-follower,delay-jitter allowed)
@@ -38,6 +40,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 1
 
 KV_PROXY_SCENARIOS="healthy,kill-follower,kill-leader,partition-follower,isolate-leader,split-brain-1-vs-2,delay-jitter"
+KV_PROXY_OPTIONAL_SCENARIOS="membership-reconfig"
 NETNS_SCENARIOS="healthy,kill-follower,kill-leader,partition-follower,isolate-leader,split-brain-1-vs-2,delay-jitter,loss-reorder-dup"
 SQL_SCENARIOS="healthy,kill-leader,kill-follower,isolate-leader,delay-jitter,dedup"
 ALL_SCENARIOS="healthy,kill-follower,kill-leader,partition-follower,isolate-leader,split-brain-1-vs-2,delay-jitter,loss-reorder-dup,dedup"
@@ -98,7 +101,7 @@ if [ "$BACKEND" = "sql" ]; then
 elif [ "$NETWORK" = "netns" ]; then
   ALLOWED="$NETNS_SCENARIOS"; DEFAULT_SCENARIOS="healthy,delay-jitter,loss-reorder-dup,isolate-leader"
 else
-  ALLOWED="$KV_PROXY_SCENARIOS"; DEFAULT_SCENARIOS="$KV_PROXY_SCENARIOS"
+  ALLOWED="$KV_PROXY_SCENARIOS,$KV_PROXY_OPTIONAL_SCENARIOS"; DEFAULT_SCENARIOS="$KV_PROXY_SCENARIOS"
 fi
 if [ -z "$SCENARIOS" ]; then
   SCENARIOS="$DEFAULT_SCENARIOS"
@@ -163,7 +166,12 @@ for scenario in "${scenario_list[@]}"; do
     cmd=(python3 "$ROOT/scripts/chaos/run_chaos.py" --scenario "$scenario" --seed "$seed"
          --backend "$BACKEND" --network "$NETWORK"
          --build-dir "$BUILD_DIR" --work-root "$WORK_ROOT" --out "$run_out")
-    [ -n "$OPS" ] && cmd+=(--ops "$OPS")
+    if [ "$scenario" = "membership-reconfig" ]; then
+      # M5 optional scenario: needs a longer concurrent workload (defaults 900 ops / 150 ms).
+      cmd+=(--ops "${OPS:-900}" --op-delay-ms 150)
+    else
+      [ -n "$OPS" ] && cmd+=(--ops "$OPS")
+    fi
     [ "$KEEP_WORK" -eq 1 ] && cmd+=(--keep-work)
     started=$(date +%s%N)
     echo "verify_chaos: running $scenario seed=$seed -> $run_out"

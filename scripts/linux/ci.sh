@@ -54,7 +54,17 @@ done
 # compaction_test，共 35 用例）移出默认 TARGETS（66→58）；legacy job 由
 # scripts/linux/ci_legacy.sh（-DBUSTUB_ENABLE_LEGACY_REPLICATION=ON，build-legacy）在 full 里
 # 单独跑，quick 不阻塞；默认构建另有 legacy decoupling 静态断言（OFF + 无 legacy target/符号）。
-TARGETS=(tcp_robustness_test replication_protocol_test durability_test snapshot_state_test chunked_snapshot_test log_store_test symmetric_raft_test metrics_test startup_test fault_injection_test file_util_test wal_record_test log_test auth_test multi_node_test crash_matrix_test append_batch_test prevote_test fault_rpc_test linearizability_test cluster_faults_test dst_test wal_log_test sql_command_test sql_state_machine_test raft_state_test raft_node_test raft_p0_regression_test transport_port_test sql_replica_service_test replica_config_test replica_builder_test replica_app_test replica_embedded_test replica_no_setter_after_start_test replica_sql_e2e_test log_recovery_test s4_lifecycle_regression_test object_store_test snapshot_archiver_test wal_archive_test replica_archive_service_test archive_coordinator_test wal_timeline_test s3_internal_test s3_sigv4_test crash_points_test crash_matrix_smoke_test wal_ack_durability_test query_read_index_test status_test snapshot_atomicity_test install_atomicity_test recovery_determinism_test term_vote_lease_safety_test sql_rpc_version_test recovery_e2e_test archive_metrics_test)
+# M1：新增 4 个成员模式 gtest（membership_test / membership_raft_test / membership_snapshot_test /
+# membership_e2e_test），既有 58 个 target 全部保留（58→62）。
+# M2：新增 2 个 joint/恢复测试 target（membership_joint_test / membership_recovery_test），62→64。
+# M3：新增 1 个 remove/replace/retired 测试 target（membership_retire_test），64→65；
+# 同时扩展 membership_test / membership_recovery_test / membership_e2e_test 用例。
+# M4：新增 2 个 target（membership_capability_test：能力协商/门禁/错误码单测；
+# membership_sql_e2e_test：真实 bustub-replica SQL 成员模式 e2e），65→67；
+# 同时扩展 membership_recovery_test（并发 Propose 下的配置追加/恢复回归）。
+# M5：新增 1 个 target（membership_crash_points_test：M-1…M-6 六点真崩矩阵），67→68；
+# 旧 28 点 crash_points_test 不变。
+TARGETS=(tcp_robustness_test replication_protocol_test durability_test snapshot_state_test chunked_snapshot_test log_store_test symmetric_raft_test metrics_test startup_test fault_injection_test file_util_test wal_record_test log_test auth_test multi_node_test crash_matrix_test append_batch_test prevote_test fault_rpc_test linearizability_test cluster_faults_test dst_test wal_log_test sql_command_test sql_state_machine_test raft_state_test raft_node_test raft_p0_regression_test transport_port_test sql_replica_service_test replica_config_test replica_builder_test replica_app_test replica_embedded_test replica_no_setter_after_start_test replica_sql_e2e_test log_recovery_test s4_lifecycle_regression_test object_store_test snapshot_archiver_test wal_archive_test replica_archive_service_test archive_coordinator_test wal_timeline_test s3_internal_test s3_sigv4_test crash_points_test crash_matrix_smoke_test wal_ack_durability_test query_read_index_test status_test snapshot_atomicity_test install_atomicity_test recovery_determinism_test term_vote_lease_safety_test sql_rpc_version_test recovery_e2e_test archive_metrics_test membership_test membership_raft_test membership_snapshot_test membership_e2e_test membership_joint_test membership_recovery_test membership_retire_test membership_capability_test membership_sql_e2e_test membership_crash_points_test)
 # P2-4：legacy harness 的 8 个 target / 35 用例（BUSTUB_ENABLE_LEGACY_REPLICATION=ON 才有）。
 # 默认 TARGETS 不含它们；full CI 由 scripts/linux/ci_legacy.sh 单独构建+运行，quick 不阻塞。
 LEGACY_TARGETS=(log_replication_test replication_concurrency_test wal_file_test idempotency_test \
@@ -159,6 +169,16 @@ else
   record "build" "FAILED"
   tail -30 /tmp/ci_build_build-linux.log
   exit 1
+fi
+
+# M1：membership_e2e_test 需要真实 replicationd/raftctl 二进制（测试 target 本身不产出它们）。
+# M4：membership_sql_e2e_test 需要真实 bustub-replica（owned SQL runtime）与 raftctl。
+if cmake --build build-linux -j"$(nproc)" --target replicationd raftctl bustub-replica >/tmp/ci_build_tools.log 2>&1; then
+  record "build (tools)" "ok"
+else
+  record "build (tools)" "FAILED"
+  FAILED=1
+  tail -20 /tmp/ci_build_tools.log
 fi
 
 # ---------------------------------------------------------------- 1.5 legacy decoupling（P2-4）
@@ -297,11 +317,14 @@ fi
 # 只读、秒级。检查：① 28 个崩溃点在 crash_points_test.cpp 的登记表里逐点存在；
 # ② 其中"无法真崩"的等价覆盖点恰好 3 个（P-4/P-5/F-5，必须显式写明原因）；
 # ③ doc34 仍按 P6/F6/S5/I7/A4 逐点登记；④ 崩溃矩阵 target 全部在 TARGETS 里。
+# M5 追加：⑤ membership_crash_points_test.cpp 登记 M-1..M-6 恰 6 行且唯一；
+# ⑥ doc34 追加 M 类 >=6 行；⑦ membership_crash_points_test 在 TARGETS / 矩阵 target 内。
 step "crash matrix gate"
 crash_gate_rc=0
 CRASH_BIN="$ROOT/build-linux/test/crash_points_test"
 CRASH_MATRIX_TARGETS=(crash_points_test crash_matrix_test crash_matrix_smoke_test wal_ack_durability_test \
-                      snapshot_atomicity_test install_atomicity_test recovery_determinism_test)
+                      snapshot_atomicity_test install_atomicity_test recovery_determinism_test \
+                      membership_crash_points_test)
 if [ ! -x "$CRASH_BIN" ]; then
   echo "  FAILED: missing $CRASH_BIN"
   crash_gate_rc=1
@@ -324,6 +347,14 @@ if [ "${crash_equiv_rows:-0}" -ne 3 ]; then
   echo "  FAILED: equivalence rows=${crash_equiv_rows:-0} (expected 3: P-4/P-5/F-5)"
   crash_gate_rc=1
 fi
+crash_m_rows=$(grep -cE '^    \{CrashPointId::kM[0-9],' \
+  "$ROOT/test/recovery/membership_crash_points_test.cpp" 2>/dev/null || true)
+crash_m_unique=$(grep -oE '^    \{CrashPointId::kM[0-9],' \
+  "$ROOT/test/recovery/membership_crash_points_test.cpp" 2>/dev/null | sort -u | wc -l | tr -d '[:space:]' || true)
+if [ "${crash_m_rows:-0}" -ne 6 ] || [ "${crash_m_unique:-0}" -ne 6 ]; then
+  echo "  FAILED: membership M rows=${crash_m_rows:-0} unique=${crash_m_unique:-0} (expected 6: M-1..M-6)"
+  crash_gate_rc=1
+fi
 for spec in "P:6" "F:6" "S:5" "I:7" "A:4"; do
   category="${spec%%:*}"; expected="${spec##*:}"
   actual=$(grep -cE "\\| ${category}-[0-9]+ \\|" "$ROOT/docs/整合/34_崩溃矩阵与恢复语义.md" 2>/dev/null || true)
@@ -332,6 +363,11 @@ for spec in "P:6" "F:6" "S:5" "I:7" "A:4"; do
     crash_gate_rc=1
   fi
 done
+doc34_m=$(grep -cE '\| M-[0-9]+ \|' "$ROOT/docs/整合/34_崩溃矩阵与恢复语义.md" 2>/dev/null || true)
+if [ "${doc34_m:-0}" -lt 6 ]; then
+  echo "  FAILED: doc34 M rows=${doc34_m:-0} (< 6)"
+  crash_gate_rc=1
+fi
 for target in "${CRASH_MATRIX_TARGETS[@]}"; do
   case " ${TARGETS[*]} " in
     *" $target "*) ;;
@@ -339,7 +375,7 @@ for target in "${CRASH_MATRIX_TARGETS[@]}"; do
   esac
 done
 if [ "$crash_gate_rc" -eq 0 ]; then
-  record "crash matrix gate" "ok (28 pts: 25 real + 3 eq)"
+  record "crash matrix gate" "ok (28 legacy pts: 25 real + 3 eq; M-1..M-6: 6 real)"
 else
   record "crash matrix gate" "FAILED"
   FAILED=1
@@ -358,7 +394,7 @@ if [ "$QUICK" -eq 0 ]; then
     fi
   done
   if [ "$crash_rc" -eq 0 ]; then
-    record "crash matrix" "ok (7 targets)"
+    record "crash matrix" "ok (8 targets)"
   else
     record "crash matrix" "FAILED"
     FAILED=1

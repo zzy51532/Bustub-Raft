@@ -24,7 +24,11 @@
 
 #pragma once
 
+#include <vector>
+
 namespace bustub::replication {
+class StateMachineHost;
+struct WalEntry;
 namespace raft_internal {
 
 /**
@@ -39,6 +43,9 @@ inline void InvokeTestHook(Hook hook, Args... args) {
     hook(args...);
   }
 }
+
+/** 把一批日志条目交付状态机；成员配置条目（保留前缀）不进业务状态机（SQL/log/kv 均跳过）。 */
+void ApplyEntriesToStateMachine(StateMachineHost *host, const std::vector<WalEntry> &entries);
 
 }  // namespace raft_internal
 }  // namespace bustub::replication

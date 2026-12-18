@@ -34,6 +34,8 @@ namespace bustub::replication {
 namespace {
 
 constexpr int kManifestVersion = 2;
+/** M1：带 CONFIG 的快照代使用 MANIFEST version=3（旧 Save/SaveFromFile 仍是 version=2）。 */
+constexpr int kManifestVersionWithConfig = 3;
 
 using file::FileSize;
 using file::SyncDirectory;
@@ -275,7 +277,8 @@ auto SnapshotStore::Save(int last_index, int last_term, const std::vector<char> 
 }
 
 auto SnapshotStore::ParseManifest(const Generation &generation, int *last_index, int *last_term,
-                                  std::uint64_t *state_bytes, std::uint32_t *state_crc, std::string *error) const
+                                  std::uint64_t *state_bytes, std::uint32_t *state_crc, int *manifest_version,
+                                  std::uint64_t *config_bytes, std::uint32_t *config_crc, std::string *error) const
     -> bool {
   const auto manifest_path = (std::filesystem::path(generation.path) / "MANIFEST").string();
   std::ifstream input(manifest_path);
@@ -291,6 +294,10 @@ auto SnapshotStore::ParseManifest(const Generation &generation, int *last_index,
   std::uint64_t bytes = 0;
   uint32_t crc = 0;
   bool have_crc = false;
+  std::uint64_t config_size = 0;
+  uint32_t config_checksum = 0;
+  bool have_config_size = false;
+  bool have_config_crc = false;
   std::string line;
   while (std::getline(input, line)) {
     const auto equals = line.find('=');
@@ -310,9 +317,15 @@ auto SnapshotStore::ParseManifest(const Generation &generation, int *last_index,
     } else if (key == "state_crc") {
       crc = static_cast<uint32_t>(std::strtoul(value.c_str(), nullptr, 16));
       have_crc = true;
+    } else if (key == "config_bytes") {
+      config_size = std::strtoull(value.c_str(), nullptr, 10);
+      have_config_size = true;
+    } else if (key == "config_crc") {
+      config_checksum = static_cast<uint32_t>(std::strtoul(value.c_str(), nullptr, 16));
+      have_config_crc = true;
     }
   }
-  if (version != kManifestVersion) {
+  if (version != kManifestVersion && version != kManifestVersionWithConfig) {
     if (error != nullptr) {
       *error = "unsupported snapshot manifest version";
     }
@@ -330,6 +343,19 @@ auto SnapshotStore::ParseManifest(const Generation &generation, int *last_index,
     }
     return false;
   }
+  if (version == kManifestVersionWithConfig) {
+    if (!have_config_size || !have_config_crc || config_size == 0) {
+      if (error != nullptr) {
+        *error = "MANIFEST version 3 requires config_bytes and config_crc";
+      }
+      return false;
+    }
+  } else if (have_config_size || have_config_crc) {
+    if (error != nullptr) {
+      *error = "config fields require snapshot MANIFEST version 3";
+    }
+    return false;
+  }
   if (last_index != nullptr) {
     *last_index = index;
   }
@@ -342,16 +368,30 @@ auto SnapshotStore::ParseManifest(const Generation &generation, int *last_index,
   if (state_crc != nullptr) {
     *state_crc = crc;
   }
+  if (manifest_version != nullptr) {
+    *manifest_version = version;
+  }
+  if (config_bytes != nullptr) {
+    *config_bytes = config_size;
+  }
+  if (config_crc != nullptr) {
+    *config_crc = config_checksum;
+  }
   return true;
 }
 
 auto SnapshotStore::ReadGeneration(const Generation &generation, int *last_index, int *last_term,
-                                   std::vector<char> *state, std::string *error) const -> bool {
+                                   std::vector<char> *state, std::vector<char> *config, bool *has_config,
+                                   std::string *error) const -> bool {
   int index = 0;
   int term = 0;
+  int version = 0;
   std::uint64_t state_bytes = 0;
   uint32_t expected_crc = 0;
-  if (!ParseManifest(generation, &index, &term, &state_bytes, &expected_crc, error)) {
+  std::uint64_t config_size = 0;
+  uint32_t config_crc_value = 0;
+  if (!ParseManifest(generation, &index, &term, &state_bytes, &expected_crc, &version, &config_size, &config_crc_value,
+                     error)) {
     return false;
   }
 
@@ -384,21 +424,32 @@ auto SnapshotStore::ReadGeneration(const Generation &generation, int *last_index
     }
     return false;
   }
+  const bool with_config = version == kManifestVersionWithConfig;
+  if (with_config && !ReadConfigBytes(generation, config_size, config_crc_value, config, error)) {
+    return false;
+  }
   *last_index = index;
   *last_term = term;
   state->swap(buffer);
+  if (has_config != nullptr) {
+    *has_config = with_config;
+  }
   return true;
 }
 
-auto SnapshotStore::ValidateGeneration(const Generation &generation, int *last_index, int *last_term,
-                                       std::string *state_path, std::string *error) const -> bool {
+auto SnapshotStore::ValidateGeneration(const Generation &generation, SnapshotSelection *selection,
+                                       std::string *error) const -> bool {
   // 方向一 C4：与 ReadGeneration 同一套校验规则，但 state.bin 只是**流式**过一遍 CRC，
   // 不整份读进内存（大库恢复时内存占用不随快照大小翻倍）。
   int index = 0;
   int term = 0;
+  int version = 0;
   std::uint64_t state_bytes = 0;
   uint32_t expected_crc = 0;
-  if (!ParseManifest(generation, &index, &term, &state_bytes, &expected_crc, error)) {
+  std::uint64_t config_size = 0;
+  uint32_t config_crc_value = 0;
+  if (!ParseManifest(generation, &index, &term, &state_bytes, &expected_crc, &version, &config_size, &config_crc_value,
+                     error)) {
     return false;
   }
   const auto path = (std::filesystem::path(generation.path) / "state.bin").string();
@@ -441,14 +492,16 @@ auto SnapshotStore::ValidateGeneration(const Generation &generation, int *last_i
     }
     return false;
   }
-  if (last_index != nullptr) {
-    *last_index = index;
+  const bool with_config = version == kManifestVersionWithConfig;
+  if (with_config && !ValidateConfigBlob(generation, config_size, config_crc_value, error)) {
+    return false;
   }
-  if (last_term != nullptr) {
-    *last_term = term;
-  }
-  if (state_path != nullptr) {
-    *state_path = path;
+  if (selection != nullptr) {
+    selection->last_index = index;
+    selection->last_term = term;
+    selection->state_path = path;
+    selection->has_config = with_config;
+    selection->config_path = with_config ? (std::filesystem::path(generation.path) / "CONFIG").string() : "";
   }
   return true;
 }
@@ -646,7 +699,7 @@ auto SnapshotStore::Load(int *last_index, int *last_term, std::vector<char> *sta
     return false;
   }
   // 只认最新一代：最新一代坏了就报错，绝不悄悄退回旧快照（那会重放已经压缩掉的日志）。
-  return ReadGeneration(generations.back(), last_index, last_term, state, error);
+  return ReadGeneration(generations.back(), last_index, last_term, state, nullptr, nullptr, error);
 }
 
 auto SnapshotStore::SelectLatestValid(SnapshotSelection *selection, std::string *error) const -> bool {
@@ -661,15 +714,11 @@ auto SnapshotStore::SelectLatestValid(SnapshotSelection *selection, std::string 
   // 方向一 C4（恢复确定性）：从新到旧校验，**最新完整代**胜出；损坏的代逐个回退。
   std::string last_error;
   for (auto it = generations.rbegin(); it != generations.rend(); ++it) {
-    int index = 0;
-    int term = 0;
-    std::string state_path;
+    SnapshotSelection candidate;
     std::string generation_error;
-    if (ValidateGeneration(*it, &index, &term, &state_path, &generation_error)) {
+    if (ValidateGeneration(*it, &candidate, &generation_error)) {
       if (selection != nullptr) {
-        selection->last_index = index;
-        selection->last_term = term;
-        selection->state_path = std::move(state_path);
+        *selection = std::move(candidate);
         selection->generations_seen = generations.size();
         selection->generations_rejected = static_cast<std::size_t>(std::distance(generations.rbegin(), it));
       }

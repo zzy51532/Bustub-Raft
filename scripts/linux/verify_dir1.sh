@@ -4,9 +4,11 @@
 #
 # 只读、秒级（不构建、不启动进程）。检查项（每组一个 PASS/FAIL，失败打印明细）：
 #   S1 P0 交付/证据文件存在：P0-5 的可执行/源码文件 + docs/整合/37 + P0-1/P0-3、P0-2 的证据；
-#   S2 28 崩溃点登记：crash_points_test.cpp 的 kPointStatus 表恰好 28 行、编号唯一、
+#   S2 28+M6 崩溃点登记：crash_points_test.cpp 的 kPointStatus 表恰好 28 行、编号唯一、
 #      P/F/S/I/A 五类计数 = 6/6/5/7/4、等价覆盖 3 个（P-4/P-5/F-5）、doc34 逐类行数够、
-#      crash_points_test 用例 >= 28 且 CI TARGETS 含崩溃矩阵 7 个 target；
+#      crash_points_test 用例 >= 28；M5 追加 membership_crash_points_test.cpp 的
+#      kMembershipPointStatus 表恰好 6 行（M-1..M-6 唯一）、doc34 M 类 >= 6 行；
+#      CI TARGETS 含崩溃矩阵 8 个 target（新增 membership_crash_points_test）；
 #   S3 61 兼容 API 不变：ReplicaServer 公有声明 65 条 / 兼容 API 61 条，逐字等于
 #      artifacts/ci/t16_s6/public_api_61.txt（忽略 [[deprecated]] 属性）；
 #   S4 disk 25 字节格式不变：artifacts/ci/p5_s1_baseline/disk_format.sha256 的 25 个
@@ -97,6 +99,7 @@ def report(name, passed, detail=""):
 
 
 crash_src = root / "test/recovery/crash_points_test.cpp"
+m_src = root / "test/recovery/membership_crash_points_test.cpp"
 doc34 = root / "docs/整合/34_崩溃矩阵与恢复语义.md"
 ci = root / "scripts/linux/ci.sh"
 if not crash_src.is_file():
@@ -124,11 +127,22 @@ report("S2c 无法真崩的等价覆盖点恰好 3 个（P-4/P-5/F-5 显式写�
 cases = re.findall(r"^TEST\(CrashPointsTest,", text, re.MULTILINE)
 report("S2d crash_points_test 崩溃点用例 >= 28", len(cases) >= 28, f"cases={len(cases)}")
 
+m_text = m_src.read_text(encoding="utf-8", errors="replace") if m_src.is_file() else ""
+m_rows = re.findall(r"^\s*\{CrashPointId::kM(\d+),", m_text, re.MULTILINE)
+m_ids = [f"M-{n}" for n in m_rows]
+m_unique = len(set(m_ids)) == len(m_ids) and set(m_ids) == {f"M-{i}" for i in range(1, 7)}
+report("S2h membership kMembershipPointStatus 登记 M-1..M-6 恰好 6 行且唯一",
+       len(m_rows) == 6 and m_unique, f"m_rows={len(m_rows)}, unique={len(set(m_ids))}")
+m_cases = re.findall(r"^TEST\(MembershipCrashPointsTest,", m_text, re.MULTILINE)
+report("S2i membership_crash_points_test 用例 >= 6", len(m_cases) >= 6, f"cases={len(m_cases)}")
+
 if doc34.is_file():
     doc34_text = doc34.read_text(encoding="utf-8", errors="replace")
     doc_counts = {c: len(re.findall(r"\| " + c + r"-\d+ \|", doc34_text)) for c in expected}
-    doc_ok = all(doc_counts[c] >= expected[c] for c in expected)
-    report("S2e doc34 按 P/F/S/I/A 逐点登记（行数 >= 6/6/5/7/4）", doc_ok, f"doc34={doc_counts}")
+    doc_m = len(re.findall(r"\| M-\d+ \|", doc34_text))
+    doc_ok = all(doc_counts[c] >= expected[c] for c in expected) and doc_m >= 6
+    report("S2e doc34 按 P/F/S/I/A/M 逐点登记（行数 >= 6/6/5/7/4/6）", doc_ok,
+           f"doc34={doc_counts}, M={doc_m}")
 else:
     report("S2e docs/整合/34 存在", False)
 
@@ -136,9 +150,9 @@ if ci.is_file():
     ci_text = ci.read_text(encoding="utf-8", errors="replace")
     matrix_targets = ["crash_points_test", "crash_matrix_test", "crash_matrix_smoke_test",
                       "wal_ack_durability_test", "snapshot_atomicity_test", "install_atomicity_test",
-                      "recovery_determinism_test"]
+                      "recovery_determinism_test", "membership_crash_points_test"]
     missing = [t for t in matrix_targets if not re.search(r"(^|[ (])" + re.escape(t) + r"([ )]|$)", ci_text)]
-    report("S2f 崩溃矩阵 7 个 target 都在 ci.sh TARGETS", not missing, f"missing={missing}" if missing else "")
+    report("S2f 崩溃矩阵 8 个 target 都在 ci.sh TARGETS", not missing, f"missing={missing}" if missing else "")
     report("S2g ci.sh 有 crash matrix gate 且断言 28 个崩溃点", "crash matrix gate" in ci_text and "28 个崩溃点" in ci_text)
 else:
     report("S2g scripts/linux/ci.sh 存在", False)
@@ -147,9 +161,9 @@ sys.exit(0 if ok else 1)
 PY
   local rc=$?
   if [[ "$rc" -eq 0 ]]; then
-    pass "S2 28 崩溃点登记完整（28 行 / 唯一 / 五类 / 3 等价 / doc34 / CI）"
+    pass "S2 28+M6 崩溃点登记完整（28+6 行 / 唯一 / 五类+M / 3 等价 / doc34 / CI）"
   else
-    fail "S2 28 崩溃点登记不完整（见上面 FAIL 明细）"
+    fail "S2 28+M6 崩溃点登记不完整（见上面 FAIL 明细）"
   fi
 }
 

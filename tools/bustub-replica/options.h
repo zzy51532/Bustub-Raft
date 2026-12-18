@@ -29,27 +29,30 @@ namespace bustub::replica {
  * 忽略（老脚本兼容）、`--interactive/--serve` 按整串精确匹配。
  */
 struct Options {
-  int id{0};                    ///< --id（默认 0）
-  int port{0};                  ///< --port（必填，<=0 报错退出 2）
-  std::vector<int> ports;       ///< --peers 解析结果（空 → {port}；ports[id]==0 → port）
-  std::string db_path;          ///< --db（默认 artifacts/sql-replica/node<id>/bustub.db）
-  std::string raft_dir;         ///< --raft-data（默认 .../raft）
-  std::string snapshot_dir;     ///< --snapshot-dir（默认 .../snap）
-  std::string hard_state_path;  ///< --hard-state（默认 .../hard_state.bin）
-  std::string sql;              ///< --sql（one-shot 语句；空 = interactive/serve）
-  std::string auth_token;       ///< --auth-token（transport 与 server 双端）
-  std::string pid_file;         ///< --pid-file（写当前进程 pid）
-  std::string archive_dir;      ///< --archive-dir（WAL 归档目录）
-  std::string object_store_uri;  ///< --object-store-uri（Phase 6：对象存储 URI；空 = 关闭归档）
-  std::string archive_prefix;    ///< --archive-prefix（Phase 6：远端归档命名空间前缀）
-  int wait_ms{15000};           ///< --wait-ms（等待选主的最长毫秒数）
-  int metrics_port{0};          ///< --metrics-port（0 = 关）
-  bool interactive{false};      ///< --interactive（stdin 逐条执行）
-  bool serve{false};            ///< --serve（stdin 结束后常驻）
-  bool archive_now{false};      ///< --archive-now（Phase 7 P1：一次性归档后退出，0/1）
-  bool check_config{false};     ///< --check-config（新增：只校验配置/目录后退出）
-  bool help{false};             ///< --help / -h（新增：打印 usage 退出 0）
-  bool version{false};          ///< --version（新增：打印版本退出 0）
+  int id{0};                                ///< --id（默认 0）
+  int port{0};                              ///< --port（必填，<=0 报错退出 2）
+  std::vector<int> ports;                   ///< --peers 解析结果（空 → {port}；ports[id]==0 → port）
+  std::string db_path;                      ///< --db（默认 artifacts/sql-replica/node<id>/bustub.db）
+  std::string raft_dir;                     ///< --raft-data（默认 .../raft）
+  std::string snapshot_dir;                 ///< --snapshot-dir（默认 .../snap）
+  std::string hard_state_path;              ///< --hard-state（默认 .../hard_state.bin）
+  std::string sql;                          ///< --sql（one-shot 语句；空 = interactive/serve）
+  std::string auth_token;                   ///< --auth-token（transport 与 server 双端）
+  std::string pid_file;                     ///< --pid-file（写当前进程 pid）
+  std::string archive_dir;                  ///< --archive-dir（WAL 归档目录）
+  std::string object_store_uri;             ///< --object-store-uri（Phase 6：对象存储 URI；空 = 关闭归档）
+  std::string archive_prefix;               ///< --archive-prefix（Phase 6：远端归档命名空间前缀）
+  int wait_ms{15000};                       ///< --wait-ms（等待选主的最长毫秒数）
+  int metrics_port{0};                      ///< --metrics-port（0 = 关）
+  bool interactive{false};                  ///< --interactive（stdin 逐条执行）
+  bool serve{false};                        ///< --serve（stdin 结束后常驻）
+  bool archive_now{false};                  ///< --archive-now（Phase 7 P1：一次性归档后退出，0/1）
+  bool check_config{false};                 ///< --check-config（新增：只校验配置/目录后退出）
+  bool membership_enabled{false};           ///< M1/M4 --membership（默认关 = 静态 owned SQL runtime）
+  std::string join_endpoint;                ///< M1/M4 --join host:port（implies --membership）
+  std::string advertise_host{"127.0.0.1"};  ///< M1/M4 --advertise-host
+  bool help{false};                         ///< --help / -h（新增：打印 usage 退出 0）
+  bool version{false};                      ///< --version（新增：打印版本退出 0）
 };
 
 /**

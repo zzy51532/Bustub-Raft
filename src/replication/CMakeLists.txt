@@ -63,6 +63,15 @@ add_library(
   raft_read.cpp
   # S7：快照安装 / SnapshotContext 回调 / FENCE 路径；锁序 / 调用点 / 崩溃点钩子不变。
   raft_snapshot.cpp
+  # M1：membership 底座（配置编解码/三态/Join+管理 RPC/恢复 helper；默认静态路径不变）。
+  raft_membership.cpp
+  raft_membership_admin.cpp
+  raft_recovery_membership.cpp
+  membership.cpp
+  # M4：能力协商 / capability gate 评估（纯函数；append-only 能力块在 membership_wire.cpp）。
+  membership_capability.cpp
+  # M3：remove / replace 配置构造（纯函数，独立 TU 保持文件可读性门禁）。
+  membership_ops.cpp
 
   # ---- ② tcp / 服务端层（P1-S1~S3，从 tcp_transport.cpp 拆出）----------------------
   tcp_transport.cpp
@@ -70,6 +79,9 @@ add_library(
   # 线程归属标记在 replica_server_internal.h（inline thread_local）。
   replica_server.cpp
   replica_server_serve.cpp
+  replica_server_membership.cpp
+  dynamic_tcp_transport.cpp
+  membership_wire.cpp
   # S2：wire 编解码（帧头 + 42 组 Encode/Decode + FillAppendEntries）；
   # 声明在 wire_codec_internal.h；常量/帧格式/函数体逐字搬自拆分前的 tcp_transport.cpp。
   wire_codec.cpp
@@ -92,6 +104,8 @@ add_library(
   wal_timeline.cpp
   snapshot_file.cpp
   snapshot_store.cpp
+  snapshot_store_config.cpp
+  snapshot_envelope.cpp
   object_store.cpp
   local_object_store.cpp
   s3_object_store.cpp
@@ -104,6 +118,8 @@ add_library(
   wal_archive.cpp
   state_machine_host.cpp
   snapshot_service.cpp
+  snapshot_service_membership.cpp
+  snapshot_service_install.cpp
   metrics.cpp
   http_server.cpp
   config.cpp

@@ -86,6 +86,17 @@ auto ParseBool(const std::string &value, bool *out) -> bool {
   return false;
 }
 
+/** bool key helper：非法值写统一错误并返回 false。 */
+auto ParseBoolField(const std::string &value, bool *field, const std::string &key, std::string *error) -> bool {
+  if (!ParseBool(value, field)) {
+    if (error != nullptr) {
+      *error = "invalid boolean value for " + key + ": " + value;
+    }
+    return false;
+  }
+  return true;
+}
+
 }  // namespace
 
 auto ReplicaConfig::LoadFromFile(const std::string &path, std::string *error) -> bool {
@@ -132,14 +143,9 @@ auto ReplicaConfig::LoadFromFile(const std::string &path, std::string *error) ->
     } else if (key == "max_connections") {
       max_connections = std::atoi(value.c_str());
     } else if (key == "fault_injection" || key == "fault_injection_enabled") {
-      bool parsed = false;
-      if (!ParseBool(value, &parsed)) {
-        if (error != nullptr) {
-          *error = "invalid boolean value for " + key + ": " + value;
-        }
+      if (!ParseBoolField(value, &fault_injection_enabled, key, error)) {
         return false;
       }
-      fault_injection_enabled = parsed;
     } else if (key == "wal") {
       wal_path = value;
     } else if (key == "data_dir") {
@@ -167,14 +173,9 @@ auto ReplicaConfig::LoadFromFile(const std::string &path, std::string *error) ->
     } else if (key == "heartbeat_ms") {
       heartbeat_ms = std::atoi(value.c_str());
     } else if (key == "lease_read") {
-      bool parsed = false;
-      if (!ParseBool(value, &parsed)) {
-        if (error != nullptr) {
-          *error = "invalid boolean value for " + key + ": " + value;
-        }
+      if (!ParseBoolField(value, &lease_read, key, error)) {
         return false;
       }
-      lease_read = parsed;
     } else if (key == "lease_duration_ms") {
       lease_duration_ms = std::atoi(value.c_str());
     } else if (key == "max_clock_drift_ms") {
@@ -188,25 +189,23 @@ auto ReplicaConfig::LoadFromFile(const std::string &path, std::string *error) ->
     } else if (key == "archive_prefix") {
       archive_prefix = value;
     } else if (key == "wal_timeline" || key == "wal_timeline_enabled") {
-      bool parsed = false;
-      if (!ParseBool(value, &parsed)) {
-        if (error != nullptr) {
-          *error = "invalid boolean value for " + key + ": " + value;
-        }
+      if (!ParseBoolField(value, &wal_timeline_enabled, key, error)) {
         return false;
       }
-      wal_timeline_enabled = parsed;
     } else if (key == "wal_timeline_path") {
       wal_timeline_path = value;
     } else if (key == "wal_timeline_fsync") {
-      bool parsed = false;
-      if (!ParseBool(value, &parsed)) {
-        if (error != nullptr) {
-          *error = "invalid boolean value for " + key + ": " + value;
-        }
+      if (!ParseBoolField(value, &wal_timeline_fsync, key, error)) {
         return false;
       }
-      wal_timeline_fsync = parsed;
+    } else if (key == "membership" || key == "membership_enabled") {
+      if (!ParseBoolField(value, &membership_enabled, key, error)) {
+        return false;
+      }
+    } else if (key == "join" || key == "join_endpoint") {
+      join_endpoint = value;
+    } else if (key == "advertise_host") {
+      advertise_host = value;
     } else {
       if (error != nullptr) {
         *error = "unknown config key: " + key;

@@ -1,5 +1,9 @@
 # Chaos v1 contract (week 1: process-level network faults + 3-node Raft)
 
+> Later updates: see [chaos-v2-contract.md](chaos-v2-contract.md) (ok/failed/unknown + partitions),
+> [chaos-v3-contract.md](chaos-v3-contract.md) (netns/SQL + M5 `membership-reconfig` optional
+> scenario) and [动态成员变更.md](动态成员变更.md) §11 (M5 chaos/crash evidence). Week-1 contract below is unchanged.
+
 > **Week 2 update:** the checker/client/proxy/scenario extensions (ok/failed/unknown
 > semantics, 256-op capacity, `delay_ms`/`jitter_ms`, partition/split-brain/
 > delay-jitter/kill-follower scenarios, `verify_chaos.sh`, `ci.sh --quick` chaos

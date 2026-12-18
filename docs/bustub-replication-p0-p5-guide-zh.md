@@ -5,6 +5,12 @@
 > 然后按阶段拆模块，最后给边界、复现顺序和"怎么讲"。
 > 和那份文档的区别：P0–P4 讲的是 Lab 里补的函数，这里讲的是**在 BusTub 的 WAL 之上补的一层
 > 可部署的 Raft 复制**——它不属于任何 Lab，但每一块都要能对着代码和测试讲清楚。
+>
+> **M1–M5 增补（2026-12-18）**：本文 P0–P5 主体仍是原实现说明；之后新增的**动态成员变更**
+> （learner join / joint consensus promote / remove / replace / retired、`bustub-replica` SQL owned
+> runtime、能力协商 capability gate、成员指标/日志；M5 真进程成员混沌、M-1…M-6 真崩与 5 个生产修复）
+> 以 [`动态成员变更.md`](动态成员变更.md) 为准。
+> 本文 §1、§12、§13、§15、§16 中过时的测试数字与边界已按当前默认口径同步（历史报告仍是时点快照）。
 
 ---
 
@@ -21,8 +27,10 @@ src/replication/           实现（WAL/快照/Raft/传输/指标/日志/校验�
 tools/replicationd/        每个进程一个副本的守护进程
 tools/replication-demo/    多进程 demo（1 个进程内 leader + 3 个 replicationd）
 tools/raft-cluster-demo/   对称 Raft demo（3 个 replicationd 都选主）
-tools/raftctl/             运维/演练客户端（status/leader/propose/query/wait）
-test/recovery/             全部测试（139 个用例）
+tools/raftctl/             运维/演练客户端（status/leader/propose/query/wait + --endpoint/--membership/
+                           --add-learner/--promote/--remove/--replace/--wait-change/--json）
+tools/bustub-replica/      SQL owned runtime（--membership/--join/--advertise-host/--check-config）
+test/recovery/、test/replica/   复制/恢复/崩溃/SQL/成员变更测试（默认 CI：68 target / 639 例，见 测试教程）
 scripts/linux/             CI、全量测试、P4/P5 演练
 deploy/                    systemd / Kubernetes / 运维手册
 ```
@@ -472,11 +480,12 @@ DST 必须在 80 个种子内抓到违规——抓不到就说明测试太弱。
 
 | 类别 | 用例/脚本 | 结果 |
 |---|---|---|
-| 默认单测/集成 | `ci.sh --quick` / gtest | **58 target / 559 例（553 PASS + 6 SKIP；legacy 8/35 独立 job）** |
+| 默认单测/集成 | `ci.sh --quick` / gtest | **68 target / 639 例，632 PASS + 7 SKIP**（2026-12-18 M5 WSL `ci.sh --quick` PASS；其中 membership 10 target / 74 例，含真实进程 KV/SQL 成员 e2e 与 M-1…M-6 真崩 target；`ctest -N` 注册 863 例，含未进 `TARGETS` 的其它测试 target；legacy 8/35 独立 job） |
 | Windows MinGW 13.2 | `wal_log` 15、`snapshot_state` 10、`chunked` 5、`fault` 4、`startup` 6、`linearizability` 14 等 | 全过（POSIX-only 为空跑） |
 | 全量 CI | build / unit / layer / docs / format / online backup / p6 / pitr / chaos smoke / stress×10 / ASan / TSan / UBSan / Valgrind / coverage | 全绿；TSan 0 races |
 | 覆盖率 | lines | **84.7%（7890/9317）**，只统计 `src/replication`，门禁 ≥83.7% |
 | 网络混沌（KV+proxy） | 7 场景 × 3 seeds | **21/21 PASS** |
+| 成员变更混沌（M5，KV+proxy） | `membership-reconfig` 6 seeds（7/11/23/31/41/43，900 ops） | **6/6 PASS**；workload 900/900、lincheck PASS；见 [`动态成员变更.md`](动态成员变更.md) §11 |
 | netns + tc netem | healthy/delay-jitter/loss-reorder-dup/isolate-leader（root） | **4/4 PASS**；isolate-leader RTO ≈10.5s（`election_timeout=3000ms`） |
 | SQL 混沌 | healthy/kill-leader/isolate-leader/dedup（proxy） | **4/4 PASS**；dedup `COUNT(*)=100` |
 | 多进程 demo | 3 follower × 70 条（kill/restart 一次） | **70/70/70 PASS** |
@@ -487,7 +496,7 @@ DST 必须在 80 个种子内抓到违规——抓不到就说明测试太弱。
 | 线性一致性 | 真集群 + 分区/丢包历史 | 通过（485 ms） |
 | DST | 40 种子 × 30 步 + 突变校准 | 全部通过，突变 80 种子内被抓 |
 
-> 口径说明（2026-12-18）：上表前 8 行已同步当前默认口径；多进程 demo / 对称 demo / 快照追平 / P4 演练 / P5 soak 是历史实测记录，保留作当时对比；网络混沌见 [混沌测试与线性一致性](混沌测试与线性一致性.md)。
+> 口径说明（2026-12-18）：上表“默认单测/集成”行为当前默认口径（M5 后 68 target / 639 例；历史 67 target / 628 例、58 target / 559 例与 M3 的 65 target 已过时），网络混沌/SQL 混沌/S3 等沿用 [混沌测试与线性一致性](混沌测试与线性一致性.md) 与历史证据；多进程 demo / 对称 demo / 快照追平 / P4 演练 / P5 soak 是历史实测记录，保留作当时对比。成员变更的测试命令、失败矩阵与限制见 [`动态成员变更.md`](动态成员变更.md) §10–§11。
 
 ---
 
@@ -495,8 +504,9 @@ DST 必须在 80 个种子内抓到违规——抓不到就说明测试太弱。
 
 | 项 | 原因 |
 |---|---|
-| mTLS / token 认证 | 安全是独立工程（证书分发、轮换、授权模型） |
-| 在线备份 | 已有在线快照备份 MVP（`raftctl --snapshot` + backup/restore 脚本，RPO=触发点）；PITR/连续 WAL 归档未做 |
+| mTLS / TLS 加密 | 安全是独立工程（证书分发、轮换、授权模型）；RPC 只有共享密钥 `--auth-token`（明文连接） |
+| 在线备份 / PITR | 已有在线快照备份 MVP + 对象存储归档（本地 `file://` 已验证，真实 S3 未运行时验证）+ `bustub-pitr`（`--target-index`/`--target-time`，后者依赖 timeline 被归档）；无连续流式归档/多活 |
+| 动态成员变更 | 单组 M1–M5 已支持（默认关闭：`--membership`/`--join`，见 [`动态成员变更.md`](动态成员变更.md)）；不做 leader transfer、同 ID 原地改 endpoint、移除后 ID 重用、多 Raft 组/分片；capability gate 要求所有当前 voter 先升级到支持能力公告的二进制且配置/快照落盘后不支持降级；snapshot in-flight 为推导值。M5 已做 KV/proxy `membership-reconfig` 3 seeds 与 M-1…M-6 真崩；SQL 成员混沌、netns/loss 下成员场景、混合能力版本滚动升级故障仍未注入 |
 | 段保留策略 / 段内压缩 / 阈值触发快照 | 存储格式 v3 与产品需求，未定 |
 | 24h soak、真实 ENOSPC/EIO | 需要长跑环境与可控块设备 |
 | 并发客户端线性一致性 | 已做单 key 2 写 2 读 100 ops + 256 ops 检查器；多 key/事务、真实 unknown e2e 与更长历史（>256）仍未覆盖 |
@@ -570,7 +580,7 @@ bash scripts/linux/ci.sh
   不连续就回 `next_offset`，落盘成功才发布成新代。
 - **"为什么 commit 只提交当前任期？"** → Raft §5.4.2；旧任期条目可能来自未提交的旧 leader。
   kill 后新 leader 需要一条当前任期记录才能推进 commit（soak 里的 drain 提案）。
-- **"怎么测的？"** → 默认 58 target / 559 例（553 PASS + 6 SKIP）、Windows 交叉、故障注入、崩溃矩阵、soak、
+- **"怎么测的？"** → 默认 68 target / 639 例（2026-12-18 M5 Linux/WSL 实测；其中 membership 10 target / 74 例，含真实进程 KV/SQL 成员 e2e 与 M-1…M-6 真崩；历史口径 67/628、58/559）、Windows 交叉、故障注入、崩溃矩阵（28+6 点）、M5 `membership-reconfig` 6 seeds、旧 KV 混沌 21/21 / SQL 4/4 / netns 4/4、soak、
   协议内网络故障+线性一致性、进程级代理/netns+tc netem 混沌（21/21、4/4、SQL 4/4）、DST（种子可复现 + 突变校准）、CI 全绿 + TSan 0 races。
 - **"最大的坑？"** → FlushCommitted 并发重复写盘（compaction 偶发失败的真因）；
   ReplicaServer 析构留下 joinable 线程；快照只删 WAL 没压缩内存日志。
@@ -596,8 +606,8 @@ bash scripts/linux/ci.sh
 安装：64 KiB 分块 + offset/CRC/next_offset；每轮预算，失败才节流
 WAL ：wal-<start>.log + CURRENT；懒切段；GC 删整段；回退只截目标段
 部署：--check-config / SIGTERM 排空 / --log-json / --bind / systemd+K8s
-验证：143 用例 / crash matrix / soak 244 条 / 分区+线性一致 / DST 40 种子+突变
-边界：无 mTLS、无成员变更、无 PITR/连续归档、DST 是协议模型、24h 与 ENOSPC 未跑
+验证：68 target / 639 用例（默认 CI；成员 10 target / 74 例）/ crash matrix 28+6 点 / M5 成员混沌 6 seeds / soak 244 条 / 分区+线性一致 / DST 40 种子+突变
+边界：无 mTLS；单组动态成员已支持（默认关闭，限制见 动态成员变更.md）；真实 S3 未验证；DST 是协议模型；24h 与 ENOSPC 未跑
 ```
 
 ---

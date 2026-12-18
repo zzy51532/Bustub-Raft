@@ -26,6 +26,7 @@
 #include "bustub_replica/replica_archive_service.h"
 #include "bustub_replica/sql_command.h"
 #include "bustub_replica/sql_state_machine.h"
+#include "replication/dynamic_tcp_transport.h"
 #include "replication/faulty_raft_transport.h"
 #include "replication/hard_state.h"
 #include "replication/http_server.h"
@@ -166,8 +167,7 @@ ReplicaApp::ReplicaApp(replication::ReplicaConfig config, ReplicaAppDependencies
     coordinator_options.max_queue = kArchiveCoordinatorQueueCapacity;
     coordinator_options.max_retries = kArchiveCoordinatorMaxRetries;
     coordinator_options.retry_backoff_ms = kArchiveCoordinatorRetryBackoffMs;
-    archive_coordinator_ =
-        std::make_unique<ArchiveCoordinator>(std::move(coordinator_options), archive_service_.get());
+    archive_coordinator_ = std::make_unique<ArchiveCoordinator>(std::move(coordinator_options), archive_service_.get());
   }
 }
 
@@ -221,9 +221,9 @@ auto ReplicaApp::Start(std::string *error) -> bool {
   state_.store(ReplicaAppState::kStarting, std::memory_order_release);
   // Phase 7 P2a：把时间线配置打点（旁路；失败/未启用都不影响启动）。
   if (!wal_timeline_path_.empty()) {
-    replication::Logger::Event(replication::LogLevel::kInfo, "wal_timeline_config",
-                               {{"path", wal_timeline_path_},
-                                {"fsync", config_.wal_timeline_fsync ? "true" : "false"}});
+    replication::Logger::Event(
+        replication::LogLevel::kInfo, "wal_timeline_config",
+        {{"path", wal_timeline_path_}, {"fsync", config_.wal_timeline_fsync ? "true" : "false"}});
   }
   try {
     // S1：bind/listen/accept 线程；失败 → 回滚（WalWriter 由 Shutdown 停）→ kFailed。

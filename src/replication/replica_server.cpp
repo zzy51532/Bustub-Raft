@@ -94,6 +94,15 @@ ReplicaServer::ReplicaServer(int id, int port) : id_(id), port_(port) {
   // 方向一 C3/C4：安装失败（restore 后 WAL reset 失败）后 fence 到重启；fence 期间
   // SnapshotService 拒绝继续生成/发送/安装快照（否则会把半安装状态固化进正式代）。
   context.is_fenced = [this] { return raft_node_.InstallFenced(); };
+  // M1：成员模式快照回调（静态模式下 membership_enabled 为 false，行为零变化）。
+  context.membership_enabled = [this] { return raft_node_.MembershipEnabled(); };
+  context.applied_config = [this] { return raft_node_.AppliedConfigBytes(); };
+  context.install_base_with_config = [this](int index, int term, const std::string &config) {
+    return raft_node_.InstallBaseWithConfig(index, term, config);
+  };
+  context.on_snapshot_unavailable = [this](int peer, const std::string &reason) {
+    raft_node_.OnSnapshotUnavailable(peer, reason);
+  };
   snapshot_service_ = std::make_unique<SnapshotService>();
   snapshot_service_->SetContext(std::move(context));
   SnapshotMetrics snapshot_metrics;
@@ -351,6 +360,17 @@ auto ReplicaServer::HandleSql(const SqlRequest &request) -> SqlReply {
     reply.error = "node fenced: install_base failed: " + raft_node_.InstallFenceReason();
     return reply;
   }
+  // M4：成员模式下只有当前配置里的成员可以服务 SQL。retired（已被移除）与还没入群的
+  // join 节点不服务任何读写（包括 allow_follower_read 的本地读——否则被移除的旧 leader
+  // 仍可能用旧 min_apply_index 返回过期数据）。错误用 not_leader + not_member：
+  // 旧客户端会按 not_leader 重试其它端口，明确错误码可被 raftctl/日志识别。
+  if (raft_node_.MembershipEnabled() && (!raft_node_.IsMember() || raft_node_.IsRetired())) {
+    reply.success = false;
+    reply.not_leader = true;
+    reply.leader_id = raft_node_.LeaderId();
+    reply.error = "not_member";
+    return reply;
+  }
   if (!sql_handler_) {
     reply.not_leader = true;
     reply.error = "sql handler not configured";
@@ -395,6 +415,48 @@ auto ReplicaServer::InstallSnapshotChunk(const SnapshotChunkRequest &request) ->
 auto ReplicaServer::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply {
   return raft_node_.InstallSnapshot(request);
 }
+
+namespace {
+
+/**
+ * M4 membership observability: change outcome counters + gauges derived from
+ * MembershipMetricSnapshot (disabled/static nodes report enabled=0 and zeros).
+ * Kept out of SetMetrics so the long-standing registration function stays compact.
+ */
+void RegisterMembershipMetrics(MetricsRegistry *metrics, const std::string &node_label, RaftNode *raft_node,
+                               const RaftMetricRefs &raft_metrics) {
+  metrics->RegisterCounter("raft_membership_changes_total", node_label, raft_metrics.membership_changes_total);
+  metrics->RegisterCounter("raft_membership_change_failures_total", node_label,
+                           raft_metrics.membership_change_failures_total);
+  metrics->RegisterCounter("raft_membership_capability_rejects_total", node_label,
+                           raft_metrics.membership_capability_rejects_total);
+  const auto snapshot = [raft_node] { return raft_node->MembershipMetricSnapshot(); };
+  metrics->RegisterGauge("raft_membership_enabled", node_label, [snapshot] { return snapshot().enabled ? 1.0 : 0.0; });
+  metrics->RegisterGauge("raft_membership_config_revision", node_label,
+                         [snapshot] { return static_cast<double>(snapshot().config_revision); });
+  metrics->RegisterGauge("raft_membership_committed_revision", node_label,
+                         [snapshot] { return static_cast<double>(snapshot().committed_revision); });
+  metrics->RegisterGauge("raft_membership_applied_revision", node_label,
+                         [snapshot] { return static_cast<double>(snapshot().applied_revision); });
+  metrics->RegisterGauge("raft_membership_config_index", node_label,
+                         [snapshot] { return static_cast<double>(snapshot().config_index); });
+  metrics->RegisterGauge("raft_membership_pending", node_label, [snapshot] { return snapshot().pending ? 1.0 : 0.0; });
+  metrics->RegisterGauge("raft_membership_joint", node_label, [snapshot] { return snapshot().joint ? 1.0 : 0.0; });
+  metrics->RegisterGauge("raft_membership_joint_committed", node_label,
+                         [snapshot] { return snapshot().joint_committed ? 1.0 : 0.0; });
+  metrics->RegisterGauge("raft_membership_voters", node_label,
+                         [snapshot] { return static_cast<double>(snapshot().voters); });
+  metrics->RegisterGauge("raft_membership_learners", node_label,
+                         [snapshot] { return static_cast<double>(snapshot().learners); });
+  metrics->RegisterGauge("raft_membership_learner_lag_max", node_label,
+                         [snapshot] { return static_cast<double>(snapshot().learner_lag_max); });
+  metrics->RegisterGauge("raft_membership_snapshot_in_progress", node_label,
+                         [snapshot] { return static_cast<double>(snapshot().snapshot_in_progress); });
+  metrics->RegisterGauge("raft_membership_retired", node_label, [snapshot] { return snapshot().retired ? 1.0 : 0.0; });
+  metrics->RegisterGauge("raft_membership_joiner", node_label, [snapshot] { return snapshot().joiner ? 1.0 : 0.0; });
+}
+
+}  // namespace
 
 void ReplicaServer::SetMetrics(MetricsRegistry *metrics) {
   metrics_ = metrics;
@@ -445,6 +507,7 @@ void ReplicaServer::SetMetrics(MetricsRegistry *metrics) {
   metrics_->RegisterCounter("raft_lease_reads_total", node_label, raft_metrics.lease_reads_total);
   metrics_->RegisterCounter("raft_readindex_fallbacks_total", node_label, raft_metrics.readindex_fallbacks_total);
   metrics_->RegisterGauge("raft_lease_valid", node_label, [this] { return LeaseValid() ? 1.0 : 0.0; });
+  RegisterMembershipMetrics(metrics_, node_label, &raft_node_, raft_metrics);
 
   // 出站 RPC：按类型统计 calls/errors/latency（Prometheus label type）。
   RaftTransport *raft_transport = raft_node_.Transport();

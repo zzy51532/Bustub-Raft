@@ -15,6 +15,7 @@
 //
 // 命中方式（环境变量，跨进程生效，便于 fork/exec 子进程真崩）：
 //   BUSTUB_CRASH_POINT  = P-1..P-6 / F-1..F-6 / S-1..S-5 / I-1..I-7 / A-1..A-4
+//                         / M-1..M-6（M5 成员配置条目 / joint→C_new / 自移除边界）
 //                         （未设置或空 = 关闭所有崩溃点）
 //   BUSTUB_CRASH_ACTION = abort（默认，std::abort → SIGABRT）
 //                       | exit（std::_Exit(9)，跳过析构/close/flush，等价 kill -9）
@@ -84,6 +85,13 @@ enum class CrashPointId : std::uint8_t {
   kA2,
   kA3,
   kA4,
+  // M 类：membership 配置变更 / joint→C_new / 自移除（6；M5 新增）
+  kM1,
+  kM2,
+  kM3,
+  kM4,
+  kM5,
+  kM6,
 
   kCount,
 };
@@ -110,7 +118,7 @@ auto CrashPointName(CrashPointId point) -> const char *;
 /** `abort` / `exit`。 */
 auto CrashActionName(CrashAction action) -> const char *;
 
-/** 返回 'P' / 'F' / 'S' / 'I' / 'A'；越界返回 '?'。 */
+/** 返回 'P' / 'F' / 'S' / 'I' / 'A' / 'M'；越界返回 '?'。 */
 auto CrashPointCategory(CrashPointId point) -> char;
 
 /** 解析点名（大小写不敏感、允许首尾空白）；非法返回 nullopt。 */
@@ -119,8 +127,11 @@ auto ParseCrashPoint(std::string_view text) -> std::optional<CrashPointId>;
 /** 解析动作名（大小写不敏感、允许首尾空白）；非法返回 nullopt。 */
 auto ParseCrashAction(std::string_view text) -> std::optional<CrashAction>;
 
-/** 28 个点，按 P→F→S→I→A 顺序（供门禁/覆盖统计遍历）。 */
+/** 既有 28 个点，按 P→F→S→I→A 顺序（旧矩阵/门禁口径不变）。 */
 auto AllCrashPoints() -> const std::vector<CrashPointId> &;
+
+/** M5 新增的 6 个 membership 崩溃点（M-1…M-6），按编号顺序。 */
+auto AllMembershipCrashPoints() -> const std::vector<CrashPointId> &;
 
 /** 环境变量解析结果（仅当至少设置了 BUSTUB_CRASH_POINT 时返回有值）。 */
 struct CrashPointConfig {

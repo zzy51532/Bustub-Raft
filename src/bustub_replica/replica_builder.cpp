@@ -23,6 +23,7 @@
 #include "bustub_replica/replica_archive_service.h"
 #include "bustub_replica/replica_readiness.h"
 #include "bustub_replica/sql_state_machine.h"
+#include "replication/dynamic_tcp_transport.h"
 #include "replication/faulty_raft_transport.h"
 #include "replication/hard_state.h"
 #include "replication/http_server.h"
@@ -66,6 +67,19 @@ namespace {
  * 只做与"装配语义"有关的派生；路径默认值属于工具层（options.cpp），Builder 不做隐式默认。
  */
 void NormalizeConfig(replication::ReplicaConfig *config) {
+  // M4：成员模式的拓扑由 --peers（显式 bootstrap）或 --join（空配置入群）决定，
+  // 绝不能把空 peers 合成为 {port}：
+  //   - join 节点必须在收到首个配置/快照前保持"没有任何成员配置"（不竞选、不接收复制）；
+  //   - 无 peers 且无 join 的成员节点由 ConfigureMembership 生成 provisional 单节点
+  //     bootstrap（explicit_bootstrap=false；磁盘有配置时以恢复结果为准）。
+  if (config->membership_enabled) {
+    if (config->join_endpoint.empty() && !config->peers.empty() && config->node_id >= 0 &&
+        config->node_id < static_cast<int>(config->peers.size()) &&
+        config->peers[static_cast<std::size_t>(config->node_id)] == 0) {
+      config->peers[static_cast<std::size_t>(config->node_id)] = config->port;
+    }
+    return;
+  }
   if (config->peers.empty()) {
     // port 非法时留给 ValidateConfig 报更准确的错（避免再派生出一个 peers[0] 非法）。
     if (config->port > 0 && config->port <= 65535) {
@@ -139,6 +153,39 @@ void RegisterWalTimelineMetrics(replication::MetricsRegistry *metrics, const std
                          [timeline]() { return static_cast<double>(timeline->AppendCount()); });
   metrics->RegisterGauge("wal_timeline_error_total", node_label,
                          [timeline]() { return static_cast<double>(timeline->ErrorCount()); });
+}
+
+/**
+ * M4：创建 owned runtime 的出站 transport。
+ *
+ * 静态模式保持 TcpTransport + FaultyRaftTransport 装饰器（默认 owned SQL runtime 行为不变）；
+ * 成员模式用 DynamicTcpTransport（按 ReplicaId 解析可变 endpoint 表，Join/learner/voter/换机都走它）。
+ */
+void MakeOwnedTransport(const replication::ReplicaConfig &config,
+                        std::unique_ptr<replication::TcpTransport> *tcp_transport,
+                        std::unique_ptr<replication::FaultyRaftTransport> *faulty_transport,
+                        std::unique_ptr<replication::DynamicTcpTransport> *dynamic_transport,
+                        replication::RaftTransport **transport) {
+  if (config.membership_enabled) {
+    *dynamic_transport = std::make_unique<replication::DynamicTcpTransport>(config.node_id);
+    if (!config.auth_token.empty()) {
+      (*dynamic_transport)->SetAuthToken(config.auth_token);
+    }
+    *transport = dynamic_transport->get();
+    return;
+  }
+  *tcp_transport = std::make_unique<replication::TcpTransport>(config.peers);
+  if (!config.auth_token.empty()) {
+    (*tcp_transport)->SetAuthToken(config.auth_token);
+  }
+  for (std::size_t peer = 0; peer < config.peer_hosts.size() && peer < config.peers.size(); peer++) {
+    if (config.peers[peer] > 0 && !config.peer_hosts[peer].empty()) {
+      (*tcp_transport)->SetPeerAddress(static_cast<int>(peer), config.peer_hosts[peer], config.peers[peer]);
+    }
+  }
+  *faulty_transport =
+      std::make_unique<replication::FaultyRaftTransport>(tcp_transport->get(), static_cast<int>(config.peers.size()));
+  *transport = faulty_transport->get();
 }
 
 }  // namespace
@@ -248,8 +295,7 @@ auto ReplicaBuilder::ValidateInputs(const replication::ReplicaConfig &config, st
     return false;
   }
   if (deps_.transport == nullptr) {
-    Fail(error, ReplicaBuildFailure::kTransportMissing,
-         "transport is required: call WithTransport() before Build()");
+    Fail(error, ReplicaBuildFailure::kTransportMissing, "transport is required: call WithTransport() before Build()");
     return false;
   }
   // 条件必填：配置声明了 SQL 状态机，却没有 SQL RPC handler → 起来也不能服务 SQL。
@@ -279,8 +325,8 @@ auto ReplicaBuilder::ValidateInputs(const replication::ReplicaConfig &config, st
 // ────────────────────────────────────────────────────────────────────────────
 auto ReplicaBuilder::BuildArchiveComponents(const replication::ReplicaConfig &config,
                                             std::unique_ptr<replication::ObjectStore> *object_store,
-                                            std::unique_ptr<ReplicaArchiveService> *archive_service,
-                                            std::string *error) -> bool {
+                                            std::unique_ptr<ReplicaArchiveService> *archive_service, std::string *error)
+    -> bool {
   object_store->reset();
   archive_service->reset();
   if (config.object_store_uri.empty()) {
@@ -291,9 +337,9 @@ auto ReplicaBuilder::BuildArchiveComponents(const replication::ReplicaConfig &co
   if (store == nullptr) {
     failure_ = ReplicaBuildFailure::kObjectStore;
     if (error != nullptr) {
-      *error = "object store: " +
-               (store_error.empty() ? std::string("cannot create object store for URI ") + config.object_store_uri
-                                    : store_error);
+      *error = "object store: " + (store_error.empty()
+                                       ? std::string("cannot create object store for URI ") + config.object_store_uri
+                                       : store_error);
     }
     return false;
   }
@@ -372,8 +418,7 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
                 "builder is one-shot: Build() already succeeded; create a new ReplicaBuilder");
   }
   if (!has_config_) {
-    return Fail(error, ReplicaBuildFailure::kConfigMissing,
-                "config is not set: call WithConfig() before Build()");
+    return Fail(error, ReplicaBuildFailure::kConfigMissing, "config is not set: call WithConfig() before Build()");
   }
 
   // B0 + B1：规范化副本 + 校验；失败时还没有创建任何组件/线程/socket。
@@ -382,7 +427,9 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
     NormalizeConfig(&config);
   }
   if (owned_runtime_) {
-    // S5：生产/工具路径——Build 创建并移交全部运行时组件（App 拥有）。
+    // S5/M4：生产/工具路径——Build 创建并移交全部运行时组件（App 拥有）。成员模式
+    // （--membership/--join）与静态模式共用同一 owned runtime，出站 transport 在
+    // BuildOwnedRuntime 内选择 DynamicTcpTransport，SQL 服务/快照/Host 装配不变。
     return BuildOwnedRuntime(std::move(config), error);
   }
   if (!ValidateInputs(config, error)) {
@@ -409,14 +456,14 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
 
   // ── B7：固定 setter 序列（顺序即不变量，doc22 §4.3 B7）─────────────────────
   // 1) 网络/背压/认证：必须在 Start() 前生效。
-  server->SetBindAddress(config.bind_address);                                 // B7-1
+  server->SetBindAddress(config.bind_address);                                  // B7-1
   server->SetMaxConnections(static_cast<std::size_t>(config.max_connections));  // B7-2
   server->SetAuthToken(config.auth_token);                                      // B7-3
   server->SetFaultInjectionEnabled(config.fault_injection_enabled);             // B7-4
   // 2) 时序/lease：先设时序再开 lease，保证 R-INV-14 的准入校验用的是最终参数
   //    （相反顺序下，先按默认 election_timeout=300ms 拒绝过的 lease 不会因为后设
   //    更大的选举超时而自动恢复，属于静默丢配置）。
-  server->SetHeartbeatMs(config.heartbeat_ms);              // B7-17（提前到 lease 之前）
+  server->SetHeartbeatMs(config.heartbeat_ms);               // B7-17（提前到 lease 之前）
   server->SetElectionTimeoutMs(config.election_timeout_ms);  // B7-17（提前到 lease 之前）
   server->SetLeaseDurationMs(config.lease_duration_ms);      // B7-6
   server->SetMaxClockDriftMs(config.max_clock_drift_ms);     // B7-7
@@ -428,16 +475,9 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
   const auto wal_timeline = MakeWalTimeline(config);
   deps_.storage_engine->SetTimelineOptions(MakeWalTimelineOptions(config, wal_timeline));
   server->SetWalStorage(deps_.storage_engine);  // B7-11
-  // 3b) S6：持久化恢复输入 + 恢复。顺序遵循 C15-8 推荐：
-  //     Set* → RecoverFromWal（内含统一恢复顺序 + 顺带启动 WalWriter）→ LoadHardState →
-  //     集群/时序 → Start。
-  //     方向一 C4（恢复确定性）：`RecoverFromWal` 内部已固定为「WAL/CURRENT（已由
-  //     Builder Open）→ 最新完整快照（CRC/MANIFEST，损坏回退上一代）→ 状态机 Restore →
-  //     从 snapshot+1 扫 WAL（torn tail 截断；缺段/空洞 FENCE）→ 下标连续/term 不回退校验 →
-  //     重放 → commit=applied=base → 加载 HST1」，任一步失败都 fail-fast（kRecovery）。
-  //     这里随后的 `LoadHardState` 是**幂等重读**（兼容 S3/S4 调用方语义）：HST1 已在恢复
-  //     末尾加载并做过 term 不回退校验，重复加载只是把同一份磁盘值再写回一次。
-  //     只有显式 `WithRecovery()` 才执行恢复（默认保持 S3/S4 "调用方自己恢复"语义）。
+  // 3b) S6：持久化恢复输入 + 恢复（Set* → RecoverFromWal → LoadHardState → 集群/时序）。
+  //     方向一 C4：RecoverFromWal 已固定「快照→WAL→term 校验→重放→HST1」顺序并 fail-fast；
+  //     只有显式 WithRecovery() 才执行（默认保持 S3/S4 "调用方自己恢复"语义）。
   if (deps_.snapshot_store != nullptr) {
     server->SetSnapshotStore(deps_.snapshot_store);
   }
@@ -446,6 +486,9 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
   }
   if (deps_.hard_state != nullptr) {
     server->SetHardState(deps_.hard_state);
+  }
+  if (config.membership_enabled && !SetupMembership(*server, config, error)) {
+    return nullptr;
   }
   if (recovery_) {
     std::string recovery_error;
@@ -457,7 +500,7 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
     }
   }
   // 4) 集群/出站 RPC：per-peer 容器与 transport 必须在 StartRaft() 前就绪。
-  server->SetClusterPorts(config.peers);   // B7-15
+  server->SetClusterPorts(config.peers);  // B7-15
   server->SetTransport(deps_.transport);  // B7-16
   // 5) 其余装配参数。
   server->SetSnapshotChunkBudget(config.snapshot_chunk_budget);  // B7-18
@@ -562,18 +605,12 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
     return Fail(error, ReplicaBuildFailure::kHardState, "hard state: " + component_error);
   }
 
-  // B5：出站 RPC（TcpTransport + 认证 + 可选按 peer 的地址覆盖；Faulty 装饰器与旧 main 一致）。
-  auto tcp_transport = std::make_unique<replication::TcpTransport>(config.peers);
-  if (!config.auth_token.empty()) {
-    tcp_transport->SetAuthToken(config.auth_token);
-  }
-  for (std::size_t peer = 0; peer < config.peer_hosts.size() && peer < config.peers.size(); peer++) {
-    if (config.peers[peer] > 0 && !config.peer_hosts[peer].empty()) {
-      tcp_transport->SetPeerAddress(static_cast<int>(peer), config.peer_hosts[peer], config.peers[peer]);
-    }
-  }
-  auto faulty_transport =
-      std::make_unique<replication::FaultyRaftTransport>(tcp_transport.get(), static_cast<int>(config.peers.size()));
+  // B5：出站 RPC（静态 = TcpTransport + Faulty 装饰器；成员模式 = DynamicTcpTransport）。
+  std::unique_ptr<replication::TcpTransport> tcp_transport;
+  std::unique_ptr<replication::FaultyRaftTransport> faulty_transport;
+  std::unique_ptr<replication::DynamicTcpTransport> dynamic_transport;
+  replication::RaftTransport *transport = nullptr;
+  MakeOwnedTransport(config, &tcp_transport, &faulty_transport, &dynamic_transport, &transport);
 
   // B6：ReplicaServer（构造只装配回调，不启动线程）。
   std::unique_ptr<replication::ReplicaServer> server;
@@ -598,6 +635,11 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
   server->SetSnapshotStore(snapshot_store.get());
   server->SetWalStorage(wal_log.get());
   server->SetHardState(hard_state.get());
+  // M4：成员模式在恢复前注入 bootstrap/join 与动态 transport（同显式注入路径的顺序）。
+  deps_.transport = transport;
+  if (config.membership_enabled && !SetupMembership(*server, config, error)) {
+    return nullptr;  // SetupMembership 已填写 error 与 failure_（局部 unique_ptr 逆序清理）
+  }
   // B7-13/B7-14：恢复（旧 main 次序：先 RecoverFromWal、再 LoadHardState；均在
   // SetClusterPorts/SetTransport 之前，与 items 重建 per-peer 容器前的恢复一致）。
   // 方向一 C4：`RecoverFromWal` 已按统一顺序完成「快照（CRC 校验/回退）→ WAL 尾部（torn
@@ -611,7 +653,7 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
     return Fail(error, ReplicaBuildFailure::kRecovery, "load hard state: " + component_error);
   }
   server->SetClusterPorts(config.peers);
-  server->SetTransport(faulty_transport.get());
+  server->SetTransport(transport);
   server->SetSnapshotChunkBudget(config.snapshot_chunk_budget);
 
   // B8：SQL 服务（旧 main A8：consensus 端口 → service → RegisterMetrics → gauges → handler）。
@@ -655,7 +697,7 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
   // B10：借用视图 + 所有权移交。deps_.metrics 保持空 = App 自有 registry（Start 注册）。
   deps_.state_machine = sql_state_machine_ptr;
   deps_.storage_engine = wal_log.get();
-  deps_.transport = faulty_transport.get();
+  deps_.transport = transport;
   deps_.metrics = nullptr;
   deps_.http = http.get();
   deps_.sql_state_machine = sql_state_machine_ptr;
@@ -668,6 +710,7 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
   runtime.hard_state = std::move(hard_state);
   runtime.tcp_transport = std::move(tcp_transport);
   runtime.faulty_transport = std::move(faulty_transport);
+  runtime.dynamic_transport = std::move(dynamic_transport);
   runtime.http = std::move(http);
   runtime.sql_consensus = std::move(sql_consensus);
   runtime.sql_service = std::move(sql_service);
@@ -682,6 +725,20 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
   app->MarkReady();
   built_ = true;
   return app;
+}
+
+auto ReplicaBuilder::SetupMembership(replication::ReplicaServer &server, const replication::ReplicaConfig &config,
+                                     std::string *error) -> bool {
+  auto *dynamic_transport = dynamic_cast<replication::DynamicTcpTransport *>(deps_.transport);
+  if (dynamic_transport == nullptr) {
+    failure_ = ReplicaBuildFailure::kTransportMissing;
+    if (error != nullptr) {
+      *error = "membership mode requires WithTransport(DynamicTcpTransport)";
+    }
+    return false;
+  }
+  server.ConfigureMembership(config, dynamic_transport);
+  return true;
 }
 
 }  // namespace bustub::replica

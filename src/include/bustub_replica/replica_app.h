@@ -25,6 +25,7 @@
 #include "replication/config.h"
 
 namespace bustub::replication {
+class DynamicTcpTransport;
 class FaultyRaftTransport;
 class HardState;
 class HttpServer;
@@ -185,15 +186,16 @@ struct ReplicaOwnedRuntime {
   ReplicaOwnedRuntime(ReplicaOwnedRuntime &&) noexcept;
   auto operator=(ReplicaOwnedRuntime &&) noexcept -> ReplicaOwnedRuntime &;
 
-  std::unique_ptr<replication::StateMachine> state_machine;            ///< SQL 模式下是 SqlCommandStateMachine
-  std::unique_ptr<replication::WalStorage> storage_engine;             ///< WalLog（分段 WAL 目录）
-  std::unique_ptr<replication::SnapshotStore> snapshot_store;          ///< v2 快照目录
-  std::unique_ptr<replication::HardState> hard_state;                  ///< term/votedFor 持久化
-  std::unique_ptr<replication::TcpTransport> tcp_transport;            ///< 真实出站 RPC
-  std::unique_ptr<replication::FaultyRaftTransport> faulty_transport;  ///< 装饰器（server 实际看到的 transport）
-  std::unique_ptr<replication::HttpServer> http;                       ///< /metrics /healthz /readyz（metrics_port>0）
-  std::unique_ptr<ServerSqlConsensus> sql_consensus;                   ///< SQL 共识端口（只转发 server）
-  std::unique_ptr<SqlReplicaService> sql_service;                      ///< SQL RPC 语义（handler 捕获）
+  std::unique_ptr<replication::StateMachine> state_machine;             ///< SQL 模式下是 SqlCommandStateMachine
+  std::unique_ptr<replication::WalStorage> storage_engine;              ///< WalLog（分段 WAL 目录）
+  std::unique_ptr<replication::SnapshotStore> snapshot_store;           ///< v2 快照目录
+  std::unique_ptr<replication::HardState> hard_state;                   ///< term/votedFor 持久化
+  std::unique_ptr<replication::TcpTransport> tcp_transport;             ///< 真实出站 RPC
+  std::unique_ptr<replication::FaultyRaftTransport> faulty_transport;   ///< 装饰器（server 实际看到的 transport）
+  std::unique_ptr<replication::DynamicTcpTransport> dynamic_transport;  ///< M4：成员模式的动态出站 RPC
+  std::unique_ptr<replication::HttpServer> http;                        ///< /metrics /healthz /readyz（metrics_port>0）
+  std::unique_ptr<ServerSqlConsensus> sql_consensus;                    ///< SQL 共识端口（只转发 server）
+  std::unique_ptr<SqlReplicaService> sql_service;                       ///< SQL RPC 语义（handler 捕获）
 };
 
 /**

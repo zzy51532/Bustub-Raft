@@ -125,7 +125,6 @@ auto RaftNode::RecoverFromWal(std::string *error) -> bool {
     return true;
   }
 
-  std::vector<WalEntry> snapshot_entries;
   int base_index = 0;
   int base_term = 0;
   bool state_restored = false;
@@ -155,52 +154,13 @@ auto RaftNode::RecoverFromWal(std::string *error) -> bool {
                      {"term", std::to_string(base_term)},
                      {"rejected", std::to_string(selection.generations_rejected)}});
     }
-    const std::string &state_path = selection.state_path;
-    std::uint64_t state_size = 0;
-    if (deps_.state_machine_host->RestoreFromFile(state_path)) {
-      std::error_code fs_error;
-      state_size = static_cast<std::uint64_t>(std::filesystem::file_size(state_path, fs_error));
-    } else {
-      // 状态机不支持流式恢复（或流式失败）：整份读入，走 Restore(data,size) 兼容路径。
-      std::ifstream fallback(state_path, std::ios::binary | std::ios::ate);
-      if (!fallback) {
-        return FailRecovery("snapshot_restore_fence: cannot open snapshot state file", error);
-      }
-      state_size = static_cast<std::uint64_t>(fallback.tellg());
-      fallback.seekg(0);
-      std::vector<char> state(static_cast<std::size_t>(state_size));
-      if (state_size != 0 && !fallback.read(state.data(), static_cast<std::streamsize>(state_size))) {
-        return FailRecovery("snapshot_restore_fence: cannot read snapshot state file", error);
-      }
-      if (!deps_.state_machine_host->Restore(state.data(), state.size())) {
-        return FailRecovery("snapshot_restore_fence: state machine rejected snapshot payload (index=" +
-                                std::to_string(base_index) + ")",
-                            error);
-      }
+    // M1：成员模式要求 v2 快照带 CONFIG（applied_config 规范化字节）；helper 一并恢复
+    // 配置三态（applied=committed=latest）并把 CONFIG.index <= snapshot index 校验掉。
+    if (!RestoreV2SnapshotForRecovery(selection, &state_restored, error)) {
+      return false;
     }
-    if (deps_.snapshot_service != nullptr) {
-      deps_.snapshot_service->SetPosition(base_index, state_size);
-    }
-    state_restored = true;
-  } else if (deps_.snapshot_file != nullptr && deps_.snapshot_file->Exists()) {
-    std::string v1_error;
-    if (!deps_.snapshot_file->Read(&base_index, &base_term, &snapshot_entries, &v1_error)) {
-      return FailRecovery("snapshot_fence: " + v1_error, error);
-    }
-    if (static_cast<int>(snapshot_entries.size()) != base_index) {
-      return FailRecovery("snapshot_fence: snapshot entry count does not match last_index", error);
-    }
-    // v1 快照存的是日志前缀：挂状态机时用前缀重放一遍，把状态"补"出来。
-    if (has_state_machine) {
-      deps_.state_machine_host->Reset();
-      for (const auto &entry : snapshot_entries) {
-        deps_.state_machine_host->Apply(entry);
-      }
-      state_restored = true;
-      if (deps_.snapshot_service != nullptr) {
-        deps_.snapshot_service->SetPosition(base_index, 0);
-      }
-    }
+  } else if (!TryRestoreV1SnapshotForRecovery(&base_index, &base_term, &state_restored, error)) {
+    return false;
   }
 
   // ── 步骤 3：从 snapshot+1 扫 WAL 尾部 ──
@@ -281,6 +241,9 @@ auto RaftNode::RecoverFromWal(std::string *error) -> bool {
     // 恢复 = 快照前缀 + WAL 尾部；内存里仍然只保留尾部。
     log_.ResetToBase(base_index, base_term);
     log_.Append(tail);
+    if (!AdvanceRecoveryMembershipLocked(tail, base_index)) {
+      return FailRecovery("membership_fence: invalid membership config in wal tail", error);
+    }
     persisted_index_ = base_index + static_cast<int>(tail.size());
     // 快照覆盖的部分是已提交的；尾部提交点由 leader 后续的 AppendEntries 告知。
     commit_index_ = base_index;

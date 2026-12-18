@@ -38,7 +38,14 @@
 #include "replication/state_machine_host.h"
 #include "replication/wal_entry.h"
 
+namespace bustub::replica {
+class ReplicaBuilder;
+}
+
 namespace bustub::replication {
+
+/** M1：ReplicaBuilder 的私有装配入口别名（friend 声明只用这个别名，不新增公有 API）。 */
+using ReplicaBuilderFriend = ::bustub::replica::ReplicaBuilder;
 
 class WalFile;
 class WalStorage;
@@ -49,6 +56,8 @@ class WalWriter;
 class SnapshotFile;
 class TcpTransport;  // ReplicaServer 只持有指针；完整定义在本头文件后半部分
 class ReplicaProbe;  // P2-2a：`/readyz` 的 friend 只读探针（定义在 replication/replica_probe.h）
+struct ReplicaConfig;
+class DynamicTcpTransport;
 
 /**
  * RAII 包装：析构时自动关闭 socket。
@@ -389,6 +398,10 @@ class ReplicaServer {
   // friend 类声明只在 private 段：public 段（61 兼容 API / 65 公有声明）逐字不变；
   // 探针（ReplicaProbe::Collect）只读 RaftNode 的原子 fence/started 状态与 leader_id。
   friend class ReplicaProbe;
+  // M1：Builder 是唯一的成员模式装配入口（不新增任何公有 API；61 兼容 API 冻结）。
+  friend ReplicaBuilderFriend;
+  void ConfigureMembership(const ReplicaConfig &config, DynamicTcpTransport *transport);
+  auto ServeMembershipRpc(std::uintptr_t connection, unsigned char type, const std::vector<char> &body) -> bool;
 
   void ServeLoop();
   void ServeConnection(std::uintptr_t connection);

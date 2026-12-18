@@ -115,6 +115,14 @@ struct ReplicaConfig {
   /** 每追加一条时间线记录后 fsync（默认 false：sidecar 不该拖慢组提交）。 */
   bool wal_timeline_fsync{false};
 
+  // ── M1：成员模式（默认关闭；关闭时旧 --peers 静态行为逐字保留）──────────
+  /** 打开 learner-only simple membership：配置进日志/快照 CONFIG，动态 endpoint 表。 */
+  bool membership_enabled{false};
+  /** 空盘 learner 的 seed/leader 地址（host:port）；非空时节点启动后主动 Join。 */
+  std::string join_endpoint;
+  /** 对外公布的主机名/IP（写进配置 endpoint 与 Join 请求；默认回环）。 */
+  std::string advertise_host{"127.0.0.1"};
+
   /** 读取并解析；文件不存在/格式错误返回 false 并填 error。 */
   auto LoadFromFile(const std::string &path, std::string *error) -> bool;
 };

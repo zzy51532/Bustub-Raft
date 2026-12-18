@@ -75,6 +75,18 @@ struct RaftTestHooks {
   void (*after_apply_before_ack)(bool success, int index){nullptr};
   // ---- 方向一 C5：I4/I5 软故障注入（默认 nullptr = 不注入）----
   bool (*hard_state_save_fail)(int term, int voted_for){nullptr};
+  // ---- M5：membership 配置条目 / joint→C_new / 自移除边界的崩溃点探针 ----
+  // | M-1 | before_config_wal_append | AppendConfigEntryLocked：log_.Append 后、WAL fsync 前 |
+  // | M-2 | follower_after_config_fsync | follower 的配置条目 WAL fsync 后、reply 前 |
+  // | M-3 | leader_joint_committed_before_c_new | joint 已提交、C_new 尚未追加 |
+  // | M-4 | leader_c_new_appended_before_commit | C_new 已 fsync、尚未提交/推进 commit |
+  // | M-6 | leader_c_new_committed_before_retire | C_new 已提交且不再包含自己、尚未退位 |
+  // M-5 复用 SnapshotTestStage::kInstallConfigPublished（CONFIG 快照发布后、install_base 前）。
+  void (*before_config_wal_append)(int index){nullptr};
+  void (*follower_after_config_fsync)(int last_index){nullptr};
+  void (*leader_joint_committed_before_c_new)(int joint_index){nullptr};
+  void (*leader_c_new_appended_before_commit)(int index){nullptr};
+  void (*leader_c_new_committed_before_retire)(int index){nullptr};
 };
 
 // P2-1a 门禁：测试注入面必须可平凡拷贝（不能偷偷塞 std::function / 智能指针进来）。
