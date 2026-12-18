@@ -495,7 +495,7 @@ DST 必须在 80 个种子内抓到违规——抓不到就说明测试太弱。
 | 在线备份 | 已有在线快照备份 MVP（`raftctl --snapshot` + backup/restore 脚本，RPO=触发点）；PITR/连续 WAL 归档未做 |
 | 段保留策略 / 段内压缩 / 阈值触发快照 | 存储格式 v3 与产品需求，未定 |
 | 24h soak、真实 ENOSPC/EIO | 需要长跑环境与可控块设备 |
-| 并发客户端线性一致性 | 检查器上限 63 ops，需要并发客户端框架与更大历史 |
+| 并发客户端线性一致性 | 已做单 key 2 写 2 读 100 ops + 256 ops 检查器；多 key/事务、真实 unknown e2e 与更长历史（>256）仍未覆盖 |
 | DST 覆盖快照/PreVote/CheckQuorum | 当前模拟器只保留选举/复制/提交/崩溃/分区 |
 
 ---
@@ -1555,8 +1555,11 @@ void TcpTransport::SetNetworkFaults(int peer, const NetworkFaults &);
 ## G.6 线性一致性检查器
 
 ```cpp
-struct LinearizabilityOp { enum class Kind {kWrite,kRead}; Kind kind; std::string value;
-                           int64_t start_ms, end_ms; };
+struct LinearizabilityOp {
+  enum class Kind {kWrite,kRead};
+  enum class Status {kOk,kFailed,kUnknown};
+  Kind kind; std::string value; int64_t start_ms, end_ms; Status status{kOk};
+};
 bool CheckLinearizable(history, reason, initial_value = "");
 ```
 
@@ -1564,9 +1567,9 @@ DFS 状态：`(mask, current_value)`：
 
 - 候选：未线性化且 `start <= min(end of 未线性化)` 的操作；
 - 读：`op.value == current_value` 才能选；
-- 写：递归时 `current_value = op.value`；
-- 失败记忆化：key = 8 字节 mask + `\x1f` + value；
-- 上限 63 个操作（`uint64_t` 位掩码）。
+- 写：`kOk` 必须更新当前值；`kFailed` 跳过；`kUnknown` 写有“生效/不生效”两条分支；
+- 失败记忆化：key = 4×`uint64_t` mask（小端）+ `\x1f` + value；
+- 上限 **256** 个操作（4 个 `uint64_t` 位掩码）；未知读不进入有效历史。
 
 ## G.7 DST 模拟器
 
@@ -3809,28 +3812,16 @@ return reply;
 
 ### M.6.9 线性一致性检查器：候选与记忆化
 
-`src/include/replication/linearizability.h:64-97`
+`src/include/replication/linearizability.h`（2026-12-17 扩展）
 
 ```cpp
-auto Dfs(std::uint64_t mask, const std::string &value) -> bool {
-  if (mask == full_mask) return true;
-  const auto memo_key = Key(mask, value);
-  if (dead.find(memo_key) != dead.end()) return false;
-
-  std::int64_t min_end = INT64_MAX;
-  for (i...) if (!(mask & (1ULL << i))) min_end = std::min(min_end, ops[i].end_ms);
-  for (i...) {
-    if ((mask & (1ULL << i)) != 0 || ops[i].start_ms > min_end) continue;   // 候选
-    if (op.kind == kRead) { if (op.value != value) continue; if (Dfs(mask | bit, value)) return true; }
-    else if (Dfs(mask | bit, op.value)) return true;
-  }
-  dead.insert(memo_key);
-  return false;
-}
+// 256 位 mask（array<uint64_t,4>）+ Status{ok,failed,unknown}
+// 候选：未线性化且 start <= min(end of 未线性化)
+// 读：op.value == 当前值；写：kOk 必须生效，kUnknown 可选“生效/跳过”，kFailed 跳过
+// 失败按 (mask, value) 记忆化；未知读不进入有效历史
 ```
 
-候选条件保证“线性化顺序不违背实时顺序”；`(mask, value)` 记忆化避免重复搜索；上限 63 个操作
-（`uint64_t` 位掩码）。
+候选条件保证“线性化顺序不违背实时顺序”；`(mask, value)` 记忆化避免重复搜索；上限 **256** 个操作（4×`uint64_t` 位掩码），`kUnknown` 写有两条分支（生效/不生效），`kFailed` 和未知读被过滤。
 
 ### M.6.10 DST：事件队列与全序
 
@@ -4081,7 +4072,8 @@ WAL 回收、SIGTERM 停机。每张图的箭头 = 真实函数/语句 + 行号�
   抓 `/metrics`、调 `raftctl` 写日志/线性一致读、kill -9/SIGTERM，并生成 Markdown 报告；
 - **`tools/showcase/index.html`**：单页控制台（无外部依赖），三节点卡片、log/commit 曲线、事件时间线；
 - **`tools/lincheck/lincheck.cpp`**：线性一致性检查器 CLI，控制台的“一致性检查”按钮把并发写/读历史
-  交给它判定，并跑一个**负例**（不可能成立的历史）证明检查器会拒绝；
+  交给它判定，并跑一个**负例**（不可能成立的历史）证明检查器会拒绝；支持可选状态列 `ok/failed/unknown`、256 ops；
+- **`tools/chaos-client` / `scripts/chaos/*` / `scripts/linux/verify_chaos.sh`**：进程级 TCP 代理、netns/tc netem、KV/SQL workload、SQL 去重与线性一致历史；详见 [混沌测试与线性一致性](混沌测试与线性一致性.md)；
 - **`tools/raftctl`**：新增 `--query`（线性一致读）、`--isolate/--heal-all`（通过演示 RPC
   `kSetPeerFaults` 远程设置网络故障，双向丢包）；
 - **`scripts/linux/showcase.sh`**：一键入口（缺二进制自动构建）；`--pin-cpus` 每个节点独占一个物理核，

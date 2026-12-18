@@ -515,6 +515,7 @@ SIGTERM → 停快照线程 → StopRaft（不再选举/心跳）→ Stop（关�
 | 崩溃矩阵 `crash_matrix_test` | fork 子进程在 fsync 前/后、段边界 `_Exit(9)` | fsync 前只丢正在写的那条；fsync 后一条不少 |
 | soak `verify_p5.sh` | 3 节点持续写 + 轮换 kill -9 | 20 s、ACK 244、三副本 `log=commit=244` |
 | 网络故障 + 线性一致 | `NetworkFaults{partition, drop_every_nth, delay_ms}`；Wing & Gong 检查器 | 一段真实历史可线性化；不是“整个系统永远线性一致” |
+| 进程级/内核级网络混沌 | `scripts/chaos/run_chaos.py`：3 个真实 `replicationd` + 6 条有向 TCP 代理（reset/blackhole/delay/jitter）；`netns_netem.sh` 的 netns/veth/tc netem（loss/reorder/duplicate）；`chaos-client` 2 写 2 读 100 ops + `lincheck`；SQL 单行表与 dedup | KV+proxy 7 场景 × 3 seeds = 21/21；netns 4/4（root）；SQL 4/4；真实 unknown e2e 仍为 0，SQL 仅 proxy 单行表 |
 | DST `dst_sim.h` | 单线程事件队列 + 虚拟时钟/网络/磁盘 + 种子 | 协议模型内不违反选举安全/已提交一致性；**不是** `ReplicaServer` 本身 |
 
 **DST 的突变校准**（最值得讲）：把“只能提交当前任期”关掉（`SetCommitAnything(true)`），
@@ -1436,11 +1437,12 @@ checkpoint-<applied_index>/
 
 #### D4 ★★ 线性一致性检查器怎么判？为什么“通过一段历史”不等于“证明线性一致”？
 
-- **落点**：`src/include/replication/linearizability.h`、`linearizability_test`、`cluster_faults_test`。
+- **落点**：`src/include/replication/linearizability.h`、`tools/lincheck`、`linearizability_test`、`cluster_faults_test`、`tools/chaos-client`。
 - **参考答法**：DFS 在“未线性化的操作”里选候选：候选必须 `start <= min(end of 未线性化)`（不违背实时顺序）；
-  读操作的值必须等于当前值；写操作更新当前值；用 `(mask, value)` 记忆化；上限 63 个操作（`uint64_t` 位掩码）。
-  通过只说明**这段历史**存在一个线性化顺序，不证明所有可能历史都满足；要靠多轮随机历史、DST、模型/不变量提高置信度。
-- **追问**：检查器上限 63 ops 有什么影响？→ 长历史要么截断要么放弃检查；并发客户端的历史覆盖不足，需要更大规模检查器/分片检查。
+  读操作的值必须等于当前值；写操作更新当前值；用 `(mask, value)` 记忆化；上限 256 个操作（4 个 `uint64_t` 的位掩码）。
+  新增 `Status{kOk,kFailed,kUnknown}`：failed 跳过、未知读无观察值、未知写按“生效/不生效”双分支；unknown 写可能已提交也可能没提交。
+  通过只说明**这段历史**存在一个线性化顺序，不证明所有可能历史都满足；要靠多轮随机历史、真实分区、DST、模型/不变量提高置信度。
+- **追问**：检查器上限 256 ops 有什么影响？→ 超过 256 的长历史仍需分段或换 Porcupine 类实现；当前 `chaos-client` 的 2 写 2 读、100 ops 历史可完整判定；真实 e2e 的 unknown 写尚未造出（CheckQuorum 下旧 leader 多返回明确 `not_leader`），unknown 语义由单测/CLI 校准覆盖。
 - **危险答案**：“检查器过了就是线性一致，已经证明。”
 
 #### D5 🔴 follower read 的 `read_index/min_apply_index/not_ready` 各解决什么？默认 SQL 读现在走什么？

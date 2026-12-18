@@ -26,7 +26,7 @@
 > [`整合/49_代码可读性重构计划.md`](整合/49_代码可读性重构计划.md) /
 > [`整合/50_P1代码拆分完成报告.md`](整合/50_P1代码拆分完成报告.md) /
 > [`整合/51_P2完成报告.md`](整合/51_P2完成报告.md)（P2 结构清理：legacy 翻 OFF、shape/naming/C1 门禁，
-> 默认 **58 target / 552 例** + legacy job 8 target / 35 例口径）。
+> 默认 **58 target / 559 例**（原 552 + 新增 7 个 linearizability 用例）+ legacy job 8 target / 35 例口径）。
 
 ## 2. 想查实现细节
 

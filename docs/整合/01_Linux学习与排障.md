@@ -949,6 +949,7 @@ cd build-tsan && ./test/tcp_robustness_test --gtest_brief=1     # 需先按 ci.s
 | `scripts/linux/verify_p5.sh` | 故障注入单测、**crash matrix**（fsync 前/后 `_Exit(9)`）、soak：持续写 + 每 6 轮 `kill -9` 一个节点再拉起，最后所有副本追平；RSS > 512 MB 或线程 > 200 判失败 | "我在崩溃与混沌下验证过正确性" |
 | `scripts/linux/labs/linux_lab.sh` | 53 项 Linux 基础实验，生成带真实输出的报告 | "命令我都真跑过" |
 | `scripts/linux/labs/fault_lab.sh` | 8 类人为故障：删文件不释放、TERM vs KILL、STOP、fd 耗尽、写失败、100 ms 延迟、10% 丢包、IO 打满、端口冲突 | "故障注入" |
+| `scripts/linux/verify_chaos.sh` + `scripts/chaos/run_chaos.py` | 3 个真实 `replicationd` + 6 条有向 TCP 代理（7 场景 × seeds）、netns/veth/tc netem（root）、SQL 单行表/dedup、`lincheck` 256 ops | "网络分区/丢包/延迟下的线性一致性" |
 
 ```bash
 # [WSL] 直接跑验收（CI 全量阶段也会跑）
