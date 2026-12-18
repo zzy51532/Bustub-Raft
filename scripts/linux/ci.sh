@@ -560,6 +560,44 @@ combined $(cov_rates "$comb_lh" "$comb_lf")% (${comb_lh}/${comb_lf})"
   fi
 fi
 
+# ---------------------------------------------------------------- 2.95 chaos smoke（quick；第 2 周接线）
+# 只跑 healthy（seed=1）：真实 3 个 replicationd + 6 个 net_proxy + chaos-client，
+# 校验 lincheck 通过且集群收敛。用临时目录，绝不写 artifacts/；成功清理，
+# 失败保留 out（report/logs）并打印日志尾部。无重试（失败就是失败）。
+if [ "$QUICK" -eq 1 ]; then
+  step "chaos smoke"
+  chaos_root="$(mktemp -d /var/tmp/ci-chaos.XXXXXX)"
+  chaos_work="$chaos_root/work"
+  chaos_out="$chaos_root/healthy-s1"
+  mkdir -p "$chaos_work" "$chaos_out"
+  chaos_rc=0
+  if cmake --build build-linux -j"$(nproc)" --target chaos-client lincheck replicationd raftctl \
+      >/tmp/ci_chaos_build.log 2>&1; then
+    if python3 "$ROOT/scripts/chaos/run_chaos.py" --scenario healthy --seed 1 \
+        --build-dir "$ROOT/build-linux" --work-root "$chaos_work" --out "$chaos_out" \
+        >/tmp/ci_chaos.log 2>&1; then
+      record "chaos smoke" "ok (healthy seed=1)"
+      rm -rf "$chaos_root"
+    else
+      chaos_rc=1
+    fi
+  else
+    chaos_rc=2
+  fi
+  if [ "$chaos_rc" -ne 0 ]; then
+    record "chaos smoke" "FAILED"
+    FAILED=1
+    if [ "$chaos_rc" -eq 1 ]; then
+      echo "  FAILED: chaos smoke healthy seed=1 (out kept at $chaos_out; log /tmp/ci_chaos.log)"
+      tail -20 /tmp/ci_chaos.log | sed 's/^/  /'
+    else
+      echo "  FAILED: chaos smoke build (chaos-client/lincheck/replicationd/raftctl; log /tmp/ci_chaos_build.log)"
+      tail -20 /tmp/ci_chaos_build.log | sed 's/^/  /'
+      rm -rf "$chaos_root"
+    fi
+  fi
+fi
+
 # ---------------------------------------------------------------- 汇总
 printf '\n===== CI summary =====\n'
 for line in "${SUMMARY[@]}"; do printf '%s\n' "$line"; done
