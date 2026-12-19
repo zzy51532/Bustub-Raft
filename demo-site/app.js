@@ -58,6 +58,16 @@ const crashGroups = [
       ["A-3", "reply 前", "客户端重试，request_id 去重", "真崩"],
       ["A-4", "ACK 后", "已提交写必须可见", "真崩"]
     ]
+  },
+  {
+    key: "M", label: "M · 成员变更（M-1…M-6，独立扩展）", items: [
+      ["M-1", "配置 WAL append 前", "旧 simple 完整；重试 add-learner 成功", "真崩"],
+      ["M-2", "follower 配置 fsync 后、reply 前", "重启自动推进到 5-voter simple", "真崩"],
+      ["M-3", "leader joint 已提交、C_new 构造前", "重启自动补 C_new 并提交", "真崩"],
+      ["M-4", "leader C_new 已追加、未提交", "重启安全提交/覆盖，最终 5-voter simple", "真崩"],
+      ["M-5", "快照 CONFIG 发布后、install_base 前", "从 CONFIG+state 恢复，无半配置", "真崩"],
+      ["M-6", "C_new 已提交、退位前", "重启保持 retired；新配置选主可写", "真崩"]
+    ]
   }
 ];
 

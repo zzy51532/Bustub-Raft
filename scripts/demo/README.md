@@ -1,6 +1,6 @@
 # 演示脚本（Demo）
 
-> 四个入口（全部只驱动真实二进制：`bustub-replica` / `bustub-sql-client` / `raftctl` / `bustub-pitr`）：
+> 演示入口（核心三套驱动真实二进制：`bustub-replica` / `bustub-sql-client` / `raftctl` / `bustub-pitr`；`--extended` 追加的专项会直接运行对应的 gtest / benchmark / 混沌脚本，见 §2.5）：
 >
 > | 入口 | 定位 | 幕数 | 断言 | 实测耗时 |
 > |---|---|---|---|---|
@@ -8,6 +8,13 @@
 > | `sql_raft_checks.sh` | SQL 事务 / Raft 专项 | 3 | 27 | ≈4–5 s |
 > | `showcase_membership.sh` | **动态成员变更 SQL 演示**（learner join / promote / 故障切换 / remove / replace + retired） | 6 | **141** | ≈23–29 s |
 > | `showcase_full.sh` | 一条命令依次跑三套（`--no-membership` / `--legacy` 只跑原两套） | 14 | **252**（三套合计；legacy 111） | ≈44–49 s（legacy ≈20 s） |
+> | `showcase_btree.sh` | **B+ 树并发专项**（in-process gtest + 短基准；不是复制层真实进程 e2e） | 7 步 | 40 | ≈20 s |
+> | `showcase_crash.sh` | **崩溃矩阵专项**（28 个既有崩溃点 + WAL 崩溃矩阵/冒烟） | 3 套测试 | 44（`--with-membership` 51） | ≈2.5 s |
+> | `showcase_chaos.sh` | **网络混沌专项**（非 root 代理：healthy / kill-leader / partition-follower） | 3 场景 | 32 | ≈14–16 s |
+> | `showcase_membership_boundaries.sh` | **动态成员边界**（能力门禁 / 快照 FENCE / pending 串行 / ID 边界） | 4 边界 | 49 | ≈0.5–0.8 s |
+> | `showcase_full.sh --extended` | 三套主演示 + 上面四套专项（`--all` 为别名） | 7 套 | **417**（252 + 40 + 44 + 32 + 49） | ≈86 s |
+>
+> 浏览器演示台：`bash demo-site/serve.sh 8080` → `http://127.0.0.1:8080/demo-site/`（七套脚本按按钮真实运行；纯静态服务时只展示基线，按钮禁用）。
 >
 > 运行环境：**Linux / WSL2**；Windows 原生缺 `bustub-pitr` 和 POSIX 信号语义。
 > 旧的网页实时控制台（`tools/showcase` + `scripts/linux/showcase.sh`）是 **legacy KV 静态控制台**，尚未接入动态成员，本目录不重写其 UI，见 §6。
@@ -163,6 +170,38 @@ result=PASS  base 84/84  sql 27/27  membership 141/141  合计 252/252  ≈44–
 
 > `showcase_full.sh` 默认 `--out` 仍是旧的 `artifacts/demo_full/<时间戳>`（仓库内路径）；CI/临时运行建议显式传 `/var/tmp/...` 或 `--out artifacts/...` 后自行清理。`showcase_membership.sh` 单独运行时默认只写 `/var/tmp/bustub_demo_membership.*`，不写仓库。
 
+### 2.5 扩展专项：`showcase_full.sh --extended`
+
+原来的三套（`base` + `sql` + `membership`，252 断言）仍是默认行为，**schema 仍为 `bustub-demo/full/2`**。加 `--extended`（等价 `--all`）会再追加四套专项，**7 套共 417 断言**，schema 为 `bustub-demo/full/3`；这四套是**专项验证展示**，不全部是独立进程 e2e，报告里会明确标注：
+
+```bash
+# 全部七套（实测 2026-12-19 WSL：417/417 PASS，约 85.7 s）
+bash scripts/demo/showcase_full.sh --extended --ci --out /var/tmp/demo_full_extended
+
+# 单独运行每个专项（也可用于面试现场拆开演示）
+bash scripts/demo/showcase_btree.sh --ci --out /var/tmp/demo_btree
+bash scripts/demo/showcase_crash.sh --ci --out /var/tmp/demo_crash
+bash scripts/demo/showcase_chaos.sh --ci --out /var/tmp/demo_chaos
+bash scripts/demo/showcase_membership_boundaries.sh --ci --out /var/tmp/demo_boundaries
+```
+
+| 专项 | 脚本 | 实际做什么 | 断言（本次实测） | 时间 |
+|---|---|---|---|---:|
+| **B+ 树并发** | `showcase_btree.sh` | 3 个并发 gtest（12 个用例）+ 现场对比 `global` 与 `crabbing` 的写重基准（100k keys、8 线程、写重 uniform；记录写吞吐与 p99） | 40/40 | 20.69 s |
+| **崩溃矩阵** | `showcase_crash.sh` | `crash_points_test` 全量 28 个既有崩溃点 + 登记表自检 + 4 条负向；`crash_matrix_smoke_test` 7 个用例；`crash_matrix_test` 4 个 WAL 用例 | 44/44 | 2.83 s |
+| **网络混沌** | `showcase_chaos.sh` | 非 root 用户态代理：`healthy` → `kill-leader` → `partition-follower`（seed 1，每场景 100 ops，读 `lincheck` 判定） | 32/32 | 14.64 s |
+| **动态成员边界** | `showcase_membership_boundaries.sh` | capability gate、缺 CONFIG 快照 FENCE/bootstrap 冲突、pending 串行（前 3 项为 gtest）；同 ID 改 endpoint 拒绝/同 endpoint 幂等/不能 add self（第 4 项为真实独立进程负例） | 49/49 | 0.55 s |
+
+**边界与注意事项**：
+
+- `showcase_btree.sh` 默认 `BTREE_TEST_PROFILE=smoke`（只缩小规模、不减少用例，适配 full 的 15s 单步 timeout）；`--timeout` 默认 45s。它依赖兼容版 `bustub-btree-bench`：会优先用 `$BUILD_DIR/bin/bustub-btree-bench`，若该二进制是只支持 `--duration` 的旧版，会**自动回退**到 `build-btree-tests/bin/bustub-btree-bench` 或其他 `build*/bin` 的兼容构建（报告 `bench_fallback=true`）。若没有兼容版本会退出 2；可先 `cmake --build build-linux --target btree-bench` 重建。
+- `showcase_btree.sh` 是 **in-process 多线程 gtest + 进程内基准**，不是复制层真实进程；默认只跑 concurrency-model / structural-conflict / iterator-concurrent 三个测试二进制，不含 tombstone 并发、soak、事务索引适配层与 sanitizer。基准 1 轮、固定 seed、未 pin CPU，不能外推为生产级结论。
+- `showcase_crash.sh` 会把本次实际执行的 28 个点与源码登记口径分开报告（`points_28.executed/passed` vs `source_coverage`）；child-only 用例按设计 `SKIP`，不计断言、不计失败。`--with-membership` 额外跑 M-1…M-6 成员真崩（总计 51 断言），默认不计入 44。测试是 POSIX-only，需 WSL/Linux。
+- `showcase_chaos.sh` 是**非 root 的 proxy 级**三场景，不是 netns/tc netem 全矩阵；未覆盖 loss/reorder/duplicate、SQL 后端、成员变更混沌与 7 场景×多 seed。完整矩阵仍用 `scripts/linux/verify_chaos.sh`，成员混沌用 `scripts/chaos/verify_membership_reconfig.sh`。
+- `showcase_membership_boundaries.sh` 只有第 4 项是真实独立进程负例；前 3 项是 gtest 自动测试（进程内 RaftNode/SnapshotStore/FakeRaftNode），不是独立 `bustub-replica` 进程。它证明的是边界/拒绝语义，不表示支持 ID 重用、原地改 endpoint、leader transfer、多 Raft 组或真实 S3。
+- 扩展产物：`btree.json / crash.json / chaos.json / membership_boundaries.json` 及各自 `.log`、子目录；`summary.json` 增加 `btree`、`crash`、`chaos`、`membership_boundaries` 四个键，`totals` 为 7 套合计。`--extended --no-membership` 仍会跑四套扩展，但跳过第三套 membership 并在 totals 中标记 skipped。
+- 2026-12-19 的 `showcase_full.sh --extended --ci --deadline 300 --timeout 15 --pace 0` 实测：base 84/84（16.23 s）+ sql 27/27（6.83 s）+ membership 141/141（21.25 s）+ btree 40/40（20.69 s）+ crash 44/44（2.83 s）+ chaos 32/32（14.64 s）+ boundaries 49/49（0.55 s）= **417/417 PASS，85.70 s**。
+
 ## 3. 产物
 
 `showcase_full.sh --out <out>` 目录：
@@ -282,11 +321,13 @@ result=PASS  base 84/84  sql 27/27  membership 141/141  合计 252/252  ≈44–
 | retired 节点拒绝 SQL / 从盘重启仍 retired | — | — | ✅（写探测 rc!=0 + follower-read ERROR + 行数未变） |
 | 无残留进程 / 端口 | ✅（进程+端口） | ✅（进程） | ✅（进程+端口） |
 
+> 上表只列三套主演示。B+ 树并发、崩溃矩阵、代理级网络混沌与动态成员边界的扩展专项覆盖见 §2.5（`showcase_full.sh --extended`）。
+
 ## 6. 覆盖边界（不覆盖 / legacy）
 
 - **旧网页控制台是 legacy**：`tools/showcase/` 的网页 UI 与 `scripts/linux/showcase.sh` 仍是 **旧 KV 静态实时控制台**（固定 3 节点 `replicationd`），**没有**接入动态成员，也没有被本演示重写；`docs/展示载体-实时控制台.md` 仍描述旧控制台。动态成员演示目前是终端/CI 脚本（`showcase_membership.sh`），不提供网页界面。
-- **成员混沌是另一条入口**：`scripts/chaos/verify_membership_reconfig.sh`（场景 `membership-reconfig`）是 M5 的真进程 KV/proxy 成员变更混沌（多 seed、随机故障注入，默认 3 seeds 或按 `--seeds`），和本脚本的“单条可讲解确定性剧本”互补；它不是 SQL 演示的替代，也不在本脚本的 `--ci` 内运行。
-- `showcase_membership.sh` 是**定向单场景**演示：不注入网络分区/netns、随机延迟、崩溃点矩阵，不验证 capability gate / 滚动升级混合版本、不验证稀疏 ID、ID 重用、`--add-learner` 命令、多 Raft 组、leader transfer、真实 S3；这些边界见 `docs/动态成员变更.md` §9。它也不做 SQL 成员混沌（M5 的 `membership-reconfig` 只覆盖 KV/proxy）。
+- **成员混沌与完整网络混沌是另一条入口**：`scripts/chaos/verify_membership_reconfig.sh`（场景 `membership-reconfig`）是 M5 的真进程 KV/proxy 成员变更混沌（多 seed、随机故障注入，默认 3 seeds 或按 `--seeds`）；完整 7 场景×多 seed / netns 矩阵仍用 `scripts/linux/verify_chaos.sh`。它们不在三套主演示内；`--extended` 追加的 `showcase_chaos.sh` 只跑非 root 用户态代理的 healthy / kill-leader / partition-follower 三场景（见 §2.5）。
+- `showcase_membership.sh` 是**定向单场景**演示：不注入网络分区/netns、随机延迟、崩溃点矩阵，不验证 capability gate / 滚动升级混合版本、不验证稀疏 ID、`--add-learner` 命令、多 Raft 组、leader transfer、真实 S3；这些边界见 `docs/动态成员变更.md` §9。它也不做 SQL 成员混沌（M5 的 `membership-reconfig` 只覆盖 KV/proxy）。扩展套件 `showcase_membership_boundaries.sh` 已单独展示 capability gate、缺 CONFIG 快照 FENCE/bootstrap 冲突、pending 串行与同 ID endpoint 负例等边界（前 3 项为 gtest，最后 1 项为真实进程负例；见 §2.5）；稀疏 ID、滚动升级混合版本等仍未做成真实进程演示。
 - **joint 阶段不是硬断言**：promote 的 joint→C_new 窗口很短，后台轮询可能只看到 `simple` 或 `simple,pending`；脚本只硬断言最终 stable simple 的 5-voter 配置、命令输出的 joint/committed revision、revision 至少 +2、数据一致。joint 语义 / 选举 / 读拒绝由 `membership_joint_test` / `membership_sql_e2e_test` 等单测与 e2e 覆盖（§10 `docs/动态成员变更.md`）。
 - **retired 节点 SQL 的证据边界**：服务端 `HandleSql` 对 retired 返回 `not_leader=true, error=not_member`；`bustub-sql-client` 对 `not_leader` 回复会继续轮询其它端口（约 15 s 才打印 `ERROR: no leader / timeout`），并且用单端口访问时不会显示 `not_member`。因此脚本对写探测使用 `timeout 2` 截断并断言 `rc!=0`，再结合 `retired=true`、非 leader、`--read-follower` 的显式 `ERROR: cannot obtain read_index`（rc=1）以及新集群 COUNT/SUM 未变（`(99,990)` 未落盘）作为“未服务”的证据；这不是 mock，也没有把客户端超时伪装成服务端错误文本。
 - 旧两套的进程/快照/PITR 断言与 84/27 数量**保持不变**；动态成员是独立第六幕脚本，不改静态默认路径（默认构建/运行仍是静态模式，只有显式 `--membership`/`--join` 才启用）。

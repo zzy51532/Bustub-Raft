@@ -1,0 +1,65 @@
+{
+  "source": "2026-12-19 WSL: bash scripts/demo/showcase_full.sh --extended --ci --out /var/tmp/demo_full_extended_check --deadline 300 --timeout 15 --pace 0",
+  "schema": "bustub-demo/full/3",
+  "result": "PASS",
+  "duration_ms": 85701,
+  "totals": {
+    "suites": 7,
+    "suites_skipped": 0,
+    "suites_passed": 7,
+    "assertions": "417/417",
+    "assertions_passed": 417,
+    "assertions_total": 417
+  },
+  "suites": {
+    "system": {
+      "result": "PASS",
+      "assertions_passed": 84,
+      "assertions_total": 84,
+      "duration_ms": 16225,
+      "ok": true
+    },
+    "sql": {
+      "result": "PASS",
+      "assertions_passed": 27,
+      "assertions_total": 27,
+      "duration_ms": 6825,
+      "ok": true
+    },
+    "membership": {
+      "result": "PASS",
+      "assertions_passed": 141,
+      "assertions_total": 141,
+      "duration_ms": 21250,
+      "ok": true
+    },
+    "btree": {
+      "result": "PASS",
+      "assertions_passed": 40,
+      "assertions_total": 40,
+      "duration_ms": 20686,
+      "ok": true
+    },
+    "crash": {
+      "result": "PASS",
+      "assertions_passed": 44,
+      "assertions_total": 44,
+      "duration_ms": 2832,
+      "ok": true
+    },
+    "chaos": {
+      "result": "PASS",
+      "assertions_passed": 32,
+      "assertions_total": 32,
+      "duration_ms": 14642,
+      "ok": true
+    },
+    "membership_boundaries": {
+      "result": "PASS",
+      "assertions_passed": 49,
+      "assertions_total": 49,
+      "duration_ms": 546,
+      "ok": true
+    }
+  }
+}

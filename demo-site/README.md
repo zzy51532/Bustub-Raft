@@ -1,57 +1,88 @@
-# 系统有效性证明页
+# 系统有效性证明 + 本地演示台
 
-静态网页，无外网依赖，用来用于演示/展示：
+`demo-site/` 是仓库的浏览器展示页：前半部分保留数据流、证据指标、28 崩溃点矩阵、PITR 示意、故障语义与边界；新增 **00 / DEMO LAUNCHER** 区块，把 `scripts/demo/` 的七套演示脚本直接接进页面。
 
-1. 主数据流：SQL → Raft → WAL → commit → apply → BusTub
-2. 证据指标：19 阶段 CI、64 target、567 用例、28 崩溃点、TSan 0、覆盖率 84.9%
-3. 28 个崩溃点矩阵与期望恢复
-4. PITR 目标 index 的重放/裁剪示意
-5. 故障语义：kill follower/leader、WAL 失败、快照损坏、安装失败
-6. 当前边界：单组、静态成员、真实 S3 未验证、非生产级
+## 七套演示
+
+| 套件 | 脚本 | 本次实测 | 性质 |
+|---|---|---:|---|
+| 静态 SQL 基线 | `showcase_system.sh` | 84/84 | 真实进程（5 幕） |
+| SQL / Raft 专项 | `sql_raft_checks.sh` | 27/27 | 真实进程（3 幕） |
+| 动态成员 SQL 演示 | `showcase_membership.sh` | 141/141 | 真实进程（6 幕） |
+| B+ 树并发专项 | `showcase_btree.sh` | 40/40 | 进程内 gtest + benchmark |
+| 崩溃矩阵专项 | `showcase_crash.sh` | 44/44 | gtest（28 个既有崩溃点 + WAL 矩阵） |
+| 网络混沌专项 | `showcase_chaos.sh` | 32/32 | 真实进程 + 用户态代理（3 场景） |
+| 动态成员边界 | `showcase_membership_boundaries.sh` | 49/49 | 3 个 gtest 边界 + 1 个真实进程负例 |
+
+最近一次全量实测：**7 套、417/417 断言、85.70 s（2026-12-19，WSL）**；命令是 `bash scripts/demo/showcase_full.sh --extended --ci --out /var/tmp/demo_full_extended_check --deadline 300 --timeout 15 --pace 0`。页面初始展示的基线结果来自 `data/latest-results.json`。
+
+## 交互式可视化讲解
+
+页面新增 **01.5 / VISUAL EXPLAINER**，四个可切换标签页，用图和控制按钮解释“它到底怎么工作”：
+
+| 标签 | 可视化内容 | 数据口径 |
+|---|---|---|
+| 动态成员变更 | 6 步剧本（3 voter → learner join → promote/joint → failover/remove → join 5 → replace/retired），显示 latest/committed/applied、quorum、voter/learner/retired 角色；下方是 4 个安全闸门 | 状态从 `showcase_membership.sh` 的本次实测 `membership.json` 抽取；joint 过渡窗口严格标注为“机制示意”（采样没硬抓到） |
+| B+ 树并发 | 整树锁 vs latch crabbing 的树示意图 + 并发时间轴切换；真实 benchmark 条形图（写吞吐、写 p99、总吞吐、读吞吐） | `showcase_btree.sh` 本次实跑的 `btree.json`（write-heavy uniform，8 线程、100k keys、1.5s+0.3s warmup、seed 424242） |
+| 崩溃与恢复 | 从 Propose → WAL append → fsync → commit → apply → reply 的时间轴；选 P-2 / P-3 / P-4 / P-6 / A-2 查看崩溃后磁盘/commit/applied 状态与重启恢复动作 | 崩溃语义来自崩溃矩阵与 `docs/整合/34_崩溃矩阵与恢复语义.md`；代表点示意，完整 28+6 点在 03 / FAILURE MATRIX |
+| 网络混沌 | 三节点拓扑（leader / follower / 隔离 / 已 kill、正常/切断/下线链路）分幕演示；healthy → kill-leader → partition-follower | `showcase_chaos.sh` 本次实测 `chaos.json`（seed=1）：kill-leader old 1→new 0、RTO 509ms；partition-follower minority=2、RTO 26.9ms；均 100/100 ops、lincheck PASS |
+
+这些组件是**离线讲解可视化**，不连接真实集群；树/时间轴/拓扑动画是简化机制示意，数字和结论来自上面标注的真实测试输出。页面另有真实运行按钮（方式 A）可重新生成结果。
+
+可直接分享标签页：`http://127.0.0.1:8080/demo-site/?viz=membership`，`?viz=btree`、`?viz=recovery`、`?viz=chaos`。进阶状态可用 `btreemode=global`、`rec=A-2`、`chaos=kill-leader&chaosstep=2` 等 query 参数预置。
 
 ## 打开方式
 
-### 方式 A：直接打开
+### 方式 A：本地演示服务器（推荐，运行按钮可用）
 
-双击 `demo-site/index.html` 即可。  
-页面本身不依赖网络；但页脚链接到仓库里的 Markdown/evidence，需要通过仓库路径打开。
-
-### 方式 B：本地 HTTP（推荐）
-
-在仓库根目录执行：
+需要 WSL2/Linux（七套脚本是 bash 脚本；页面运行 API 也用它们驱动真实进程/gtest）。只用 Python 标准库，不需要第三方包。
 
 ```bash
-python3 -m http.server 8080
+bash demo-site/serve.sh 8080
+# 打开 http://127.0.0.1:8080/demo-site/
 ```
 
-然后访问：
+`serve.sh` 启动 `serve.py`，服务仓库根目录（所以 `../docs/...`、`../scripts/...` 链接可用），并暴露三个仅本机（127.0.0.1）的接口：
 
 ```text
-http://127.0.0.1:8080/demo-site/
+GET  /api/state           最近结果、基线、当前任务
+POST /api/run             {"suite": "full"|"system"|"sql"|"membership"|"btree"|"crash"|"chaos"|"membership_boundaries"}
+GET  /api/job/<job_id>    进度、日志尾部、结果 JSON
 ```
 
-如果只想在 `demo-site/` 下起服务：
+- 页面按钮会调用上述 API；服务端只接受白名单里的套件名，只执行 `scripts/demo/` 下对应脚本，不接受任意命令。
+- 同一时刻只跑一个任务；`full` 运行 `showcase_full.sh --extended`，约 86 秒。
+- 运行产物写到系统临时目录 `/var/tmp/bustub-demo-site-runs/<job_id>/`（没有 `/var/tmp` 的平台回退到 Python 的临时目录），不写仓库。服务重启后任务记录消失，但文件还在。
+- 这是 localhost 的本地工具，没有认证；不要暴露到公网，也不要在不需要时让浏览器保持运行页。
+
+### 方式 B：纯静态查看（运行按钮禁用）
 
 ```bash
-cd demo-site
 python3 -m http.server 8080
+# 打开 http://127.0.0.1:8080/demo-site/
 ```
 
-此时页脚 `../docs/...` 链接会超出服务根目录；需要证据链接时请用仓库根目录启动。
+或者直接双击 `index.html`。页面仍展示 `data/latest-results.json` 基线、数据流动画、证据矩阵、崩溃点、PITR 与边界；但 `fetch` 不到 `/api/*`，所以七套演示卡片只显示最近实测，不能触发运行。页脚 `../docs/...` 链接需要从仓库根目录起服务或直接打开文件。
 
 ## 文件
 
 ```text
 demo-site/
-  index.html   页面结构
-  styles.css   视觉样式
+  index.html   页面结构（证据、数据流、00 / DEMO LAUNCHER 七套演示启动区）
+  styles.css   视觉样式（含演示卡片/日志控制台）
   app.js       数据流动画 / 崩溃矩阵 / PITR / 故障语义
+  visuals.js   动态成员 / B+ 树并发 / 崩溃恢复 / 网络混沌 交互讲解
+  runner.js    七套演示卡片、API 轮询、结果与日志展示
+  serve.py     本地演示服务器 + 白名单 runner API
+  serve.sh     WSL/Linux 启动包装：bash demo-site/serve.sh [port]
+  data/latest-results.json  最近一次全量实测基线
   README.md
 ```
 
-## 说明
+## 边界与说明
 
-- 页面里的数字来自 `artifacts/p0_final/SUMMARY.md` 与 `docs/整合/35`；
-- PITR 滑块是示意值，真实 e2e 见 `scripts/linux/verify_pitr.sh` 与 `artifacts/p0_6/REPORT.md`；
-- 不是实时监控面板，不连接真实集群；
-- 不声称生产级。
+- 七套脚本不全是“独立进程 e2e”：B+ 树是进程内 gtest + benchmark，崩溃矩阵是 gtest，成员边界前三项是 gtest；只有 `membership_boundaries` 的第 4 项是真实 `bustub-replica` 负例。页面卡片与 `scripts/demo/README.md` §2.5 已标注。
+- 网络混沌是**非 root 用户态代理**三场景（healthy / kill-leader / partition-follower），不是 netns/tc netem 全矩阵，也不覆盖 SQL 成员混沌。
+- 页面所有数字来自仓库内代码/脚本或下方证据文件；“本次实测”是 2026-12-19（扩展全量）与 2026-12-18（M5 CI/成员混沌）的记录；运行按钮产生的结果会以服务当次输出为准。
+- 仍不是生产级：单 Raft 组、无多组分片、无 leader transfer、无 ID 重用、真实 S3 未验证；详见页面 05.5 / 06 区块和 `docs/动态成员变更.md` §9。
+- 旧的 `scripts/linux/showcase.sh` + `tools/showcase/` 是 KV 静态实时控制台（legacy），本页是仓库证据/七套脚本的一站式入口，不替代旧控制台。

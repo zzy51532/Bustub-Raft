@@ -3,46 +3,68 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Raft 复制与数据生命周期层 · 系统有效性证明</title>
+  <title>BusTub + Raft 复制层 · 全功能演示</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="hero">
     <div class="hero-grid">
       <div>
-        <div class="eyebrow">SYSTEM EVIDENCE / 2026-11-30</div>
+        <div class="eyebrow">SYSTEM EVIDENCE / 2026-12-19</div>
         <h1>BusTub + Raft<br /><span>复制与数据生命周期层</span></h1>
         <p class="hero-lead">
-          从单机数据库出发，验证“SQL 命令复制 + Raft + WAL + 快照 + PITR”能否让单机存储底座具备故障切换与崩溃恢复能力。
+          从单机 BusTub 出发，用真实进程和专项验证展示：SQL 命令复制、Raft、WAL/快照恢复、动态成员、B+ 树并发，以及它们各自的边界。
         </p>
         <div class="hero-actions">
-          <button class="btn primary" id="run-demo">▶ 运行数据流演示</button>
+          <a class="btn primary" href="#demos">▶ 运行全功能演示</a>
+          <button class="btn" id="run-demo">▶ 运行数据流演示</button>
+          <a class="btn" href="#visuals">看可视化讲解</a>
           <a class="btn" href="#evidence">查看证据</a>
         </div>
         <div class="badge-row">
-          <span class="badge run">静态证据页 · P0 final</span>
-          <span class="badge ok">Linux CI 19/19 PASS</span>
-          <span class="badge ok">TSan 0 data races</span>
+          <span class="badge run">7 套 · 417/417 断言</span>
+          <span class="badge ok">动态成员 141/141</span>
+          <span class="badge ok">B+ 树并发 40/40</span>
           <span class="badge warn">非生产级</span>
         </div>
       </div>
       <div class="hero-card">
         <div class="card-label">当前边界</div>
         <ul class="boundary-list">
-          <li><b>单组 Raft</b>，静态成员</li>
-          <li>Windows 有平台差异用例</li>
-          <li>真实 S3 未运行时验证</li>
+          <li><b>单组 Raft</b>，支持动态成员（learner / joint / remove / replace / retired）</li>
+          <li>不支持多组 / 分片 / leader transfer / ID 重用</li>
+          <li>真实 S3 未运行时验证；B+ 树并发不含 OLC</li>
           <li>不是生产数据库</li>
         </ul>
         <div class="hero-stat">
           <span id="hero-state">等待演示</span>
-          <small>点击左侧按钮，逐段点亮主链路</small>
+          <small>先运行演示套件，或点击“运行数据流演示”逐段点亮主链路</small>
         </div>
       </div>
     </div>
   </header>
 
   <main>
+    <section id="demos" class="section demo-section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">00 / DEMO LAUNCHER</div>
+          <h2>七套演示，把脚本直接搬进浏览器</h2>
+        </div>
+        <p>通过 <code>bash demo-site/serve.sh</code> 启动本地演示服务后，点击按钮会真实执行对应脚本；没有服务时只展示最近一次实测。</p>
+      </div>
+      <div class="demo-toolbar">
+        <button class="btn primary" id="run-all">▶ 运行全部 7 套（约 86 秒）</button>
+        <span class="demo-server-state" id="demo-server-state">正在检查本地演示服务…</span>
+      </div>
+      <div class="demo-summary" id="demo-summary">正在载入最近一次实测…</div>
+      <div class="demo-grid" id="demo-grid"></div>
+      <div class="console demo-console">
+        <div class="console-head">runner trace · 真实脚本输出</div>
+        <pre id="demo-log">$ 等待演示…</pre>
+      </div>
+    </section>
+
     <section id="flow" class="section">
       <div class="section-head">
         <div>
@@ -79,6 +101,26 @@
       </div>
     </section>
 
+    <section id="visuals" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">01.5 / VISUAL EXPLAINER</div>
+          <h2>把机制画出来：点一点、拖一拖、看它怎么变化</h2>
+        </div>
+        <p>四块交互讲解：动态成员、B+ 树并发、崩溃恢复、网络混沌。数字来自实测，动画是机制示意。</p>
+      </div>
+      <div class="viz-tabs" role="tablist" aria-label="系统机制可视化">
+        <button class="viz-tab active" data-viz="membership" role="tab">动态成员变更</button>
+        <button class="viz-tab" data-viz="btree" role="tab">B+ 树并发</button>
+        <button class="viz-tab" data-viz="recovery" role="tab">崩溃与恢复</button>
+        <button class="viz-tab" data-viz="chaos" role="tab">网络混沌</button>
+      </div>
+      <div class="viz-panel active" id="viz-membership" role="tabpanel"></div>
+      <div class="viz-panel" id="viz-btree" role="tabpanel"></div>
+      <div class="viz-panel" id="viz-recovery" role="tabpanel"></div>
+      <div class="viz-panel" id="viz-chaos" role="tabpanel"></div>
+    </section>
+
     <section id="evidence" class="section">
       <div class="section-head">
         <div>
@@ -88,23 +130,23 @@
         <p>点击卡片查看证据来源与边界。</p>
       </div>
       <div class="metrics">
-        <button class="metric" data-title="Linux 全量 CI" data-detail="19/19 阶段 PASS；64 target；567 用例 = 561 PASS + 6 SKIP + 0 FAIL。证据：artifacts/p0_final/SUMMARY.md">
-          <span class="num">19/19</span><span class="label">CI 阶段</span><span class="hint">全量 PASS</span>
+        <button class="metric" data-title="全功能演示（7 套）" data-detail="2026-12-19 WSL：showcase_full.sh --extended --ci 实测 7/7 套 PASS、417/417 断言、85.70 s。明细：base 84 + sql 27 + membership 141 + btree 40 + crash 44 + chaos 32 + membership_boundaries 49。证据：scripts/demo/README.md §2.5。">
+          <span class="num">417/417</span><span class="label">演示断言</span><span class="hint">7 套 · 2026-12-19</span>
         </button>
-        <button class="metric" data-title="测试用例" data-detail="64 个 target，567 用例；Linux 561 PASS + 6 设计 SKIP；Windows 454 PASS + 60 SKIP + 0 FAIL。">
-          <span class="num">567</span><span class="label">用例</span><span class="hint">0 失败</span>
+        <button class="metric" data-title="Linux CI target / 用例" data-detail="2026-12-18 M5 实测：ci.sh 默认 68 个 target / 639 个 gtest 用例 = 632 PASS + 7 SKIP；SKIP 来自 child-only 设计用例。证据：README.md 与 docs/动态成员变更.md §10.1。">
+          <span class="num">68 / 639</span><span class="label">target / 用例</span><span class="hint">632 PASS + 7 SKIP</span>
         </button>
-        <button class="metric" data-title="崩溃矩阵" data-detail="28 个崩溃点：P/F/S/I/A 五类；25 个 fork + _exit(9) 真崩，3 个等价覆盖。证据：docs/整合/34。">
-          <span class="num">28</span><span class="label">崩溃点</span><span class="hint">25 真崩 + 3 等价</span>
+        <button class="metric" data-title="崩溃矩阵" data-detail="28 个既有崩溃点（P/F/S/I/A，25 真崩 + 3 等价）+ 6 个成员变更真崩点 M-1…M-6。showcase_crash.sh 默认实跑旧 28/28 + WAL 矩阵共 44 断言；--with-membership 另跑 6 个成员崩点（51 断言）。">
+          <span class="num">28 + 6</span><span class="label">崩溃点</span><span class="hint">25 真崩 + 3 等价 + 6 成员</span>
         </button>
-        <button class="metric" data-title="Sanitizer" data-detail="ASan 64/64、TSan 64/64（0 races）、UBSan 64/64、Valgrind 0 errors / 0 leaks。">
-          <span class="num">0</span><span class="label">TSan race</span><span class="hint">ASan / UBSan / Valgrind 0</span>
+        <button class="metric" data-title="B+ 树并发" data-detail="18 个新增并发/结构专项用例；run_btree_nightly.sh 独立跑 11 个测试目标（5 个旧测试 + 6 个新增）。showcase_btree.sh 额外现场对比 global 与 crabbing：3 个并发 gtest 12 例 + 写重基准，40 断言。">
+          <span class="num">18</span><span class="label">B+ 树新增并发用例</span><span class="hint">11 个夜间测试目标</span>
         </button>
-        <button class="metric" data-title="覆盖率" data-detail="src/replication 行覆盖 84.9%（8534/10050），门禁 ≥83.7%；新增 8 文件 89.3%。">
-          <span class="num">84.9%</span><span class="label">replication 行覆盖</span><span class="hint">门禁通过</span>
+        <button class="metric" data-title="成员变更混沌" data-detail="2026-12-18 M5 实测：membership-reconfig 真实进程 KV/proxy 混沌 6 seeds（7、11、23、31、41、43）PASS；旧 KV/proxy 21/21、SQL 4/4、netns 4/4 PASS。">
+          <span class="num">6 seeds</span><span class="label">成员变更混沌</span><span class="hint">真实进程 KV/proxy</span>
         </button>
-        <button class="metric" data-title="Windows" data-detail="64/64 target 构建通过；514 例 = 454 PASS + 60 SKIP + 0 FAIL；54 例 POSIX-only 编译掉。">
-          <span class="num">0</span><span class="label">Windows 失败</span><span class="hint">64/64 target</span>
+        <button class="metric" data-title="覆盖率（P2 报告口径）" data-detail="2026-12-02 P2 完成报告：src/replication 行覆盖 84.7%（7890/9317，门禁 ≥83.7%），新增文件 89.7%。后续 M5 改动的覆盖率以新的 CI coverage 输出为准。">
+          <span class="num">84.7%</span><span class="label">replication 行覆盖</span><span class="hint">P2 报告口径（2026-12-02）</span>
         </button>
       </div>
 
@@ -113,11 +155,12 @@
         <table>
           <thead><tr><th>指标</th><th>来源</th><th>复现命令</th><th>日期</th></tr></thead>
           <tbody>
-            <tr><td>19/19 阶段 · 64 target · 567 用例</td><td><code>artifacts/p0_final/SUMMARY.md</code></td><td><code>bash scripts/linux/ci.sh</code></td><td>2026-11-30</td></tr>
-            <tr><td>28 崩溃点</td><td><code>docs/整合/34_崩溃矩阵与恢复语义.md</code></td><td><code>./build-linux/test/crash_points_test</code></td><td>2026-11-30</td></tr>
-            <tr><td>84.9% replication 行覆盖</td><td><code>artifacts/p0_final/SUMMARY.md</code></td><td><code>bash scripts/linux/ci.sh</code> coverage 阶段</td><td>2026-11-30</td></tr>
-            <tr><td>PITR index/time</td><td><code>artifacts/p0_6/REPORT.md</code></td><td><code>bash scripts/linux/verify_pitr.sh</code></td><td>2026-11-30</td></tr>
-            <tr><td>Windows 64/64 target · 0 fail</td><td><code>artifacts/p0_final/SUMMARY.md</code></td><td>Windows build + 64 target 测试</td><td>2026-11-30</td></tr>
+            <tr><td>7 套 · 417/417 断言</td><td><code>scripts/demo/README.md §2.5</code></td><td><code>bash scripts/demo/showcase_full.sh --extended --ci --out /var/tmp/demo_full_extended</code></td><td>2026-12-19</td></tr>
+            <tr><td>68 target · 639 gtest 用例 · 632 PASS + 7 SKIP</td><td><code>README.md</code> · <code>docs/动态成员变更.md §10.1</code></td><td><code>bash scripts/linux/ci.sh --quick</code></td><td>2026-12-18</td></tr>
+            <tr><td>28 既有崩溃点 + 6 成员真崩点</td><td><code>docs/整合/34_崩溃矩阵与恢复语义.md</code> · <code>docs/动态成员变更.md §11.3</code></td><td><code>bash scripts/demo/showcase_crash.sh --ci</code> / <code>--with-membership</code></td><td>2026-12-19</td></tr>
+            <tr><td>B+ 树并发：18 新用例 · 11 夜间目标 · 基准对比</td><td><code>docs/B+树并发控制_LatchCrabbing实践.md</code></td><td><code>bash scripts/demo/showcase_btree.sh --ci</code></td><td>2026-12-19</td></tr>
+            <tr><td>成员变更混沌 6 seeds（KV/proxy）</td><td><code>docs/动态成员变更.md §11.1</code></td><td><code>bash scripts/chaos/verify_membership_reconfig.sh --seeds 7,11,23,31,41,43</code></td><td>2026-12-18</td></tr>
+            <tr><td>84.7% replication 行覆盖（P2 报告）</td><td><code>docs/整合/51_P2完成报告.md</code></td><td><code>bash scripts/linux/ci.sh</code> coverage 阶段</td><td>2026-12-02</td></tr>
           </tbody>
         </table>
       </div>
@@ -136,7 +179,7 @@
           <div class="card-label">BusTub 课程骨架</div>
           <ul class="plain-list">
             <li>缓冲池 / ARC / PageGuard</li>
-            <li>B+ 树索引 / TableHeap</li>
+            <li>B+ 树索引基础版 / TableHeap（并发改造见右）</li>
             <li>MVCC / undo log</li>
             <li>单机 WAL / ARIES 基础</li>
           </ul>
@@ -147,6 +190,8 @@
             <li>RaftNode：选举 / 复制 / commit / apply / ReadIndex</li>
             <li>SQL 命令复制：SqlCommand / 事务 / 幂等 / FENCE</li>
             <li>快照 / 安装 / 恢复 / PITR</li>
+            <li>动态成员：learner / joint consensus / remove / replace / retired + capability gate</li>
+            <li>B+ 树并发改造：逐层加锁、叶内快路径、页回收队列与基准</li>
             <li>ReplicaBuilder / App / CI / 崩溃矩阵</li>
           </ul>
         </div>
@@ -167,12 +212,14 @@
           <tbody>
             <tr><td>SQL 命令复制</td><td>写路径经 Raft 多数派后 apply；request_id 去重</td><td>wal_ack_durability / replica_sql_e2e</td><td>单组；命令日志大于物理页日志</td></tr>
             <tr><td>kill follower</td><td>3 节点挂 1 个，多数派仍可写</td><td>multi_node / e2e</td><td>单节点故障；不覆盖双节点同时坏</td></tr>
-            <tr><td>kill leader</td><td>剩余多数派重选，term 前进</td><td>multi_node / verify_p4</td><td>静态 3 节点；无动态成员</td></tr>
+            <tr><td>kill leader</td><td>剩余多数派重选，term 前进</td><td>showcase_system / showcase_membership / multi_node</td><td>单组；动态成员支持 3→5→3；不支持 leader transfer</td></tr>
             <tr><td>WAL/ACK</td><td>失败不 ACK；内存日志回滚</td><td>wal_ack_durability</td><td>crash-stop 模型；无拜占庭</td></tr>
             <tr><td>快照</td><td>日志可压缩，落后节点可追平</td><td>chunked_snapshot / snapshot_atomicity</td><td>无增量快照；大库序列化停顿</td></tr>
             <tr><td>恢复</td><td>缺段/空洞/term 回退 FENCE，不静默错恢复</td><td>recovery_determinism</td><td>FENCE 后需人工修复</td></tr>
             <tr><td>归档/PITR</td><td>file:// 归档；index/time 恢复</td><td>verify_pitr / pitr_cli_e2e</td><td>真实 S3/MinIO 未运行时验证；timeline 必须随 WAL 上传</td></tr>
-            <tr><td>可观测/CI</td><td>9 个归档指标；format 真门禁</td><td>archive_metrics_test / ci.sh</td><td>P1 后只跑过 quick，完整 CI 以 P0 为基线</td></tr>
+            <tr><td>动态成员</td><td>learner 追平后 promote；joint → C_new；remove/replace；retired 拒绝服务</td><td>showcase_membership 141 断言 / membership_e2e_test / docs/动态成员变更</td><td>capability gate 为声明式协商；未做滚动升级混合版本真进程、ID 重用、原地改 endpoint、多 Raft 组</td></tr>
+            <tr><td>B+ 树并发</td><td>逐层页锁 + 叶内快速路径 + 页回收；写重基准相对整树锁改善</td><td>showcase_btree 40 断言 / 18 个新增用例 / docs/B+树并发控制</td><td>kGlobalLock 基线保留；kOlc 未实现；tombstone 满载、混合/热点负载有回退；非默认 CI（夜间任务）</td></tr>
+            <tr><td>可观测/CI</td><td>68 target / 639 用例（632 PASS + 7 SKIP）；M5 混沌 6 seeds</td><td>ci.sh --quick / 动态成员文档 §10–§11</td><td>B+ 树并发专项与部分成员边界不在默认 ci.sh；以脚本当前阶段为准</td></tr>
           </tbody>
         </table>
       </div>
@@ -190,10 +237,11 @@
         <div class="crash-groups" id="crash-groups"></div>
         <aside class="crash-detail" id="crash-detail">
           <div class="card-label">选择一个崩溃点</div>
-          <h3>28 个崩溃点</h3>
-          <p>覆盖 Propose、follower、快照、安装、apply/ACK 五类持久化边界。</p>
+          <h3>28 个既有崩溃点 + 6 个成员崩溃点</h3>
+          <p>28 个既有 P/F/S/I/A 五类持久化边界，加 M-1…M-6 成员变更真崩点。</p>
         </aside>
       </div>
+      <p class="section-note"><b>扩展验证：</b><code>showcase_crash.sh</code> 默认实跑 44 断言：<code>crash_points_test</code> 中 28/28 个既有崩溃点 + 3 个负向/登记表自检 + smoke 7 例 + WAL 崩溃矩阵 4 例。M-1…M-6 成员真崩点由 <code>--with-membership</code> 额外运行（51 断言），不计入旧 28 点。详见 <a href="../scripts/demo/README.md">scripts/demo/README.md</a> §2.5。</p>
     </section>
 
     <section id="pitr" class="section">
@@ -221,7 +269,7 @@
           <div><span>裁剪记录</span><b id="pitr-trimmed">2</b></div>
           <div><span>恢复后可见</span><b id="pitr-visible">13 行</b></div>
         </div>
-        <p class="muted">示意值。真实 e2e 见 scripts/linux/verify_pitr.sh 与 artifacts/p0_6/REPORT.md。</p>
+        <p class="muted">示意值。真实 e2e 见 <code>scripts/linux/verify_pitr.sh</code> 与 <code>showcase_system.sh</code> 第 4 幕（快照 + file:// 归档 + PITR）。</p>
       </div>
     </section>
 
@@ -256,11 +304,12 @@
       </div>
       <div class="issue-grid">
         <div class="issue high"><b>产品竞态（约 3%）</b><p><code>replica_no_setter_after_start_test</code>：运行期 <code>SetStateMachine</code> 替换/析构 host，apply 线程无同步解引用；CI 暂用重试隔离。</p></div>
-        <div class="issue"><b>Windows 平台差异</b><p>64/64 target 构建；514 例 = 454 PASS + 60 SKIP；54 例 POSIX-only 编译掉。</p></div>
+        <div class="issue"><b>Windows 平台差异</b><p>Windows 非全绿：存在平台相关 SKIP 与 1 个 PITR e2e 平台边界失败；POSIX-only target 零用例。</p></div>
         <div class="issue"><b>真实 S3 未验证</b><p>file:// 已验证；aws-sdk-cpp 仅编译，MinIO 未跑。</p></div>
         <div class="issue"><b>Retention/GC 未做</b><p>P1-1/P1-2 仍是计划；归档会增长。</p></div>
-        <div class="issue"><b>单组/静态成员</b><p>无动态成员、多 Raft、分片。</p></div>
-        <div class="issue"><b>P1 后未跑全量</b><p>P1-3/P1-4 只跑 quick；19 阶段基线来自 P0 final。</p></div>
+        <div class="issue"><b>单组 / 动态成员边界</b><p>支持动态成员（learner → joint → remove/replace → retired）；没有多 Raft 组、分片、leader transfer、ID 重用或原地改 endpoint。</p></div>
+        <div class="issue"><b>B+ 树并发边界</b><p><code>kOlc</code> 只是模式枚举，尚未实现 OLC；tombstone 满载（t2）与混合/热点负载总吞吐仍会回退。18 个新增并发用例不在默认 CI，走独立 nightly。</p></div>
+        <div class="issue"><b>边界证据类型</b><p>capability gate / 快照 FENCE / pending 串行目前是 gtest 自动测试；动态成员边界里只有同 ID 改 endpoint 是真实独立进程负例。</p></div>
       </div>
     </section>
 
@@ -273,8 +322,8 @@
         <p>主动说边界，比声称“生产级”更可信。</p>
       </div>
       <div class="limit-grid">
-        <div class="limit"><b>单组 Raft</b><p>没有多 Raft、分片、动态成员。</p></div>
-        <div class="limit"><b>静态成员</b><p>3 节点固定 peers，不支持在线扩缩容。</p></div>
+        <div class="limit"><b>单组 Raft</b><p>动态成员已支持 learner / joint / remove / replace / retired；没有多 Raft 组、分片、多租户。</p></div>
+        <div class="limit"><b>成员变更边界</b><p>不支持 ID 重用、原地改 endpoint、leader transfer；滚动升级混合版本只做了 capability gate 的声明式协商，没有真进程混合版本演示。</p></div>
         <div class="limit"><b>对象存储</b><p>file:// 已验证；真实 S3/MinIO 未运行时验证。</p></div>
         <div class="limit"><b>平台</b><p>Windows 有 POSIX-only 跳过；PITR e2e 在 POSIX。</p></div>
         <div class="limit"><b>运维</b><p>retention/GC、S3 生命周期、TLS 尚未完成。</p></div>
@@ -286,11 +335,13 @@
   <footer>
     <div>证据入口：
       <a href="../docs/整合/36_系统总体结构.md">系统结构</a> ·
-      <a href="../docs/整合/35_方向一正确性硬化完成报告.md">正确性</a> ·
+      <a href="../docs/动态成员变更.md">动态成员</a> ·
+      <a href="../docs/B+树并发控制_LatchCrabbing实践.md">B+ 树并发</a> ·
       <a href="../docs/整合/34_崩溃矩阵与恢复语义.md">崩溃矩阵</a> ·
-      <a href="../artifacts/p0_final/SUMMARY.md">P0 验证</a>
+      <a href="../scripts/demo/README.md">演示脚本</a> ·
+      <a href="../docs/混沌测试与线性一致性.md">网络混沌</a>
     </div>
-    <div class="muted">静态证据页 · 最后验证 2026-11-30 · 不是实时监控，不是生产系统。</div>
+    <div class="muted">静态证据 + 本地演示台 · 最后验证 2026-12-19 · 运行按钮需 <code>bash demo-site/serve.sh</code> · 不是生产系统。</div>
   </footer>
 
   <dialog id="modal">
@@ -301,5 +352,7 @@
   </dialog>
 
   <script src="app.js"></script>
+  <script src="runner.js"></script>
+  <script src="visuals.js"></script>
 </body>
 </html>

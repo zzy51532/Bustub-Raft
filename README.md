@@ -59,6 +59,12 @@ bash scripts/demo/showcase_system.sh --pace 1
 bash scripts/demo/showcase_membership.sh --pace 2      # CI：--ci --out /var/tmp/demo_membership（stdout 一行 JSON）
 bash scripts/demo/showcase_full.sh --ci --out /var/tmp/demo_full   # 三套一起：84 + 27 + 141 = 252 断言
 
+# 扩展全功能（追加 B+ 树并发专项、28 点崩溃矩阵、代理级网络混沌、动态成员边界；7 套 417 断言，约 86 秒）
+bash scripts/demo/showcase_full.sh --extended --ci --out /var/tmp/demo_full_extended
+
+# 浏览器演示台（七套脚本按钮 + 动态成员/B+ 树/崩溃/网络混沌四个交互可视化；WSL/Linux，Python 标准库即可）
+bash demo-site/serve.sh 8080   # 打开 http://127.0.0.1:8080/demo-site/
+
 # SQL shell
 ./build-linux/bin/bustub-shell
 ```
