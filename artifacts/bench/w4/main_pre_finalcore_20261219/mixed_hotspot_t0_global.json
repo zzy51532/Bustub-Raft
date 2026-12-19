@@ -1,0 +1,263 @@
+{
+  "schema": "bustub-btree-bench/v1",
+  "metadata": {
+    "tool": "bustub-btree-bench",
+    "git_head": "fb95f78",
+    "git_head_source": "cli",
+    "build_type": "RelWithDebInfo",
+    "build_type_source": "cli",
+    "compiler": "gcc 15.2.0",
+    "cxx_standard": 201703,
+    "os": "linux",
+    "hardware_threads": 16,
+    "timestamp_utc": "2026-12-18T17:54:28Z",
+    "concurrency_mode_cli": "global",
+    "concurrency_mode_env": "global",
+    "concurrency_mode_env_name": "BUSTUB_BTREE_CONCURRENCY_MODE",
+    "latency_method": "steady_clock::now around public operation plus validation; thread-local log-linear histogram with 4 sub-buckets per octave; percentiles are bucket-midpoint estimates, max is exact; timing/validation overhead included",
+    "pin_cpus": {"requested": false, "applied": false, "note": "not applied by harness; use external taskset/cpuset"}
+  },
+  "config": {
+    "workload": "mixed",
+    "threads_total": 8,
+    "role_threads": {"read": 5, "write": 3, "scan": 0},
+    "ratios_percent": {"read": 67, "write": 33, "scan": 0},
+    "distribution": "hotspot",
+    "zipf_s": 1.000000,
+    "keys": 100000,
+    "bpm_size": 1024,
+    "tombstones_requested": 0,
+    "tombstones_effective_capacity": 0,
+    "leaf_max_size": 510,
+    "internal_max_size": 511,
+    "duration_ms_per_round": 1500,
+    "warmup_ms_per_round": 500,
+    "repeats": 3,
+    "base_seed": "424242",
+    "base_seed_hex": "0x0000000000067932",
+    "seed_spec": "424242",
+    "seed_was_random": false,
+    "scan_length": 256,
+    "key_plan": {
+      "anchor_stride": 16,
+      "anchor_count": 6250,
+      "regular_count": 93734,
+      "hot_live_count": 8,
+      "hot_live_keys": [99992, 99993, 99994, 99995, 99996, 99997, 99998, 99999],
+      "hot_churn_count": 8,
+      "hot_churn_keys": [99983, 99985, 99986, 99987, 99988, 99989, 99990, 99991],
+      "regular_writers": false,
+      "hotspot_writers": true,
+      "writer_ownership": "non-hotspot writers own disjoint contiguous slices of regular_keys; hotspot writers hammer shared hot_live duplicate inserts and race on shared hot_churn Remove/Insert; regular keys are untouched in hotspot mode"
+    }
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "seed": "7986890835709268069",
+      "seed_hex": "0x6ed722e612461065",
+      "passed": true,
+      "setup": {"prefill_ms": 122.513, "failures": 0},
+      "warmup": {"requested_ms": 500, "operations": 225908, "validation_failures": 0},
+      "measurement": {
+        "elapsed_ns": 1500180028,
+        "elapsed_ms": 1500.180,
+        "elapsed_sec": 1.500180,
+        "validation_failures": 0,
+        "operations": {
+          "total_ops": 627203,
+          "read_ops": 627193,
+          "read_true": 510247,
+          "read_false": 116946,
+          "read_mutable_true": 195812,
+          "read_mutable_false": 116946,
+          "write_ops": 10,
+          "write_insert_ops": 5,
+          "write_insert_true": 1,
+          "write_insert_false": 4,
+          "write_remove_ops": 5,
+          "write_expected_true": 0,
+          "write_expected_true_ok": 0,
+          "write_expected_true_fail": 0,
+          "write_expected_false": 2,
+          "write_expected_false_ok": 2,
+          "write_expected_false_fail": 0,
+          "write_unconstrained_inserts": 3,
+          "write_unconstrained_insert_true": 1,
+          "write_unconstrained_insert_false": 2,
+          "scan_ops": 0,
+          "scan_entries": 0,
+          "scan_reached_end": 0,
+          "scan_reached_limit": 0
+        },
+        "throughput_ops_per_sec": {
+          "total": 418085.155310,
+          "read": 418078.489444,
+          "write": 6.665867,
+          "scan": 0.000000,
+          "scan_entries": 0.000000
+        },
+        "latency_ns": {
+          "read": {"count": 627193, "p50": 3839, "p95": 45055, "p99": 61439, "max": 14984071},
+          "write": {"count": 10, "p50": 2815, "p95": 1476395007, "p99": 1476395007, "max": 1500160430},
+          "scan": {"count": 0, "p50": 0, "p95": 0, "p99": 0, "max": 0}
+        }
+      },
+      "verification": {"performed": true, "passed": true, "elapsed_ms": 101.860, "iterator_entries": 99995, "point_checks": 100000, "expected_live_nonchurn": 99992, "validation_failures": 0},
+      "error_counts": {"total": 0, "setup": 0, "warmup": 0, "measurement": 0, "verification": 0},
+      "errors": []
+    },
+    {
+      "round": 1,
+      "seed": "4602071661106384322",
+      "seed_hex": "0x3fddd7caff234dc2",
+      "passed": true,
+      "setup": {"prefill_ms": 124.729, "failures": 0},
+      "warmup": {"requested_ms": 500, "operations": 198206, "validation_failures": 0},
+      "measurement": {
+        "elapsed_ns": 1500174812,
+        "elapsed_ms": 1500.175,
+        "elapsed_sec": 1.500175,
+        "validation_failures": 0,
+        "operations": {
+          "total_ops": 593527,
+          "read_ops": 593515,
+          "read_true": 445462,
+          "read_false": 148053,
+          "read_mutable_true": 148784,
+          "read_mutable_false": 148053,
+          "write_ops": 12,
+          "write_insert_ops": 8,
+          "write_insert_true": 2,
+          "write_insert_false": 6,
+          "write_remove_ops": 4,
+          "write_expected_true": 0,
+          "write_expected_true_ok": 0,
+          "write_expected_true_fail": 0,
+          "write_expected_false": 3,
+          "write_expected_false_ok": 3,
+          "write_expected_false_fail": 0,
+          "write_unconstrained_inserts": 5,
+          "write_unconstrained_insert_true": 2,
+          "write_unconstrained_insert_false": 3,
+          "scan_ops": 0,
+          "scan_entries": 0,
+          "scan_reached_end": 0,
+          "scan_reached_limit": 0
+        },
+        "throughput_ops_per_sec": {
+          "total": 395638.558422,
+          "read": 395630.559354,
+          "write": 7.999068,
+          "scan": 0.000000,
+          "scan_entries": 0.000000
+        },
+        "latency_ns": {
+          "read": {"count": 593515, "p50": 3839, "p95": 45055, "p99": 73727, "max": 455553},
+          "write": {"count": 12, "p50": 2815, "p95": 1476395007, "p99": 1476395007, "max": 1500117216},
+          "scan": {"count": 0, "p50": 0, "p95": 0, "p99": 0, "max": 0}
+        }
+      },
+      "verification": {"performed": true, "passed": true, "elapsed_ms": 101.452, "iterator_entries": 99995, "point_checks": 100000, "expected_live_nonchurn": 99992, "validation_failures": 0},
+      "error_counts": {"total": 0, "setup": 0, "warmup": 0, "measurement": 0, "verification": 0},
+      "errors": []
+    },
+    {
+      "round": 2,
+      "seed": "10406771103172843755",
+      "seed_hex": "0x906c472e4f6ad8eb",
+      "passed": true,
+      "setup": {"prefill_ms": 124.962, "failures": 0},
+      "warmup": {"requested_ms": 500, "operations": 200595, "validation_failures": 0},
+      "measurement": {
+        "elapsed_ns": 1500164952,
+        "elapsed_ms": 1500.165,
+        "elapsed_sec": 1.500165,
+        "validation_failures": 0,
+        "operations": {
+          "total_ops": 599554,
+          "read_ops": 599541,
+          "read_true": 487091,
+          "read_false": 112450,
+          "read_mutable_true": 187809,
+          "read_mutable_false": 112450,
+          "write_ops": 13,
+          "write_insert_ops": 8,
+          "write_insert_true": 2,
+          "write_insert_false": 6,
+          "write_remove_ops": 5,
+          "write_expected_true": 0,
+          "write_expected_true_ok": 0,
+          "write_expected_true_fail": 0,
+          "write_expected_false": 4,
+          "write_expected_false_ok": 4,
+          "write_expected_false_fail": 0,
+          "write_unconstrained_inserts": 4,
+          "write_unconstrained_insert_true": 2,
+          "write_unconstrained_insert_false": 2,
+          "scan_ops": 0,
+          "scan_entries": 0,
+          "scan_reached_end": 0,
+          "scan_reached_limit": 0
+        },
+        "throughput_ops_per_sec": {
+          "total": 399658.716997,
+          "read": 399650.051283,
+          "write": 8.665714,
+          "scan": 0.000000,
+          "scan_entries": 0.000000
+        },
+        "latency_ns": {
+          "read": {"count": 599541, "p50": 3839, "p95": 45055, "p99": 61439, "max": 7221474},
+          "write": {"count": 13, "p50": 2303, "p95": 1476395007, "p99": 1476395007, "max": 1500136748},
+          "scan": {"count": 0, "p50": 0, "p95": 0, "p99": 0, "max": 0}
+        }
+      },
+      "verification": {"performed": true, "passed": true, "elapsed_ms": 101.020, "iterator_entries": 99996, "point_checks": 100000, "expected_live_nonchurn": 99992, "validation_failures": 0},
+      "error_counts": {"total": 0, "setup": 0, "warmup": 0, "measurement": 0, "verification": 0},
+      "errors": []
+    }
+  ],
+  "summary": {
+    "rounds": 3,
+    "rounds_passed": 3,
+    "all_rounds_passed": true,
+    "total_validation_failures": 0,
+    "elapsed_ms": {"median":1500.174812,"min":1500.164952,"max":1500.180028,"values":[1500.180028,1500.174812,1500.164952]},
+    "throughput_ops_per_sec": {
+      "total": {"median":399658.716997,"min":395638.558422,"max":418085.155310,"values":[418085.155310,395638.558422,399658.716997]},
+      "read": {"median":399650.051283,"min":395630.559354,"max":418078.489444,"values":[418078.489444,395630.559354,399650.051283]},
+      "write": {"median":7.999068,"min":6.665867,"max":8.665714,"values":[6.665867,7.999068,8.665714]},
+      "scan": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+      "scan_entries": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]}
+    },
+    "latency_ns": {
+      "read": {
+        "p50": {"median":3839.000000,"min":3839.000000,"max":3839.000000,"values":[3839.000000,3839.000000,3839.000000]},
+        "p95": {"median":45055.000000,"min":45055.000000,"max":45055.000000,"values":[45055.000000,45055.000000,45055.000000]},
+        "p99": {"median":61439.000000,"min":61439.000000,"max":73727.000000,"values":[61439.000000,73727.000000,61439.000000]},
+        "max": {"median":7221474.000000,"min":455553.000000,"max":14984071.000000,"values":[14984071.000000,455553.000000,7221474.000000]}
+      },
+      "write": {
+        "p50": {"median":2815.000000,"min":2303.000000,"max":2815.000000,"values":[2815.000000,2815.000000,2303.000000]},
+        "p95": {"median":1476395007.000000,"min":1476395007.000000,"max":1476395007.000000,"values":[1476395007.000000,1476395007.000000,1476395007.000000]},
+        "p99": {"median":1476395007.000000,"min":1476395007.000000,"max":1476395007.000000,"values":[1476395007.000000,1476395007.000000,1476395007.000000]},
+        "max": {"median":1500136748.000000,"min":1500117216.000000,"max":1500160430.000000,"values":[1500160430.000000,1500117216.000000,1500136748.000000]}
+      },
+      "scan": {
+        "p50": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+        "p95": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+        "p99": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+        "max": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]}
+      }
+    }
+  },
+  "reproduce": {
+    "argv": ["./build-btree-tests/bin/bustub-btree-bench", "--duration-ms", "1500", "--warmup-ms", "500", "--repeats", "3", "--keys", "100000", "--bpm-size", "1024", "--seed", "424242", "--git-head", "fb95f78", "--build-type", "RelWithDebInfo", "--workload", "mixed", "--distribution", "hotspot", "--tombstones", "0", "--threads", "8", "--scan-length", "256", "--concurrency-mode", "global", "--json", "artifacts/bench/w4/main/mixed_hotspot_t0_global.json"],
+    "command": "'./build-btree-tests/bin/bustub-btree-bench' '--duration-ms' '1500' '--warmup-ms' '500' '--repeats' '3' '--keys' '100000' '--bpm-size' '1024' '--seed' '424242' '--git-head' 'fb95f78' '--build-type' 'RelWithDebInfo' '--workload' 'mixed' '--distribution' 'hotspot' '--tombstones' '0' '--threads' '8' '--scan-length' '256' '--concurrency-mode' 'global' '--json' 'artifacts/bench/w4/main/mixed_hotspot_t0_global.json'",
+    "base_seed": "424242",
+    "base_seed_hex": "0x0000000000067932",
+    "concurrency_mode_env_name": "BUSTUB_BTREE_CONCURRENCY_MODE",
+    "concurrency_mode_env": "global"
+  }
+}

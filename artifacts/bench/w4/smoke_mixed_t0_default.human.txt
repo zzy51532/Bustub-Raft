@@ -1,0 +1,8 @@
+[info] schema=bustub-btree-bench/v1 workload=mixed distribution=uniform keys=20000 threads=4 (read=3,write=1,scan=0; ratios=67/33/0) bpm=1024 tombstones=0 (effective_capacity=0) leaf_max=510 internal_max=511 seed=101 repeats=1
+[info] duration_ms=300 warmup_ms=100 scan_length=256 zipf_s=1.000 git_head=fb95f78 build_type=RelWithDebInfo concurrency_mode_env=unset (cli=unset) pin_cpus=off (not applied)
+[info] reproduce='./build-btree-tests/bin/bustub-btree-bench' '--duration-ms' '300' '--warmup-ms' '100' '--repeats' '1' '--seed' '101' '--threads' '4' '--workload' 'mixed' '--distribution' 'uniform' '--keys' '20000' '--bpm-size' '1024' '--tombstones' '0' '--git-head' 'fb95f78' '--build-type' 'RelWithDebInfo' '--json' 'artifacts/bench/w4/smoke_mixed_t0_default.json'
+[info] key_plan regular=18734 anchors=1250 hot_live=8 hot_churn=8 regular_writers=true hotspot_writers=false
+[round 0] passed=true seed=16515645996174749585 elapsed_ms=300.028 ops=100761 ops_per_sec=335838.814 (read=269981.596 write=65857.218 scan=0.000 scan_entries=0.000)
+        read(ops/true/false/mut_true/mut_false)=81002/80996/6/75738/6 write(ops/insert_true/insert_false/remove/exp_true_ok_fail/exp_false_ok_fail)=19759/7410/4940/7409/7410/0/4940/0 scan(ops/entries/end/limit)=0/0/0/0
+        latency_ns p50/p95/p99/max read=3839/36863/61439/463895 write=7679/45055/73727/256006 scan=0/0/0/0 verify(performed/passed/ms/points/entries)=true/true/16.446/20000/19999 warmup_ops=31944 errors=0
+[summary] rounds=1 passed=1 all_rounds_passed=true

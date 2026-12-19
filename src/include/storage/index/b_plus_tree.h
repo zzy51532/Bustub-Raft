@@ -23,10 +23,12 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <deque>
 #include <filesystem>
 #include <iostream>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <queue>
 #include <shared_mutex>
@@ -78,12 +80,23 @@ class BPlusTree {
   using LeafPage = BPlusTreeLeafPage<KeyType, ValueType, KeyComparator, NumTombs>;
 
  public:
+  /**
+   * @brief Selects how tree-wide structure is synchronized.
+   *
+   * kGlobalLock keeps the original single tree_latch_ implementation and is
+   * useful as a baseline/fallback. kCrabbing uses per-page lock coupling and
+   * defaults for all callers. kOlc is reserved for the optimistic path; this
+   * revision deliberately executes it through the pessimistic crabbing path.
+   */
+  enum class ConcurrencyMode { kGlobalLock, kCrabbing, kOlc };
+
   explicit BPlusTree(std::string name, page_id_t header_page_id, BufferPoolManager *buffer_pool_manager,
                      const KeyComparator &comparator, int leaf_max_size = LEAF_PAGE_SLOT_CNT,
                      int internal_max_size = INTERNAL_PAGE_SLOT_CNT, bool init_empty = true);
 
   BPlusTree(std::string name, page_id_t header_page_id, BufferPoolManager *buffer_pool_manager,
             const KeyComparator &comparator, bool init_empty);
+  ~BPlusTree();
 
   // Returns true if this B+ tree has no keys and values.
   auto IsEmpty() const -> bool;
@@ -108,6 +121,8 @@ class BPlusTree {
 
   auto Begin(const KeyType &key) -> INDEXITERATOR_TYPE;
 
+  auto GetConcurrencyMode() const -> ConcurrencyMode { return concurrency_mode_; }
+
   void Print(BufferPoolManager *bpm);
 
   void Draw(BufferPoolManager *bpm, const std::filesystem::path &outf);
@@ -126,11 +141,49 @@ class BPlusTree {
   std::shared_ptr<TracedBufferPoolManager> bpm_;
 
  private:
+  struct WritePathEntry {
+    page_id_t page_id;
+    WritePageGuard guard;
+  };
+  using WritePath = std::deque<WritePathEntry>;
+
+  // Legacy whole-tree-lock implementation (kGlobalLock), kept intact for
+  // baseline comparisons and rollback.
+  auto IsEmptyGlobal() const -> bool;
+  auto GetValueGlobal(const KeyType &key, std::vector<ValueType> *result) -> bool;
+  auto InsertGlobal(const KeyType &key, const ValueType &value) -> bool;
+  void RemoveGlobal(const KeyType &key);
+  auto BeginGlobal() -> INDEXITERATOR_TYPE;
+  auto BeginGlobal(const KeyType &key) -> INDEXITERATOR_TYPE;
+  auto GetRootPageIdGlobal() -> page_id_t;
   auto FindLeafPage(page_id_t root_page_id, const KeyType &key, std::vector<page_id_t> *path) -> page_id_t;
   void InsertIntoParent(const std::vector<page_id_t> &path, page_id_t left_page_id, const KeyType &separator,
                         page_id_t right_page_id);
   void RebalanceAfterLeafDelete(const std::vector<page_id_t> &path, page_id_t leaf_page_id);
   void RebalanceInternal(const std::vector<page_id_t> &path, page_id_t page_id);
+
+  // Per-page latch-crabbing implementation (kCrabbing; kOlc currently falls
+  // back here as well).
+  auto IsEmptyCrabbing() const -> bool;
+  auto GetValueCrabbing(const KeyType &key, std::vector<ValueType> *result) -> bool;
+  auto InsertCrabbing(const KeyType &key, const ValueType &value) -> bool;
+  void RemoveCrabbing(const KeyType &key);
+  auto BeginCrabbing() -> INDEXITERATOR_TYPE;
+  auto BeginCrabbing(const KeyType &key) -> INDEXITERATOR_TYPE;
+  auto GetRootPageIdCrabbing() -> page_id_t;
+
+  // In-place leaf fast paths. They only take a read lock on the leaf's parent
+  // and release before falling back to the full write-crabbing path.
+  auto TryInsertLeafLocal(const KeyType &key, const ValueType &value) -> std::optional<bool>;
+  auto TryRemoveLeafLocal(const KeyType &key) -> std::optional<bool>;
+  auto TryLeafLocalPrelude(const KeyType &key, bool *leaf_is_root, std::optional<ReadPageGuard> *parent_guard,
+                           std::optional<ReadPageGuard> *header_guard) -> std::optional<WritePageGuard>;
+  void PropagateSplit(WritePath &path, std::optional<WritePageGuard> &header_guard, page_id_t left_page_id,
+                      const KeyType &separator, page_id_t right_page_id);
+  void RebalanceLeaf(WritePath &path, std::optional<WritePageGuard> &header_guard, page_id_t leaf_page_id);
+  void PropagateInternalUnderflow(WritePath &path, std::optional<WritePageGuard> &header_guard, page_id_t page_id);
+  void RetirePage(page_id_t page_id);
+  void RetryRetiredPages() const;
 
   void ToGraph(page_id_t page_id, const BPlusTreePage *page, std::ofstream &out);
 
@@ -144,8 +197,13 @@ class BPlusTree {
   std::vector<std::string> log;  // NOLINT
   int leaf_max_size_;
   int internal_max_size_;
+  int internal_min_size_;
   page_id_t header_page_id_;
+  ConcurrencyMode concurrency_mode_{ConcurrencyMode::kCrabbing};
   mutable std::shared_mutex tree_latch_;
+  mutable std::mutex retired_pages_mutex_;
+  mutable std::vector<page_id_t> retired_pages_;
+  mutable std::atomic<size_t> retired_page_count_{0};
 };
 
 /**

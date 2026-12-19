@@ -37,6 +37,16 @@ INDEXITERATOR_TYPE::IndexIterator(std::shared_ptr<TracedBufferPoolManager> bpm, 
 }
 
 FULL_INDEX_TEMPLATE_ARGUMENTS
+INDEXITERATOR_TYPE::IndexIterator(std::shared_ptr<TracedBufferPoolManager> bpm, ReadPageGuard guard, int index)
+    : bpm_(std::move(bpm)), guard_(std::move(guard)) {
+  BUSTUB_ENSURE(guard_.has_value(), "constructed a B+Tree iterator with an invalid read guard");
+  page_id_ = guard_->GetPageId();
+  BUSTUB_ENSURE(page_id_ != INVALID_PAGE_ID, "constructed a B+Tree iterator with an invalid page id");
+  index_ = index;
+  Normalize();
+}
+
+FULL_INDEX_TEMPLATE_ARGUMENTS
 INDEXITERATOR_TYPE::~IndexIterator() = default;  // NOLINT
 
 FULL_INDEX_TEMPLATE_ARGUMENTS
@@ -77,9 +87,10 @@ void INDEXITERATOR_TYPE::Normalize() {
       index_ = 0;
       return;
     }
+    auto next_guard = bpm_->ReadPage(next_page_id);
     page_id_ = next_page_id;
     index_ = 0;
-    guard_ = bpm_->ReadPage(page_id_);
+    guard_ = std::move(next_guard);
   }
 }
 

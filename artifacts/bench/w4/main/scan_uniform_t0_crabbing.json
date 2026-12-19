@@ -1,0 +1,263 @@
+{
+  "schema": "bustub-btree-bench/v1",
+  "metadata": {
+    "tool": "bustub-btree-bench",
+    "git_head": "fb95f78",
+    "git_head_source": "cli",
+    "build_type": "RelWithDebInfo",
+    "build_type_source": "cli",
+    "compiler": "gcc 15.2.0",
+    "cxx_standard": 201703,
+    "os": "linux",
+    "hardware_threads": 16,
+    "timestamp_utc": "2026-12-18T18:31:58Z",
+    "concurrency_mode_cli": "crabbing",
+    "concurrency_mode_env": "crabbing",
+    "concurrency_mode_env_name": "BUSTUB_BTREE_CONCURRENCY_MODE",
+    "latency_method": "steady_clock::now around public operation plus validation; thread-local log-linear histogram with 4 sub-buckets per octave; percentiles are bucket-midpoint estimates, max is exact; timing/validation overhead included",
+    "pin_cpus": {"requested": false, "applied": false, "note": "not applied by harness; use external taskset/cpuset"}
+  },
+  "config": {
+    "workload": "scan",
+    "threads_total": 8,
+    "role_threads": {"read": 0, "write": 0, "scan": 8},
+    "ratios_percent": {"read": 0, "write": 0, "scan": 100},
+    "distribution": "uniform",
+    "zipf_s": 1.000000,
+    "keys": 100000,
+    "bpm_size": 1024,
+    "tombstones_requested": 0,
+    "tombstones_effective_capacity": 0,
+    "leaf_max_size": 510,
+    "internal_max_size": 511,
+    "duration_ms_per_round": 1500,
+    "warmup_ms_per_round": 500,
+    "repeats": 3,
+    "base_seed": "424242",
+    "base_seed_hex": "0x0000000000067932",
+    "seed_spec": "424242",
+    "seed_was_random": false,
+    "scan_length": 256,
+    "key_plan": {
+      "anchor_stride": 16,
+      "anchor_count": 6250,
+      "regular_count": 93734,
+      "hot_live_count": 8,
+      "hot_live_keys": [99992, 99993, 99994, 99995, 99996, 99997, 99998, 99999],
+      "hot_churn_count": 8,
+      "hot_churn_keys": [99983, 99985, 99986, 99987, 99988, 99989, 99990, 99991],
+      "regular_writers": false,
+      "hotspot_writers": false,
+      "writer_ownership": "non-hotspot writers own disjoint contiguous slices of regular_keys; hotspot writers hammer shared hot_live duplicate inserts and race on shared hot_churn Remove/Insert; regular keys are untouched in hotspot mode"
+    }
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "seed": "7986890835709268069",
+      "seed_hex": "0x6ed722e612461065",
+      "passed": true,
+      "setup": {"prefill_ms": 124.771, "failures": 0},
+      "warmup": {"requested_ms": 500, "operations": 98423, "validation_failures": 0},
+      "measurement": {
+        "elapsed_ns": 1500079633,
+        "elapsed_ms": 1500.080,
+        "elapsed_sec": 1.500080,
+        "validation_failures": 0,
+        "operations": {
+          "total_ops": 324998,
+          "read_ops": 0,
+          "read_true": 0,
+          "read_false": 0,
+          "read_mutable_true": 0,
+          "read_mutable_false": 0,
+          "write_ops": 0,
+          "write_insert_ops": 0,
+          "write_insert_true": 0,
+          "write_insert_false": 0,
+          "write_remove_ops": 0,
+          "write_expected_true": 0,
+          "write_expected_true_ok": 0,
+          "write_expected_true_fail": 0,
+          "write_expected_false": 0,
+          "write_expected_false_ok": 0,
+          "write_expected_false_fail": 0,
+          "write_unconstrained_inserts": 0,
+          "write_unconstrained_insert_true": 0,
+          "write_unconstrained_insert_false": 0,
+          "scan_ops": 324998,
+          "scan_entries": 83108933,
+          "scan_reached_end": 704,
+          "scan_reached_limit": 324294
+        },
+        "throughput_ops_per_sec": {
+          "total": 216653.831470,
+          "read": 0.000000,
+          "write": 0.000000,
+          "scan": 216653.831470,
+          "scan_entries": 55403014.061188
+        },
+        "latency_ns": {
+          "read": {"count": 0, "p50": 0, "p95": 0, "p99": 0, "max": 0},
+          "write": {"count": 0, "p50": 0, "p95": 0, "p99": 0, "max": 0},
+          "scan": {"count": 324998, "p50": 30719, "p95": 90111, "p99": 122879, "max": 3060464}
+        }
+      },
+      "verification": {"performed": true, "passed": true, "elapsed_ms": 80.358, "iterator_entries": 100000, "point_checks": 100000, "expected_live_nonchurn": 100000, "validation_failures": 0},
+      "error_counts": {"total": 0, "setup": 0, "warmup": 0, "measurement": 0, "verification": 0},
+      "errors": []
+    },
+    {
+      "round": 1,
+      "seed": "4602071661106384322",
+      "seed_hex": "0x3fddd7caff234dc2",
+      "passed": true,
+      "setup": {"prefill_ms": 118.507, "failures": 0},
+      "warmup": {"requested_ms": 500, "operations": 100488, "validation_failures": 0},
+      "measurement": {
+        "elapsed_ns": 1500088654,
+        "elapsed_ms": 1500.089,
+        "elapsed_sec": 1.500089,
+        "validation_failures": 0,
+        "operations": {
+          "total_ops": 332675,
+          "read_ops": 0,
+          "read_true": 0,
+          "read_false": 0,
+          "read_mutable_true": 0,
+          "read_mutable_false": 0,
+          "write_ops": 0,
+          "write_insert_ops": 0,
+          "write_insert_true": 0,
+          "write_insert_false": 0,
+          "write_remove_ops": 0,
+          "write_expected_true": 0,
+          "write_expected_true_ok": 0,
+          "write_expected_true_fail": 0,
+          "write_expected_false": 0,
+          "write_expected_false_ok": 0,
+          "write_expected_false_fail": 0,
+          "write_unconstrained_inserts": 0,
+          "write_unconstrained_insert_true": 0,
+          "write_unconstrained_insert_false": 0,
+          "scan_ops": 332675,
+          "scan_entries": 85064856,
+          "scan_reached_end": 781,
+          "scan_reached_limit": 331894
+        },
+        "throughput_ops_per_sec": {
+          "total": 221770.226122,
+          "read": 0.000000,
+          "write": 0.000000,
+          "scan": 221770.226122,
+          "scan_entries": 56706552.491530
+        },
+        "latency_ns": {
+          "read": {"count": 0, "p50": 0, "p95": 0, "p99": 0, "max": 0},
+          "write": {"count": 0, "p50": 0, "p95": 0, "p99": 0, "max": 0},
+          "scan": {"count": 332675, "p50": 30719, "p95": 90111, "p99": 122879, "max": 9325422}
+        }
+      },
+      "verification": {"performed": true, "passed": true, "elapsed_ms": 83.021, "iterator_entries": 100000, "point_checks": 100000, "expected_live_nonchurn": 100000, "validation_failures": 0},
+      "error_counts": {"total": 0, "setup": 0, "warmup": 0, "measurement": 0, "verification": 0},
+      "errors": []
+    },
+    {
+      "round": 2,
+      "seed": "10406771103172843755",
+      "seed_hex": "0x906c472e4f6ad8eb",
+      "passed": true,
+      "setup": {"prefill_ms": 130.648, "failures": 0},
+      "warmup": {"requested_ms": 500, "operations": 107490, "validation_failures": 0},
+      "measurement": {
+        "elapsed_ns": 1500237944,
+        "elapsed_ms": 1500.238,
+        "elapsed_sec": 1.500238,
+        "validation_failures": 0,
+        "operations": {
+          "total_ops": 321893,
+          "read_ops": 0,
+          "read_true": 0,
+          "read_false": 0,
+          "read_mutable_true": 0,
+          "read_mutable_false": 0,
+          "write_ops": 0,
+          "write_insert_ops": 0,
+          "write_insert_true": 0,
+          "write_insert_false": 0,
+          "write_remove_ops": 0,
+          "write_expected_true": 0,
+          "write_expected_true_ok": 0,
+          "write_expected_true_fail": 0,
+          "write_expected_false": 0,
+          "write_expected_false_ok": 0,
+          "write_expected_false_fail": 0,
+          "write_unconstrained_inserts": 0,
+          "write_unconstrained_insert_true": 0,
+          "write_unconstrained_insert_false": 0,
+          "scan_ops": 321893,
+          "scan_entries": 82306811,
+          "scan_reached_end": 744,
+          "scan_reached_limit": 321149
+        },
+        "throughput_ops_per_sec": {
+          "total": 214561.297618,
+          "read": 0.000000,
+          "write": 0.000000,
+          "scan": 214561.297618,
+          "scan_entries": 54862504.530815
+        },
+        "latency_ns": {
+          "read": {"count": 0, "p50": 0, "p95": 0, "p99": 0, "max": 0},
+          "write": {"count": 0, "p50": 0, "p95": 0, "p99": 0, "max": 0},
+          "scan": {"count": 321893, "p50": 26623, "p95": 90111, "p99": 147455, "max": 31205805}
+        }
+      },
+      "verification": {"performed": true, "passed": true, "elapsed_ms": 83.612, "iterator_entries": 100000, "point_checks": 100000, "expected_live_nonchurn": 100000, "validation_failures": 0},
+      "error_counts": {"total": 0, "setup": 0, "warmup": 0, "measurement": 0, "verification": 0},
+      "errors": []
+    }
+  ],
+  "summary": {
+    "rounds": 3,
+    "rounds_passed": 3,
+    "all_rounds_passed": true,
+    "total_validation_failures": 0,
+    "elapsed_ms": {"median":1500.088654,"min":1500.079633,"max":1500.237944,"values":[1500.079633,1500.088654,1500.237944]},
+    "throughput_ops_per_sec": {
+      "total": {"median":216653.831470,"min":214561.297618,"max":221770.226122,"values":[216653.831470,221770.226122,214561.297618]},
+      "read": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+      "write": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+      "scan": {"median":216653.831470,"min":214561.297618,"max":221770.226122,"values":[216653.831470,221770.226122,214561.297618]},
+      "scan_entries": {"median":55403014.061188,"min":54862504.530815,"max":56706552.491530,"values":[55403014.061188,56706552.491530,54862504.530815]}
+    },
+    "latency_ns": {
+      "read": {
+        "p50": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+        "p95": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+        "p99": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+        "max": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]}
+      },
+      "write": {
+        "p50": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+        "p95": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+        "p99": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]},
+        "max": {"median":0.000000,"min":0.000000,"max":0.000000,"values":[0.000000,0.000000,0.000000]}
+      },
+      "scan": {
+        "p50": {"median":30719.000000,"min":26623.000000,"max":30719.000000,"values":[30719.000000,30719.000000,26623.000000]},
+        "p95": {"median":90111.000000,"min":90111.000000,"max":90111.000000,"values":[90111.000000,90111.000000,90111.000000]},
+        "p99": {"median":122879.000000,"min":122879.000000,"max":147455.000000,"values":[122879.000000,122879.000000,147455.000000]},
+        "max": {"median":9325422.000000,"min":3060464.000000,"max":31205805.000000,"values":[3060464.000000,9325422.000000,31205805.000000]}
+      }
+    }
+  },
+  "reproduce": {
+    "argv": ["./build-btree-tests/bin/bustub-btree-bench", "--duration-ms", "1500", "--warmup-ms", "500", "--repeats", "3", "--keys", "100000", "--bpm-size", "1024", "--seed", "424242", "--git-head", "fb95f78", "--build-type", "RelWithDebInfo", "--workload", "scan", "--distribution", "uniform", "--tombstones", "0", "--threads", "8", "--scan-length", "256", "--concurrency-mode", "crabbing", "--json", "artifacts/bench/w4/main/scan_uniform_t0_crabbing.json"],
+    "command": "'./build-btree-tests/bin/bustub-btree-bench' '--duration-ms' '1500' '--warmup-ms' '500' '--repeats' '3' '--keys' '100000' '--bpm-size' '1024' '--seed' '424242' '--git-head' 'fb95f78' '--build-type' 'RelWithDebInfo' '--workload' 'scan' '--distribution' 'uniform' '--tombstones' '0' '--threads' '8' '--scan-length' '256' '--concurrency-mode' 'crabbing' '--json' 'artifacts/bench/w4/main/scan_uniform_t0_crabbing.json'",
+    "base_seed": "424242",
+    "base_seed_hex": "0x0000000000067932",
+    "concurrency_mode_env_name": "BUSTUB_BTREE_CONCURRENCY_MODE",
+    "concurrency_mode_env": "crabbing"
+  }
+}

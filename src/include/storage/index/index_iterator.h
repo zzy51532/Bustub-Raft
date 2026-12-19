@@ -34,6 +34,7 @@ class IndexIterator {
   // you may define your own constructor based on your member variables
   IndexIterator();
   IndexIterator(std::shared_ptr<TracedBufferPoolManager> bpm, page_id_t page_id, int index);
+  IndexIterator(std::shared_ptr<TracedBufferPoolManager> bpm, ReadPageGuard guard, int index);
   ~IndexIterator();  // NOLINT
 
   IndexIterator(const IndexIterator &) = delete;

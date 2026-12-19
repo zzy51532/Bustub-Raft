@@ -1,0 +1,4 @@
+fatal: detected dubious ownership in repository at '/mnt/c/Users/Administrator/Desktop/bustub-master'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /mnt/c/Users/Administrator/Desktop/bustub-master

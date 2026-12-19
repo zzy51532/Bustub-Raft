@@ -1,0 +1,14 @@
+[info] schema=bustub-btree-bench/v1 workload=write-heavy distribution=uniform keys=100000 threads=8 (read=2,write=6,scan=0; ratios=20/80/0) bpm=1024 tombstones=2 (effective_capacity=2) leaf_max=509 internal_max=511 seed=424242 repeats=3
+[info] duration_ms=1500 warmup_ms=500 scan_length=256 zipf_s=1.000 git_head=fb95f78 build_type=RelWithDebInfo concurrency_mode_env=crabbing (cli=crabbing) pin_cpus=off (not applied)
+[info] reproduce='./build-btree-tests/bin/bustub-btree-bench' '--duration-ms' '1500' '--warmup-ms' '500' '--repeats' '3' '--keys' '100000' '--bpm-size' '1024' '--seed' '424242' '--git-head' 'fb95f78' '--build-type' 'RelWithDebInfo' '--workload' 'write-heavy' '--distribution' 'uniform' '--tombstones' '2' '--threads' '8' '--scan-length' '256' '--concurrency-mode' 'crabbing' '--json' 'artifacts/bench/w4/main/writeheavy_uniform_t2_crabbing.json'
+[info] key_plan regular=93734 anchors=6250 hot_live=8 hot_churn=8 regular_writers=true hotspot_writers=false
+[round 0] passed=true seed=7986890835709268069 elapsed_ms=1500.208 ops=245627 ops_per_sec=163728.640 (read=126692.440 write=37036.200 scan=0.000 scan_entries=0.000)
+        read(ops/true/false/mut_true/mut_false)=190065/190057/8/178199/8 write(ops/insert_true/insert_false/remove/exp_true_ok_fail/exp_false_ok_fail)=55562/20837/13890/20835/20837/0/13890/0 scan(ops/entries/end/limit)=0/0/0/0
+        latency_ns p50/p95/p99/max read=2303/61439/90111/285347 write=53247/720895/1441791/4401627 scan=0/0/0/0 verify(performed/passed/ms/points/entries)=true/true/83.219/100000/99990 warmup_ops=86363 errors=0
+[round 1] passed=true seed=4602071661106384322 elapsed_ms=1500.134 ops=254977 ops_per_sec=169969.450 (read=132760.781 write=37208.669 scan=0.000 scan_entries=0.000)
+        read(ops/true/false/mut_true/mut_false)=199159/199150/9/186662/9 write(ops/insert_true/insert_false/remove/exp_true_ok_fail/exp_false_ok_fail)=55818/20931/13956/20931/20931/0/13956/0 scan(ops/entries/end/limit)=0/0/0/0
+        latency_ns p50/p95/p99/max read=2303/61439/90111/814786 write=53247/851967/1441791/3924524 scan=0/0/0/0 verify(performed/passed/ms/points/entries)=true/true/80.297/100000/99992 warmup_ops=88804 errors=0
+[round 2] passed=true seed=10406771103172843755 elapsed_ms=1500.145 ops=224183 ops_per_sec=149440.841 (read=114579.555 write=34861.286 scan=0.000 scan_entries=0.000)
+        read(ops/true/false/mut_true/mut_false)=171886/171872/14/161106/14 write(ops/insert_true/insert_false/remove/exp_true_ok_fail/exp_false_ok_fail)=52297/19611/13074/19612/19611/0/13074/0 scan(ops/entries/end/limit)=0/0/0/0
+        latency_ns p50/p95/p99/max read=2815/73727/90111/4204345 write=53247/851967/1441791/6629486 scan=0/0/0/0 verify(performed/passed/ms/points/entries)=true/true/83.086/100000/99991 warmup_ops=96124 errors=0
+[summary] rounds=3 passed=3 all_rounds_passed=true
