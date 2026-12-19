@@ -51,8 +51,13 @@ cmake --build build-linux -j"$(nproc)"
 # 快速自检（构建 + 单测 + 压测 + chaos smoke）
 bash scripts/linux/ci.sh --quick
 
-# 3 节点复制演示：写 SQL → kill follower/leader + 重启追平 → 快照 + file:// 归档 + PITR
+# 静态 SQL 基线演示（5 幕 84 断言）：3 节点启动 → SQL 写 → kill/重启追平 → 快照 + file:// 归档 + PITR → FENCE
 bash scripts/demo/showcase_system.sh --pace 1
+
+# 动态成员变更 SQL 演示（6 幕 141 断言）：空盘 learner --join + CONFIG 快照追平 → promote 3→5 voters
+#   → kill -9 当前 leader + 盘上重启 → remove 5→3 → replace 当前 leader → 旧 leader retired/拒绝 SQL
+bash scripts/demo/showcase_membership.sh --pace 2      # CI：--ci --out /var/tmp/demo_membership（stdout 一行 JSON）
+bash scripts/demo/showcase_full.sh --ci --out /var/tmp/demo_full   # 三套一起：84 + 27 + 141 = 252 断言
 
 # SQL shell
 ./build-linux/bin/bustub-shell

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# 旧 KV 静态实时控制台（legacy）：固定 3 节点 replicationd + tools/showcase 网页控制台，尚未接入动态成员。
+# 动态成员变更 SQL 现场演示请看 scripts/demo/showcase_membership.sh（6 幕，141 断言，真实 bustub-replica / raftctl / SQL）；
+# 静态 SQL 基线、SQL/Raft 专项与动态成员三套的入口/选项/产物见 scripts/demo/README.md。
+#
 # 一键启动 BusTub 复制层实时演示控制台。
 #
 #   bash scripts/linux/showcase.sh                 # 开控制台（默认 http://127.0.0.1:<自动端口>/）

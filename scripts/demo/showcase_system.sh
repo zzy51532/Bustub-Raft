@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # =============================================================================
-# scripts/demo/showcase_system.sh — BusTub + Raft 系统 5 分钟演示（5 幕）
+# scripts/demo/showcase_system.sh — 静态 SQL 基线演示（P0–P4，5 幕，默认关闭动态成员）
 #
-# 5 分钟演示：3 节点启动 → SQL 写 → kill/重启追平 → 快照 + PITR → 探针/FENCE 负例。
+# 静态 SQL 基线：固定 --peers 的 3 节点启动 → SQL 写 → kill/重启追平 → 快照 + PITR →
+# 探针/FENCE 负例（5 幕、84 断言；不启用 --membership，静态行为不变）。
+# 动态成员变更 SQL 演示（learner join/promote/remove/replace+retired）见：
+#   scripts/demo/showcase_membership.sh（6 幕）
 # 一条命令演完 5 件事，每一步都打印 动作 / 观察 / 断言 / 结论：
 #   幕 1 启动 3 节点（3 进程、独立 WAL/快照/硬状态，自动选主）
 #   幕 2 SQL 写入（CREATE + INSERT 0..9，COUNT/SUM，commit==applied、apply_lag=0）
@@ -37,9 +40,11 @@ usage() {
   cat <<'EOF'
 用法: bash scripts/demo/showcase_system.sh [选项]
 
-5 分钟演示（5 幕）：启动 3 节点 → SQL 写 → kill follower/leader + 重启追平
+静态 SQL 基线演示（P0–P4，5 幕）：固定 --peers 3 节点，默认关闭动态成员；
+启动 3 节点 → SQL 写 → kill follower/leader + 重启追平
   → 快照 + file:// 归档 + PITR → /readyz /metrics / FENCE 负例。
 每一步打印 动作/观察/断言/结论；失败保留现场。
+动态成员变更 SQL 演示见 scripts/demo/showcase_membership.sh（6 幕）。
 
 选项:
   --scenario basic|ha|recovery|all   幕组合（默认 all）
@@ -758,7 +763,8 @@ main() {
   STARTED_AT="$(date -Iseconds)"
   demo_init
   _out "============================================================================"
-  _out " BusTub + Raft 复制系统 · 5 分钟演示（能写 / 能切换 / 能恢复 / 能 PITR / 有指标）"
+  _out " BusTub + Raft 复制系统 · 静态 SQL 基线（P0–P4，5 幕，默认关闭动态成员）"
+  _out " 能写 / 能切换 / 能恢复 / 能 PITR / 有指标；固定 --peers，不启用 --membership"
   _out "============================================================================"
   _out "  scenario=$SCENARIO  keep=$KEEP  ci=$CI  deadline=${DEADLINE_S}s  pace=${PACE}s"
 
@@ -787,6 +793,8 @@ main() {
     step_gate && { run_act act4_snapshot_pitr || FATAL=1; }
   fi
   step_gate && { run_act act5_metrics_boundary || FATAL=1; }
+
+  _out " 说明: 本演示是静态 SQL 基线（固定 --peers、默认关闭动态成员）；动态成员演示: bash scripts/demo/showcase_membership.sh"
 
   finish
 }

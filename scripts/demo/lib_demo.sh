@@ -294,11 +294,12 @@ finally:
 PY
 }
 
-port_free() { # <port> -> 0 表示可绑定
+port_free() { # <port> -> 0 表示可绑定（SO_REUSEADDR：仅剩 TIME_WAIT 的端口不算被占用；活跃 LISTEN 仍会失败）
   python3 - "$1" <<'PY'
 import socket, sys
 port = int(sys.argv[1])
 s = socket.socket()
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 try:
     s.bind(("127.0.0.1", port))
 except OSError:
