@@ -11,12 +11,16 @@
 //===----------------------------------------------------------------------===//
 
 #include <algorithm>
+#include <cerrno>
 #include <cctype>
 #include <cstdlib>
+#include <cstring>
 #include <mutex>
+#include <thread>
 #include <utility>
 
 #include "storage/index/b_plus_tree.h"
+#include "buffer/epoch_reclaimer.h"
 #include "buffer/traced_buffer_pool_manager.h"
 #include "common/trace.h"
 #include "storage/index/b_plus_tree_debug.h"
@@ -38,6 +42,41 @@ auto ParseConcurrencyMode() -> int {
   }
   // Empty, "crabbing", or an unrecognized value uses the new default.
   return 1;
+}
+
+auto ParseOlcMaxAttempts() -> int {
+  constexpr int kDefaultAttempts = 8;
+  const char *raw = std::getenv("BUSTUB_OLC_MAX_ATTEMPTS");  // NOLINT(concurrency-mt-unsafe)
+  if (raw == nullptr || *raw == '\0') {
+    return kDefaultAttempts;
+  }
+  errno = 0;
+  char *end = nullptr;
+  const long parsed = std::strtol(raw, &end, 10);
+  if (errno != 0 || end == raw || *end != '\0' || parsed <= 0) {
+    return kDefaultAttempts;
+  }
+  constexpr long kLimit = 1000000;
+  return static_cast<int>(std::min(parsed, kLimit));
+}
+
+struct alignas(64) OlcPageSnapshot {
+  char bytes[BUSTUB_PAGE_SIZE];
+};
+
+auto SnapshotStablePage(OptimisticReadPageGuard &guard, OlcPageSnapshot *snapshot) -> std::optional<uint64_t> {
+  const uint64_t start_version = guard.GetVersion();
+  if ((start_version & 1ULL) != 0) {
+    return std::nullopt;
+  }
+  // Only copy live bytes here. All page parsing happens on this aligned local
+  // snapshot after the end version confirms that the copy was stable.
+  std::memcpy(snapshot->bytes, guard.GetData(), BUSTUB_PAGE_SIZE);
+  const uint64_t end_version = guard.GetVersion();
+  if (end_version != start_version || (end_version & 1ULL) != 0) {
+    return std::nullopt;
+  }
+  return start_version;
 }
 
 template <typename KeyType, typename ValueType>
@@ -176,6 +215,8 @@ BPLUSTREE_TYPE::BPlusTree(std::string name, page_id_t header_page_id, BufferPool
       internal_max_size_(internal_max_size),
       internal_min_size_(internal_max_size >= 3 ? std::max(2, internal_max_size / 2) : internal_max_size / 2),
       header_page_id_(header_page_id),
+      epoch_reclaimer_(buffer_pool_manager->GetEpochReclaimer()),
+      olc_max_attempts_(ParseOlcMaxAttempts()),
       concurrency_mode_(static_cast<ConcurrencyMode>(ParseConcurrencyMode())) {
   if (init_empty) {
     WritePageGuard guard = bpm_->WritePage(header_page_id_);
@@ -192,6 +233,11 @@ BPLUSTREE_TYPE::BPlusTree(std::string name, page_id_t header_page_id, BufferPool
 
 FULL_INDEX_TEMPLATE_ARGUMENTS
 BPLUSTREE_TYPE::~BPlusTree() {
+  if (concurrency_mode_ == ConcurrencyMode::kOlc) {
+    if (epoch_reclaimer_ != nullptr) {
+      epoch_reclaimer_->TryReclaim();
+    }
+  }
   if (retired_page_count_.load(std::memory_order_relaxed) != 0) {
     RetryRetiredPages();
   }
@@ -206,9 +252,7 @@ auto BPLUSTREE_TYPE::IsEmpty() const -> bool {
   if (concurrency_mode_ == ConcurrencyMode::kGlobalLock) {
     return IsEmptyGlobal();
   }
-  if (retired_page_count_.load(std::memory_order_relaxed) != 0) {
-    RetryRetiredPages();
-  }
+  MaybeRetryRetiredPages();
   return IsEmptyCrabbing();
 }
 
@@ -261,8 +305,9 @@ auto BPLUSTREE_TYPE::GetValue(const KeyType &key, std::vector<ValueType> *result
   if (concurrency_mode_ == ConcurrencyMode::kGlobalLock) {
     return GetValueGlobal(key, result);
   }
-  if (retired_page_count_.load(std::memory_order_relaxed) != 0) {
-    RetryRetiredPages();
+  MaybeRetryRetiredPages();
+  if (concurrency_mode_ == ConcurrencyMode::kOlc) {
+    return GetValueOlc(key, result);
   }
   return GetValueCrabbing(key, result);
 }
@@ -313,9 +358,7 @@ auto BPLUSTREE_TYPE::Insert(const KeyType &key, const ValueType &value) -> bool 
   if (concurrency_mode_ == ConcurrencyMode::kGlobalLock) {
     return InsertGlobal(key, value);
   }
-  if (retired_page_count_.load(std::memory_order_relaxed) != 0) {
-    RetryRetiredPages();
-  }
+  MaybeRetryRetiredPages();
   if (auto fast_result = TryInsertLeafLocal(key, value); fast_result.has_value()) {
     return *fast_result;
   }
@@ -423,9 +466,7 @@ void BPLUSTREE_TYPE::Remove(const KeyType &key) {
     RemoveGlobal(key);
     return;
   }
-  if (retired_page_count_.load(std::memory_order_relaxed) != 0) {
-    RetryRetiredPages();
-  }
+  MaybeRetryRetiredPages();
   if (auto fast_result = TryRemoveLeafLocal(key); fast_result.has_value()) {
     return;
   }
@@ -491,9 +532,7 @@ auto BPLUSTREE_TYPE::Begin() -> INDEXITERATOR_TYPE {
   if (concurrency_mode_ == ConcurrencyMode::kGlobalLock) {
     return BeginGlobal();
   }
-  if (retired_page_count_.load(std::memory_order_relaxed) != 0) {
-    RetryRetiredPages();
-  }
+  MaybeRetryRetiredPages();
   return BeginCrabbing();
 }
 
@@ -525,9 +564,7 @@ auto BPLUSTREE_TYPE::Begin(const KeyType &key) -> INDEXITERATOR_TYPE {
   if (concurrency_mode_ == ConcurrencyMode::kGlobalLock) {
     return BeginGlobal(key);
   }
-  if (retired_page_count_.load(std::memory_order_relaxed) != 0) {
-    RetryRetiredPages();
-  }
+  MaybeRetryRetiredPages();
   return BeginCrabbing(key);
 }
 
@@ -565,9 +602,7 @@ auto BPLUSTREE_TYPE::GetRootPageId() -> page_id_t {
   if (concurrency_mode_ == ConcurrencyMode::kGlobalLock) {
     return GetRootPageIdGlobal();
   }
-  if (retired_page_count_.load(std::memory_order_relaxed) != 0) {
-    RetryRetiredPages();
-  }
+  MaybeRetryRetiredPages();
   return GetRootPageIdCrabbing();
 }
 
@@ -643,6 +678,124 @@ auto BPLUSTREE_TYPE::GetValueCrabbing(const KeyType &key, std::vector<ValueType>
   }
   result->push_back(leaf->ValueAt(index));
   return true;
+}
+
+FULL_INDEX_TEMPLATE_ARGUMENTS
+auto BPLUSTREE_TYPE::GetValueOlc(const KeyType &key, std::vector<ValueType> *result) -> bool {
+  BUSTUB_ENSURE(result != nullptr, "GetValue requires a result vector");
+  result->clear();
+  if (epoch_reclaimer_ == nullptr) {
+    olc_read_fallbacks_.fetch_add(1, std::memory_order_relaxed);
+    return GetValueCrabbing(key, result);
+  }
+
+  auto epoch_guard = epoch_reclaimer_->TryEnter();
+  if (!epoch_guard.has_value()) {
+    // All epoch slots are occupied. Do not block; fall back to the latched path.
+    olc_read_fallbacks_.fetch_add(1, std::memory_order_relaxed);
+    return GetValueCrabbing(key, result);
+  }
+
+  using PinnedPage = std::pair<OptimisticReadPageGuard, uint64_t>;
+  for (int attempt = 0; attempt < olc_max_attempts_; ++attempt) {
+    olc_read_attempts_.fetch_add(1, std::memory_order_relaxed);
+    bool retry = false;
+    bool found = false;
+    std::optional<ValueType> value;
+
+    {
+      std::vector<PinnedPage> pinned;
+      pinned.reserve(4);
+
+      auto header_guard = bpm_->CheckedOptimisticReadPage(header_page_id_);
+      if (!header_guard.has_value()) {
+        retry = true;
+      } else {
+        OlcPageSnapshot header_snapshot;
+        const auto header_version = SnapshotStablePage(*header_guard, &header_snapshot);
+        if (!header_version.has_value()) {
+          retry = true;
+        } else {
+          const auto *header = reinterpret_cast<const BPlusTreeHeaderPage *>(header_snapshot.bytes);
+          page_id_t page_id = header->root_page_id_;
+          pinned.emplace_back(std::move(*header_guard), *header_version);
+          while (!retry && page_id != INVALID_PAGE_ID) {
+            auto page_guard = bpm_->CheckedOptimisticReadPage(page_id);
+            if (!page_guard.has_value()) {
+              retry = true;
+              break;
+            }
+            OlcPageSnapshot page_snapshot;
+            const auto page_version = SnapshotStablePage(*page_guard, &page_snapshot);
+            if (!page_version.has_value()) {
+              retry = true;
+              break;
+            }
+            const auto *page = reinterpret_cast<const BPlusTreePage *>(page_snapshot.bytes);
+            if (page->GetSize() < 0 || page->GetSize() > page->GetMaxSize()) {
+              retry = true;
+              break;
+            }
+            if (!page->IsLeafPage()) {
+              const auto *internal = reinterpret_cast<const InternalPage *>(page_snapshot.bytes);
+              if (internal->GetSize() <= 0) {
+                retry = true;
+                break;
+              }
+              const page_id_t child = internal->Lookup(key, comparator_);
+              if (child == INVALID_PAGE_ID) {
+                retry = true;
+                break;
+              }
+              pinned.emplace_back(std::move(*page_guard), *page_version);
+              page_id = child;
+              continue;
+            }
+
+            const auto *leaf = reinterpret_cast<const B_PLUS_TREE_LEAF_PAGE_TYPE *>(page_snapshot.bytes);
+            const int size = leaf->GetSize();
+            const int index = leaf->KeyIndex(key, comparator_);
+            if (index >= 0 && index < size && comparator_(leaf->KeyAt(index), key) == 0 &&
+                !leaf->IsTombstoned(index)) {
+              found = true;
+              value.emplace(leaf->ValueAt(index));
+            } else {
+              found = false;
+              value.reset();
+            }
+            pinned.emplace_back(std::move(*page_guard), *page_version);
+            page_id = INVALID_PAGE_ID;
+          }
+        }
+      }
+
+      if (!retry) {
+        for (auto &entry : pinned) {
+          const uint64_t current = entry.first.GetVersion();
+          if ((current & 1ULL) != 0 || current != entry.second) {
+            retry = true;
+            break;
+          }
+        }
+      }
+      if (!retry) {
+        // Linearization point: every header/path/leaf version recorded above was
+        // still unchanged (and even) after the leaf value was copied.
+        result->clear();
+        if (found && value.has_value()) {
+          result->push_back(*value);
+        }
+        return found;
+      }
+    }
+
+    olc_read_retries_.fetch_add(1, std::memory_order_relaxed);
+    std::this_thread::yield();
+  }
+
+  epoch_guard.reset();
+  olc_read_fallbacks_.fetch_add(1, std::memory_order_relaxed);
+  return GetValueCrabbing(key, result);
 }
 
 FULL_INDEX_TEMPLATE_ARGUMENTS
@@ -1855,6 +2008,18 @@ void BPLUSTREE_TYPE::RetirePage(page_id_t page_id) {
   if (page_id == INVALID_PAGE_ID) {
     return;
   }
+  if (concurrency_mode_ == ConcurrencyMode::kOlc) {
+    if (epoch_reclaimer_ != nullptr) {
+      // Never call BufferPoolManager::DeletePage() directly from the OLC path:
+      // an epoch reader may still be traversing the unlinked page.
+      epoch_reclaimer_->Retire(page_id);
+      return;
+    }
+    std::lock_guard<std::mutex> lock(retired_pages_mutex_);
+    retired_pages_.push_back(page_id);
+    retired_page_count_.store(retired_pages_.size(), std::memory_order_relaxed);
+    return;
+  }
   if (!bpm_->DeletePage(page_id)) {
     std::lock_guard<std::mutex> lock(retired_pages_mutex_);
     retired_pages_.push_back(page_id);
@@ -1889,6 +2054,21 @@ void BPLUSTREE_TYPE::RetryRetiredPages() const {
     std::lock_guard<std::mutex> lock(retired_pages_mutex_);
     retired_pages_.insert(retired_pages_.end(), still_pending.begin(), still_pending.end());
     retired_page_count_.store(retired_pages_.size(), std::memory_order_relaxed);
+  }
+}
+
+FULL_INDEX_TEMPLATE_ARGUMENTS
+void BPLUSTREE_TYPE::MaybeRetryRetiredPages() const {
+  if (concurrency_mode_ == ConcurrencyMode::kOlc) {
+    if (epoch_reclaimer_ != nullptr) {
+      epoch_reclaimer_->TryReclaim();
+    }
+    if (retired_page_count_.load(std::memory_order_relaxed) == 0) {
+      return;
+    }
+  }
+  if (retired_page_count_.load(std::memory_order_relaxed) != 0) {
+    RetryRetiredPages();
   }
 }
 

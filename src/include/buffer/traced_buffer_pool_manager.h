@@ -36,6 +36,14 @@ class TracedBufferPoolManager {
     return bpm_->ReadPage(page_id, access_type);
   }
 
+  auto CheckedOptimisticReadPage(page_id_t page_id, AccessType access_type = AccessType::Unknown)
+      -> std::optional<OptimisticReadPageGuard> {
+    reads_++;
+    return bpm_->CheckedOptimisticReadPage(page_id, access_type);
+  }
+
+  auto GetEpochReclaimer() -> EpochReclaimer * { return bpm_->GetEpochReclaimer(); }
+
   auto NewPage() -> page_id_t { return bpm_->NewPage(); }
   auto DeletePage(page_id_t page) -> bool { return bpm_->DeletePage(page); }
 

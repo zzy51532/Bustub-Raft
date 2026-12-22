@@ -12,6 +12,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <memory>
 
 #include "buffer/arc_replacer.h"
@@ -125,6 +126,44 @@ class ReadPageGuard {
 };
 
 /**
+ * @brief An RAII pin for the opt-in OLC point-read experiment.
+ *
+ * Unlike ReadPageGuard, this guard does NOT acquire the frame's shared latch.
+ * It only pins the frame so the buffer pool cannot evict or reuse it while the
+ * caller reads the page and validates the frame's seqlock version. The caller
+ * must not treat the page bytes as stable until the version is validated.
+ */
+class OptimisticReadPageGuard {
+  friend class BufferPoolManager;
+
+ public:
+  OptimisticReadPageGuard() = default;
+  OptimisticReadPageGuard(const OptimisticReadPageGuard &) = delete;
+  auto operator=(const OptimisticReadPageGuard &) -> OptimisticReadPageGuard & = delete;
+  OptimisticReadPageGuard(OptimisticReadPageGuard &&that) noexcept;
+  auto operator=(OptimisticReadPageGuard &&that) noexcept -> OptimisticReadPageGuard &;
+  auto GetPageId() const -> page_id_t;
+  auto GetData() const -> const char *;
+  template <class T>
+  auto As() const -> const T * {
+    return reinterpret_cast<const T *>(GetData());
+  }
+  auto GetVersion() const -> uint64_t;
+  void Drop();
+  ~OptimisticReadPageGuard();
+
+ private:
+  explicit OptimisticReadPageGuard(page_id_t page_id, std::shared_ptr<FrameHeader> frame,
+                                   std::shared_ptr<ArcReplacer> replacer, std::shared_ptr<std::mutex> bpm_latch);
+
+  page_id_t page_id_{INVALID_PAGE_ID};
+  std::shared_ptr<FrameHeader> frame_;
+  std::shared_ptr<ArcReplacer> replacer_;
+  std::shared_ptr<std::mutex> bpm_latch_;
+  bool is_valid_{false};
+};
+
+/**
  * @brief An RAII object that grants thread-safe write access to a page of data.
  *
  * The _only_ way that the BusTub system should interact with the buffer pool's page data is via page guards. Since
@@ -169,6 +208,7 @@ class WritePageGuard {
     return reinterpret_cast<T *>(GetDataMut());
   }
   auto IsDirty() const -> bool;
+  auto GetVersion() const -> uint64_t;
   void Flush();
   void Drop();
   ~WritePageGuard();
@@ -210,6 +250,9 @@ class WritePageGuard {
    * Used when flushing pages to disk.
    */
   std::shared_ptr<DiskScheduler> disk_scheduler_;
+
+  /** @brief True between BeginWriteVersion() and EndWriteVersion() for this guard. */
+  bool version_open_{false};
 
   /**
    * @brief The validity flag for this `WritePageGuard`.

@@ -2,8 +2,9 @@
 #
 # Minimal B+ tree verification runner (WSL/Linux).
 #
-# Runs the five legacy B+ tree tests plus the six W3 concurrent/soak tests for
-# each seed.  It does not modify ci.sh or its existing replication TARGETS.
+# Runs the five legacy B+ tree tests, the six W3 concurrent/soak tests, and the
+# opt-in OLC point-read prototype tests for each seed.  It does not modify
+# ci.sh or its existing replication TARGETS.
 #
 # Exit codes:
 #   0 = all runs passed
@@ -37,13 +38,14 @@ TARGETS=(
   b_plus_tree_iterator_concurrent_test
   b_plus_tree_soak_test
   txn_index_crabbing_test
+  b_plus_tree_olc_test
 )
 
 usage() {
   cat <<'EOF'
 Usage: scripts/linux/run_btree_nightly.sh [options]
 
-Runs the 11 B+ tree tests (5 legacy + 6 concurrent/soak) once per seed with a
+Runs the 12 B+ tree tests (5 legacy + 6 concurrent/soak + 1 OLC prototype) once per seed with a
 per-target timeout and isolated per-run logs.  No automatic retries are done.
 
 Options:
@@ -51,7 +53,7 @@ Options:
                         paths resolve from the repository root).
   --no-build            Do not configure/build; run existing binaries in
                         BUILD_DIR/test.  The directory must already contain all
-                        11 targets (and be built for the selected sanitizer).
+                        12 targets (and be built for the selected sanitizer).
   --seeds "1 2 3"       Seeds to run (space or comma separated; default: "1 2 3").
   --profile ci|nightly  Passed as BTREE_TEST_PROFILE (default: nightly).
   --soak-ms MS          Passed as BTREE_SOAK_MS (default: 60000).
@@ -333,7 +335,7 @@ for target in "${TARGETS[@]}"; do
   fi
 done
 if [ "$MISSING" -ne 0 ]; then
-  printf 'error: %s does not contain all 11 required test targets; run without --no-build or build them first\n' \
+  printf 'error: %s does not contain all 12 required test targets; run without --no-build or build them first\n' \
     "$BUILD_DIR" >&2
   printf 'diagnostics and partial logs: %s\n' "$OUT_DIR" >&2
   exit 2

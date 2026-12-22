@@ -85,10 +85,19 @@ class BPlusTree {
    *
    * kGlobalLock keeps the original single tree_latch_ implementation and is
    * useful as a baseline/fallback. kCrabbing uses per-page lock coupling and
-   * defaults for all callers. kOlc is reserved for the optimistic path; this
-   * revision deliberately executes it through the pessimistic crabbing path.
+   * defaults for all callers. kOlc is an opt-in experimental mode: GetValue()
+   * uses optimistic point-read validation with crabbing fallback, while writes
+   * and iterators remain latch-crabbing ("optimistic readers + pessimistic
+   * writers"). It is not a full read/write OLC implementation.
+   *
+   * Intentional prototype boundary: atomic frame versions detect concurrent
+   * modification, but ordinary page-payload reads/writes are still unsynchronized
+   * in the C++ memory model and are not race-free under TSan. Do not describe
+   * this mode as a TSan-clean OLC implementation.
    */
   enum class ConcurrencyMode { kGlobalLock, kCrabbing, kOlc };
+
+  static constexpr int kOlcDefaultMaxAttempts = 8;
 
   explicit BPlusTree(std::string name, page_id_t header_page_id, BufferPoolManager *buffer_pool_manager,
                      const KeyComparator &comparator, int leaf_max_size = LEAF_PAGE_SLOT_CNT,
@@ -122,6 +131,16 @@ class BPlusTree {
   auto Begin(const KeyType &key) -> INDEXITERATOR_TYPE;
 
   auto GetConcurrencyMode() const -> ConcurrencyMode { return concurrency_mode_; }
+
+  // OLC point-read experiment counters (monotonic; mostly for tests/metrics).
+  // BUSTUB_OLC_MAX_ATTEMPTS (positive; capped at 1000000) overrides the
+  // per-read attempt budget; default is kOlcDefaultMaxAttempts (8). After the
+  // budget is exhausted, GetValue() releases its epoch guard and falls back to
+  // GetValueCrabbing().
+  auto GetOlcMaxAttempts() const -> int { return olc_max_attempts_; }
+  auto GetOlcReadAttempts() const -> uint64_t { return olc_read_attempts_.load(std::memory_order_relaxed); }
+  auto GetOlcReadRetries() const -> uint64_t { return olc_read_retries_.load(std::memory_order_relaxed); }
+  auto GetOlcReadFallbacks() const -> uint64_t { return olc_read_fallbacks_.load(std::memory_order_relaxed); }
 
   void Print(BufferPoolManager *bpm);
 
@@ -162,10 +181,11 @@ class BPlusTree {
   void RebalanceAfterLeafDelete(const std::vector<page_id_t> &path, page_id_t leaf_page_id);
   void RebalanceInternal(const std::vector<page_id_t> &path, page_id_t page_id);
 
-  // Per-page latch-crabbing implementation (kCrabbing; kOlc currently falls
-  // back here as well).
+  // Per-page latch-crabbing implementation (kCrabbing; kOlc writes/iterators
+  // and the overflow/fallback path of OLC point reads use this too).
   auto IsEmptyCrabbing() const -> bool;
   auto GetValueCrabbing(const KeyType &key, std::vector<ValueType> *result) -> bool;
+  auto GetValueOlc(const KeyType &key, std::vector<ValueType> *result) -> bool;
   auto InsertCrabbing(const KeyType &key, const ValueType &value) -> bool;
   void RemoveCrabbing(const KeyType &key);
   auto BeginCrabbing() -> INDEXITERATOR_TYPE;
@@ -184,6 +204,7 @@ class BPlusTree {
   void PropagateInternalUnderflow(WritePath &path, std::optional<WritePageGuard> &header_guard, page_id_t page_id);
   void RetirePage(page_id_t page_id);
   void RetryRetiredPages() const;
+  void MaybeRetryRetiredPages() const;
 
   void ToGraph(page_id_t page_id, const BPlusTreePage *page, std::ofstream &out);
 
@@ -199,11 +220,16 @@ class BPlusTree {
   int internal_max_size_;
   int internal_min_size_;
   page_id_t header_page_id_;
+  EpochReclaimer *epoch_reclaimer_{nullptr};
+  int olc_max_attempts_{kOlcDefaultMaxAttempts};
   ConcurrencyMode concurrency_mode_{ConcurrencyMode::kCrabbing};
   mutable std::shared_mutex tree_latch_;
   mutable std::mutex retired_pages_mutex_;
   mutable std::vector<page_id_t> retired_pages_;
   mutable std::atomic<size_t> retired_page_count_{0};
+  mutable std::atomic<uint64_t> olc_read_attempts_{0};
+  mutable std::atomic<uint64_t> olc_read_retries_{0};
+  mutable std::atomic<uint64_t> olc_read_fallbacks_{0};
 };
 
 /**

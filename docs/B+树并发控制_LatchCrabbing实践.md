@@ -4,9 +4,9 @@
 >
 > 行号口径：源码行号按当前工作区文件核对；若后续改动导致漂移，以文件内容为准。
 >
-> 数据口径：基准数字取自最终产物 `artifacts/bench/w4/main/summary.tsv` 与对应 JSON；测试结果按“谁运行的”分别标注。本文档作者没有复跑下列测试与基准，只运行了文档静态检查。
+> 数据口径：基准数字取自最终产物 `artifacts/bench/w4/main/summary.tsv` 与对应 JSON；旧测试/sanitizer 结果按“谁运行的”分别标注。2026-12-21 本轮新增的 OLC prototype 验证单独列在 §2.7 / §4.1，来源为当前会话实际运行的 WSL 测试；未重跑基准，也未运行 OLC 的 sanitizer 全套。
 >
-> 结论边界：本次落地的是**悲观读写 latch crabbing + 叶本地快速路径 + 延迟页回收**，不是 OLC；也不构成“全场景加速 / 生产级”的结论。
+> 结论边界：默认落地仍是**悲观读写 latch crabbing + 叶本地快速路径 + 延迟页回收**；本轮额外提供 **opt-in 的 OLC point-read prototype（optimistic readers + pessimistic writers）**：仅 `BUSTUB_BTREE_CONCURRENCY_MODE=olc` 下的 `GetValue` 点查走乐观版本校验，写、迭代器和范围扫描仍是 crabbing。它不是完整 OLC，也不构成“全场景加速 / 生产级”的结论。版本号原子化只检测并发修改，不能让 payload 的普通读写在 C++/TSan 下变成无数据竞争；**不得声称 OLC 模式 TSan 0 data race 或 sanitizer 全绿**。
 
 ---
 
@@ -57,9 +57,9 @@
 |---|---|---|
 | 未设置 / 空 / `crabbing` / 任何未知值 | `kCrabbing` | 新的读写 crabbing 路径（默认） |
 | `global` | `kGlobalLock` | 原整树锁实现（旧 `*Global` 方法），供 baseline / 回退 |
-| `olc` | `kOlc` | 仅保留枚举与 `GetConcurrencyMode()` 返回值；公开入口只判 `kGlobalLock`，其余都走 crabbing |
+| `olc` | `kOlc` | **实验性 OLC point-read prototype**：`GetValue` 走 `GetValueOlc`（header/路径/叶版本校验、重试、失败后回退 `GetValueCrabbing`）；`Insert`/`Remove`/迭代器/`IsEmpty`/`Begin` 仍走 crabbing。`BUSTUB_OLC_MAX_ATTEMPTS` 可调整每轮点查尝试上限（默认 8，正整数，上限 1,000,000） |
 
-也就是说，`olc` **没有**实现页版本、header 版本、乐观读、校验重试或 epoch 回收；`GetConcurrencyMode()` 可能返回 `kOlc`，运行时实际仍是 crabbing。未知环境变量静默回退，不打印告警。`GetConcurrencyMode()` 见 [b_plus_tree.h:124](../src/include/storage/index/b_plus_tree.h#L124)。
+`olc` 只覆盖点查，**不是**完整 OLC：没有乐观写、没有范围扫描/迭代器乐观下降，不改变页/WAL/快照磁盘格式。`GetConcurrencyMode()` 返回 `kOlc` 表示进入该实验分支，不表示全树 OLC。未知环境变量静默回退，不打印告警；模式在构造时只解析一次。`GetConcurrencyMode()` 定义见 [b_plus_tree.h](../src/include/storage/index/b_plus_tree.h)。
 
 ### 2.2 读路径：read-crabbing 与 guard 移交
 
@@ -162,7 +162,9 @@
 
 独立审查曾发现并修复一处真泄漏：`PropagateInternalUnderflow` 中两个**无向上传播**的内部合并分支漏调 `RetirePage`，导致被合并页既不可达又没有被 `DeletePage`。当前代码在合并到左兄弟/右兄弟分支均已调用 `RetirePage`（[b_plus_tree.cpp:1803](../src/storage/index/b_plus_tree.cpp#L1803)、[b_plus_tree.cpp:1830](../src/storage/index/b_plus_tree.cpp#L1830)）。W7 子代理临时探针报告该泄漏从 3 页降到 0；仓库内对应回归是 `BPlusTreeStructuralTest.PageReclamationRegression`（[b_plus_tree_structural_conflict_test.cpp:532](../test/storage/b_plus_tree_structural_conflict_test.cpp#L532)），用 `CountingDiskManager` 统计真实 `DeletePage` 并以 `NewPage` 探针核对分配/可达/删除账目。
 
-**生命周期限制**：`RetryRetiredPages` 在 `BPlusTree` 析构时还会通过 `bpm_` 调 `DeletePage`；必须保证外部 `BufferPoolManager`（以及其 `DiskManager`）的生命周期覆盖 `BPlusTree`。如果外部提前销毁 BPM，再构造/析构树或访问树会触及悬空引用——当前实现没有 epoch/独立回收器兜底。
+**生命周期限制**：`RetryRetiredPages` 在 `BPlusTree` 析构时还会通过 `bpm_` 调 `DeletePage`；必须保证外部 `BufferPoolManager`（以及其 `DiskManager`）的生命周期覆盖 `BPlusTree`。如果外部提前销毁 BPM，再构造/析构树或访问树会触及悬空引用——默认 crabbing/global 的 `retired_pages_` 路径没有 epoch/独立回收器兜底（OLC 实验分支的 epoch 归属见下一段）。
+
+**OLC 实验分支的回收差异（2026-12-21 增补）**：当 `concurrency_mode_ == kOlc` 时，`RetirePage` 不再直接调用 `bpm_->DeletePage`，也不使用默认 `retired_pages_` 队列，而是调用 BPM 持有的 `EpochReclaimer::Retire(page_id)`。`EpochReclaimer` 在 `TryReclaim()` 时推进全局 epoch、扫描全部活跃读者槽位，仅对“retire epoch 小于所有活跃读者 epoch”的记录调用回调（BPM 传入的 `DeletePage`）；若 `DeletePage` 因仍有 pin 返回 `false`，记录保留并在之后重试。读者退出最外层 `EpochGuard` 时会顺手尝试回收；树的入口、析构和 BPM 析构也会尝试。默认 crabbing/global 路径继续使用上面的 `retired_pages_` + pin 计数逻辑，未被替换。
 
 ### 2.6 迭代器与扫描语义：hand-over-hand、弱一致
 
@@ -182,21 +184,49 @@
 - `IsEmptyCrabbing` 使用同样的后继叶 hand-over-hand 读法，因此与并发写同时调用时是弱一致的“当时观察到的叶链上没有活记录”，不能当作全树时刻快照。
 - `operator==`/`operator!=` 比较 `page_id_` 与 `index_`（[index_iterator.h:51](../src/include/storage/index/index_iterator.h#L51)）；到达 End 时二者复位，与默认 `End()` 相等。
 
+### 2.7 OLC point-read prototype（2026-12-21，opt-in 实验）
+
+**准确定位**：这是 **“OLC point-read prototype / optimistic readers + pessimistic writers”**，不是完整 OLC 索引。第一阶段只让 `GetValue` 点查走乐观读；`Insert` / `Remove`、`Begin` / `Begin(key)` / `IndexIterator`、`IsEmpty`、`GetRootPageId` 仍沿用 crabbing。默认 `kCrabbing` 和 `kGlobalLock` 的行为不变；`BUSTUB_BTREE_CONCURRENCY_MODE=olc` 才进入该分支。没有修改磁盘页布局、WAL、快照或恢复格式。
+
+实现分为三层：
+
+1. **内存 seqlock 版本（FrameHeader）**：[`buffer_pool_manager.h`](../src/include/buffer/buffer_pool_manager.h) 的 `FrameHeader` 增加 `std::atomic<uint64_t> version_{0}`。偶数表示稳定，奇数表示写者修改中；`FrameHeader::Reset()` 将版本重置为 0。`WritePageGuard` 构造持页写 latch 后调用 `BeginWriteVersion()` 把版本从偶数变奇数，`Drop()` 在释放页写 latch 前调用 `EndWriteVersion()` 返回偶数；move 构造/赋值转移“版本仍打开”的所有权，重复 `Drop()` 不重复递增版本。header 页使用同一个 `WritePageGuard`，因此 header 的 `root_page_id_` 修改也自动受版本保护。
+2. **乐观读 guard**：[`page_guard.h`](../src/include/storage/page/page_guard.h) / [`page_guard.cpp`](../src/storage/page/page_guard.cpp) 新增 `OptimisticReadPageGuard`，`BufferPoolManager::CheckedOptimisticReadPage()` 只 pin frame、不拿 `FrameHeader::rwlatch_` 的共享 latch（保持 pin 防止驱逐/复用；获取失败返回 `std::nullopt`）。guard 提供 `GetVersion()`、`GetData()`/`As<T>()`，move/Drop 正确维护 pin，并暴露版本读取供校验。
+3. **Epoch 延迟回收**：新增 [`epoch_reclaimer.h`](../src/include/buffer/epoch_reclaimer.h) 与 [`epoch_reclaimer.cpp`](../src/buffer/epoch_reclaimer.cpp)，由 `BufferPoolManager` 持有并传给树（实现类名为 `EpochReclaimer`，头文件提供 `EpochManager` / `EpochGuard` 等价别名；归 BPM 所有，因为 `DeletePage` 回调和 frame 生命周期属于 BPM）。读者通过 `EpochReclaimer::TryEnter()` 获取 `EpochGuard`；线程槽位首次按需注册，嵌套 guard 复用外层槽位并在最外层退出时才清空槽位。槽位耗尽时 `TryEnter()` 返回 `std::nullopt`，OLC 点查随即回退到带 latch 的 `GetValueCrabbing()`，不会阻塞在 epoch 分配上。回收时 `TryReclaim()` 在 `slots_mutex_ -> retire_mutex_` 固定锁序下推进 epoch、扫描活跃槽位的最小 epoch，区分可回收/仍需等待的记录；回调在锁外执行。若 `DeletePage()` 返回 `false`（例如仍有外部 pin），记录重新入队等待下次尝试。`BPlusTree::~BPlusTree()` 和 `BufferPoolManager::~BufferPoolManager()` 会在自身仍存活时再尝试一次回收；窗口外的外部生命周期约束仍是“BPM/DiskManager 必须比树活得久”。
+
+**`GetValueOlc` 点查流程**（[`b_plus_tree.cpp`](../src/storage/index/b_plus_tree.cpp)）：
+
+1. 清空本地结果，`TryEnter()` 获取 epoch guard；无槽位则直接回退 crabbing（记录 fallback）。
+2. 每轮尝试先乐观 pin header：读版本必须为偶数，用 `memcpy` 把整个 `BUSTUB_PAGE_SIZE`（8192 字节）拷贝到 `alignas(64)` 的本地栈快照，再读版本确认未变且仍为偶数；只有确认稳定后才在这份快照上解析 `root_page_id_`，并把 header 的 `(guard, version)` 保留在 pinned 列表。live page 不调用任何 page accessor。
+3. 从 root 开始逐层乐观 pin：每页按同样顺序做“偶数开始版本 → `memcpy` 整个 `BUSTUB_PAGE_SIZE` 到本地对齐快照 → 结束版本相等且偶数”，然后只在快照上解析 `GetSize()` / `IsLeafPage()` / `Lookup(key)` / `KeyIndex` / `KeyAt` / `ValueAt` / `IsTombstoned`；内部页的 `child_id` 或叶页命中结果/value 复制到局部变量。所有路径 guard 保留到整轮结束；空树（root 为 `INVALID_PAGE_ID`）也走 header 快照与版本复核。
+4. 叶结果先放局部 `std::optional<ValueType>`，不写入调用方 `result`；随后重新检查 header、路径和叶所有已记录 guard 的当前版本等于记录的偶数版本。`GetSize() < 0` / `> GetMaxSize()`、内部页空 size、`child == INVALID_PAGE_ID` 等防御性检查也全部针对本地快照。
+5. 任一 fetch 失败、版本奇数、`GetSize()` 越界（防御性）或任何版本变化都释放本轮 pinned guard 并重试；尝试达到上限（默认 8，可用 `BUSTUB_OLC_MAX_ATTEMPTS` 调整）后释放 epoch guard，再调用 `GetValueCrabbing()` 回退。
+6. 只有全部版本复核通过才把局部结果拷入 `result` 并返回；因此不会返回部分路径结果。计数器 `GetOlcReadAttempts()`、`GetOlcReadRetries()`、`GetOlcReadFallbacks()` 存在于 `BPlusTree` 供测试/观测。
+
+**必须诚实保留的边界与风险**：
+
+- 原子版本只能让读者在事后检测到“可能看过并发写者”并重试；它**不等于**对 payload 的普通读写加锁。乐观读者读取页内普通字段、写者通过 `WritePageGuard` 修改普通字段时，在 C++ 内存模型和 TSan 下仍是数据竞争（即使最终版本校验失败而丢弃结果）。因此没有、也不应声称 OLC 模式是 TSan 0 data race 或 sanitizer 全绿；§4.1 的 W7 sanitizer 结论仅属于旧 crabbing 目标，不适用于本 OLC 实验。
+- 为避免在版本校验前解析 live page 触发断言/越界，当前原型每个路径页拷贝完整固定大小 8192 字节快照（不是按页实际长度优化），解析只发生在本地快照上。快照拷贝本身仍读取 live payload，C++/TSan 数据竞争边界不变；没有做 OLC 性能基准，不能据此声称性能提升。
+- 写者继续使用悲观页 latch；没有乐观写、没有迭代器/范围扫描/`IsEmpty` 的乐观下降，也没有 B-link、页 ID 复用处理或完整 OLC 的复杂路径版本树。目前 BPM 页 ID 单调递增，epoch 防的是读者仍在使用旧页时被提前回收，不是页 ID 复用代际。
+- 槽位默认 `kDefaultSlots = 64`，嵌套同线程共享槽位；线程槽位按线程局部记录注册，线程退出/重入时复用或释放；若并发读者超过槽位则 OLC 点查回退 crabbing（不是错误）。
+- 该实验没有覆盖基准性能结论；新测试只验证版本/guard、乐观读重试/回退、slot/epoch 生命周期、根内部/叶分裂合并下的稳定键读取和延迟回收。`scripts/linux/ci.sh` 未改未跑；`scripts/linux/run_btree_nightly.sh` 的 `TARGETS` 从 11 个增为 12 个（新增 `b_plus_tree_olc_test`，未加入默认 `ci.sh`）。
+
 ---
 
 ## 3. 已知边界与未做项
 
 | 项目 | 现状 / 限制 |
 |---|---|
-| OLC（乐观锁耦合） | **未实现**。`kOlc` 只是保留枚举：没有页版本/header 版本、没有乐观读与校验失败重试、没有 epoch/延迟回收；`BUSTUB_BTREE_CONCURRENCY_MODE=olc` 实际仍走 crabbing。按 Phase 3 计划需结合基准决定，本轮未做 |
+| OLC（乐观锁耦合） | **仅实现 opt-in 的 OLC point-read prototype**：`GetValue` 有 FrameHeader/header 版本、乐观 pin 读、校验重试、epoch 延迟回收与失败回退 `GetValueCrabbing`；写、迭代器、范围扫描、`IsEmpty`、`GetRootPageId` 不做乐观下降，故不是完整 OLC。仅由 `BUSTUB_BTREE_CONCURRENCY_MODE=olc` 启用；默认仍 crabbing。详见 §2.7 |
 | `internal_max_size_ < 3`（尤其 `= 2`） | 不支持多级单孩子内部链；触发 `BUSTUB_ENSURE(false, "single-child internal chain cannot be rebalanced safely")`。默认配置（511）及本轮新增测试/基准使用 `>= 3`；本改造没有让任意小扇出都通用 |
 | `NumTombs > 0` 的 Remove | 保守地 `retain_full_path`，整条路径 + header X 保留到完成，并发度下降；基准 `writeheavy_uniform_t2`（tombstones=2）出现总吞吐回退。默认 `BPlusTreeIndex` 用 `NumTombs=0`；`NumTombs=1/2/3` 和 `-1` 只由显式模板实例/测试/基准覆盖 |
 | `kGlobalLock`（旧实现） | 只作为 baseline / 回退；旧 `BeginGlobal`/`BeginGlobal(key)` 在局部 guard 存活时用 page-id 构造器再次 `ReadPage` 同一页，旧迭代器并发扫描压力下的重入/自锁风险仍在（非新默认路径）。旧分裂 Drop 重取、旧 rebalance 忽略 `DeletePage` 返回值也仅在该模式保留 |
 | 构造后修改环境变量 | 模式在 `BPlusTree` 构造时解析一次；之后改 `BUSTUB_BTREE_CONCURRENCY_MODE` 不影响已构造实例。未知值静默回退 crabbing，无告警 |
-| `GetConcurrencyMode()` 与 `olc` | `olc` 下 getter 返回 `kOlc`，但不代表 OLC 生效 |
-| 析构与 BPM 生命周期 | 析构会重试退休队列；外部必须保证 `BufferPoolManager`/`DiskManager` 比 `BPlusTree` 活得久，否则存在理论悬空访问风险；没有独立 epoch 回收 |
-| Sanitizer（W7 独立聚焦验证） | ASan：仅 `b_plus_tree_structural_conflict_test` 5/5 PASS（0 条 ASan/LSan 诊断）；TSan：在 `detect_deadlocks=0` 下 6 个聚焦目标通过、0 data race，但**默认 lock-order 检测并非全绿**（`concurrency_model` 报 8005 条 `lock-order-inversion`、rc=66，W7 归因于小 BPM frame 地址复用的锁图噪音，未发现实际跨线程 ABBA/无挂死）；UBSan：构建成功，运行被既有 `bigint_type.cpp:275` misaligned load 阻塞（rc=1），B+ 树逻辑未完成验证。均不是全量 sanitizer 矩阵，详见 §4.1 |
-| 默认 CI 与脚本入口 | **未改** `scripts/linux/ci.sh`（相邻复制层的 target 口径/计数未动），未运行 `ci.sh`；新增独立 `scripts/linux/run_btree_nightly.sh` 入口，支持 `--sanitizer asan|tsan|ubsan` 选项。TSan 模式做 data-race 检测，lock-order 另由 watchdog/静态审查覆盖（W6 已把 `detect_deadlocks=0` 同步到 `TSAN_OPTIONS`，脚本 TSan 整套未重跑） |
+| `GetConcurrencyMode()` 与 `olc` | `olc` 下 getter 返回 `kOlc`，表示进入 OLC point-read 实验分支；写和迭代器仍走 crabbing，不代表完整 OLC |
+| 析构与 BPM 生命周期 | 析构会重试退休队列（OLC 走 `EpochReclaimer::TryReclaim`，其余走 `RetryRetiredPages`）；外部必须保证 `BufferPoolManager`/`DiskManager` 比 `BPlusTree` 活得久，否则存在理论悬空访问风险。OLC 的 epoch reclaimer 由 BPM 持有；槽位耗尽回退 crabbing，不阻塞等待槽位 |
+| OLC 的数据竞争边界 | FrameHeader 版本是原子字段，但 payload 的普通读写没有页 latch 保护；C++/TSan 下仍可能构成数据竞争（即使版本校验后重试/回退）。**没有运行、也不声称 OLC 模式 TSan 0 data race 或 sanitizer 全绿**；旧 W7 sanitizer 结果只覆盖旧 crabbing 目标，不能套用 |
+| Sanitizer（W7 独立聚焦验证；旧 crabbing 目标） | ASan：仅 `b_plus_tree_structural_conflict_test` 5/5 PASS（0 条 ASan/LSan 诊断）；TSan：在 `detect_deadlocks=0` 下 6 个聚焦目标通过、0 data race，但**默认 lock-order 检测并非全绿**（`concurrency_model` 报 8005 条 `lock-order-inversion`、rc=66，W7 归因于小 BPM frame 地址复用的锁图噪音，未发现实际跨线程 ABBA/无挂死）；UBSan：构建成功，运行被既有 `bigint_type.cpp:275` misaligned load 阻塞（rc=1），B+ 树逻辑未完成验证。均不是全量 sanitizer 矩阵，详见 §4.1；本轮未重跑，也不覆盖 OLC 模式 |
+| 默认 CI 与脚本入口 | `scripts/linux/ci.sh` **未改**、未运行（相邻复制层的 target 口径/计数未动）；独立 `scripts/linux/run_btree_nightly.sh` 的 `TARGETS` 在本轮 OLC 实施后为 **12 个**（原 11 个 + `b_plus_tree_olc_test`），支持 `--sanitizer asan|tsan|ubsan` 选项。TSan 模式做 data-race 检测，lock-order 另由 watchdog/静态审查覆盖（W6 已把 `detect_deadlocks=0` 同步到 `TSAN_OPTIONS`，脚本 TSan 整套未重跑） |
 | B-link 等替代结构 | 未实现 B-link 内部页高键/右链，也没有改内部页物理格式；当前所有锁协议建立在现有 BusTub 页布局和 guard 上 |
 | 一致性与覆盖范围 | 没有把迭代器/`IsEmpty` 提升为快照或强一致语义；测试只覆盖特定 seed/profile/规模，见 §4；不承诺生产级或任意平台/负载下的线性扩展 |
 
@@ -206,7 +236,7 @@
 
 ### 4.1 测试结果（按来源标注）
 
-**源码用例数核对**：以下新测试文件中 `TEST(...)` 宏共 **18 个**（4+5+3+4+1+1），旧 B+ 树 5 个测试文件共 **18 个**（4+3+4+1+6），事务索引的 `txn_index_test` 5 个、`txn_index_concurrent_test` 3 个。通过结果如下：
+**源码用例数核对**：以下原有并发新测试文件中 `TEST(...)` 宏共 **18 个**（4+5+3+4+1+1）；本轮新增的 `b_plus_tree_olc_test.cpp` 另有 **10 个**，合计 **28 个**。旧 B+ 树 5 个测试文件共 **18 个**（4+3+4+1+6），事务索引的 `txn_index_test` 5 个、`txn_index_concurrent_test` 3 个。W6/W7 历史结果与 2026-12-21 OLC 实施结果分别标注：
 
 | 目标 / 测试文件 | 用例数 | 覆盖重点 | 通过结果与来源 |
 |---|---:|---|---|
@@ -216,10 +246,11 @@
 | [b_plus_tree_iterator_concurrent_test.cpp](../test/storage/b_plus_tree_iterator_concurrent_test.cpp) | 4 | 稳定扫描精确性、结构抖动下弱一致扫描、叶被 pin 时合并、空树/下界边界 | 4/4 PASS（W1/W3；W6 smoke PASS，5s） |
 | [b_plus_tree_soak_test.cpp](../test/storage/b_plus_tree_soak_test.cpp) | 1 | `SeededMixedOperations`：种子化混合负载 + 结束时 `CheckTree` | 1/1 PASS（W1/W3 报告约 1.7–2.1 s，默认 1500 ms；W6 smoke `--profile ci --soak-ms 300` 下 PASS，日志 elapsed 0s） |
 | [txn_index_crabbing_test.cpp](../test/txn/txn_index_crabbing_test.cpp) | 1 | `BPlusTreeIndex` 适配器层并发 InsertEntry/DeleteEntry/ScanKey/迭代器 | 1/1 PASS（W1/W3；W6 smoke PASS，0s） |
+| [b_plus_tree_olc_test.cpp](../test/storage/b_plus_tree_olc_test.cpp) | 10 | 版本奇偶/guard move/drop/重复释放、header 版本、乐观 guard pin、epoch 嵌套/槽位耗尽/回调失败重试、BPM pin 导致 `DeletePage=false`、OLC 重试成功/超限回退、并发根抖动稳定键点查、树退休页等待 epoch 读者 | **10/10 PASS**（2026-12-21 本轮会话在 WSL 运行；见下方 OLC 验证段落） |
 | 旧 B+：`b_plus_tree_insert_test` / `delete_test` / `tombstone_test` / `sequential_scale_test` / `concurrent_test` | 4 / 3 / 4 / 1 / 6 | 旧功能/乐观写/墓碑/规模/并发回归 | 4/4、3/3、4/4、1/1、6/6（W1 子代理报告，默认 crabbing；`concurrent` 另做多次 repeat；W6 smoke PASS，日志 elapsed 0/0/0/5/39s） |
 | `txn_index_test` / `txn_index_concurrent_test` | 5 / 3 | 既有事务索引 SQL 层回归 | 5/5、3/3（W1 报告；**不在** 11 个 nightly smoke 目标内） |
 
-- **新测试合计 18 个用例**（4+5+3+4+1+1），W1/W3 报告全部通过。
+- **原有新测试合计 18 个用例**（4+5+3+4+1+1），W1/W3 报告全部通过；2026-12-21 新增 OLC 用例 10 个，总计 28 个，本轮 OLC 结果见下。
 - **W6 nightly smoke**：运行命令
   `bash scripts/linux/run_btree_nightly.sh --build-dir build-btree-tests --no-build --seeds 20261218 --profile ci --soak-ms 300 --out /var/tmp/btree_nightly_smoke`
   结果在 `/var/tmp/btree_nightly_smoke/summary.txt`：11 个目标（5 个旧 B+ + 6 个新增）全部 `PASS`，总耗时约 92s。本文档作者核对了该 summary 的 11 行 PASS 与各目标 elapsed；完整日志在 `/var/tmp/btree_nightly_smoke/logs/seed-20261218/`。
@@ -230,7 +261,12 @@
   - **TSan 默认 lock-order 检测并非全绿（必须单列）**：不加 `detect_deadlocks=0` 时，`b_plus_tree_concurrency_model_test` 报 **8005 条 `lock-order-inversion (potential deadlock)`**，退出码 66；告警全部定位在 [`page_guard.cpp:210`](../src/storage/page/page_guard.cpp#L210) / [`page_guard.cpp:43`](../src/storage/page/page_guard.cpp#L43) 的 `FrameHeader::rwlatch_`。W7 分析：TSan 按 frame 地址建锁图，而小 BPM 会复用 frame 地址；`InsertCrabbing` 持叶取新右页（[b_plus_tree.cpp:1242](../src/storage/index/b_plus_tree.cpp#L1242)）与 `TryLeafLocalPrelude` 的 parent→child（[b_plus_tree.cpp:728](../src/storage/index/b_plus_tree.cpp#L728)）跨时间构成环，样本中环的两条边由同一线程在不同时间取得；运行无挂死、0 data race，W7 未发现实际跨线程 ABBA。这是已知的锁图噪音，需单列/进一步消噪，**不能写成“TSan 零告警”**，也不能只凭该默认报错判定存在真实死锁。
   - **UBSan**：`build-ubsan` 构建成功，但运行 rc=1，立即在既有 [`src/type/bigint_type.cpp:275`](../src/type/bigint_type.cpp#L275) 报 `runtime error: load of misaligned address ...`（调用链 `BigintType::DeserializeFrom ← GenericKey<8>::ToValue ← GenericComparator<8>::operator()`，位于 `CheckTree` 比较路径）。该文件不是本次改动；UBSan 下 B+ 树逻辑**未完成完整验证**，不能称通过。
   - **脚本口径**：`scripts/linux/run_btree_nightly.sh` 的 TSan 模式做 data-race 检测，lock-order 另由 watchdog/静态审查覆盖；W6 已把 `detect_deadlocks=0` 同步进其 `TSAN_OPTIONS`，并完成 `bash -n`/`--help`/缺失构建目录的轻量路径检查，但未用它重跑 TSan 整套。上述 TSan 结果是 W7 独立运行，**不是**“脚本 TSan 整套已重跑”。
-- **仍未覆盖**：`scripts/linux/ci.sh` 未修改也未运行；W6 smoke 只覆盖单个 seed（`20261218`）、`ci` profile、`soak-ms=300` 的一次冒烟，不是完整 nightly 矩阵，也不等于所有 seed/平台通过；sanitizer 只覆盖 W7 上述聚焦目标，不是 11 个目标 × 多 seed 的全量矩阵。
+- **2026-12-21 OLC prototype 验证（本轮会话实际运行，WSL Ubuntu，`build-btree-tests`，`RelWithDebInfo`）**：
+  - `./build-btree-tests/test/b_plus_tree_olc_test --gtest_brief=1`：**10/10 PASS**（约 38 ms，快照修正后重跑）；覆盖 §2.7 所列版本/guard/快照解析/重试/回退/epoch/并发根抖动/延迟回收。
+  - 默认模式 nightly smoke：`bash scripts/linux/run_btree_nightly.sh --build-dir build-btree-tests --no-build --seeds 20261218 --profile ci --soak-ms 1000 --out /tmp/btree_snapshot_default` → **`RESULT: PASS (12/12, elapsed=77s)`**（12 个目标，包含原 11 个与新增 OLC 目标；OLC 目标内部用 `ScopedEnv` 切到 `olc` 做其自身用例）。
+  - OLC 模式整组 smoke：`BUSTUB_BTREE_CONCURRENCY_MODE=olc bash scripts/linux/run_btree_nightly.sh --build-dir build-btree-tests --no-build --seeds 20261218 --profile ci --soak-ms 1000 --out /tmp/btree_snapshot_olc` → **`RESULT: PASS (12/12, elapsed=78s)`**。日志在 `/tmp/btree_snapshot_default/`、`/tmp/btree_snapshot_olc/`（临时目录，非仓库文件）。
+  - `bash -n scripts/linux/run_btree_nightly.sh` 通过；`scripts/linux/ci.sh` 未修改也未运行；没有运行全量 `ctest` 或基准，也没有把 OLC 用例跑过 sanitizer。上述只是单 seed（`20261218`）、`ci` profile、`soak-ms=1000` 的 smoke，不是多 seed nightly 或性能结论。
+- **仍未覆盖**：`scripts/linux/ci.sh` 未修改也未运行；W6 的历史 smoke 只覆盖旧的 11 个目标、单 seed（`20261218`）、`ci` profile、`soak-ms=300` 的一次冒烟，不是完整 nightly 矩阵，也不等于所有 seed/平台通过；sanitizer 只覆盖 W7 上述旧 crabbing 聚焦目标，不是全目标 × 多 seed 的全量矩阵。**OLC prototype 未运行 TSan/ASan/UBSan；其原子版本不消除 payload 普通读写在 C++/TSan 下的数据竞争，不能声称 OLC TSan 0 data race 或 sanitizer 全绿。**
 
 ### 4.2 基准条件与复现
 
@@ -295,8 +331,8 @@
 1. **为什么整棵树一把锁（约 20 秒）**：原实现每棵 `BPlusTree` 一个 `shared_mutex`，点查/迭代/`IsEmpty` 拿 shared，`Insert`/`Remove` 拿 unique。它把跨页路径、根/header 修改和页回收都简单串起来了，但任意写者会挡住所有读者，写者之间也完全串行；本次基准里 `global` 在混合负载下写 p99 接近 1.5 秒轮长，写重负载 `writeheavy_t0` 写吞吐也只有 3,874 ops/s。
 2. **直接删树锁会坏什么（约 30 秒）**：叶查找只返回 page id，不持 guard；没有树锁后，查到的叶可能在重新 pin 前被合并，根也可能在 header 里被替换；分裂/合并还要同时保护父节点和兄弟，写者需要清楚的 header→root→child 锁序。另外迭代器返回后只持叶 guard、不持树锁，写者合并时要等 pin 释放；旧 `Begin` 还在局部 guard 未析构时重复 `ReadPage` 同一页，旧 rebalance 又忽略 `DeletePage` 的 `false`。这些都不能靠“直接删锁”解决。
 3. **怎么改（约 60 秒）**：读侧是 read-crabbing：header S → root S → child S，先 pin 孩子再放父；`Begin` 把叶 guard move 给迭代器，扫描按页 hand-over-hand，严格递增、跳墓碑但只是弱一致，不是快照。写侧是 write-crabbing：`WritePath` 保存页 guard；插入时非叶孩子 `size < internal_max_size_` 就可释放祖先和 header 继续走；删除时非叶孩子 `size > internal_min_size_` 才释放祖先，否则保留路径。叶满时在叶 X 下原地分裂重建左右页再向父传播，不再 Drop 重取；叶下溢在父 X 下按 `left -> target -> right` 借/并，内部页在祖父 X 下按同序传播；根变化都在 header X 下进行。为了保住旧乐观测试的 1 次写，我们保留了叶本地快速路径：只取父 S（或根叶时 header S）再取叶 X，原地插/删；一旦要改父 separator、分裂、合并或可能把根清空，就释放 guard 回到完整写路径，不做读锁升级。合并/塌缩的页在本线程释放 guard 后 `RetirePage`，`DeletePage` 因外部 pin 失败就进队列，由后续任一入口、删除成功后的顺手重试或析构来清理。
-4. **为什么没做 OLC（约 25 秒）**：OLC 不是去掉锁就完了，它需要页版本（包括 header/root 版本）、乐观读后的校验与失败重试、epoch/延迟回收来防提前复用；没有这些直接做会变成难验证的乐观锁。当前 `kOlc` 只保留枚举，`olc` 实际仍走 crabbing；这是按基准和风险取舍后，本轮没有交付的部分。
-5. **测试与证据边界（约 20 秒）**：仓库里有并发模型、结构冲突、墓碑、迭代器、soak 和适配器测试，源码共 18 个新用例；W6 的 nightly smoke 是 11 个目标全 PASS。页回收有 `PageReclamationRegression` 用 CountingDiskManager 对账；独立审查还抓出并修了内部合并漏 `RetirePage` 的泄漏。W7 补做了聚焦 sanitizer：ASan 的 structural 5/5 且 0 条 ASan/LSan 诊断；TSan 在 `detect_deadlocks=0` 下 6 个聚焦目标全过、0 data race，但默认 lock-order 检测报 8005 条由小 BPM frame 地址复用造成的 `lock-order-inversion`（rc=66，无挂死、未发现实际跨线程 ABBA），必须单列；UBSan 构建成功但被既有 `bigint_type.cpp:275` misaligned load 挡住（rc=1），未完成 B+ 树验证。`ci.sh` 未改未跑，不能笼统说 sanitizer 全通过或“TSan 零告警”。
+4. **OLC prototype 做了什么、没做什么（约 25 秒）**：本轮只做 opt-in 的 **OLC point-read prototype（optimistic readers + pessimistic writers）**：`GetValue` 用 `FrameHeader` 内存版本（header/root/路径/leaf）做乐观读校验；每个页先在开始偶数版本后 `memcpy` 整个 `BUSTUB_PAGE_SIZE` 到 `alignas(64)` 本地快照，再读结束版本，只有稳定时才在快照上做 `GetSize/Lookup/KeyIndex/ValueAt` 解析，避免版本校验前碰 live page 触发结构断言/越界。失败重试，超过 `BUSTUB_OLC_MAX_ATTEMPTS` 或 epoch 槽位耗尽后回退 `GetValueCrabbing`；`RetirePage` 在 OLC 分支进入 `EpochReclaimer` 延迟回收，`DeletePage` 失败重新入队。写、迭代器、`IsEmpty`、`GetRootPageId` 仍是悲观 crabbing，不是完整 OLC；版本校验和快照拷贝也不消除 payload 普通读写在 C++/TSan 下的数据竞争，不能按“全树 OLC/TSan 0 race”讲。
+5. **测试与证据边界（约 20 秒）**：仓库现有旧并发模型、结构冲突、墓碑、迭代器、soak、适配器测试（旧并发新增用例 18 个），本轮新增 `b_plus_tree_olc_test` 10 个用例，共 28 个新增用例。历史 W6 nightly smoke 是 11 个目标全 PASS；本轮 2026-12-21 在 WSL 以单 seed `20261218`/`ci`/`soak-ms=1000` 运行了默认和 `olc` 两套 nightly 脚本，均为 12/12 PASS（新增 OLC 目标），并单独运行新 OLC 测试 10/10 PASS。页回收有 `PageReclamationRegression` 与 OLC 的 epoch 延迟回收测试；独立审查还抓出并修了旧 crabbing 内部合并漏 `RetirePage` 的泄漏。W7 旧 crabbing 的 sanitizer 聚焦结果是：ASan 的 structural 5/5 且 0 条 ASan/LSan 诊断；TSan 在 `detect_deadlocks=0` 下 6 个聚焦目标全过、0 data race，但默认 lock-order 检测报 8005 条由小 BPM frame 地址复用造成的 `lock-order-inversion`（rc=66，无挂死、未发现实际跨线程 ABBA），必须单列；UBSan 构建成功但被既有 `bigint_type.cpp:275` misaligned load 挡住（rc=1），未完成 B+ 树验证。**OLC 模式没有跑 sanitizer，且其 payload 读写本身存在 C++ 数据竞争风险**；`ci.sh` 未改未跑，不能笼统说 sanitizer 全通过或“TSan 零告警”。
 6. **基准正反结果（约 25 秒）**：纯读 +18.2%、纯扫描 +34.0% 且扫描 entries 41.34M→55.40M/s；`writeheavy_t0` 总吞吐 +44.4%，写 3,874→184,712、p99 1,441.8 µs→147.5 µs；`mixed_scanwriters` +19.2%。但 `mixed_uniform` 总吞吐 −4.0%：基线总吞吐主要是被饿着的读者贡献的读吞吐，写者真正并发后读会变慢；`mixed_zipf` −9.9%、`mixed_hotspot` −3.1% 同理。`writeheavy_t2`（tombstones=2）总吞吐 −10.0%，因为墓碑保守路径锁住整条路径和 header，写只有 35,089。结论是“写延迟/写吞吐和纯读扫描改善，热点和墓碑场景有明确代价”，不是全面提升，也仅是一台机器、一个 seed、未 pin CPU 的一次实测。
 
 ### 5.2 常见追问（10 个）
@@ -311,11 +347,11 @@
 
 3. **ABA / header 版本问题怎么处理？为什么 OLC 需要版本？**
 
-   当前不是 OLC：页 ID 在本 BPM 里单调分配，`RetirePage` 只有在 pin 为 0、`DeletePage` 成功后才真正回收，所以本线程持有 guard 期间该页不会被复用；header 的 root 更新都在 header X 下进行，读者每轮操作重新从 header 读 root。但若做乐观读，就可能在读路径中途释放/重取 guard；没有页版本号（含 header 的 root 版本），就无法判断读到的子节点/页内内容是否已被改过，ABA 或旧页复用也会让校验失真。因此 OLC 需要页版本 + header 版本 + 失败重试；当前代码没有这些。
+   默认 crabbing 不是 OLC：页 ID 在本 BPM 里单调分配，`RetirePage` 只有在 pin 为 0、`DeletePage` 成功后才真正回收，所以本线程持有 guard 期间该页不会被复用；header 的 root 更新都在 header X 下进行，读者每轮操作重新从 header 读 root。本轮 OLC prototype 的重点正是补上这些校验：`FrameHeader::version_` 用偶数/奇数表示稳定/写中，header 页也通过 `WritePageGuard` 维护版本；`GetValueOlc` 在乐观 pin 下先把整页 `memcpy` 到对齐本地快照，再用版本差确认稳定并在快照上解析（header/路径/leaf 一视同仁），记录版本、局部拷贝结果，最后复核全部版本仍等于记录的偶数版本，否则重试，超限回退 crabbing；`EpochReclaimer` 防止读者尚在树内时旧页被提前 `DeletePage`。边界是：这只覆盖点查，快照拷贝仍读 live payload，C++/TSan 下不是 race-free，不能扩展成完整 OLC 的承诺。
 
 4. **页回收为什么不用立即 `DeletePage`？和 epoch 有什么差别？**
 
-   `DeletePage` 在页仍被 pin 时返回 `false` 且不删（[buffer_pool_manager.cpp:222](../src/buffer/buffer_pool_manager.cpp#L222)）。合并/塌缩时可能还有迭代器或其他线程的 `ReadPageGuard`，所以本线程先 `Drop` guard 再 `RetirePage`，失败就进 `retired_pages_`，由入口、成功的删除之后或析构重试；这不是 epoch，只是 pin 计数 + 延迟队列。没有 epoch 的情况下，清空队列的时机必须保证外部 BPM 还活着；理论风险与无锁 OLC 的延迟回收需求不同。
+   `DeletePage` 在页仍被 pin 时返回 `false` 且不删（[buffer_pool_manager.cpp](../src/buffer/buffer_pool_manager.cpp)）。默认 crabbing 路径在合并/塌缩时可能还有迭代器或其他线程的 `ReadPageGuard`，所以本线程先 `Drop` guard 再 `RetirePage`，失败就进 `retired_pages_`，由入口、成功的删除之后或析构重试；这不是 epoch，只是 pin 计数 + 延迟队列，清空队列的时机必须保证外部 BPM 还活着。OLC 分支改为 `EpochReclaimer::Retire`：读者登记槽位/epoch，`TryReclaim` 推进 epoch、扫描活跃读者的最小 epoch，只回收退休 epoch 更旧的页；`DeletePage` 返回 `false`（例如仍有 pin）时记录重新入队，读者最外层 guard 退出、树/BPM 析构时再尝试。epoch 只防“读者仍在用时提前回收”，页 ID 仍是单调分配，不是复用代际方案。
 
 5. **墓碑 `NumTombs > 0` 的安全条件是什么？为什么 `t2` 慢？**
 
@@ -347,10 +383,11 @@
 
 ### 6.1 本次 B+ 树改造相关文件（工作区未提交）
 
-- 生产代码：[`src/include/storage/index/b_plus_tree.h`](../src/include/storage/index/b_plus_tree.h)（`ConcurrencyMode`、`WritePath`、新私有方法、`internal_min_size_`、退休队列成员）；[`src/storage/index/b_plus_tree.cpp`](../src/storage/index/b_plus_tree.cpp)（模式解析、旧 `*Global` 保留、crabbing 读写/rebalance、快速路径、页回收）；[`src/include/storage/index/index_iterator.h`](../src/include/storage/index/index_iterator.h)、[`src/storage/index/index_iterator.cpp`](../src/storage/index/index_iterator.cpp)（guard 构造器与 hand-over-hand `Normalize`）。
+- 生产代码（原有 crabbing）：[`src/include/storage/index/b_plus_tree.h`](../src/include/storage/index/b_plus_tree.h)（`ConcurrencyMode`、`WritePath`、新私有方法、`internal_min_size_`、退休队列成员）；[`src/storage/index/b_plus_tree.cpp`](../src/storage/index/b_plus_tree.cpp)（模式解析、旧 `*Global` 保留、crabbing 读写/rebalance、快速路径、页回收）；[`src/include/storage/index/index_iterator.h`](../src/include/storage/index/index_iterator.h)、[`src/storage/index/index_iterator.cpp`](../src/storage/index/index_iterator.cpp)（guard 构造器与 hand-over-hand `Normalize`）。
+- OLC prototype 新增/修改：`src/include/buffer/epoch_reclaimer.h`、`src/buffer/epoch_reclaimer.cpp`（epoch/槽位/退休队列）；`src/include/buffer/buffer_pool_manager.h`、`src/buffer/buffer_pool_manager.cpp`（`FrameHeader::version_`、`BeginWriteVersion`/`EndWriteVersion`、`CheckedOptimisticReadPage`、BPM 持有 epoch reclaimer）；`src/include/storage/page/page_guard.h`、`src/storage/page/page_guard.cpp`（`OptimisticReadPageGuard`、`WritePageGuard` 版本钩子与 move/drop）；`src/include/buffer/traced_buffer_pool_manager.h`（转发乐观读与回收器）；`src/storage/index/b_plus_tree.cpp`（`GetValueOlc`、重试上限与回退、OLC 退休页接入）；`src/buffer/CMakeLists.txt`（加入 `epoch_reclaimer.cpp`）。
 - 基准工具：`tools/btree_bench/btree_bench.cpp`（可复现并发基准、并发模式 CLI 与 JSON/human 输出；本轮基准由它生成，`summary.tsv` 由 W4 运行汇总得到）。
-- 新增测试/夹具：`test/include/storage/b_plus_tree_test_harness.h`；`test/storage/b_plus_tree_concurrency_model_test.cpp`、`b_plus_tree_structural_conflict_test.cpp`、`b_plus_tree_tombstone_concurrent_test.cpp`、`b_plus_tree_iterator_concurrent_test.cpp`、`b_plus_tree_soak_test.cpp`；`test/txn/txn_index_crabbing_test.cpp`。
-- 新增脚本：`scripts/linux/run_btree_nightly.sh`（独立 nightly 入口，未改 `scripts/linux/ci.sh`）。
+- 新增测试/夹具：`test/include/storage/b_plus_tree_test_harness.h`；`test/storage/b_plus_tree_concurrency_model_test.cpp`、`b_plus_tree_structural_conflict_test.cpp`、`b_plus_tree_tombstone_concurrent_test.cpp`、`b_plus_tree_iterator_concurrent_test.cpp`、`b_plus_tree_soak_test.cpp`；`test/txn/txn_index_crabbing_test.cpp`；**本轮新增** `test/storage/b_plus_tree_olc_test.cpp`（10 个 OLC/版本/epoch 用例）。
+- 脚本：`scripts/linux/run_btree_nightly.sh`（独立 nightly 入口；本轮 TARGETS 由 11 增至 12，加入 `b_plus_tree_olc_test`；未改 `scripts/linux/ci.sh`）。
 - 基准产物：`artifacts/bench/w4/main/`（最终 16 组 JSON/human/err + `summary.tsv`、`old_vs_new_total.tsv`、`manifest.tsv`；注意 `old_vs_new_total.tsv` 是中间产物→最终产物对比，见 §4.3）。
 - 文档：本文件 `docs/B+树并发控制_LatchCrabbing实践.md`，以及 `docs/README.md` 中仅追加的本文件索引行。未改 `docs/项目文件地图.md`（其 HEAD 为 CRLF，避免无谓整文件 diff；按最小改动原则省略该可选登记）。
 
@@ -373,24 +410,33 @@ bash scripts/linux/lint_docs.sh
 git diff --check -- docs/README.md
 # 新文件与 /dev/null 有差异，退出码为 1 属正常；没有空白告警即通过
 git diff --no-index --check /dev/null 'docs/B+树并发控制_LatchCrabbing实践.md'
+
+# 5) 本轮 OLC prototype 验证（默认与 olc 模式各一套；WSL，build-btree-tests 已构建）
+./build-btree-tests/test/b_plus_tree_olc_test --gtest_brief=1
+bash scripts/linux/run_btree_nightly.sh --build-dir build-btree-tests --no-build \
+  --seeds 20261218 --profile ci --soak-ms 1000 --out /tmp/btree_snapshot_default
+BUSTUB_BTREE_CONCURRENCY_MODE=olc bash scripts/linux/run_btree_nightly.sh \
+  --build-dir build-btree-tests --no-build --seeds 20261218 --profile ci \
+  --soak-ms 1000 --out /tmp/btree_snapshot_olc
 ```
 
-`scripts/linux/run_btree_nightly.sh` 会按 `TARGETS` 顺序运行 11 个目标（5 个旧 B+ + 6 个新测试），每个目标有独立日志和 timeout；脚本支持 `--sanitizer asan|tsan|ubsan` 与对应标记扫描。其 TSan 模式做 data-race 检测，lock-order 另由 watchdog/静态审查覆盖（W6 正在把 `detect_deadlocks=0` 同步进其 `TSAN_OPTIONS`）；本轮没有重跑该脚本的 TSan 整套，§4.1 的 TSan 结果是 W7 独立聚焦运行。
+`scripts/linux/run_btree_nightly.sh` 当前会按 `TARGETS` 顺序运行 **12 个目标**（5 个旧 B+ + 6 个并发/soak 测试 + 1 个 OLC prototype 测试），每个目标有独立日志和 timeout；脚本支持 `--sanitizer asan|tsan|ubsan` 与对应标记扫描。其 TSan 模式做 data-race 检测，lock-order 另由 watchdog/静态审查覆盖（W6 已把 `detect_deadlocks=0` 同步进其 `TSAN_OPTIONS`）；本轮未重跑该脚本的 TSan 整套，§4.1 的 TSan 结果是 W7 独立聚焦运行（旧 crabbing 目标），不适用于 OLC。
 
 ### 6.3 证据路径
 
 - 最终基准表：[summary.tsv](../artifacts/bench/w4/main/summary.tsv)；运行清单：[manifest.tsv](../artifacts/bench/w4/main/manifest.tsv)；示例 JSON：[mixed_uniform_t0_crabbing.json](../artifacts/bench/w4/main/mixed_uniform_t0_crabbing.json)；示例 human 输出（含每轮明细）：[writeheavy_uniform_t2_crabbing.human.txt](../artifacts/bench/w4/main/writeheavy_uniform_t2_crabbing.human.txt)。
 - W6 smoke（WSL 临时目录，非仓库文件）：`/var/tmp/btree_nightly_smoke/summary.txt`（11 行 PASS）、`/var/tmp/btree_nightly_smoke/logs/seed-20261218/*.log`。
 - 新测试源码：上文表内 6 个链接；代表性回归 `PageReclamationRegression`：[b_plus_tree_structural_conflict_test.cpp:532](../test/storage/b_plus_tree_structural_conflict_test.cpp#L532)。
+- 2026-12-21 OLC prototype 本地运行证据（快照修正后）：`/tmp/btree_snapshot_default/summary.txt`（12/12 PASS）、`/tmp/btree_snapshot_olc/summary.txt`（12/12 PASS）与各自 `logs/seed-20261218/*.log`（WSL 临时目录，非仓库文件）；新测试源码 [`b_plus_tree_olc_test.cpp`](../test/storage/b_plus_tree_olc_test.cpp)。
 - Sanitizer 证据：W7 报告（重配置 `build-tsan` / `build-asan` / `build-ubsan` 的独立运行）；结果详见 §4.1，本文档作者未复跑。
 - 证据归属：W1/W3/W6 的测试/冒烟结果与 W7 的 sanitizer/临时探针结果为**子代理报告**（主控汇总），非本文档作者独立复跑；本文档作者核对了源码用例数、最终基准表和 W6 smoke summary。
 
 ### 6.4 本轮明确未做 / 不要写成已完成
 
-- 未实现 OLC（`kOlc` 仅枚举；无版本、无乐观读/重试、无 epoch）；Phase 3 未做。
+- 已实现 opt-in **OLC point-read prototype**（仅 `GetValue` 乐观读 + 版本校验/重试、epoch 延迟回收；默认仍 crabbing），**不是完整 OLC**：没有乐观写/迭代器/范围扫描下降、没有 B-link、没有页 ID 复用代际；OLC 模式未跑 sanitizer，且 payload 普通读写仍可能被 C++/TSan 报数据竞争，不能声称 OLC TSan 0 data race 或 sanitizer 全绿。
 - 未支持 `internal_max_size_ < 3` 的多级单孩子内部链；未把 B-link 纳入实现。
 - 未优化 `NumTombs > 0` 的并发度：完整 Remove 保守保留整条路径与 header X，基准 `t2` 已体现回退。
 - Sanitizer 不能写成“全部通过 / 零告警”：TSan 仅在 `TSAN_OPTIONS="halt_on_error=0:detect_deadlocks=0"` 下 6 个聚焦目标通过、0 data race；默认 lock-order 检测仍非全绿（`concurrency_model` 报 8005 条 `lock-order-inversion`、rc=66），W7 归因于小 BPM frame 地址复用的锁图噪音，未发现实际跨线程 ABBA/无挂死，需单列。ASan 仅 `structural_conflict_test` 5/5、0 条 ASan/LSan 诊断；UBSan 构建成功但运行被既有 `bigint_type.cpp:275` misaligned load 阻塞（rc=1），B+ 树逻辑未完成验证。未做 11 目标 × 多 seed 的 sanitizer 全矩阵。
-- 未修改、未运行默认 `scripts/linux/ci.sh`（相邻复制层 target 口径/计数未动）；独立 `run_btree_nightly.sh` 的 TSan 模式做 data-race 检测、lock-order 另由 watchdog/静态审查覆盖（W6 已补 `detect_deadlocks=0` 口径，脚本只做语法/help/缺目录路径检查）；本轮未重跑脚本 TSan 整套，也未做完整多 seed nightly 矩阵。
+- 未修改、未运行默认 `scripts/linux/ci.sh`（相邻复制层 target 口径/计数未动）；独立 `run_btree_nightly.sh` 的 TSan 模式做 data-race 检测、lock-order 另由 watchdog/静态审查覆盖；本轮未重跑脚本 TSan 整套，也未做完整多 seed nightly 矩阵；新增 OLC 测试是独立 CMake 目标 `b_plus_tree_olc_test`，已加入 nightly 脚本但**未修改** `ci.sh` 的 68 个 TARGETS 计数，`build-tests`/`ctest` 的全量目标枚举会因新测试文件多一个目标（不作为默认 TSan/ASan 证明）。
 - 未改根 `README.md`、`docs/动态成员变更.md`、`docs/项目文件地图.md` 或无关 demo 文件；未 commit / push。
 - 文档检查：`bash scripts/linux/lint_docs.sh` 交付前已运行并通过；`git diff --check -- docs/README.md` 与 `git diff --no-index --check /dev/null 'docs/B+树并发控制_LatchCrabbing实践.md'` 均无空白告警（后者退出码为 1 仅表示新文件与 `/dev/null` 存在内容差异）。

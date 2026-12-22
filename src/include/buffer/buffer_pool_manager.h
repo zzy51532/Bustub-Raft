@@ -12,6 +12,8 @@
 
 #pragma once
 
+#include <atomic>
+#include <cstdint>
 #include <list>
 #include <memory>
 #include <shared_mutex>
@@ -19,6 +21,7 @@
 #include <vector>
 
 #include "buffer/arc_replacer.h"
+#include "buffer/epoch_reclaimer.h"
 #include "common/config.h"
 #include "recovery/log_manager.h"
 #include "storage/disk/disk_scheduler.h"
@@ -30,6 +33,7 @@ namespace bustub {
 class BufferPoolManager;
 class ReadPageGuard;
 class WritePageGuard;
+class OptimisticReadPageGuard;
 
 /**
  * @brief A helper class for `BufferPoolManager` that manages a frame of memory and related metadata.
@@ -60,6 +64,7 @@ class FrameHeader {
   friend class BufferPoolManager;
   friend class ReadPageGuard;
   friend class WritePageGuard;
+  friend class OptimisticReadPageGuard;
 
  public:
   explicit FrameHeader(frame_id_t frame_id);
@@ -68,6 +73,9 @@ class FrameHeader {
   auto GetData() const -> const char *;
   auto GetDataMut() -> char *;
   void Reset();
+  auto ReadVersion() const -> uint64_t { return version_.load(std::memory_order_acquire); }
+  void BeginWriteVersion();
+  void EndWriteVersion();
 
   /** @brief The frame ID / index of the frame this header represents. */
   const frame_id_t frame_id_;
@@ -90,6 +98,14 @@ class FrameHeader {
    * If the frame does not hold any page data, the frame contains all null bytes.
    */
   std::vector<char> data_;
+
+  /**
+   * @brief In-memory seqlock version for optimistic readers.
+   *
+   * Even = stable, odd = a write guard is active. It is not persisted in the
+   * page, WAL, or snapshot and does not change any on-disk layout.
+   */
+  std::atomic<uint64_t> version_{0};
 
   /**
    * TODO(P1): You may add any fields or helper functions under here that you think are necessary.
@@ -121,6 +137,12 @@ class BufferPoolManager {
   auto CheckedWritePage(page_id_t page_id, AccessType access_type = AccessType::Unknown)
       -> std::optional<WritePageGuard>;
   auto CheckedReadPage(page_id_t page_id, AccessType access_type = AccessType::Unknown) -> std::optional<ReadPageGuard>;
+  /**
+   * Pins and returns a page without taking its shared latch. Used only by the
+   * opt-in OLC point-read experiment; callers must validate versions.
+   */
+  auto CheckedOptimisticReadPage(page_id_t page_id, AccessType access_type = AccessType::Unknown)
+      -> std::optional<OptimisticReadPageGuard>;
   auto WritePage(page_id_t page_id, AccessType access_type = AccessType::Unknown) -> WritePageGuard;
   auto ReadPage(page_id_t page_id, AccessType access_type = AccessType::Unknown) -> ReadPageGuard;
   auto FlushPageUnsafe(page_id_t page_id) -> bool;
@@ -128,6 +150,7 @@ class BufferPoolManager {
   void FlushAllPagesUnsafe();
   void FlushAllPages();
   auto GetPinCount(page_id_t page_id) -> std::optional<size_t>;
+  auto GetEpochReclaimer() -> EpochReclaimer * { return epoch_reclaimer_.get(); }
 
  private:
   /** @brief The number of frames in the buffer pool. */
@@ -164,6 +187,9 @@ class BufferPoolManager {
    * Note: Please ignore this for P1.
    */
   LogManager *log_manager_ __attribute__((__unused__));
+
+  /** @brief Epoch-based deferred page reclamation for the opt-in OLC path. */
+  std::shared_ptr<EpochReclaimer> epoch_reclaimer_;
 
   /** Fetches a page while the caller holds bpm_latch_. */
   auto FetchPage(page_id_t page_id, AccessType access_type) -> std::optional<std::shared_ptr<FrameHeader>>;

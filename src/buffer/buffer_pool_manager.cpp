@@ -51,6 +51,17 @@ void FrameHeader::Reset() {
   pin_count_.store(0);
   is_dirty_ = false;
   page_id_ = INVALID_PAGE_ID;
+  version_.store(0, std::memory_order_release);
+}
+
+void FrameHeader::BeginWriteVersion() {
+  const uint64_t previous = version_.fetch_add(1, std::memory_order_acq_rel);
+  BUSTUB_ENSURE((previous & 1ULL) == 0, "write guard started while frame version was odd");
+}
+
+void FrameHeader::EndWriteVersion() {
+  const uint64_t previous = version_.fetch_add(1, std::memory_order_release);
+  BUSTUB_ENSURE((previous & 1ULL) == 1, "write guard ended while frame version was even");
 }
 
 /**
@@ -78,7 +89,9 @@ BufferPoolManager::BufferPoolManager(size_t num_frames, DiskManager *disk_manage
       bpm_latch_(std::make_shared<std::mutex>()),
       replacer_(std::make_shared<ArcReplacer>(num_frames)),
       disk_scheduler_(std::make_shared<DiskScheduler>(disk_manager)),
-      log_manager_(log_manager) {
+      log_manager_(log_manager),
+      epoch_reclaimer_(std::make_shared<EpochReclaimer>(
+          [this](page_id_t page_id) { return DeletePage(page_id); })) {
   // Not strictly necessary...
   std::scoped_lock latch(*bpm_latch_);
 
@@ -102,7 +115,14 @@ BufferPoolManager::BufferPoolManager(size_t num_frames, DiskManager *disk_manage
 /**
  * @brief Destroys the `BufferPoolManager`, freeing up all memory that the buffer pool was using.
  */
-BufferPoolManager::~BufferPoolManager() = default;
+BufferPoolManager::~BufferPoolManager() {
+  // OLC retirements may still be queued; with no active readers at teardown,
+  // make one final attempt while the buffer pool and its callback are alive.
+  if (epoch_reclaimer_ != nullptr) {
+    epoch_reclaimer_->TryReclaim();
+    epoch_reclaimer_.reset();
+  }
+}
 
 /**
  * @brief Returns the number of frames that this buffer pool manages.
@@ -316,6 +336,27 @@ auto BufferPoolManager::CheckedReadPage(page_id_t page_id, AccessType access_typ
     return std::nullopt;
   }
   return ReadPageGuard(page_id, std::move(frame.value()), replacer_, bpm_latch_, disk_scheduler_);
+}
+
+/**
+ * @brief Pins a page for optimistic validation without taking its shared latch.
+ *
+ * The returned guard only protects the frame lifetime. Callers must read the
+ * frame's version before and after reading page bytes and validate every page
+ * in the path before trusting the result. Returns std::nullopt if the page
+ * cannot be fetched or the pool has no free frame.
+ */
+auto BufferPoolManager::CheckedOptimisticReadPage(page_id_t page_id, AccessType access_type)
+    -> std::optional<OptimisticReadPageGuard> {
+  std::optional<std::shared_ptr<FrameHeader>> frame;
+  {
+    std::scoped_lock latch(*bpm_latch_);
+    frame = FetchPage(page_id, access_type);
+  }
+  if (!frame.has_value()) {
+    return std::nullopt;
+  }
+  return OptimisticReadPageGuard(page_id, std::move(frame.value()), replacer_, bpm_latch_);
 }
 
 /**

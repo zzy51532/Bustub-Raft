@@ -2,6 +2,7 @@ add_library(
         bustub_buffer
         OBJECT
         buffer_pool_manager.cpp
+        epoch_reclaimer.cpp
         arc_replacer.cpp
         clock_replacer.cpp
         lru_replacer.cpp

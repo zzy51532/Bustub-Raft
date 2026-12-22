@@ -182,6 +182,76 @@ void ReadPageGuard::Drop() {
 /** @brief The destructor for `ReadPageGuard`. This destructor simply calls `Drop()`. */
 ReadPageGuard::~ReadPageGuard() { Drop(); }
 
+OptimisticReadPageGuard::OptimisticReadPageGuard(page_id_t page_id, std::shared_ptr<FrameHeader> frame,
+                                                 std::shared_ptr<ArcReplacer> replacer,
+                                                 std::shared_ptr<std::mutex> bpm_latch)
+    : page_id_(page_id),
+      frame_(std::move(frame)),
+      replacer_(std::move(replacer)),
+      bpm_latch_(std::move(bpm_latch)),
+      is_valid_(true) {}
+
+OptimisticReadPageGuard::OptimisticReadPageGuard(OptimisticReadPageGuard &&that) noexcept
+    : page_id_(that.page_id_),
+      frame_(std::move(that.frame_)),
+      replacer_(std::move(that.replacer_)),
+      bpm_latch_(std::move(that.bpm_latch_)),
+      is_valid_(that.is_valid_) {
+  that.page_id_ = INVALID_PAGE_ID;
+  that.is_valid_ = false;
+}
+
+auto OptimisticReadPageGuard::operator=(OptimisticReadPageGuard &&that) noexcept -> OptimisticReadPageGuard & {
+  if (this == &that) {
+    return *this;
+  }
+  Drop();
+  page_id_ = that.page_id_;
+  frame_ = std::move(that.frame_);
+  replacer_ = std::move(that.replacer_);
+  bpm_latch_ = std::move(that.bpm_latch_);
+  is_valid_ = that.is_valid_;
+  that.page_id_ = INVALID_PAGE_ID;
+  that.is_valid_ = false;
+  return *this;
+}
+
+auto OptimisticReadPageGuard::GetPageId() const -> page_id_t {
+  BUSTUB_ENSURE(is_valid_, "tried to use an invalid optimistic read guard");
+  return page_id_;
+}
+
+auto OptimisticReadPageGuard::GetData() const -> const char * {
+  BUSTUB_ENSURE(is_valid_, "tried to use an invalid optimistic read guard");
+  return frame_->GetData();
+}
+
+auto OptimisticReadPageGuard::GetVersion() const -> uint64_t {
+  BUSTUB_ENSURE(is_valid_, "tried to read the version of an invalid optimistic read guard");
+  return frame_->ReadVersion();
+}
+
+void OptimisticReadPageGuard::Drop() {
+  if (!is_valid_) {
+    return;
+  }
+  {
+    std::scoped_lock latch(*bpm_latch_);
+    const size_t previous_pin_count = frame_->pin_count_.fetch_sub(1);
+    BUSTUB_ENSURE(previous_pin_count > 0, "optimistic read guard released an unpinned frame");
+    if (previous_pin_count == 1) {
+      replacer_->SetEvictable(frame_->frame_id_, true);
+    }
+  }
+  page_id_ = INVALID_PAGE_ID;
+  frame_.reset();
+  replacer_.reset();
+  bpm_latch_.reset();
+  is_valid_ = false;
+}
+
+OptimisticReadPageGuard::~OptimisticReadPageGuard() { Drop(); }
+
 /**********************************************************************************************************************/
 /**********************************************************************************************************************/
 /**********************************************************************************************************************/
@@ -208,6 +278,8 @@ WritePageGuard::WritePageGuard(page_id_t page_id, std::shared_ptr<FrameHeader> f
       bpm_latch_(std::move(bpm_latch)),
       disk_scheduler_(std::move(disk_scheduler)) {
   frame_->rwlatch_.lock();
+  frame_->BeginWriteVersion();
+  version_open_ = true;
   is_valid_ = true;
 }
 
@@ -232,8 +304,10 @@ WritePageGuard::WritePageGuard(WritePageGuard &&that) noexcept
       replacer_(std::move(that.replacer_)),
       bpm_latch_(std::move(that.bpm_latch_)),
       disk_scheduler_(std::move(that.disk_scheduler_)),
+      version_open_(that.version_open_),
       is_valid_(that.is_valid_) {
   that.page_id_ = INVALID_PAGE_ID;
+  that.version_open_ = false;
   that.is_valid_ = false;
 }
 
@@ -264,9 +338,11 @@ auto WritePageGuard::operator=(WritePageGuard &&that) noexcept -> WritePageGuard
   replacer_ = std::move(that.replacer_);
   bpm_latch_ = std::move(that.bpm_latch_);
   disk_scheduler_ = std::move(that.disk_scheduler_);
+  version_open_ = that.version_open_;
   is_valid_ = that.is_valid_;
 
   that.page_id_ = INVALID_PAGE_ID;
+  that.version_open_ = false;
   that.is_valid_ = false;
   return *this;
 }
@@ -304,6 +380,11 @@ auto WritePageGuard::IsDirty() const -> bool {
   return frame_->is_dirty_;
 }
 
+auto WritePageGuard::GetVersion() const -> uint64_t {
+  BUSTUB_ENSURE(is_valid_, "tried to read the version of an invalid write guard");
+  return frame_->ReadVersion();
+}
+
 /**
  * @brief Flushes this page's data safely to disk.
  *
@@ -337,6 +418,11 @@ void WritePageGuard::Drop() {
     return;
   }
 
+  // Keep the seqlock version odd for the whole time the write latch is held,
+  // and return it to even before releasing the latch so OLC readers can proceed.
+  BUSTUB_ENSURE(version_open_, "write guard holds a latch without an open page version");
+  frame_->EndWriteVersion();
+  version_open_ = false;
   frame_->rwlatch_.unlock();
   {
     std::scoped_lock latch(*bpm_latch_);
