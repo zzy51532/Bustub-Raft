@@ -8,6 +8,75 @@
   <title>电商订单事件 · 从 220 条并发写入到故障、对账与 PITR | BusTub 演示</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2345d6ff'/%3E%3Ctext%20x='32'%20y='43'%20font-family='monospace'%20font-size='28'%20font-weight='700'%20text-anchor='middle'%20fill='%23041018'%3EB%2B%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="ecommerce.css" />
+  <style>
+    /* 动效入口：看懂版（推荐给非专业观众）+ 工程版双卡片（仅本页嵌图样式） */
+    .motion-showcase {
+      position: relative; z-index: 1; margin-top: 32px; padding: 19px 20px 21px; overflow: hidden;
+      border: 1px solid rgba(69, 214, 255, .22); border-radius: 22px;
+      background: linear-gradient(152deg, rgba(18, 34, 56, .82), rgba(8, 15, 27, .94));
+      box-shadow: var(--shadow);
+    }
+    .motion-showcase::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+      background: linear-gradient(90deg, var(--cyan), rgba(155, 140, 255, .8) 56%, transparent); opacity: .84;
+    }
+    .motion-showcase-head {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 15px;
+    }
+    .motion-showcase-head .eyebrow {
+      margin-bottom: 5px; color: #5bd8fb; font-size: 11px; letter-spacing: .11em;
+    }
+    .motion-showcase-head h2 {
+      margin: 0; color: var(--text); font-size: clamp(20px, 2vw, 26px); line-height: 1.3; letter-spacing: -.02em;
+    }
+    .motion-showcase-head p {
+      margin: 0; max-width: 405px; color: #9eb2ca; font-size: 12.5px; line-height: 1.75;
+    }
+    .motion-showcase-head code { color: #bdefff; font-size: 11.5px; }
+    .motion-versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+    .motion-version {
+      display: flex; flex-direction: column; min-width: 0; margin: 0; overflow: hidden; border-radius: 16px;
+      border: 1px solid rgba(83, 131, 181, .28);
+      background: linear-gradient(160deg, rgba(14, 27, 46, .92), rgba(8, 15, 27, .96));
+    }
+    .motion-version.recommended {
+      border-color: rgba(69, 214, 255, .46);
+      box-shadow: 0 0 0 1px rgba(69, 214, 255, .08), 0 14px 36px rgba(0, 0, 0, .25);
+    }
+    .motion-version-poster {
+      position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9;
+      border-bottom: 1px solid rgba(83, 131, 181, .25); background: #07101a; text-decoration: none !important;
+    }
+    .motion-version-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .motion-version-play {
+      position: absolute; left: 50%; top: 50%; display: grid; place-items: center;
+      width: 52px; height: 52px; padding-left: 3px; border-radius: 50%;
+      border: 1px solid rgba(69, 214, 255, .6); background: rgba(5, 12, 22, .82);
+      color: #9eeeff; font-size: 19px; line-height: 1; box-shadow: 0 8px 26px rgba(0, 0, 0, .42);
+      transform: translate(-50%, -50%); transition: transform .18s ease, background .18s ease;
+    }
+    .motion-version-poster:hover .motion-version-play { transform: translate(-50%, -50%) scale(1.06); background: rgba(13, 29, 46, .94); }
+    .motion-version-badge {
+      position: absolute; left: 12px; bottom: 12px; padding: 4px 9px; border-radius: 999px;
+      border: 1px solid rgba(65, 227, 138, .32); background: rgba(5, 12, 22, .86);
+      color: #a8ecc5; font-size: 11px; line-height: 1.45;
+    }
+    .motion-version.recommended .motion-version-badge { border-color: rgba(69, 214, 255, .48); background: rgba(7, 22, 35, .9); color: #bdefff; }
+    .motion-version-copy { display: flex; flex-direction: column; flex: 1; padding: 14px 16px 16px; }
+    .motion-version-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+    .motion-version-meta .eyebrow { margin: 0; color: #67d9f7; font-size: 10.5px; letter-spacing: .08em; }
+    .motion-version-stat { color: #89a1bc; font: 500 10.5px var(--mono, Consolas, monospace); white-space: nowrap; }
+    .motion-version h3 { margin: 0 0 6px; color: #f1f8ff; font-size: 18px; line-height: 1.4; letter-spacing: -.015em; }
+    .motion-version p { margin: 0 0 13px; color: #9fb3cb; font-size: 12.5px; line-height: 1.75; }
+    .motion-version p code { color: #bdefff; font-size: 11.5px; }
+    .motion-version-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+    @media (max-width: 860px) {
+      .motion-showcase { margin-top: 26px; padding: 15px 14px 16px; }
+      .motion-showcase-head { display: block; }
+      .motion-showcase-head p { margin-top: 8px; max-width: none; }
+      .motion-versions { grid-template-columns: 1fr; gap: 14px; }
+    }
+  </style>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">跳到正文</a>
@@ -79,6 +148,53 @@
         <div class="hero-stat-grid" id="hero-stat-grid" aria-label="主运行关键数字"></div>
         <dl class="hero-detail" id="hero-detail"></dl>
       </aside>
+    </div>
+    <div class="wrap">
+      <section class="motion-showcase" id="motion-cut" aria-labelledby="motion-cut-title">
+        <div class="motion-showcase-head">
+          <div>
+            <div class="eyebrow">MOTION CUTS · 两种看法</div>
+            <h2 id="motion-cut-title">同一套真实运行的机制动画，两种讲法</h2>
+          </div>
+          <p>先给非专业观众看 25 秒「看懂版」；需要逐项核对指标与技术边界，再看 18 秒「工程版」。两版都由主运行 <code>all_20261226_130028</code> 驱动，是机制动画，不是实时录屏。</p>
+        </div>
+        <div class="motion-versions">
+          <article class="motion-version recommended" id="motion-plain-card">
+            <a class="motion-version-poster" href="ecommerce-motion-plain.gif" target="_blank" rel="noopener" aria-label="打开 25 秒看懂版 GIF（960×540、12 fps、25 s）：3 台机器靠 2/3 多数派确认写入、第三台随后追平，坏一台自动接手且不重复记账，推荐给非专业观众">
+              <img src="ecommerce-motion-plain-poster.png" alt="25 秒看懂版动效海报：三张结果卡总结写进去多数派确认就提交、坏一台备份自动接手、写错了回到正确时刻；6/6 组真实测试通过、785/785 项检查，来源 all_20261226_130028" width="960" height="540" loading="lazy" decoding="async" />
+              <span class="motion-version-play" aria-hidden="true">▶</span>
+              <span class="motion-version-badge">推荐给非专业观众 · 25 秒</span>
+            </a>
+            <div class="motion-version-copy">
+              <div class="motion-version-meta"><span class="eyebrow">看懂版 · 25 秒</span><span class="motion-version-stat">960×540 · 12 fps · 300 帧 · 2.05 MB</span></div>
+              <h3>3 台机器，一起守住一份订单账本</h3>
+              <p>给非专业观众的白话主线：写进去由主节点落盘、至少一台备份确认（2/3 多数派）后提交并回复成功，第三台随后追平；坏一台，备份接手且同一笔订单重发不会多记；写错了，在独立恢复副本里回到出错前。大号结论字幕配简洁示意图，技术数字收进小号脚注，同时如实保留“全量 220 笔恢复受约 186 行限制”的说明。</p>
+              <div class="motion-version-links">
+                <a class="btn primary" href="ecommerce-motion-plain.gif" target="_blank" rel="noopener">打开看懂版 GIF</a>
+                <a class="btn" href="ecommerce-motion-plain.html" target="_blank" rel="noopener">可暂停动效页</a>
+                <a class="btn ghost" href="../docs/展示方案/12_科普版动图分镜与说明.md">分镜与说明</a>
+              </div>
+            </div>
+          </article>
+          <article class="motion-version" id="motion-engineering-card">
+            <a class="motion-version-poster" href="ecommerce-motion.gif" target="_blank" rel="noopener" aria-label="打开 18 秒工程版 GIF（960×540、12 fps、18 s）：完整六幕机制、6/6 幕 PASS、785/785 项检查">
+              <img src="ecommerce-motion-poster.png" alt="18 秒工程版机制动画海报：六幕全部 PASS，6/6 幕 PASS、785/785 项检查，来源 all_20261226_130028" width="960" height="540" loading="lazy" decoding="async" />
+              <span class="motion-version-play" aria-hidden="true">▶</span>
+              <span class="motion-version-badge">完整指标与技术边界 · 18 秒</span>
+            </a>
+            <div class="motion-version-copy">
+              <div class="motion-version-meta"><span class="eyebrow">工程版 · 18 秒</span><span class="motion-version-stat">960×540 · 12 fps · 216 帧 · 2.46 MB</span></div>
+              <h3>从订单账本到 PITR 边界，完整六幕机制</h3>
+              <p>保留原有工程版：220 条订单事件 → 8/32/64 客户端三副本复制 → leader 被 SIGKILL 后同请求重试 → 对账与 160 事件前缀 PITR → 六幕 6/6 PASS、785/785 项检查。完整呈现并发阶梯、故障重放、入口 A/B 与 HTTP 隔离，适合技术人员逐项核对。</p>
+              <div class="motion-version-links">
+                <a class="btn primary" href="ecommerce-motion.gif" target="_blank" rel="noopener">打开工程版 GIF</a>
+                <a class="btn" href="ecommerce-motion.html" target="_blank" rel="noopener">可暂停动效页</a>
+                <a class="btn ghost" href="../docs/展示方案/11_功能动图制作说明.md">制作说明</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
     </div>
     <div class="wrap hero-rail-wrap">
       <div class="hero-rail-label"><span class="kicker">六幕一览</span><span class="rail-rule" aria-hidden="true"></span><span class="kicker">点击跳到对应章节</span></div>
