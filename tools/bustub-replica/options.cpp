@@ -115,6 +115,9 @@ auto ParseOptions(int argc, char **argv, Options *options, std::string *error) -
   options->port = GetIntArg(argc, argv, "--port", 0);
   options->wait_ms = GetIntArg(argc, argv, "--wait-ms", 15000);
   options->metrics_port = GetIntArg(argc, argv, "--metrics-port", 0);
+  // Phase 2B：可选事件驱动 SQL 入口（0 = 关闭；主端口路径逐字不变）。
+  options->sql_ingress_port = GetIntArg(argc, argv, "--sql-ingress-port", 0);
+  options->sql_ingress_workers = GetIntArg(argc, argv, "--sql-ingress-workers", 4);
   GetArg(argc, argv, "--peers", &peers);
   GetArg(argc, argv, "--db", &options->db_path);
   GetArg(argc, argv, "--raft-data", &options->raft_dir);
@@ -175,6 +178,25 @@ auto ParseOptions(int argc, char **argv, Options *options, std::string *error) -
       options->ports[static_cast<std::size_t>(options->id)] == 0) {
     options->ports[static_cast<std::size_t>(options->id)] = options->port;
   }
+  // Phase 2B：可选 SQL 入口参数（显式传入时）必须落在合法范围，且不能与主端口冲突。
+  if (options->sql_ingress_port < 0 || options->sql_ingress_port > 65535) {
+    if (error != nullptr) {
+      *error = "--sql-ingress-port must be in 0..65535";
+    }
+    return false;
+  }
+  if (options->sql_ingress_workers < 1 || options->sql_ingress_workers > 64) {
+    if (error != nullptr) {
+      *error = "--sql-ingress-workers must be in 1..64";
+    }
+    return false;
+  }
+  if (options->sql_ingress_port != 0 && options->sql_ingress_port == options->port) {
+    if (error != nullptr) {
+      *error = "--sql-ingress-port must differ from --port";
+    }
+    return false;
+  }
   if (error != nullptr) {
     error->clear();
   }
@@ -188,6 +210,8 @@ auto MakeReplicaConfig(const Options &options) -> replication::ReplicaConfig {
   config.peers = options.ports;
   config.state_machine = "sql";
   config.metrics_port = options.metrics_port;
+  config.sql_ingress_port = options.sql_ingress_port;
+  config.sql_ingress_workers = options.sql_ingress_workers;
   config.auth_token = options.auth_token;
   config.archive_dir = options.archive_dir;
   // Phase 6 S5：可选对象存储归档（ValidateConfig 只校验格式；空 URI = 关闭）。
@@ -265,6 +289,9 @@ void PrintUsage(std::ostream &out) {
          "  --serve              stay resident after stdin EOF (used by rebuild scripts)\n"
          "  --wait-ms <ms>       max time to wait for leader election (default 15000)\n"
          "  --metrics-port <p>   expose /metrics /healthz /readyz on this port (0 = off)\n"
+         "  --sql-ingress-port <P>  optional event-driven SQL-only listener on P (0 = off; must differ from --port;\n"
+         "                          Linux epoll reactor + bounded worker pool; Raft RPCs stay on --port)\n"
+         "  --sql-ingress-workers <N>  SQL ingress worker threads, 1..64 (default 4)\n"
          "  --auth-token <s>     shared-secret RPC auth (empty = off)\n"
          "  --pid-file <path>    write the pid of this process\n"
          "  --archive-dir <dir>  archive WAL segments here\n"

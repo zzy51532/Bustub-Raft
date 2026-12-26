@@ -64,7 +64,10 @@ done
 # 同时扩展 membership_recovery_test（并发 Propose 下的配置追加/恢复回归）。
 # M5：新增 1 个 target（membership_crash_points_test：M-1…M-6 六点真崩矩阵），67→68；
 # 旧 28 点 crash_points_test 不变。
-TARGETS=(tcp_robustness_test replication_protocol_test durability_test snapshot_state_test chunked_snapshot_test log_store_test symmetric_raft_test metrics_test startup_test fault_injection_test file_util_test wal_record_test log_test auth_test multi_node_test crash_matrix_test append_batch_test prevote_test fault_rpc_test linearizability_test cluster_faults_test dst_test wal_log_test sql_command_test sql_state_machine_test raft_state_test raft_node_test raft_p0_regression_test transport_port_test sql_replica_service_test replica_config_test replica_builder_test replica_app_test replica_embedded_test replica_no_setter_after_start_test replica_sql_e2e_test log_recovery_test s4_lifecycle_regression_test object_store_test snapshot_archiver_test wal_archive_test replica_archive_service_test archive_coordinator_test wal_timeline_test s3_internal_test s3_sigv4_test crash_points_test crash_matrix_smoke_test wal_ack_durability_test query_read_index_test status_test snapshot_atomicity_test install_atomicity_test recovery_determinism_test term_vote_lease_safety_test sql_rpc_version_test recovery_e2e_test archive_metrics_test membership_test membership_raft_test membership_snapshot_test membership_e2e_test membership_joint_test membership_recovery_test membership_retire_test membership_capability_test membership_sql_e2e_test membership_crash_points_test)
+# 2026-12-25 C++ 方向实践（HttpServer epoll/worker pool + event-driven SQL ingress）：
+# +5 个 http_server_io* target（23 例）+ http_server_worker_pool_test（15 例）
+# +3 个 sql_ingress* target（25 例），共 +9 target / +63 例，68→77；用例总数 639→702。
+TARGETS=(tcp_robustness_test replication_protocol_test durability_test snapshot_state_test chunked_snapshot_test log_store_test symmetric_raft_test metrics_test startup_test fault_injection_test file_util_test wal_record_test log_test auth_test multi_node_test crash_matrix_test append_batch_test prevote_test fault_rpc_test linearizability_test cluster_faults_test dst_test wal_log_test sql_command_test sql_state_machine_test raft_state_test raft_node_test raft_p0_regression_test transport_port_test sql_replica_service_test replica_config_test replica_builder_test replica_app_test replica_embedded_test replica_no_setter_after_start_test replica_sql_e2e_test log_recovery_test s4_lifecycle_regression_test object_store_test snapshot_archiver_test wal_archive_test replica_archive_service_test archive_coordinator_test wal_timeline_test s3_internal_test s3_sigv4_test crash_points_test crash_matrix_smoke_test wal_ack_durability_test query_read_index_test status_test snapshot_atomicity_test install_atomicity_test recovery_determinism_test term_vote_lease_safety_test sql_rpc_version_test recovery_e2e_test archive_metrics_test membership_test membership_raft_test membership_snapshot_test membership_e2e_test membership_joint_test membership_recovery_test membership_retire_test membership_capability_test membership_sql_e2e_test membership_crash_points_test http_server_io_test http_server_io_functional_test http_server_io_concurrency_test http_server_io_limits_test http_server_io_lifecycle_test http_server_worker_pool_test sql_ingress_test sql_ingress_runtime_test sql_ingress_replica_test)
 # P2-4：legacy harness 的 8 个 target / 35 用例（BUSTUB_ENABLE_LEGACY_REPLICATION=ON 才有）。
 # 默认 TARGETS 不含它们；full CI 由 scripts/linux/ci_legacy.sh 单独构建+运行，quick 不阻塞。
 LEGACY_TARGETS=(log_replication_test replication_concurrency_test wal_file_test idempotency_test \
@@ -539,6 +542,13 @@ if [ "$QUICK" -eq 0 ]; then
     cmake -S . -B build-cov -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUSTUB_SANITIZER= \
       -DCMAKE_CXX_FLAGS="--coverage -fprofile-update=atomic" -DCMAKE_EXE_LINKER_FLAGS="--coverage" >/dev/null 2>&1 || cov_rc=1
     build_targets build-cov || cov_rc=1
+    # 成员 e2e 测试按可执行文件同级的 ../bin 查找工具。coverage 构建默认只编译 TARGETS，
+    # 这里显式构建它们依赖的工具，否则 membership_e2e_test / membership_sql_e2e_test
+    # 会因找不到 replicationd/raftctl/bustub-replica 而失败并缺失覆盖数据。
+    if ! cmake --build build-cov -j"$(nproc)" --target replicationd raftctl bustub-replica \
+      >/tmp/ci_cov_tools.log 2>&1; then
+      cov_rc=1
+    fi
     # 与单测阶段同一套 flake 重试口径（doc33 R-D1-03）：既有 3 个 flake target 重试，其余单次严格。
     for target in "${TARGETS[@]}"; do
       run_one_target "build-cov" "cov" "$target" "/tmp/ci_cov_${target}.log" || cov_rc=1

@@ -126,6 +126,19 @@ void CheckMembershipConfig(const ReplicaConfig &config, ConfigCheck *check) {
   }
 }
 
+/** Phase 2B：可选 SQL 入口参数校验（默认关闭：sql_ingress_port=0 时 worker 数保持合法即可）。 */
+void CheckSqlIngressConfig(const ReplicaConfig &config, ConfigCheck *check) {
+  if (config.sql_ingress_port < 0 || config.sql_ingress_port > 65535) {
+    check->errors.push_back("sql_ingress_port must be in 0..65535");
+  }
+  if (config.sql_ingress_port != 0 && config.sql_ingress_port == config.port) {
+    check->errors.push_back("sql_ingress_port must differ from the raft port (SQL ingress needs its own listener)");
+  }
+  if (config.sql_ingress_workers < 1 || config.sql_ingress_workers > 64) {
+    check->errors.push_back("sql_ingress_workers must be in 1..64");
+  }
+}
+
 }  // namespace
 
 auto ProbeWritableDirectory(const std::string &path, std::string *error) -> bool {
@@ -172,6 +185,7 @@ auto ValidateConfig(const ReplicaConfig &config) -> ConfigCheck {
     check.errors.push_back("node_id must be >= 0");
   }
   CheckMembershipConfig(config, &check);
+  CheckSqlIngressConfig(config, &check);
   if (config.port <= 0 || config.port > 65535) {
     check.errors.push_back("port must be in 1..65535");
   }
@@ -315,7 +329,6 @@ auto ValidateConfig(const ReplicaConfig &config) -> ConfigCheck {
       check.errors.push_back("archive_prefix is invalid: " + prefix_error);
     }
   }
-
   return check;
 }
 

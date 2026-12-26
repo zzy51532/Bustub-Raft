@@ -34,3 +34,4 @@ add_subdirectory(bustub-sql-client)
 
 # Phase 7 P2b：PITR 恢复 CLI（对象存储 → 精确截断 WAL 的本地可启动布局）
 add_subdirectory(bustub-pitr)
+add_subdirectory(http-experiment-server)

@@ -407,6 +407,23 @@ auto ReplicaBuilder::Validate(std::string *error) -> bool {
   return ValidateInputs(config, error);
 }
 
+auto ReplicaBuilder::MakeReplicaServer(const replication::ReplicaConfig &config, std::string *error_message)
+    -> std::unique_ptr<replication::ReplicaServer> {
+  std::unique_ptr<replication::ReplicaServer> server;
+  try {
+    server = std::make_unique<replication::ReplicaServer>(config.node_id, config.port);
+  } catch (const std::exception &exception) {
+    if (error_message != nullptr) {
+      *error_message = std::string("ReplicaServer construction failed: ") + exception.what();
+    }
+    return nullptr;
+  }
+  // Phase 2B：可选事件驱动 SQL 入口的私有装配字段（0 = 关闭）；Start() 时才 bind/listen。
+  server->sql_ingress_port_ = config.sql_ingress_port;
+  server->sql_ingress_workers_ = config.sql_ingress_workers;
+  return server;
+}
+
 auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
   if (error != nullptr) {
     error->clear();
@@ -446,12 +463,10 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
 
   // B6：ReplicaServer 构造（doc22 §1.2.1：构造只装配回调，不启动线程）。用局部 unique_ptr：
   // 后续任何异常/早退都由 ~ReplicaServer → Shutdown() 清理，不会留下半初始化对象。
-  std::unique_ptr<replication::ReplicaServer> server;
-  try {
-    server = std::make_unique<replication::ReplicaServer>(config.node_id, config.port);
-  } catch (const std::exception &exception) {
-    return Fail(error, ReplicaBuildFailure::kServerCreateFailed,
-                std::string("ReplicaServer construction failed: ") + exception.what());
+  std::string server_error;
+  auto server = MakeReplicaServer(config, &server_error);
+  if (server == nullptr) {
+    return Fail(error, ReplicaBuildFailure::kServerCreateFailed, server_error);
   }
 
   // ── B7：固定 setter 序列（顺序即不变量，doc22 §4.3 B7）─────────────────────
@@ -612,13 +627,11 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
   replication::RaftTransport *transport = nullptr;
   MakeOwnedTransport(config, &tcp_transport, &faulty_transport, &dynamic_transport, &transport);
 
-  // B6：ReplicaServer（构造只装配回调，不启动线程）。
-  std::unique_ptr<replication::ReplicaServer> server;
-  try {
-    server = std::make_unique<replication::ReplicaServer>(config.node_id, config.port);
-  } catch (const std::exception &exception) {
-    return Fail(error, ReplicaBuildFailure::kServerCreateFailed,
-                std::string("ReplicaServer construction failed: ") + exception.what());
+  // B6：ReplicaServer（构造只装配回调，不启动线程；含 Phase 2B 可选 SQL ingress 私有字段）。
+  std::string server_error;
+  auto server = MakeReplicaServer(config, &server_error);
+  if (server == nullptr) {
+    return Fail(error, ReplicaBuildFailure::kServerCreateFailed, server_error);
   }
 
   // B7：固定 setter 序列（与显式注入路径同一顺序；持久化组件按旧 main 次序挂载）。

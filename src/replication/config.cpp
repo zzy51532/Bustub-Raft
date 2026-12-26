@@ -206,6 +206,10 @@ auto ReplicaConfig::LoadFromFile(const std::string &path, std::string *error) ->
       join_endpoint = value;
     } else if (key == "advertise_host") {
       advertise_host = value;
+    } else if (key == "sql_ingress_port") {
+      sql_ingress_port = std::atoi(value.c_str());
+    } else if (key == "sql_ingress_workers") {
+      sql_ingress_workers = std::atoi(value.c_str());
     } else {
       if (error != nullptr) {
         *error = "unknown config key: " + key;
