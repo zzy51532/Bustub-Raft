@@ -27,6 +27,40 @@
 //     BusTub in-place UPDATE rejects tuple size changes ("Tuple size mismatch"):
 //     generated values are "c<writer>-<seq>" padded with 'x' to the same length
 //     as --initial (e.g. --initial init00000000).
+//       orders (--sql-workload orders --order-plan FILE): FILE is a CSV with
+//                 the exact header
+//                 "event_id,order_id,order_kind,channel,amount" followed by
+//                 one integer row per logical write event.  The plan must be
+//                 non-empty, every row must contain exactly 5 integers and
+//                 event_id values must be unique.  Plan row `i` is one
+//                 logical INSERT handled by writer `i % writers`:
+//                   INSERT INTO order_events VALUES
+//                       (<event_id>, <order_id>, <order_kind>, <channel>, <amount>)
+//                 with request_id = event_id and this process's client_id, so
+//                 retry attempts (and --sql-replay) re-send the exact same
+//                 (client_id, request_id, sql) and are deduplicated server-side
+//                 instead of creating a second row.  --ops is ignored (the
+//                 write count is the number of plan rows) and --initial is
+//                 unused.  --sql-setup runs once before the writes and
+//                 --sql-verify runs at the end as in the other SQL workloads.
+//                 With --readers R > 0, R reader threads run concurrently with
+//                 the writers and alternately issue the read-only queries
+//                   SELECT COUNT(*) FROM order_events
+//                   SELECT SUM(amount) FROM order_events
+//                 through the leader read-index retry path.  After all writer
+//                 threads have finished, every reader performs one final COUNT
+//                 and one final SUM observation before exiting.  Reader
+//                 observations are appended to reads.jsonl (one JSON object per
+//                 observation, with reader, seq, kind, phase, status, attempts,
+//                 node, port, term, read_index, start_ns, end_ns, client_id,
+//                 request_id, sql, sql_output, value and error); a value is an
+//                 integer only when the query succeeded and its output parsed
+//                 as an integer (the SUM of an empty table is NULL -> null).
+//                 Readers are never added to history.jsonl; summary.json keeps
+//                 the existing write fields and adds order_plan_rows plus
+//                 reader_observations / reader_ok / reader_failed /
+//                 reader_unknown / reader_retries / reader_max_attempts /
+//                 reader_final_count_ok / reader_final_sum_ok.
 //   * --hosts h0,h1,... overrides the per-node host (default 127.0.0.1) so the
 //     client can reach nodes running in network namespaces (--network netns).
 //
@@ -60,8 +94,9 @@
 //   chaos-client --ports P0,P1,P2 --writers W --readers R --ops N --out-dir DIR
 //                [--seed S] [--timeout-ms T] [--initial VALUE]
 //                [--op-delay-ms D] [--key k] [--hosts H0,H1,H2]
-//                [--mode kv|sql] [--sql-workload register|dedup]
-//                [--sql-setup STMT]... [--sql-verify SQL] [--sql-replay N]
+//                [--mode kv|sql] [--sql-workload register|dedup|orders]
+//                [--order-plan FILE] [--sql-setup STMT]...
+//                [--sql-verify SQL] [--sql-replay N]
 //
 // Exit code: 0 when every operation finished (unknown/failed included, see
 // stats), 2 on argument/fatal I/O errors.
@@ -84,6 +119,7 @@
 #include <sstream>
 #include <string>
 #include <thread>  // NOLINT
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -121,21 +157,32 @@ void Usage() {
                "                    [--op-delay-ms D] [--key k]\n"
                "  --ports        Raft node ports in node-id order (node-id i = index i)\n"
                "  --writers      number of writer threads (>= 0)\n"
-               "  --readers      number of reader threads (>= 0)\n"
+               "  --readers      number of reader threads (>= 0); in orders mode they alternate\n"
+               "                 COUNT(*)/SUM(amount) while writers run, then observe one final COUNT\n"
+               "                 and one final SUM each (0 disables reader threads and reads.jsonl stays empty)\n"
                "  --ops          total logical operations (writes + reads, >= 1); with both writers and\n"
                "                 readers present the kind sequence is ceil(ops/2) writes + floor(ops/2)\n"
-               "                 reads shuffled deterministically from --seed\n"
-               "  --out-dir      writes history.jsonl, history.txt and summary.json here\n"
+               "                 reads shuffled deterministically from --seed.  Ignored by\n"
+               "                 --sql-workload orders, where the order plan rows are the writes\n"
+               "  --out-dir      writes history.jsonl, history.txt and summary.json here; orders mode\n"
+               "                 also writes reads.jsonl (reader observations)\n"
                "  --seed         RNG seed for the write/read kind interleaving (default 7)\n"
                "  --timeout-ms   per-operation retry deadline in ms (default 5000); an in-flight RPC\n"
                "                 is bounded by TcpTransport's own socket timeout and is not preempted\n"
-               "  --initial      value of key k before the run, used for lincheck --initial (default \"\")\n"
-               "  --op-delay-ms  think time per thread between its consecutive operations (default 0)\n"
+               "  --initial      value of key k before the run, used for lincheck --initial (default \"\");\n"
+               "                 not used by --sql-workload orders\n"
+               "  --op-delay-ms  think time per thread between its consecutive operations (default 0);\n"
+               "                 applies to writers and to orders reader threads\n"
                "  --key          key to use in kv mode (default k)\n"
                "  --hosts        comma-separated per-node hosts matching --ports (default 127.0.0.1)\n"
                "  --mode         kv (default) or sql\n"
                "  --sql-setup    SQL statement run once before the workload (repeatable; sql mode only)\n"
-               "  --sql-workload sql workload: register (default: UPDATE/SELECT kv) or dedup (INSERT dedup)\n"
+               "  --sql-workload sql workload: register (default: UPDATE/SELECT kv), dedup (INSERT dedup)\n"
+               "                 or orders (INSERT order_events from --order-plan; --ops is ignored)\n"
+               "  --order-plan   CSV for --sql-workload orders: header\n"
+               "                 event_id,order_id,order_kind,channel,amount followed by integer rows;\n"
+               "                 one row = one logical INSERT, writer index = row_index %% writers,\n"
+               "                 request_id = event_id\n"
                "  --sql-verify   read-only SQL query run after the workload; result written to verification.json\n"
                "  --sql-replay   re-send the first N successful SQL writes with the same request_id (dedup check)\n");
 }
@@ -159,6 +206,8 @@ struct Options {
   int writers{2};
   int readers{2};
   int ops{100};
+  std::string ops_raw;   // --ops as given on the command line (for deferred validation)
+  bool ops_valid{true};  // --ops parses as an integer in [1, 10000000]
   std::string out_dir;
   std::uint64_t seed{7};
   int timeout_ms{5000};
@@ -169,6 +218,7 @@ struct Options {
   std::vector<std::string> hosts;
   std::vector<std::string> sql_setup;
   std::string sql_workload{"register"};
+  std::string order_plan;
   std::string sql_verify;
   int sql_replay{0};
 };
@@ -217,11 +267,13 @@ auto ParseOptions(int argc, char **argv, Options *options) -> bool {
       }
       options->readers = static_cast<int>(number);
     } else if (arg == "--ops") {
-      if (!ParseInt64(value, &number) || number < 1 || number > 10000000) {
-        std::fprintf(stderr, "chaos-client: invalid --ops value: %s\n", value.c_str());
-        return false;
+      // Validated after all arguments are parsed: --ops is ignored by the
+      // orders workload, so an out-of-range value must not reject orders mode.
+      options->ops_raw = value;
+      options->ops_valid = ParseInt64(value, &number) && number >= 1 && number <= 10000000;
+      if (options->ops_valid) {
+        options->ops = static_cast<int>(number);
       }
-      options->ops = static_cast<int>(number);
     } else if (arg == "--out-dir") {
       options->out_dir = value;
     } else if (arg == "--seed") {
@@ -275,11 +327,18 @@ auto ParseOptions(int argc, char **argv, Options *options) -> bool {
       }
       options->sql_setup.push_back(value);
     } else if (arg == "--sql-workload") {
-      if (value != "register" && value != "dedup") {
-        std::fprintf(stderr, "chaos-client: --sql-workload must be register or dedup, got: %s\n", value.c_str());
+      if (value != "register" && value != "dedup" && value != "orders") {
+        std::fprintf(stderr, "chaos-client: --sql-workload must be register, dedup or orders, got: %s\n",
+                     value.c_str());
         return false;
       }
       options->sql_workload = value;
+    } else if (arg == "--order-plan") {
+      if (value.empty()) {
+        std::fprintf(stderr, "chaos-client: --order-plan must not be empty\n");
+        return false;
+      }
+      options->order_plan = value;
     } else if (arg == "--sql-verify") {
       if (value.empty()) {
         std::fprintf(stderr, "chaos-client: --sql-verify must not be empty\n");
@@ -296,6 +355,11 @@ auto ParseOptions(int argc, char **argv, Options *options) -> bool {
       std::fprintf(stderr, "chaos-client: unknown argument: %s\n", arg.c_str());
       return false;
     }
+  }
+  const bool orders_workload = options->mode == "sql" && options->sql_workload == "orders";
+  if (!options->ops_valid && !orders_workload) {
+    std::fprintf(stderr, "chaos-client: invalid --ops value: %s\n", options->ops_raw.c_str());
+    return false;
   }
   if (options->ports.empty()) {
     std::fprintf(stderr, "chaos-client: --ports is required\n");
@@ -320,10 +384,10 @@ auto ParseOptions(int argc, char **argv, Options *options) -> bool {
     return false;
   }
   if (options->mode == "kv") {
-    if (!options->sql_setup.empty() || options->sql_workload != "register" || !options->sql_verify.empty() ||
-        options->sql_replay != 0) {
+    if (!options->sql_setup.empty() || options->sql_workload != "register" || !options->order_plan.empty() ||
+        !options->sql_verify.empty() || options->sql_replay != 0) {
       std::fprintf(stderr,
-                   "chaos-client: SQL options (--sql-setup/--sql-workload/--sql-verify/--sql-replay) "
+                   "chaos-client: SQL options (--sql-setup/--sql-workload/--order-plan/--sql-verify/--sql-replay) "
                    "require --mode sql\n");
       return false;
     }
@@ -336,6 +400,15 @@ auto ParseOptions(int argc, char **argv, Options *options) -> bool {
       std::fprintf(stderr,
                    "chaos-client: --mode sql (register) needs a non-empty fixed-width --initial "
                    "(e.g. init00000000); the initial row value must match the UPDATE value width\n");
+      return false;
+    }
+    if (options->sql_workload == "orders") {
+      if (options->order_plan.empty()) {
+        std::fprintf(stderr, "chaos-client: --sql-workload orders needs --order-plan FILE\n");
+        return false;
+      }
+    } else if (!options->order_plan.empty()) {
+      std::fprintf(stderr, "chaos-client: --order-plan requires --sql-workload orders\n");
       return false;
     }
   }
@@ -513,6 +586,18 @@ auto GetLeader(ClientTransport *client, int node_count, SharedState *shared, int
   }
 }
 
+/** Aggregate reader counters for --sql-workload orders (guarded by RunContext::reads_mu). */
+struct ReaderStats {
+  int64_t observations{0};
+  int64_t ok{0};
+  int64_t failed{0};
+  int64_t unknown{0};
+  int64_t retries{0};
+  int max_attempts{0};
+  int64_t final_count_ok{0};
+  int64_t final_sum_ok{0};
+};
+
 struct RunContext {
   ClientTransport *client{nullptr};
   int node_count{0};
@@ -523,11 +608,15 @@ struct RunContext {
   int op_delay_ms{0};
   int64_t origin_ns{0};
   bool sql_mode{false};
-  std::string client_id;  // base client id of this process
+  std::string client_id;       // base client id of this process
+  std::string read_client_id;  // read-only SQL client id (register reads / orders readers)
   std::ofstream jsonl;
   std::ofstream history;
+  std::ofstream reads_jsonl;  // orders mode: reader observations
   std::mutex out_mu;
+  std::mutex reads_mu;
   std::vector<OpResult> results;
+  ReaderStats reader_stats;
 };
 
 /** Field 0 of line 0 of a single-column SELECT output ("value\t\n" -> "value"). */
@@ -551,6 +640,148 @@ auto ParseSqlInteger(const std::string &output, bool *ok) -> int64_t {
   const long long value = std::strtoll(text.c_str(), &end, 10);
   *ok = !text.empty() && errno == 0 && end != text.c_str() && *end == '\0';
   return *ok ? static_cast<int64_t>(value) : std::numeric_limits<int64_t>::min();
+}
+
+/** One row of an --order-plan CSV: one logical order_events INSERT event. */
+struct OrderEventRow {
+  int64_t event_id{0};
+  int64_t order_id{0};
+  int64_t order_kind{0};
+  int64_t channel{0};
+  int64_t amount{0};
+};
+
+constexpr const char *kOrderPlanHeader = "event_id,order_id,order_kind,channel,amount";
+constexpr std::size_t kMaxOrderPlanRows = 10000000;  // same cap as --ops
+
+auto TrimOrderPlanField(const std::string &field) -> std::string {
+  std::size_t begin = 0;
+  std::size_t end = field.size();
+  while (begin < end && (field[begin] == ' ' || field[begin] == '\t')) {
+    begin++;
+  }
+  while (end > begin && (field[end - 1] == ' ' || field[end - 1] == '\t')) {
+    end--;
+  }
+  return field.substr(begin, end - begin);
+}
+
+/**
+ * Parse one CSV integer field: optional sign followed by decimal digits and
+ * nothing else (after trimming surrounding spaces/tabs).  Values are inserted
+ * into SQL in canonical decimal form via std::to_string(int64_t).
+ */
+auto ParseOrderPlanInteger(const std::string &field, int64_t *out) -> bool {
+  const std::string text = TrimOrderPlanField(field);
+  if (text.empty()) {
+    return false;
+  }
+  const std::size_t first_digit = (text[0] == '+' || text[0] == '-') ? 1 : 0;
+  if (first_digit == text.size()) {
+    return false;
+  }
+  for (std::size_t i = first_digit; i < text.size(); i++) {
+    if (text[i] < '0' || text[i] > '9') {
+      return false;
+    }
+  }
+  return ParseInt64(text, out);
+}
+
+/**
+ * Load and validate an --order-plan CSV:
+ *   header: event_id,order_id,order_kind,channel,amount   (exact, CRLF and UTF-8 BOM tolerated)
+ *   rows:   exactly 5 integers each; blank lines are ignored; event_id is unique; >= 1 data row.
+ * On failure returns false with a human-readable reason (including the 1-based line number).
+ */
+auto LoadOrderPlan(const std::string &path, std::vector<OrderEventRow> *rows, std::string *error) -> bool {
+  std::ifstream in{path};
+  if (!in.is_open()) {
+    *error = "cannot open file";
+    return false;
+  }
+  std::string line;
+  int64_t line_no = 0;
+  bool header_seen = false;
+  std::unordered_set<int64_t> seen_event_ids;
+  while (std::getline(in, line)) {
+    line_no++;
+    if (!line.empty() && line.back() == '\r') {
+      line.pop_back();
+    }
+    if (!header_seen) {
+      if (line_no == 1 && line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF &&
+          static_cast<unsigned char>(line[1]) == 0xBB && static_cast<unsigned char>(line[2]) == 0xBF) {
+        line.erase(0, 3);  // tolerate a UTF-8 BOM in front of the header
+      }
+      if (line != kOrderPlanHeader) {
+        *error = "line " + std::to_string(line_no) + ": expected header " + kOrderPlanHeader;
+        return false;
+      }
+      header_seen = true;
+      continue;
+    }
+    if (TrimOrderPlanField(line).empty()) {
+      continue;  // tolerate blank lines (including the trailing newline)
+    }
+    std::vector<std::string> fields;
+    std::size_t start = 0;
+    for (std::size_t i = 0; i <= line.size(); i++) {
+      if (i == line.size() || line[i] == ',') {
+        fields.push_back(line.substr(start, i - start));
+        start = i + 1;
+      }
+    }
+    if (fields.size() != 5) {
+      *error = "line " + std::to_string(line_no) + ": expected 5 comma-separated integers, got " +
+               std::to_string(fields.size()) + " field(s)";
+      return false;
+    }
+    static constexpr const char *kFieldNames[5] = {"event_id", "order_id", "order_kind", "channel", "amount"};
+    int64_t values[5] = {0, 0, 0, 0, 0};
+    for (std::size_t i = 0; i < 5; i++) {
+      if (!ParseOrderPlanInteger(fields[i], &values[i])) {
+        *error = "line " + std::to_string(line_no) + ": " + kFieldNames[i] +
+                 " is not an integer: " + TrimOrderPlanField(fields[i]);
+        return false;
+      }
+    }
+    OrderEventRow row;
+    row.event_id = values[0];
+    row.order_id = values[1];
+    row.order_kind = values[2];
+    row.channel = values[3];
+    row.amount = values[4];
+    if (!seen_event_ids.insert(row.event_id).second) {
+      *error = "line " + std::to_string(line_no) + ": duplicate event_id " + std::to_string(row.event_id);
+      return false;
+    }
+    rows->push_back(row);
+    if (rows->size() > kMaxOrderPlanRows) {
+      *error = "too many rows (max " + std::to_string(kMaxOrderPlanRows) + ")";
+      return false;
+    }
+  }
+  if (in.bad()) {
+    *error = "I/O error while reading file";
+    return false;
+  }
+  if (!header_seen) {
+    *error = "missing header " + std::string{kOrderPlanHeader};
+    return false;
+  }
+  if (rows->empty()) {
+    *error = "plan has no data rows";
+    return false;
+  }
+  return true;
+}
+
+/** SQL for one plan row: five numeric values, no extra columns. */
+auto OrderInsertSql(const OrderEventRow &row) -> std::string {
+  return "INSERT INTO order_events VALUES (" + std::to_string(row.event_id) + ", " + std::to_string(row.order_id) +
+         ", " + std::to_string(row.order_kind) + ", " + std::to_string(row.channel) + ", " +
+         std::to_string(row.amount) + ")";
 }
 
 struct SqlCallResult {
@@ -789,6 +1020,171 @@ void RunWorker(int worker_index, bool is_write, const std::vector<int> &op_ids, 
   }
 }
 
+/** One read-only aggregate observation made by an orders-mode reader thread. */
+struct ReaderObservation {
+  int reader{0};
+  int64_t seq{0};
+  bool is_sum{false};
+  bool final_phase{false};
+  std::string status;  // ok | failed | unknown
+  int attempts{0};
+  int node{-1};
+  int port{-1};
+  int term{0};
+  int64_t read_index{0};
+  int64_t start_ns{0};
+  int64_t end_ns{0};
+  std::string client_id;
+  std::uint64_t request_id{0};
+  std::string sql;
+  std::string sql_output;
+  bool has_value{false};
+  int64_t value{0};
+  std::string error;
+};
+
+/** reads.jsonl line; 64-bit integers (value, request_id, timestamps) are printed in full. */
+auto ReaderObservationToJson(const ReaderObservation &obs) -> std::string {
+  std::ostringstream out;
+  out << "{";
+  out << "\"reader\":" << obs.reader;
+  out << ",\"seq\":" << obs.seq;
+  out << ",\"kind\":\"" << (obs.is_sum ? "sum" : "count") << "\"";
+  out << ",\"phase\":\"" << (obs.final_phase ? "final" : "live") << "\"";
+  out << ",\"status\":\"" << obs.status << "\"";
+  out << ",\"attempts\":" << obs.attempts;
+  out << ",\"node\":" << obs.node;
+  out << ",\"port\":" << obs.port;
+  out << ",\"term\":" << obs.term;
+  out << ",\"read_index\":" << obs.read_index;
+  out << ",\"start_ns\":" << obs.start_ns;
+  out << ",\"end_ns\":" << obs.end_ns;
+  out << ",\"client_id\":\"" << JsonEscape(obs.client_id) << "\"";
+  out << ",\"request_id\":" << obs.request_id;
+  out << ",\"sql\":\"" << JsonEscape(obs.sql) << "\"";
+  out << ",\"sql_output\":\"" << JsonEscape(obs.sql_output) << "\"";
+  out << ",\"value\":";
+  if (obs.has_value) {
+    out << obs.value;
+  } else {
+    out << "null";
+  }
+  out << ",\"error\":\"" << JsonEscape(obs.error) << "\"";
+  out << "}";
+  return out.str();
+}
+
+/** Append one observation to reads.jsonl and update the reader summary counters. */
+void RecordReaderObservation(RunContext *ctx, const ReaderObservation &obs) {
+  const std::string line = ReaderObservationToJson(obs);
+  std::lock_guard<std::mutex> lock(ctx->reads_mu);
+  ctx->reads_jsonl << line << "\n";
+  ctx->reads_jsonl.flush();
+  ReaderStats &stats = ctx->reader_stats;
+  stats.observations++;
+  if (obs.status == "ok") {
+    stats.ok++;
+  } else if (obs.status == "unknown") {
+    stats.unknown++;
+  } else {
+    stats.failed++;
+  }
+  stats.retries += std::max(0, obs.attempts - 1);
+  stats.max_attempts = std::max(stats.max_attempts, obs.attempts);
+  if (obs.final_phase && obs.status == "ok") {
+    if (obs.is_sum) {
+      stats.final_sum_ok++;
+    } else {
+      stats.final_count_ok++;
+    }
+  }
+}
+
+/**
+ * Execute one read-only aggregate query through the existing retrying SQL RPC
+ * path (leader read index, fresh stable request id for this logical read).
+ * A read is "ok" only when the server replied success; "unknown" means at
+ * least one attempt ended in a transport error/timeout without success, and
+ * "failed" means every attempt was an explicit server rejection (or no leader
+ * was reached).  `value` is set only for ok outputs that parse as an integer.
+ */
+auto ExecuteOrdersRead(RunContext *ctx, int reader_index, int64_t seq, bool is_sum, bool final_phase,
+                       std::atomic<std::uint64_t> *next_read_request_id) -> ReaderObservation {
+  ReaderObservation obs;
+  obs.reader = reader_index;
+  obs.seq = seq;
+  obs.is_sum = is_sum;
+  obs.final_phase = final_phase;
+  obs.sql = is_sum ? "SELECT SUM(amount) FROM order_events" : "SELECT COUNT(*) FROM order_events";
+  obs.client_id = ctx->read_client_id;
+  obs.request_id = next_read_request_id->fetch_add(1, std::memory_order_relaxed);
+  obs.start_ns = NowNs();
+  const int64_t deadline_ns = obs.start_ns + static_cast<int64_t>(ctx->timeout_ms) * 1000000LL;
+
+  SqlRequest request;
+  request.request_id = obs.request_id;
+  request.client_id = obs.client_id;
+  request.sql = obs.sql;
+  request.read_policy = SqlReadPolicy::kLeaderReadIndex;
+  SqlCallResult call;
+  ExecuteSqlRetrying(ctx, request, deadline_ns, &call);
+
+  obs.end_ns = NowNs();
+  obs.attempts = call.attempts;
+  obs.node = call.node;
+  obs.port = call.node >= 0 ? ctx->ports[static_cast<std::size_t>(call.node)] : -1;
+  obs.term = call.term;
+  obs.read_index = static_cast<int64_t>(call.read_index);
+  obs.sql_output = call.output;
+  obs.error = call.error;
+  if (call.success) {
+    obs.status = "ok";
+    bool parsed = false;
+    const int64_t value = ParseSqlInteger(call.output, &parsed);
+    if (parsed) {
+      obs.has_value = true;
+      obs.value = value;
+    }
+    obs.error.clear();
+  } else {
+    obs.status = call.ambiguous ? "unknown" : "failed";
+    if (obs.error.empty()) {
+      obs.error = call.ambiguous ? "transport_error" : "sql_failed";
+    }
+  }
+  return obs;
+}
+
+/**
+ * Orders-mode reader loop.  While any writer is still running it alternates
+ * COUNT(*) / SUM(amount) live observations; once writers_done is set (after
+ * every writer thread was joined) it always issues one final COUNT(*) followed
+ * by one final SUM(amount), so the last observations of every reader include
+ * all completed writes.  Each read is bounded by --timeout-ms inside
+ * ExecuteSqlRetrying, so a reader exits even when writers failed or timed out.
+ */
+void RunOrdersReader(int reader_index, RunContext *ctx, const std::atomic<bool> *writers_done,
+                     std::atomic<std::uint64_t> *next_read_request_id) {
+  int64_t seq = 0;
+  bool next_is_sum = false;
+  while (!writers_done->load(std::memory_order_acquire)) {
+    const ReaderObservation obs = ExecuteOrdersRead(ctx, reader_index, seq++, next_is_sum, false, next_read_request_id);
+    RecordReaderObservation(ctx, obs);
+    next_is_sum = !next_is_sum;
+    if (ctx->op_delay_ms > 0 && !writers_done->load(std::memory_order_acquire)) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(ctx->op_delay_ms));
+    }
+  }
+  for (int final_round = 0; final_round < 2; final_round++) {
+    const bool is_sum = final_round == 1;
+    const ReaderObservation obs = ExecuteOrdersRead(ctx, reader_index, seq++, is_sum, true, next_read_request_id);
+    RecordReaderObservation(ctx, obs);
+    if (final_round == 0 && ctx->op_delay_ms > 0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(ctx->op_delay_ms));
+    }
+  }
+}
+
 auto GeneratedValue(int writer, int seq) -> std::string {
   return "c" + std::to_string(writer) + "-" + std::to_string(seq);
 }
@@ -837,18 +1233,35 @@ auto main(int argc, char **argv) -> int {
   }
   try {
     const int node_count = static_cast<int>(options.ports.size());
-    const int total_ops = options.ops;
     const bool sql_mode = options.mode == "sql";
     const bool dedup_mode = sql_mode && options.sql_workload == "dedup";
+    const bool orders_mode = sql_mode && options.sql_workload == "orders";
+    const bool register_mode = sql_mode && options.sql_workload == "register";
+
+    // --sql-workload orders: load and validate the event plan before touching
+    // any output file or replica.  The plan rows are the logical writes, so
+    // --ops is ignored and total_ops is the plan length.
+    std::vector<OrderEventRow> order_plan;
+    if (orders_mode) {
+      std::string plan_error;
+      if (!LoadOrderPlan(options.order_plan, &order_plan, &plan_error)) {
+        std::fprintf(stderr, "chaos-client: invalid --order-plan %s: %s\n", options.order_plan.c_str(),
+                     plan_error.c_str());
+        return 2;
+      }
+    }
+    const int total_ops = orders_mode ? static_cast<int>(order_plan.size()) : options.ops;
 
     // Refuse an --initial value that collides with one of our generated write
     // values: lincheck's value-based reasoning would be ambiguous otherwise.
-    if (!options.initial.empty() && CollidesWithGenerated(options.initial, std::max(options.writers, 1))) {
+    // The orders workload never generates values, so --initial is unused there.
+    if (!orders_mode && !options.initial.empty() &&
+        CollidesWithGenerated(options.initial, std::max(options.writers, 1))) {
       std::fprintf(stderr, "chaos-client: --initial must differ from generated values like %s\n",
                    options.initial.c_str());
       return 2;
     }
-    if (sql_mode && !dedup_mode) {
+    if (register_mode) {
       // BusTub's in-place UPDATE rejects tuple size changes, so every generated
       // register value must have exactly the same width as --initial.
       const std::string max_value = GeneratedValue(std::max(options.writers - 1, 0), total_ops);
@@ -872,18 +1285,23 @@ auto main(int argc, char **argv) -> int {
 
     // Decide the write/read kind of every logical slot.  With both roles
     // present the mix is ceil(N/2) writes + floor(N/2) reads, shuffled by seed.
-    std::vector<int> kinds(static_cast<std::size_t>(total_ops), 0);
-    if (dedup_mode) {
-      std::fill(kinds.begin(), kinds.end(), 1);  // every op is an INSERT
-    } else if (options.writers > 0 && options.readers > 0) {
-      const int write_count = (total_ops + 1) / 2;
-      for (int i = 0; i < write_count; i++) {
-        kinds[static_cast<std::size_t>(i)] = 1;
+    // The orders workload has no per-slot kinds: every plan row is one INSERT
+    // and its aggregate reads are issued by dedicated reader threads.
+    std::vector<int> kinds;
+    if (!orders_mode) {
+      kinds.assign(static_cast<std::size_t>(total_ops), 0);
+      if (dedup_mode) {
+        std::fill(kinds.begin(), kinds.end(), 1);  // every op is an INSERT
+      } else if (options.writers > 0 && options.readers > 0) {
+        const int write_count = (total_ops + 1) / 2;
+        for (int i = 0; i < write_count; i++) {
+          kinds[static_cast<std::size_t>(i)] = 1;
+        }
+        std::mt19937_64 rng{options.seed};
+        std::shuffle(kinds.begin(), kinds.end(), rng);
+      } else if (options.writers > 0) {
+        std::fill(kinds.begin(), kinds.end(), 1);
       }
-      std::mt19937_64 rng{options.seed};
-      std::shuffle(kinds.begin(), kinds.end(), rng);
-    } else if (options.writers > 0) {
-      std::fill(kinds.begin(), kinds.end(), 1);
     }
 
     std::random_device random_device;
@@ -899,45 +1317,67 @@ auto main(int argc, char **argv) -> int {
     std::vector<std::vector<int>> writer_ops(static_cast<std::size_t>(options.writers));
     std::vector<std::vector<int>> reader_ops(static_cast<std::size_t>(options.readers));
     std::vector<int> write_seq(static_cast<std::size_t>(options.writers), 0);
-    int next_write = 0;
-    int next_read = 0;
-    for (int op_id = 0; op_id < total_ops; op_id++) {
-      OpSpec spec;
-      spec.op_id = op_id;
-      if (kinds[static_cast<std::size_t>(op_id)] != 0) {
-        const int writer = next_write % options.writers;
-        next_write++;
+    if (orders_mode) {
+      // orders: plan row `op_id` is one logical INSERT handled by writer
+      // `op_id % writers`.  request_id = event_id and client_id is fixed for
+      // the whole process, so every retry (and --sql-replay) re-sends the
+      // identical (client_id, request_id, sql) triple and the server dedups it
+      // instead of inserting a second row.
+      for (int op_id = 0; op_id < total_ops; op_id++) {
+        const OrderEventRow &row = order_plan[static_cast<std::size_t>(op_id)];
+        const int writer = op_id % options.writers;
+        OpSpec spec;
+        spec.op_id = op_id;
         spec.is_write = true;
         spec.worker_index = writer;
-        if (dedup_mode) {
-          // The unique logical request id doubles as the primary key of `dedup`.
-          spec.value = "d" + std::to_string(op_id);
-          spec.client_id = client_id;
-          spec.request_id = ++next_write_request_id;
-          spec.sql = "INSERT INTO dedup VALUES (" + std::to_string(spec.request_id) + ", '" + spec.value + "')";
-        } else if (sql_mode) {
-          spec.value = SqlRegisterValue(writer, write_seq[static_cast<std::size_t>(writer)]++, options.initial);
-          spec.client_id = client_id;
-          spec.request_id = ++next_write_request_id;
-          spec.sql = "UPDATE kv SET v='" + spec.value + "' WHERE k=1";
-        } else {
-          spec.value = GeneratedValue(writer, write_seq[static_cast<std::size_t>(writer)]++);
-          spec.payload = options.key + "=" + spec.value;
-        }
+        spec.value = "e" + std::to_string(row.event_id);
+        spec.client_id = client_id;
+        spec.request_id = static_cast<std::uint64_t>(row.event_id);
+        spec.sql = OrderInsertSql(row);
         writer_ops[static_cast<std::size_t>(writer)].push_back(op_id);
-      } else {
-        const int reader = next_read % options.readers;
-        next_read++;
-        spec.is_write = false;
-        spec.worker_index = reader;
-        if (sql_mode) {
-          spec.client_id = read_client_id;
-          spec.request_id = ++next_read_request_id;
-          spec.sql = "SELECT v FROM kv WHERE k=1";
-        }
-        reader_ops[static_cast<std::size_t>(reader)].push_back(op_id);
+        specs[static_cast<std::size_t>(op_id)] = spec;
       }
-      specs[static_cast<std::size_t>(op_id)] = spec;
+    } else {
+      int next_write = 0;
+      int next_read = 0;
+      for (int op_id = 0; op_id < total_ops; op_id++) {
+        OpSpec spec;
+        spec.op_id = op_id;
+        if (kinds[static_cast<std::size_t>(op_id)] != 0) {
+          const int writer = next_write % options.writers;
+          next_write++;
+          spec.is_write = true;
+          spec.worker_index = writer;
+          if (dedup_mode) {
+            // The unique logical request id doubles as the primary key of `dedup`.
+            spec.value = "d" + std::to_string(op_id);
+            spec.client_id = client_id;
+            spec.request_id = ++next_write_request_id;
+            spec.sql = "INSERT INTO dedup VALUES (" + std::to_string(spec.request_id) + ", '" + spec.value + "')";
+          } else if (sql_mode) {
+            spec.value = SqlRegisterValue(writer, write_seq[static_cast<std::size_t>(writer)]++, options.initial);
+            spec.client_id = client_id;
+            spec.request_id = ++next_write_request_id;
+            spec.sql = "UPDATE kv SET v='" + spec.value + "' WHERE k=1";
+          } else {
+            spec.value = GeneratedValue(writer, write_seq[static_cast<std::size_t>(writer)]++);
+            spec.payload = options.key + "=" + spec.value;
+          }
+          writer_ops[static_cast<std::size_t>(writer)].push_back(op_id);
+        } else {
+          const int reader = next_read % options.readers;
+          next_read++;
+          spec.is_write = false;
+          spec.worker_index = reader;
+          if (sql_mode) {
+            spec.client_id = read_client_id;
+            spec.request_id = ++next_read_request_id;
+            spec.sql = "SELECT v FROM kv WHERE k=1";
+          }
+          reader_ops[static_cast<std::size_t>(reader)].push_back(op_id);
+        }
+        specs[static_cast<std::size_t>(op_id)] = spec;
+      }
     }
 
     TcpTransport transport{options.ports};
@@ -955,12 +1395,21 @@ auto main(int argc, char **argv) -> int {
     ctx.op_delay_ms = options.op_delay_ms;
     ctx.sql_mode = sql_mode;
     ctx.client_id = client_id;
+    ctx.read_client_id = read_client_id;
     ctx.results.resize(static_cast<std::size_t>(total_ops));
     ctx.jsonl.open(out_dir / "history.jsonl", std::ios::out | std::ios::trunc);
     ctx.history.open(out_dir / "history.txt", std::ios::out | std::ios::trunc);
     if (!ctx.jsonl.is_open() || !ctx.history.is_open()) {
       std::fprintf(stderr, "chaos-client: cannot open history files in %s\n", options.out_dir.c_str());
       return 2;
+    }
+    if (orders_mode) {
+      // Always present for orders mode (empty when --readers 0).
+      ctx.reads_jsonl.open(out_dir / "reads.jsonl", std::ios::out | std::ios::trunc);
+      if (!ctx.reads_jsonl.is_open()) {
+        std::fprintf(stderr, "chaos-client: cannot open reads.jsonl in %s\n", options.out_dir.c_str());
+        return 2;
+      }
     }
 
     // SQL setup statements run once through the normal retrying SQL RPC path
@@ -990,29 +1439,57 @@ auto main(int argc, char **argv) -> int {
     ctx.origin_ns = NowNs();
 
     const int64_t wall_start_ns = ctx.origin_ns;
+    // Orders mode: readers run concurrently with the writers and stop once
+    // `writers_done` is set (after every writer thread has been joined).  They
+    // are spawned first so even a very short write plan gets live observations.
+    std::atomic<bool> writers_done{false};
+    std::atomic<std::uint64_t> next_reader_request_id{1};
     std::vector<std::thread> threads;
-    threads.reserve(static_cast<std::size_t>(options.writers + options.readers));
+    std::vector<std::thread> order_reader_threads;
+    threads.reserve(static_cast<std::size_t>(options.writers + (orders_mode ? 0 : options.readers)));
+    if (orders_mode) {
+      order_reader_threads.reserve(static_cast<std::size_t>(options.readers));
+      for (int r = 0; r < options.readers; r++) {
+        order_reader_threads.emplace_back([&ctx, &writers_done, &next_reader_request_id, r]() {
+          RunOrdersReader(r, &ctx, &writers_done, &next_reader_request_id);
+        });
+      }
+    }
     for (int w = 0; w < options.writers; w++) {
       threads.emplace_back([&ctx, &specs, &writer_ops, w]() {
         RunWorker(w, true, writer_ops[static_cast<std::size_t>(w)], specs, &ctx);
       });
     }
-    for (int r = 0; r < options.readers; r++) {
-      threads.emplace_back([&ctx, &specs, &reader_ops, r]() {
-        RunWorker(r, false, reader_ops[static_cast<std::size_t>(r)], specs, &ctx);
-      });
+    if (!orders_mode) {
+      for (int r = 0; r < options.readers; r++) {
+        threads.emplace_back([&ctx, &specs, &reader_ops, r]() {
+          RunWorker(r, false, reader_ops[static_cast<std::size_t>(r)], specs, &ctx);
+        });
+      }
     }
     for (auto &thread : threads) {
       thread.join();
     }
+    if (orders_mode) {
+      writers_done.store(true, std::memory_order_release);
+      for (auto &thread : order_reader_threads) {
+        thread.join();
+      }
+    }
     const int64_t wall_end_ns = NowNs();
     ctx.jsonl.flush();
     ctx.history.flush();
-    const bool incremental_ok = ctx.jsonl.good() && ctx.history.good();
+    if (orders_mode) {
+      ctx.reads_jsonl.flush();
+    }
+    const bool incremental_ok = ctx.jsonl.good() && ctx.history.good() && (!orders_mode || ctx.reads_jsonl.good());
     ctx.jsonl.close();
     ctx.history.close();
+    if (orders_mode) {
+      ctx.reads_jsonl.close();
+    }
     if (!incremental_ok) {
-      std::fprintf(stderr, "chaos-client: error while writing history files\n");
+      std::fprintf(stderr, "chaos-client: error while writing history/reads files\n");
       return 2;
     }
 
@@ -1176,6 +1653,20 @@ auto main(int argc, char **argv) -> int {
       summary << ",\n  \"sql_verify_attempted\": " << (verify_attempted ? "true" : "false");
       summary << ",\n  \"sql_verify_success\": " << (verify_success ? "true" : "false");
     }
+    if (orders_mode) {
+      // The existing write fields above describe the plan INSERTs
+      // (history.jsonl); the reader_* fields below describe reads.jsonl.
+      summary << ",\n  \"order_plan\": \"" << JsonEscape(options.order_plan) << "\"";
+      summary << ",\n  \"order_plan_rows\": " << total_ops;
+      summary << ",\n  \"reader_observations\": " << ctx.reader_stats.observations;
+      summary << ",\n  \"reader_ok\": " << ctx.reader_stats.ok;
+      summary << ",\n  \"reader_failed\": " << ctx.reader_stats.failed;
+      summary << ",\n  \"reader_unknown\": " << ctx.reader_stats.unknown;
+      summary << ",\n  \"reader_retries\": " << ctx.reader_stats.retries;
+      summary << ",\n  \"reader_max_attempts\": " << ctx.reader_stats.max_attempts;
+      summary << ",\n  \"reader_final_count_ok\": " << ctx.reader_stats.final_count_ok;
+      summary << ",\n  \"reader_final_sum_ok\": " << ctx.reader_stats.final_sum_ok;
+    }
     summary << "\n";
     summary << "}\n";
     {
@@ -1230,6 +1721,10 @@ auto main(int argc, char **argv) -> int {
     if (sql_mode) {
       std::printf(" mode=sql workload=%s replay=%d/%d verify=%s", options.sql_workload.c_str(), replay_successes,
                   replay_requested, verify_attempted ? (verify_success ? "ok" : "failed") : "none");
+    }
+    if (orders_mode) {
+      std::printf(" order_rows=%d reader_observations=%lld reader_ok=%lld", total_ops,
+                  static_cast<long long>(ctx.reader_stats.observations), static_cast<long long>(ctx.reader_stats.ok));
     }
     std::printf("\n");
     std::fflush(stdout);
