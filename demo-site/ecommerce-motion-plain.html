@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="dark" />
-  <meta name="description" content="25 秒看懂 BusTub + Raft 订单账本可靠性：3 台机器如何一起确认写入、主节点宕机后如何接手且不重复记账、写错数据时如何回到出错前。真实运行数据驱动，机制动画示意，非实时录屏。" />
-  <title>25 秒看懂 BusTub + Raft 订单账本 · 科普版机制动效</title>
+  <meta name="description" content="25 秒看懂 BusTub + Raft 订单账本可靠性：3 台机器如何用 2/3 多数派确认提交写入、第三台随后追平，主节点宕机后如何接手且不重复记账，写错数据时如何回到出错前。真实运行数据驱动，机制动画示意，非实时录屏。" />
+  <title>25 秒看懂 BusTub + Raft 订单账本 · 2/3 多数派确认与故障恢复（科普版）</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2345d6ff'/%3E%3Ctext%20x='32'%20y='43'%20font-family='monospace'%20font-size='28'%20font-weight='700'%20text-anchor='middle'%20fill='%23041018'%3EB%2B%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
@@ -129,6 +129,7 @@
       letter-spacing: .002em; white-space: nowrap;
     }
     .scene-sub b { color: #f2f9ff; font-weight: 650; }
+    .s2-sub { font-size: 20px; letter-spacing: 0; }
     .s3-sub { font-size: 20.5px; }
     .s4-sub { font-size: 20.5px; }
     .panel {
@@ -558,7 +559,7 @@
   </style>
 </head>
 <body>
-  <div id="stage" role="img" aria-label="25 秒看懂 BusTub + Raft 订单账本可靠性：3 台机器一起守住一份订单账本，正常写入需三台确认，主节点宕机后备份接手且同一请求重发不重复记账，写错的数据可在独立恢复副本中回到出错前。真实运行数据驱动，机制动画示意，非实时录屏。">
+  <div id="stage" role="img" aria-label="25 秒看懂 BusTub + Raft 订单账本可靠性：3 台机器一起守住一份订单账本；正常写入由主节点落盘并收到至少一台备份确认（2/3 多数派）后提交，第三台随后追平，最终三台一致；主节点宕机后备份接手且同一请求重发不重复记账；写错的数据可在独立恢复副本中回到出错前。真实运行数据驱动，机制动画示意，非实时录屏。">
     <div class="bg"></div>
     <div class="bg-grid"></div>
     <div class="bg-ring"></div>
@@ -586,7 +587,7 @@
           <h1 class="s1-title"><span>3 台机器，一起守住</span><span class="accent">一份订单账本</span></h1>
           <p class="s1-sub">用 <b><span id="s1-sub-orders">220</span> 条模拟订单</b>，测一测：<br>写入、宕机、出错恢复</p>
           <div class="s1-teasers" id="s1-teasers">
-            <div class="s1-teaser t-good"><i aria-hidden="true"></i><b>写进去</b><span>三台都确认，才回复“成功”</span></div>
+            <div class="s1-teaser t-good"><i aria-hidden="true"></i><b>写进去</b><span>三台中至少两台确认，就可提交</span></div>
             <div class="s1-teaser t-cyan"><i aria-hidden="true"></i><b>坏一台</b><span>备份自动接手，不重复记账</span></div>
             <div class="s1-teaser t-amber"><i aria-hidden="true"></i><b>写错了</b><span>回到出错前的正确时刻</span></div>
           </div>
@@ -613,11 +614,11 @@
       </section>
 
       <!-- Scene 2 · 4.0–9.5 s -->
-      <section class="scene" id="scene-2" data-scene="2" aria-label="正常写入：三台都确认，才算真的写入成功">
+      <section class="scene" id="scene-2" data-scene="2" aria-label="正常写入：主节点落盘并收到至少一台备份确认，2/3 多数派确认后即可提交，第三台随后追平，最终三台一致">
         <div class="scene-head">
           <div class="eyebrow">01 · 正常写入</div>
-          <h2 class="scene-title">三台都确认，才算真的写入成功</h2>
-          <p class="scene-sub">主节点先记录，再让两台备份节点确认；三台都写好，才回复“成功”。</p>
+          <h2 class="scene-title">三台中两台确认，写入就成功</h2>
+          <p class="scene-sub s2-sub">主节点先落盘，收到至少一台备份确认（2/3 多数派）即可提交；第三台随后追平，最终三台一致。</p>
         </div>
         <div class="s2-diagram" id="s2-diagram">
           <svg class="s2-links" viewBox="0 0 880 212" aria-hidden="true">
@@ -654,7 +655,7 @@
             </div>
             <div class="leader-status" id="s2-leader-status">准备写入…</div>
           </div>
-          <div class="s2-step3" id="s2-step3"><span class="ico-tick" id="s2-step3-tick"><i class="tick"></i></span><span>③ 三台确认</span></div>
+          <div class="s2-step3" id="s2-step3"><span class="ico-tick" id="s2-step3-tick"><i class="tick"></i></span><span id="s2-step3-text">③ 多数派确认 2/3</span></div>
           <div class="s2-follower panel-inset f1" id="s2-f1">
             <div class="node-head"><span class="node-name">备份节点 1</span><span class="node-tag">Follower</span><span class="ico-tick" id="s2-f1-tick"><i class="tick"></i></span></div>
             <div class="f-bar"><i id="s2-f1-fill"></i></div>
@@ -669,14 +670,14 @@
         <div class="s2-metrics">
           <div class="metric-card primary">
             <div class="metric-big"><span id="s2-ok">220</span><span class="slash">/</span><span id="s2-total">220</span></div>
-            <div class="metric-copy"><div class="metric-label">写入成功</div><div class="metric-mini">三台都写好，才回复成功</div></div>
+            <div class="metric-copy"><div class="metric-label">写入成功</div><div class="metric-mini">多数派确认后回复成功</div></div>
           </div>
           <div class="metric-card wide">
             <div class="tier-pills" id="s2-tier-pills"></div>
             <div class="metric-note" id="s2-metric-note">并发逐渐增加，每档都全部成功</div>
           </div>
         </div>
-        <div class="tech-foot s2-tech" id="s2-tech">技术数据：commit=applied=222 · lag=0 · 重试 0</div>
+        <div class="tech-foot s2-tech" id="s2-tech">技术数据：Leader 落盘 + 至少 1 台 Follower 确认（2/3）→ commit → Leader apply 后回复成功 · commit=applied=222 · lag=0 · 重试 0</div>
       </section>
 
       <!-- Scene 3 · 9.5–15.0 s -->
@@ -828,10 +829,10 @@
                   <span class="s5-step">写入</span>
                 </div>
                 <div class="s5-kicker">写进去</div>
-                <div class="s5-big">三台同时保存</div>
+                <div class="s5-big">多数派确认就提交</div>
                 <div class="s5-rule"></div>
                 <div class="s5-result"><span id="s5-card1-ok">220</span> / <span id="s5-card1-total">220</span> 写入成功</div>
-                <div class="s5-detail">三台都写好，才回复“成功”</div>
+                <div class="s5-detail">第三台随后追平，最终三台一致</div>
               </article>
               <article class="s5-card c2 act-card" id="s5-card-1">
                 <div class="s5-top">
@@ -1103,6 +1104,53 @@
       expect('http.checksPassed', D.http.checksPassed, 10);
     }
 
+    // Copy guards: the rendered copy must describe the real 2/3-majority commit,
+    // never "all three nodes acknowledge before success".
+    const FORBIDDEN_QUORUM_COPY = [
+      '三台都确认', '三台都写好', '三台同时保存', '三台确认', '三台全部确认',
+      '三台必须', '必须三台', '需要三台', '才回复成功', '才回复“成功”', '才回复"成功"',
+      '才能回复成功', '才能回复“成功”', '都确认才', '都写好才'
+    ];
+    function validateCopyGuards() {
+      const norm = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+      const stage = $('stage');
+      const stageCopy = stage ? stage.textContent : '';
+      const ariaCopy = Array.from(document.querySelectorAll('#stage [aria-label]'))
+        .map((el) => el.getAttribute('aria-label') || '').join('\n');
+      const headCopy = [
+        document.title,
+        document.querySelector('meta[name="description"]')?.getAttribute('content') || ''
+      ].join('\n');
+      const renderedCopy = [stageCopy, ariaCopy, headCopy].join('\n');
+
+      for (const forbidden of FORBIDDEN_QUORUM_COPY) {
+        expect(`copy.forbidden.${forbidden}`, renderedCopy.includes(forbidden), false);
+      }
+      const required = [
+        ['copy.required.scene1Teaser', '.s1-teaser.t-good > span', '三台中至少两台确认，就可提交'],
+        ['copy.required.scene2Title', '#scene-2 .scene-title', '三台中两台确认，写入就成功'],
+        ['copy.required.scene2Step3', '#s2-step3-text', '多数派确认 2/3'],
+        ['copy.required.scene2Metric', '.metric-card.primary .metric-mini', '多数派确认后回复成功'],
+        ['copy.required.scene5Big', '#s5-card-0 .s5-big', '多数派确认就提交'],
+        ['copy.required.scene5Detail', '#s5-card-0 .s5-detail', '第三台随后追平，最终三台一致']
+      ];
+      for (const [name, selector, phrase] of required) {
+        const text = norm(document.querySelector(selector)?.textContent);
+        expect(`${name}.present`, text.includes(phrase), true);
+      }
+      const subtitle = ($('scene-2')?.querySelector('.scene-sub')?.textContent || '').replace(/\s+/g, '');
+      for (const [name, phrase] of [
+        ['copy.required.scene2Sub.leaderPersist', '主节点先落盘'],
+        ['copy.required.scene2Sub.oneBackup', '收到至少一台备份确认'],
+        ['copy.required.scene2Sub.majority', '2/3多数派'],
+        ['copy.required.scene2Sub.commit', '即可提交'],
+        ['copy.required.scene2Sub.thirdCatchesUp', '第三台随后追平'],
+        ['copy.required.scene2Sub.consistent', '最终三台一致']
+      ]) {
+        expect(name, subtitle.includes(phrase), true);
+      }
+    }
+
     const R = { ready: false, capture: CAPTURE, runtime: null, factChecks, els: {}, built: false };
 
     function hydrate(D) {
@@ -1223,7 +1271,7 @@
       // Scene 2 · normal write
       setText($('s2-ok'), R.runtime.kill.writesOk);
       setText($('s2-total'), R.runtime.kill.writesTotal);
-      setText($('s2-tech'), `技术数据：commit=applied=${R.runtime.scaleCommit} · lag=${R.runtime.scaleLag} · 重试 ${R.runtime.scaleRetries}`);
+      setText($('s2-tech'), `技术数据：Leader 落盘 + 至少 1 台 Follower 确认（2/3）→ commit → Leader apply 后回复成功 · commit=applied=${R.runtime.scaleCommit} · lag=${R.runtime.scaleLag} · 重试 ${R.runtime.scaleRetries}`);
       const pillsHost = $('s2-tier-pills');
       pillsHost.innerHTML = '';
       for (let i = 0; i < R.runtime.tiers.length; i++) {
@@ -1330,7 +1378,7 @@
 
     function renderScene2(local) {
       const K = R.runtime;
-      const starts = [180, 1630, 3080];
+      const starts = [180, 1580, 2980];
       const waveDur = 1100;
       let ai = 0;
       for (let i = 0; i < starts.length; i++) if (local >= starts[i]) ai = i;
@@ -1339,46 +1387,57 @@
       const tier = K.tiers[ai];
       setText($('s2-clients-active'), tier.threads);
 
-      const reqA = clamp((wp - 0.00) / 0.26);
+      const reqA = clamp(wp / 0.26);
       const walP = smooth(prog(wp, 0.06, 0.34));
-      const syncP = smooth(prog(wp, 0.34, 0.58));
-      const fP = smooth(prog(wp, 0.40, 0.72));
+      const syncP = smooth(prog(wp, 0.34, 0.52));
+      const f1P = smooth(prog(wp, 0.38, 0.54));
+      const f2P = smooth(prog(wp, 0.46, 0.74));
       const walDone = wp >= 0.34 || done;
-      const syncDone = wp >= 0.58 || done;
-      const followerDone = wp >= 0.72 || done;
-      const step3Done = wp >= 0.84 || done;
+      const syncDone = wp >= 0.52 || done;
+      const f1Ack = wp >= 0.66 || done;
+      const f2Ack = wp >= 0.84 || done;
+      const majorityDone = wp >= 0.66 || done;
+      const allConsistent = wp >= 0.84 || done;
 
       $('s2-wal-fill').style.width = `${(walP * 100).toFixed(2)}%`;
       $('s2-sync-fill').style.width = `${(syncP * 100).toFixed(2)}%`;
-      $('s2-f1-fill').style.width = `${(fP * 100).toFixed(2)}%`;
-      $('s2-f2-fill').style.width = `${(fP * 100).toFixed(2)}%`;
+      $('s2-f1-fill').style.width = `${(f1P * 100).toFixed(2)}%`;
+      $('s2-f2-fill').style.width = `${(f2P * 100).toFixed(2)}%`;
       toggle($('s2-wal-tick'), 'done', walDone);
       toggle($('s2-sync-tick'), 'done', syncDone);
-      toggle($('s2-f1-tick'), 'done', followerDone);
-      toggle($('s2-f2-tick'), 'done', followerDone);
-      toggle($('s2-f1'), 'acked', followerDone);
-      toggle($('s2-f2'), 'acked', followerDone);
-      setText($('s2-f1-status'), followerDone ? '已写好并确认 ✓' : (fP > 0.02 ? '正在同步…' : '等待同步'));
-      setText($('s2-f2-status'), followerDone ? '已写好并确认 ✓' : (fP > 0.02 ? '正在同步…' : '等待同步'));
+      toggle($('s2-f1-tick'), 'done', f1Ack);
+      toggle($('s2-f2-tick'), 'done', f2Ack);
+      toggle($('s2-f1'), 'acked', f1Ack);
+      toggle($('s2-f2'), 'acked', f2Ack);
+      setText($('s2-f1-status'), f1Ack ? '已确认 · 2/3 多数派成立 ✓' : (f1P > 0.02 ? '正在写入并确认…' : '等待同步'));
+      let f2Status = '等待同步';
+      if (f2Ack) f2Status = '已追平 · 三台一致 ✓';
+      else if (f1Ack) f2Status = '随后追平中…';
+      else if (f2P > 0.02) f2Status = '正在写入并确认…';
+      setText($('s2-f2-status'), f2Status);
 
       let leaderText = '准备写入…';
-      if (wp >= 0.84 || done) leaderText = '三台已确认 ✓';
-      else if (wp >= 0.58) leaderText = '等待备份确认…';
-      else if (wp >= 0.06) leaderText = '主节点先记录…';
+      if (majorityDone) leaderText = '多数派已确认 · 已提交并回复成功 ✓';
+      else if (wp >= 0.34) leaderText = '主节点落盘，等待备份确认…';
+      else if (wp >= 0.06) leaderText = '主节点写日志并落盘…';
       setText($('s2-leader-status'), leaderText);
-      toggle($('s2-step3'), 'done', step3Done);
-      toggle($('s2-step3-tick'), 'done', step3Done);
-      setOpacity($('s2-step3'), 0.58 + 0.42 * easeOutCubic(prog(wp, 0.72, 0.86)));
+
+      let step3Text = '③ 多数派确认 2/3';
+      if (allConsistent) step3Text = '三台一致 ✓';
+      else if (majorityDone) step3Text = '多数派已确认 · 提交成功';
+      setText($('s2-step3-text'), step3Text);
+      toggle($('s2-step3'), 'done', majorityDone);
+      toggle($('s2-step3-tick'), 'done', majorityDone);
 
       R.els.pills.forEach((pill, i) => {
         toggle(pill, 'active', i === ai);
-        toggle(pill, 'done', i < ai || (i === ai && step3Done));
+        toggle(pill, 'done', i < ai || (i === ai && allConsistent));
       });
 
       // Moving request / replication / acknowledgement dots (reset per tier).
       if (reqA > 0 && reqA < 1) setDot($('s2-dot-req'), lerp(172, 216, smooth(reqA)), 106, Math.sin(Math.PI * reqA) * 0.95);
       else setDot($('s2-dot-req'), 172, 106, 0);
-      const sP = clamp((wp - 0.34) / 0.32);
+      const sP = clamp((wp - 0.34) / 0.18);
       if (sP > 0 && sP < 1) {
         const u = smooth(sP);
         const a = Math.sin(Math.PI * sP) * 0.95;
@@ -1388,14 +1447,21 @@
         setDot($('s2-dot-sync1'), 496, 106, 0);
         setDot($('s2-dot-sync2'), 496, 106, 0);
       }
-      const aP = clamp((wp - 0.82) / 0.14);
-      if (aP > 0 && aP < 1) {
-        const u = smooth(aP);
-        const a = Math.sin(Math.PI * aP) * 0.9;
-        setDot($('s2-dot-ack1'), lerp(612, 504, u), lerp(86, 112, u), a);
-        setDot($('s2-dot-ack2'), lerp(612, 154, u), lerp(154, 114, u), a);
+      // First backup ack returns at 0.54–0.66: with the leader's own persisted copy,
+      // that is 2/3 and commits/applies/replies success before backup 2 catches up.
+      const a1P = clamp((wp - 0.54) / 0.12);
+      if (a1P > 0 && a1P < 1) {
+        const u = smooth(a1P);
+        setDot($('s2-dot-ack1'), lerp(612, 504, u), lerp(86, 112, u), Math.sin(Math.PI * a1P) * 0.95);
       } else {
         setDot($('s2-dot-ack1'), 612, 86, 0);
+      }
+      // Backup 2 returns later (0.74–0.84); it completes convergence, not the commit gate.
+      const a2P = clamp((wp - 0.74) / 0.10);
+      if (a2P > 0 && a2P < 1) {
+        const u = smooth(a2P);
+        setDot($('s2-dot-ack2'), lerp(612, 504, u), lerp(154, 114, u), Math.sin(Math.PI * a2P) * 0.95);
+      } else {
         setDot($('s2-dot-ack2'), 612, 154, 0);
       }
     }
@@ -1614,6 +1680,7 @@
         const D = window.ECOMMERCE_SHOWCASE_DATA;
         validateFacts(D);
         hydrate(D);
+        validateCopyGuards();
         R.els.scenes = SCENES.map((s) => $(`scene-${s.n}`));
         window.__motionMeta = {
           width: WIDTH, height: HEIGHT, fps: FPS, durationMs: DURATION_MS, frames: FRAME_COUNT,
