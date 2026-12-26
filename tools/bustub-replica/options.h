@@ -9,6 +9,7 @@
 // Phase 5 S5：把 `main.cpp` 的命令行解析 / 默认路径推导迁出（doc22 §7）。
 // 15 个既有 flag 的语义与 `main.cpp` 逐字保持；`--check-config` 是新增只读模式。
 // Phase 7 P1：追加 `--archive-now`（一次性归档后退出，0 = 成功 / 1 = 失败）。
+// Phase 2B：追加 `--sql-ingress-port` / `--sql-ingress-workers`（可选事件驱动 SQL 入口，默认关闭）。
 //
 //===----------------------------------------------------------------------===//
 
@@ -44,6 +45,8 @@ struct Options {
   std::string archive_prefix;               ///< --archive-prefix（Phase 6：远端归档命名空间前缀）
   int wait_ms{15000};                       ///< --wait-ms（等待选主的最长毫秒数）
   int metrics_port{0};                      ///< --metrics-port（0 = 关）
+  int sql_ingress_port{0};                  ///< --sql-ingress-port（可选事件驱动 SQL 入口；0 = 关）
+  int sql_ingress_workers{4};               ///< --sql-ingress-workers（1..64；默认 4）
   bool interactive{false};                  ///< --interactive（stdin 逐条执行）
   bool serve{false};                        ///< --serve（stdin 结束后常驻）
   bool archive_now{false};                  ///< --archive-now（Phase 7 P1：一次性归档后退出，0/1）

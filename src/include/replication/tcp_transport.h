@@ -58,6 +58,7 @@ class TcpTransport;  // ReplicaServer 只持有指针；完整定义在本头文
 class ReplicaProbe;  // P2-2a：`/readyz` 的 friend 只读探针（定义在 replication/replica_probe.h）
 struct ReplicaConfig;
 class DynamicTcpTransport;
+class SqlIngressServer;
 
 /**
  * RAII 包装：析构时自动关闭 socket。
@@ -508,6 +509,13 @@ class ReplicaServer {
   };
   std::vector<Worker> workers_;
   void ReapWorkers();
+
+  // Phase 2B：可选事件驱动 SQL 入口（默认 0 = 关闭；由 ReplicaBuilder 经 friend 装配）。
+  // sql_ingress_ 只在 Start() 成功 bind/listen 主 listener 后按 sql_ingress_port_ > 0 创建，
+  // Stop() 先停它再拆主监听/连接线程；析构函数在本头文件外定义（此处只持 incomplete type）。
+  int sql_ingress_port_{0};
+  int sql_ingress_workers_{4};
+  std::unique_ptr<SqlIngressServer> sql_ingress_;
 
   std::string auth_token_;
   bool fault_injection_enabled_{false};

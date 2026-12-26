@@ -30,7 +30,7 @@ tools/raft-cluster-demo/   对称 Raft demo（3 个 replicationd 都选主）
 tools/raftctl/             运维/演练客户端（status/leader/propose/query/wait + --endpoint/--membership/
                            --add-learner/--promote/--remove/--replace/--wait-change/--json）
 tools/bustub-replica/      SQL owned runtime（--membership/--join/--advertise-host/--check-config）
-test/recovery/、test/replica/   复制/恢复/崩溃/SQL/成员变更测试（默认 CI：68 target / 639 例，见 测试教程）
+test/recovery/、test/replica/   复制/恢复/崩溃/SQL/成员变更测试（默认 CI：77 target / 702 例，2026-12-25 当前口径，见 测试教程）
 scripts/linux/             CI、全量测试、P4/P5 演练
 deploy/                    systemd / Kubernetes / 运维手册
 ```
@@ -480,10 +480,10 @@ DST 必须在 80 个种子内抓到违规——抓不到就说明测试太弱。
 
 | 类别 | 用例/脚本 | 结果 |
 |---|---|---|
-| 默认单测/集成 | `ci.sh --quick` / gtest | **68 target / 639 例，632 PASS + 7 SKIP**（2026-12-18 M5 WSL `ci.sh --quick` PASS；其中 membership 10 target / 74 例，含真实进程 KV/SQL 成员 e2e 与 M-1…M-6 真崩 target；`ctest -N` 注册 863 例，含未进 `TARGETS` 的其它测试 target；legacy 8/35 独立 job） |
+| 默认单测/集成 | `ci.sh --quick` / gtest | **77 target / 702 例**（2026-12-25 当前口径：在 M5 的 68 target / 639 例上新增 9 target / 63 例——5 个 HTTP epoll/IO target 23 例、HTTP worker pool target 15 例、3 个 SQL ingress target 25 例；`ci.sh --quick` 16/16 阶段 PASS。历史 2026-12-18 M5 基线为 68 target / 639 例 = 632 PASS + 7 SKIP，其中 membership 10 target / 74 例，`ctest -N` 当时注册 863 例；legacy 8/35 独立 job） |
 | Windows MinGW 13.2 | `wal_log` 15、`snapshot_state` 10、`chunked` 5、`fault` 4、`startup` 6、`linearizability` 14 等 | 全过（POSIX-only 为空跑） |
 | 全量 CI | build / unit / layer / docs / format / online backup / p6 / pitr / chaos smoke / stress×10 / ASan / TSan / UBSan / Valgrind / coverage | 全绿；TSan 0 races |
-| 覆盖率 | lines | **84.7%（7890/9317）**，只统计 `src/replication`，门禁 ≥83.7% |
+| 覆盖率 | lines | **84.4%（11590/13730）**，只统计 `src/replication`，门禁 ≥83.7%（2026-12-25 完整 CI；新增文件 89.7%（3510/3915）≥80.0%；2026-12-18 M5 历史口径 84.7%（7890/9317）） |
 | 网络混沌（KV+proxy） | 7 场景 × 3 seeds | **21/21 PASS** |
 | 成员变更混沌（M5，KV+proxy） | `membership-reconfig` 6 seeds（7/11/23/31/41/43，900 ops） | **6/6 PASS**；workload 900/900、lincheck PASS；见 [`动态成员变更.md`](动态成员变更.md) §11 |
 | netns + tc netem | healthy/delay-jitter/loss-reorder-dup/isolate-leader（root） | **4/4 PASS**；isolate-leader RTO ≈10.5s（`election_timeout=3000ms`） |
@@ -496,7 +496,7 @@ DST 必须在 80 个种子内抓到违规——抓不到就说明测试太弱。
 | 线性一致性 | 真集群 + 分区/丢包历史 | 通过（485 ms） |
 | DST | 40 种子 × 30 步 + 突变校准 | 全部通过，突变 80 种子内被抓 |
 
-> 口径说明（2026-12-18）：上表“默认单测/集成”行为当前默认口径（M5 后 68 target / 639 例；历史 67 target / 628 例、58 target / 559 例与 M3 的 65 target 已过时），网络混沌/SQL 混沌/S3 等沿用 [混沌测试与线性一致性](混沌测试与线性一致性.md) 与历史证据；多进程 demo / 对称 demo / 快照追平 / P4 演练 / P5 soak 是历史实测记录，保留作当时对比。成员变更的测试命令、失败矩阵与限制见 [`动态成员变更.md`](动态成员变更.md) §10–§11。
+> 口径说明（2026-12-25）：上表“默认单测/集成”行已更新为当前 77 target / 702 例（新增 9 target / 63 例，实现与该轮 CI/Windows/压测证据见同轮执行结果文档，本地维护、未纳入仓库）；其中 2026-12-18 M5 的 68 target / 639 例（632 PASS + 7 SKIP）与 `ctest -N` 863 例是历史基线，更早 67 target / 628 例、58 target / 559 例与 M3 的 65 target 已过时；当前 `ctest -N` 注册数未重新核对。网络混沌/SQL 混沌/S3 等沿用 [混沌测试与线性一致性](混沌测试与线性一致性.md) 与历史证据；多进程 demo / 对称 demo / 快照追平 / P4 演练 / P5 soak 是历史实测记录，保留作当时对比。成员变更的测试命令、失败矩阵与限制见 [`动态成员变更.md`](动态成员变更.md) §10–§11。
 
 ---
 
@@ -580,7 +580,7 @@ bash scripts/linux/ci.sh
   不连续就回 `next_offset`，落盘成功才发布成新代。
 - **"为什么 commit 只提交当前任期？"** → Raft §5.4.2；旧任期条目可能来自未提交的旧 leader。
   kill 后新 leader 需要一条当前任期记录才能推进 commit（soak 里的 drain 提案）。
-- **"怎么测的？"** → 默认 68 target / 639 例（2026-12-18 M5 Linux/WSL 实测；其中 membership 10 target / 74 例，含真实进程 KV/SQL 成员 e2e 与 M-1…M-6 真崩；历史口径 67/628、58/559）、Windows 交叉、故障注入、崩溃矩阵（28+6 点）、M5 `membership-reconfig` 6 seeds、旧 KV 混沌 21/21 / SQL 4/4 / netns 4/4、soak、
+- **"怎么测的？"** → 默认 77 target / 702 例（2026-12-25 当前口径：新增 9 target / 63 例覆盖 HTTP epoll/IO、HTTP worker pool 与 SQL ingress；历史 2026-12-18 M5 为 68 target / 639 例，其中 membership 10 target / 74 例，含真实进程 KV/SQL 成员 e2e 与 M-1…M-6 真崩；更早 67/628、58/559）、Windows 交叉、故障注入、崩溃矩阵（28+6 点）、M5 `membership-reconfig` 6 seeds、旧 KV 混沌 21/21 / SQL 4/4 / netns 4/4、soak、
   协议内网络故障+线性一致性、进程级代理/netns+tc netem 混沌（21/21、4/4、SQL 4/4）、DST（种子可复现 + 突变校准）、CI 全绿 + TSan 0 races。
 - **"最大的坑？"** → FlushCommitted 并发重复写盘（compaction 偶发失败的真因）；
   ReplicaServer 析构留下 joinable 线程；快照只删 WAL 没压缩内存日志。
@@ -606,7 +606,7 @@ bash scripts/linux/ci.sh
 安装：64 KiB 分块 + offset/CRC/next_offset；每轮预算，失败才节流
 WAL ：wal-<start>.log + CURRENT；懒切段；GC 删整段；回退只截目标段
 部署：--check-config / SIGTERM 排空 / --log-json / --bind / systemd+K8s
-验证：68 target / 639 用例（默认 CI；成员 10 target / 74 例）/ crash matrix 28+6 点 / M5 成员混沌 6 seeds / soak 244 条 / 分区+线性一致 / DST 40 种子+突变
+验证：77 target / 702 用例（2026-12-25 默认 CI；新增 9/63：HTTP 23 + worker pool 15 + SQL ingress 25；历史 M5 口径 68/639、成员 10 target / 74 例）/ crash matrix 28+6 点 / M5 成员混沌 6 seeds / soak 244 条 / 分区+线性一致 / DST 40 种子+突变
 边界：无 mTLS；单组动态成员已支持（默认关闭，限制见 动态成员变更.md）；真实 S3 未验证；DST 是协议模型；24h 与 ENOSPC 未跑
 ```
 

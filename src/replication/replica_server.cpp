@@ -18,6 +18,7 @@
 
 #include "replication/tcp_transport.h"
 
+#include <algorithm>
 #include <chrono>  // NOLINT
 #include <cstddef>
 #include <cstdint>
@@ -37,6 +38,7 @@
 #include "replication/raft_node.h"
 #include "replication/snapshot_file.h"
 #include "replication/snapshot_store.h"
+#include "replication/sql_ingress_server.h"
 #include "replication/state_machine.h"
 #include "replication/wal_file.h"
 #include "replication/wal_storage.h"
@@ -188,9 +190,45 @@ auto ReplicaServer::Start() -> bool {
     CloseSocket(listener);
     return fail_start();
   }
+  // Phase 2B：可选事件驱动 SQL 入口（sql_ingress_port_ > 0 才启用；默认 0 = 完全沿用原路径）。
+  // 在主 listener 已成功 bind/listen 之后、accept 线程启动之前启动：任何失败都关闭主 listener
+  // 并回到 kStopped（可重试），不留下半启动线程。ingress handler 捕获 this 并调用 HandleSql；
+  // Stop() 会先停入口再拆主监听/worker（见 Stop）。
+  if (sql_ingress_port_ > 0) {
+    std::string token;
+    {
+      std::scoped_lock lock(raft_node_.Latch());
+      token = auth_token_;
+    }
+    SqlIngressOptions ingress_options;
+    ingress_options.bind_address = bind_address_;
+    ingress_options.worker_threads = static_cast<std::size_t>(std::max(1, sql_ingress_workers_));
+    ingress_options.max_connections = std::max<std::size_t>(1, max_connections_.load());
+    auto ingress = std::make_unique<SqlIngressServer>(
+        sql_ingress_port_, [this](const SqlRequest &request) { return HandleSql(request); }, std::move(token),
+        ingress_options);
+    std::string ingress_error;
+    if (!ingress->Start(&ingress_error)) {
+      Logger::Event(LogLevel::kWarn, "sql_ingress_start_failed",
+                    {{"port", std::to_string(sql_ingress_port_)}, {"error", ingress_error}});
+      CloseSocket(listener);
+      return fail_start();
+    }
+    sql_ingress_ = std::move(ingress);
+  }
   listen_socket_.Reset(static_cast<std::uintptr_t>(listener));
   started_at_ = std::chrono::steady_clock::now();
-  thread_ = std::thread([this]() { ServeLoop(); });
+  try {
+    thread_ = std::thread([this]() { ServeLoop(); });
+  } catch (...) {
+    // 线程创建失败（资源耗尽）：停掉已启动的 ingress，主 listener 尚未交出所有权，一并关闭。
+    if (sql_ingress_ != nullptr) {
+      sql_ingress_->Stop();
+      sql_ingress_.reset();
+    }
+    listen_socket_.Reset();
+    return fail_start();
+  }
   lifecycle_ = Lifecycle::kRunning;
   return true;
 }
@@ -213,6 +251,12 @@ void ReplicaServer::Stop() {
   lifecycle_ = Lifecycle::kStopping;
   stopped_ = true;  // 先置位：并发/重入的 Stop 立刻返回，不再碰线程字段
   stop_ = true;
+  // Phase 2B：先停可选 SQL ingress（join 其 reactor + worker 池），保证 handler 回调（捕获 this、
+  // 经 HandleSql 访问 Raft/状态机）全部结束后再拆主监听与连接线程。默认未启用时为 nullptr 空操作。
+  if (sql_ingress_ != nullptr) {
+    sql_ingress_->Stop();
+    sql_ingress_.reset();
+  }
   // 顺序：先让 accept 线程退出，再关监听 fd。
   // 旧写法在 accept 线程还活着时就 listen_socket_.Reset()，等于把 fd 号提前还给内核，
   // 而 ServeLoop 可能正拿着这个号继续 accept —— TSan 报的就是这条竞争。

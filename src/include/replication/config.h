@@ -123,6 +123,16 @@ struct ReplicaConfig {
   /** 对外公布的主机名/IP（写进配置 endpoint 与 Join 请求；默认回环）。 */
   std::string advertise_host{"127.0.0.1"};
 
+  // ── Phase 2B：可选事件驱动 SQL 入口（默认关闭，原有主端口路径逐字不变）──────────
+  /**
+   * SQL 客户端入口监听端口（0 = 关闭）。非 0 时由 ReplicaServer 在 Start() 里另起
+   * SqlIngressServer（Linux epoll reactor + 有界 ThreadPool 执行 SqlHandler）；只接受
+   * SQL 客户端协议帧，Raft 对端 RPC 仍只走主端口 port。必须与 port 不同、在 1..65535。
+   */
+  int sql_ingress_port{0};
+  /** SQL 入口 worker 线程数（1..64；默认 4）。仅 sql_ingress_port != 0 时生效。 */
+  int sql_ingress_workers{4};
+
   /** 读取并解析；文件不存在/格式错误返回 false 并填 error。 */
   auto LoadFromFile(const std::string &path, std::string *error) -> bool;
 };

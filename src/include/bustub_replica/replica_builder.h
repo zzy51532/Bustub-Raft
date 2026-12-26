@@ -188,6 +188,13 @@ class ReplicaBuilder {
 
  private:
   auto ValidateInputs(const replication::ReplicaConfig &config, std::string *error) -> bool;
+  /**
+   * Phase 2B：构造 ReplicaServer 并经 friend 写入可选 SQL 入口的私有装配字段
+   * （sql_ingress_port_/sql_ingress_workers_，默认关闭；Start() 时才 bind/listen）。
+   * 构造抛异常时返回 nullptr 并写 error_message（调用方映射到 kServerCreateFailed）。
+   */
+  auto MakeReplicaServer(const replication::ReplicaConfig &config, std::string *error_message)
+      -> std::unique_ptr<replication::ReplicaServer>;
   /** owned runtime 的装配顺序；失败返回 nullptr 并填 error/分类。 */
   auto BuildOwnedRuntime(replication::ReplicaConfig config, std::string *error) -> std::unique_ptr<ReplicaApp>;
   /** M1/M4：成员模式装配（把规范化后的 bootstrap/join 参数与 DynamicTcpTransport 注入 ReplicaServer）。 */

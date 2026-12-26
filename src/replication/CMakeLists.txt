@@ -122,6 +122,10 @@ add_library(
   snapshot_service_install.cpp
   metrics.cpp
   http_server.cpp
+  # Phase 2B：可选的 SQL 客户端事件驱动入口（单 epoll reactor + 有界 ThreadPool；默认关闭）。
+  # sql_ingress_server.cpp = 公开 API/生命周期；sql_ingress_reactor.cpp = epoll reactor/协议状态机。
+  sql_ingress_server.cpp
+  sql_ingress_reactor.cpp
   config.cpp
   startup.cpp
   log.cpp

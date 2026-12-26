@@ -30,7 +30,7 @@
 
 - 构建与运行：[`../HOW_TO_RUN.md`](../HOW_TO_RUN.md)
 - 测试教程（单测 / CI / sanitizer / 覆盖率 / 崩溃注入 / e2e / 基准）：[`测试教程_从单测到崩溃注入.md`](测试教程_从单测到崩溃注入.md)
-- 成员变更测试与复现命令：[`动态成员变更.md`](动态成员变更.md) §10/§11（当前默认 68 target / 639 用例；`ctest -N` 863 例；M5 混沌 `membership-reconfig` 6 seeds PASS）
+- 成员变更测试与复现命令：[`动态成员变更.md`](动态成员变更.md) §10/§11（2026-12-25 当前默认 77 target / 702 用例；2026-12-18 M5 历史基线 68 target / 639 用例、`ctest -N` 863 例；M5 混沌 `membership-reconfig` 6 seeds PASS）
 - 网络混沌与线性一致性：[`混沌测试与线性一致性.md`](混沌测试与线性一致性.md)、[`chaos-v1-contract.md`](chaos-v1-contract.md)、[`chaos-v2-contract.md`](chaos-v2-contract.md)、[`chaos-v3-contract.md`](chaos-v3-contract.md)
 - 指标与探针：[`指标说明.md`](指标说明.md)
 - Windows / Linux 跨平台：[`跨平台运行验证-Windows与Linux.md`](跨平台运行验证-Windows与Linux.md)
