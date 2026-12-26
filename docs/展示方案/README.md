@@ -82,8 +82,17 @@ flowchart LR
 | [08_证据账本.md](08_证据账本.md) | 主张 → 证据目录/文件 → 关键值 → 验证语义 → 边界的总账；独立重复与失败证据分层；JSON 抽查/复跑/清理/文档检查命令 |
 | [09_代码全景地图.md](09_代码全景地图.md) | 数据流层级、关键源码文件与符号、全部新增/修改文件、新人阅读路径、失败边界与测试入口（不按行号写死） |
 | [10_最终彩排记录.md](10_最终彩排记录.md) | 最终代码上的 `--ci`、真实 PTY 全六幕 `--pace`、站点/语法/文档校验、清理与限制；含 `--pace` 修复记录 |
+| [11_功能动图制作说明.md](11_功能动图制作说明.md) | 18 秒机制动画 GIF/海报：五镜头分镜与时间线、真实运行数据口径与 112 项断言、设计规范、Edge CDP 抓帧 + Pillow 合成复现命令、逐帧调色板/时长校验、目检修正与诚实边界 |
+| [12_科普版动图分镜与说明.md](12_科普版动图分镜与说明.md) | **推荐给非专业观众的 25 秒看懂版** GIF/海报：五幕白话分镜与三层信息规则、140 项断言、双版本入口、参数化脚本复现命令、逐帧校验、目检修正、限制与尚未执行的非专业观众盲测协议 |
 
 源码与数据入口：[demo-site/ecommerce.html](../../demo-site/ecommerce.html)（静态证据页，可直接双击或静态服务器打开）、[scripts/demo/showcase_ecommerce.py](../../scripts/demo/showcase_ecommerce.py)（六幕总编排）、[scripts/demo/ecommerce_order_model.py](../../scripts/demo/ecommerce_order_model.py)（模型生成/分片/校验）。
+
+动图资产分两版，均由主运行 `all_20261226_130028` 的真实数据驱动、均为机制动画示意（非实时录屏）：
+
+- **25 秒看懂版（推荐给非专业观众）：** [demo-site/ecommerce-motion-plain.gif](../../demo-site/ecommerce-motion-plain.gif)（**960×540 · 300 帧 · 名义 12 fps · 25 s · 2.00 MB**，白话字幕 + 简洁示意图 + 小号技术脚注，保留全量恢复边界说明）、[海报 PNG](../../demo-site/ecommerce-motion-plain-poster.png) 与 [可暂停动效页](../../demo-site/ecommerce-motion-plain.html)。
+- **18 秒工程版（完整指标与技术边界）：** 原有 [demo-site/ecommerce-motion.gif](../../demo-site/ecommerce-motion.gif)（**960×540 · 216 帧 · 名义 12 fps · 18 s · 2.46 MB**，字节级未变）、[海报 PNG](../../demo-site/ecommerce-motion-poster.png) 与 [可暂停动效页](../../demo-site/ecommerce-motion.html)。
+
+电商展示页 hero 下方已并列“看懂版 · 25 秒（推荐给非专业观众）”与“工程版 · 18 秒（完整指标与技术边界）”双卡片。抓帧脚本 [capture_showcase_motion.mjs](../../scripts/demo/capture_showcase_motion.mjs) 与合成脚本 [assemble_showcase_motion_gif.py](../../scripts/demo/assemble_showcase_motion_gif.py) 已向后兼容参数化：看懂版精确命令与盲测协议见 [12_科普版动图分镜与说明.md](12_科普版动图分镜与说明.md)，工程版原口径与历史验证见 [11_功能动图制作说明.md](11_功能动图制作说明.md)。
 
 ## 快速开始
 

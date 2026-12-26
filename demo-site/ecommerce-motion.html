@@ -1,0 +1,2053 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="18 秒 BusTub + Raft 电商订单事件机制动画：真实运行数据驱动，展示账本模型、三节点并发复制、leader SIGKILL 与同请求重试、日终对账与 PITR 边界，以及六幕 6/6 PASS 结果。非实时录屏。" />
+  <title>18 秒看懂 BusTub + Raft 电商订单事件机制 · 真实运行数据动效</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2345d6ff'/%3E%3Ctext%20x='32'%20y='43'%20font-family='monospace'%20font-size='28'%20font-weight='700'%20text-anchor='middle'%20fill='%23041018'%3EB%2B%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070b12;
+      --panel: #0c1625;
+      --panel-2: #111d30;
+      --line: #233952;
+      --line-soft: rgba(82, 130, 180, .26);
+      --text: #edf5ff;
+      --muted: #93a7c3;
+      --dim: #667c9b;
+      --cyan: #45d6ff;
+      --green: #41e38a;
+      --amber: #ffc857;
+      --red: #ff6b7a;
+      --purple: #9b8cff;
+      --sans: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --mono: "Cascadia Mono", "Consolas", "Microsoft YaHei UI", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #03070d; }
+    body { font-family: var(--sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+    button { font: inherit; color: inherit; }
+    code { font-family: var(--mono); }
+    [hidden] { display: none !important; }
+
+    #stage {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 960px;
+      height: 540px;
+      transform: translate(-50%, -50%);
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      isolation: isolate;
+      user-select: none;
+      box-shadow: 0 26px 90px rgba(0, 0, 0, .55);
+    }
+    body.capture #stage { left: 0; top: 0; transform: none !important; box-shadow: none; }
+    body.capture { cursor: none; }
+    body.capture .preview-only { display: none !important; }
+
+    /* ── Background ─────────────────────────────────────────────────── */
+    .bg {
+      position: absolute; inset: 0; z-index: 0;
+      background:
+        radial-gradient(760px 430px at 90% -8%, rgba(69, 214, 255, .16), transparent 64%),
+        radial-gradient(680px 500px at -8% 108%, rgba(155, 140, 255, .12), transparent 66%),
+        linear-gradient(158deg, #08121f 0%, #070d18 46%, #050912 100%);
+    }
+    .bg-grid {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(106, 165, 215, .045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(106, 165, 215, .045) 1px, transparent 1px);
+      background-size: 48px 48px;
+      -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, .95), rgba(0, 0, 0, .34) 66%, transparent 100%);
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, .95), rgba(0, 0, 0, .34) 66%, transparent 100%);
+    }
+    .bg-ring {
+      position: absolute; z-index: 1; pointer-events: none; border-radius: 50%;
+      width: 520px; height: 520px; right: -210px; top: -235px;
+      border: 1px solid rgba(69, 214, 255, .09);
+      box-shadow: 0 0 0 52px rgba(69, 214, 255, .018), 0 0 0 104px rgba(69, 214, 255, .012);
+    }
+    .bg-vignette {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background: linear-gradient(180deg, rgba(5, 9, 16, .18), transparent 22%, transparent 82%, rgba(4, 8, 14, .42));
+      box-shadow: inset 0 0 130px rgba(0, 0, 0, .34);
+    }
+
+    /* ── Persistent HUD ─────────────────────────────────────────────── */
+    .hud {
+      position: absolute; z-index: 35; top: 0; left: 0; right: 0; height: 58px;
+      padding: 0 48px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(78, 122, 174, .22);
+      background: linear-gradient(180deg, rgba(7, 13, 24, .93), rgba(7, 12, 22, .5));
+    }
+    .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #6be1ff, #28a6dd);
+      color: #041018; font: 800 13px var(--mono); letter-spacing: -.06em;
+      box-shadow: 0 0 18px rgba(69, 214, 255, .22);
+    }
+    .brand-name { font-size: 14.5px; font-weight: 700; letter-spacing: .01em; color: #f2f8ff; }
+    .brand-div { width: 1px; height: 15px; background: rgba(116, 152, 196, .3); margin: 0 1px; }
+    .brand-sub { font-size: 13px; color: #8da1be; letter-spacing: .025em; }
+    .hud-right { display: flex; align-items: center; gap: 12px; }
+    .hud-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12px; line-height: 1.3; color: #b6efcf; white-space: nowrap;
+      border: 1px solid rgba(65, 227, 138, .26); background: rgba(65, 227, 138, .055);
+      border-radius: 999px; padding: 5px 11px;
+    }
+    .hud-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--green); box-shadow: 0 0 9px rgba(65, 227, 138, .8); }
+    .preview-btn {
+      border: 1px solid rgba(116, 150, 195, .28); background: rgba(10, 18, 31, .72);
+      border-radius: 999px; padding: 5px 10px; font-size: 11px; line-height: 1.3;
+      color: #93a6c2; cursor: pointer; white-space: nowrap;
+    }
+    .preview-btn:hover { border-color: rgba(69, 214, 255, .55); color: #cdeeff; }
+
+    /* ── Scenes & shared pieces ─────────────────────────────────────── */
+    .scene {
+      position: absolute; z-index: 10; left: 0; right: 0; top: 58px; bottom: 0;
+      opacity: 0; visibility: hidden; pointer-events: none; will-change: opacity, transform;
+    }
+    .scene-head {
+      position: absolute; left: 48px; right: 48px; top: 12px; height: 62px;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 22px;
+    }
+    .eyebrow {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 6px; color: #4dccf0;
+      font: 600 10.5px/1.3 var(--mono); letter-spacing: .13em; white-space: nowrap;
+    }
+    .eyebrow::before { content: ""; width: 16px; height: 1px; background: rgba(69, 214, 255, .62); }
+    .scene h2 {
+      margin: 0; color: #f3f8ff; font-size: 29px; line-height: 1.24;
+      font-weight: 720; letter-spacing: -.025em; white-space: nowrap;
+    }
+    .head-note {
+      display: flex; align-items: center; gap: 8px; padding-bottom: 4px;
+      color: #8ea3c0; font-size: 13px; line-height: 1.5; white-space: nowrap;
+    }
+    .head-note b { color: #cbdcef; font-weight: 650; }
+    .scene-body { position: absolute; left: 48px; right: 48px; top: 86px; height: 326px; }
+    .panel {
+      position: relative; overflow: hidden;
+      border: 1px solid rgba(83, 131, 181, .28); border-radius: 16px;
+      background: linear-gradient(158deg, rgba(18, 31, 50, .96), rgba(9, 16, 28, .97));
+      box-shadow: 0 14px 34px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .035);
+    }
+    .mono { font-family: var(--mono); }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
+      border: 1px solid rgba(79, 126, 176, .34); border-radius: 999px;
+      background: rgba(13, 24, 40, .74); color: #b6c9e1;
+      font-size: 12px; line-height: 1; white-space: nowrap;
+    }
+    .chip b { font-weight: 700; color: #ecf6ff; }
+    .chip.cyan { border-color: rgba(69, 214, 255, .34); background: rgba(69, 214, 255, .075); color: #a5e7fb; }
+    .chip.green { border-color: rgba(65, 227, 138, .3); background: rgba(65, 227, 138, .065); color: #9aecbd; }
+    .tiny-pill {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
+      border: 1px solid rgba(111, 148, 192, .3); border-radius: 999px;
+      background: rgba(111, 148, 192, .08); color: #a4b8d2;
+      font: 600 10px/1 var(--mono); letter-spacing: .02em; white-space: nowrap;
+    }
+    .tiny-pill.green { border-color: rgba(65, 227, 138, .34); background: rgba(65, 227, 138, .09); color: #88f0b4; }
+    .tiny-pill.amber { border-color: rgba(255, 200, 87, .34); background: rgba(255, 200, 87, .08); color: #ffd483; }
+    .tiny-pill.cyan { border-color: rgba(69, 214, 255, .34); background: rgba(69, 214, 255, .08); color: #92e5fb; }
+    .tiny-pill.red { border-color: rgba(255, 107, 122, .36); background: rgba(255, 107, 122, .09); color: #ff9ba6; }
+    .ico-tick {
+      display: inline-grid; place-items: center; flex: none; width: 17px; height: 17px;
+      border-radius: 50%; border: 1px solid rgba(65, 227, 138, .36);
+      background: rgba(65, 227, 138, .12); color: #79f0ac; opacity: .26;
+    }
+    .ico-tick .tick {
+      display: inline-block; width: 8px; height: 4px; margin-top: -2px;
+      border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor;
+      transform: rotate(45deg);
+    }
+    .ico-tick.done, .ico-tick.on { opacity: 1; box-shadow: 0 0 12px rgba(65, 227, 138, .1); }
+    .role-pill {
+      display: inline-flex; align-items: center; height: 19px; padding: 0 7px;
+      border: 1px solid rgba(115, 151, 196, .3); border-radius: 999px;
+      background: rgba(113, 149, 192, .07);
+      color: #9ab0cb; font: 600 9px/1 var(--mono); letter-spacing: .08em; white-space: nowrap;
+    }
+    .role-pill.cyan { border-color: rgba(69, 214, 255, .38); background: rgba(69, 214, 255, .1); color: #7de2ff; }
+    .role-pill.green { border-color: rgba(65, 227, 138, .4); background: rgba(65, 227, 138, .1); color: #7ff0b3; }
+    .role-pill.red { border-color: rgba(255, 107, 122, .42); background: rgba(255, 107, 122, .12); color: #ff98a4; }
+
+    /* ── Scene 1 · Ledger hero ──────────────────────────────────────── */
+    .s1-wrap {
+      position: absolute; left: 48px; right: 48px; top: 14px; height: 400px;
+      display: flex; align-items: center; gap: 32px;
+    }
+    .s1-left { width: 478px; flex: none; min-width: 0; }
+    .s1-kicker {
+      display: flex; align-items: center; gap: 8px; color: #4dccf0;
+      font: 600 10.5px/1.3 var(--mono); letter-spacing: .12em; white-space: nowrap;
+    }
+    .s1-kicker::before { content: ""; width: 18px; height: 1px; background: rgba(69, 214, 255, .7); }
+    .s1-title {
+      margin-top: 11px; color: #f5f9ff; font-weight: 760;
+      font-size: 42px; line-height: 1.25; letter-spacing: -.035em;
+    }
+    .title-line { display: block; overflow: hidden; padding-bottom: 5px; margin-bottom: -5px; }
+    .title-line > span { display: inline-block; white-space: nowrap; will-change: transform, opacity; }
+    .title-line.accent > span {
+      color: #7cdfff;
+      background: linear-gradient(92deg, #43d6ff 3%, #8bdcff 44%, #b0a2ff 100%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .s1-sub { margin-top: 13px; color: #9eb2ce; font-size: 17.5px; line-height: 1.45; letter-spacing: .005em; }
+    .s1-sub b { color: #e2eefc; font-weight: 650; }
+    .s1-flow { display: flex; align-items: center; gap: 7px; margin-top: 19px; flex-wrap: nowrap; }
+    .s1-step {
+      display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px;
+      border: 1px solid rgba(88, 134, 182, .3); border-radius: 8px;
+      background: rgba(13, 24, 40, .62); color: #b9cce3;
+      font-size: 12px; line-height: 1; white-space: nowrap; opacity: 0;
+    }
+    .s1-step i { font: 600 9.5px var(--mono); font-style: normal; color: #5dcbe9; letter-spacing: .04em; }
+    .s1-source {
+      display: flex; align-items: center; gap: 7px; margin-top: 17px;
+      color: #8ea3c0; font-size: 12px; line-height: 1.4; white-space: nowrap; opacity: 0;
+    }
+    .s1-source code { color: #bdefff; font-size: 11.5px; letter-spacing: .01em; }
+    .s1-source .sep { color: #4d6482; }
+
+    .ledger-card {
+      position: relative; flex: none; width: 354px; height: 348px; padding: 18px; overflow: hidden;
+      border: 1px solid rgba(86, 138, 190, .34); border-radius: 18px;
+      background:
+        radial-gradient(260px 170px at 102% -4%, rgba(155, 140, 255, .12), transparent 70%),
+        linear-gradient(154deg, rgba(23, 42, 67, .95), rgba(9, 17, 30, .98) 64%);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .04);
+      opacity: 0; will-change: transform, opacity;
+    }
+    .ledger-card::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+      background: linear-gradient(90deg, var(--cyan), rgba(155, 140, 255, .82) 56%, transparent);
+      opacity: .88;
+    }
+    .ledger-card::after {
+      content: ""; position: absolute; right: -58px; bottom: -76px; width: 190px; height: 190px;
+      border-radius: 50%; border: 1px solid rgba(69, 214, 255, .09);
+      box-shadow: 0 0 0 26px rgba(69, 214, 255, .025); pointer-events: none;
+    }
+    .ledger-card > * { position: relative; z-index: 1; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; height: 18px; }
+    .card-head .card-title { color: #b3c8e1; font-size: 12px; font-weight: 600; letter-spacing: .035em; }
+    .card-head .card-meta { color: #7089a8; font: 500 10.5px var(--mono); letter-spacing: .02em; }
+    .s1-top { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 12px; height: 72px; }
+    .ledger-cap { margin-bottom: 3px; color: #8ea5c1; font-size: 12px; line-height: 1.3; letter-spacing: .02em; }
+    .ledger-big {
+      display: flex; align-items: baseline; gap: 6px;
+      color: #f5f9ff; font-weight: 760; font-size: 52px; line-height: .95; letter-spacing: -.045em;
+      font-variant-numeric: tabular-nums;
+    }
+    .ledger-big small { color: #91a8c4; font-size: 14px; font-weight: 500; letter-spacing: 0; }
+    .refund-chip {
+      min-width: 122px; padding: 7px 10px 8px; text-align: right; border-radius: 11px;
+      border: 1px solid rgba(255, 107, 122, .27); background: rgba(255, 107, 122, .065);
+      opacity: 0;
+    }
+    .refund-chip .rc-top { color: #d4a4ac; font-size: 11px; line-height: 1.3; }
+    .refund-chip .rc-top b { color: #ffb2bc; font-size: 12.5px; font-weight: 700; }
+    .refund-chip .rc-amount { margin-top: 1px; color: #ff8d9a; font: 600 14px/1.3 var(--mono); letter-spacing: -.01em; white-space: nowrap; }
+    .kind-block { margin-top: 18px; }
+    .kind-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .kind-head .k { color: #a6bdd9; font-size: 12px; font-weight: 600; }
+    .kind-head .v { color: #7089a8; font: 500 10.5px var(--mono); }
+    .kind-bar { display: flex; gap: 3px; height: 11px; transform-origin: left center; will-change: transform; }
+    .kind-bar i { display: block; height: 100%; min-width: 3px; border-radius: 2.5px; }
+    .kind-legend { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 9px; white-space: nowrap; }
+    .lg-item { display: inline-flex; align-items: center; gap: 4px; color: #9fb4cf; font-size: 11.5px; line-height: 1.3; }
+    .lg-item > i { width: 6px; height: 6px; flex: none; border-radius: 50%; }
+    .lg-item b { color: #e9f4ff; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .ledger-divider { height: 1px; margin: 20px 0 16px; background: linear-gradient(90deg, rgba(110, 150, 198, .28), rgba(110, 150, 198, .04)); }
+    .net-block {
+      padding: 15px 13px 15px; border-radius: 12px;
+      border: 1px solid rgba(65, 227, 138, .2);
+      background: linear-gradient(140deg, rgba(65, 227, 138, .075), rgba(12, 26, 29, .42));
+    }
+    .net-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; white-space: nowrap; }
+    .net-label { color: #a9c2d5; font-size: 12px; font-weight: 600; }
+    .net-formula { color: #819ab4; font-size: 10.5px; letter-spacing: 0; }
+    .net-value {
+      margin-top: 4px; color: #7ff0b3; font: 700 38px/1.1 var(--mono);
+      letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap;
+      text-shadow: 0 0 24px rgba(65, 227, 138, .14);
+    }
+
+    /* ── Scene 2 · Concurrent writes & replication ──────────────────── */
+    .s2-meta { display: flex; align-items: center; justify-content: space-between; height: 34px; gap: 12px; }
+    .s2-chips { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .s2-live { display: flex; align-items: center; gap: 10px; color: #8ea4c1; font-size: 12px; white-space: nowrap; }
+    .s2-live .write-counter { display: inline-flex; align-items: baseline; gap: 4px; }
+    .s2-live .write-counter b { color: #f2f9ff; font: 700 20px/1 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .s2-live .write-counter span { color: #8ea4c1; font: 500 12px var(--mono); }
+    .lag-mini { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid rgba(65, 227, 138, .25); background: rgba(65, 227, 138, .06); color: #97ecc0; font: 600 11px var(--mono); }
+    .lag-mini i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px rgba(65, 227, 138, .7); }
+    .s2-topo { position: relative; width: 864px; height: 282px; margin-top: 8px; }
+    .s2-topo svg.links { position: absolute; inset: 0; width: 864px; height: 282px; z-index: 0; overflow: visible; pointer-events: none; }
+    .link-base { stroke: #29435f; stroke-width: 2; stroke-linecap: round; }
+    .link-flow { stroke: #45d6ff; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 4 10; opacity: .42; }
+    .flow-dot { filter: drop-shadow(0 0 6px rgba(69, 214, 255, .55)); opacity: 0; }
+    .flow-dot.ack { filter: drop-shadow(0 0 6px rgba(65, 227, 138, .5)); opacity: 0; }
+    .client-card {
+      position: absolute; z-index: 2; left: 0; top: 6px; width: 172px; height: 270px;
+      padding: 13px 13px 12px; display: flex; flex-direction: column;
+    }
+    .mini-kicker { color: #8ea5c1; font-size: 12px; font-weight: 600; letter-spacing: .025em; white-space: nowrap; }
+    .client-tiers { display: flex; align-items: center; gap: 5px; margin-top: 7px; color: #8fe5ff; font: 700 23px/1.1 var(--mono); letter-spacing: -.045em; white-space: nowrap; }
+    .client-tiers span { color: #557797; font-weight: 500; font-size: 17px; letter-spacing: 0; }
+    .client-cap { margin-top: 4px; color: #7e96b5; font-size: 11px; line-height: 1.3; }
+    .tier-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .tier-row {
+      display: flex; align-items: center; gap: 5px; height: 36px; padding: 0 7px;
+      border-radius: 9px; border: 1px solid rgba(86, 132, 181, .2); background: rgba(6, 13, 24, .4);
+      transition: none;
+    }
+    .tier-row.active { border-color: rgba(69, 214, 255, .46); background: rgba(69, 214, 255, .075); }
+    .tier-row.done { border-color: rgba(65, 227, 138, .26); background: rgba(65, 227, 138, .045); }
+    .tier-tag { width: 26px; flex: none; color: #a7bdd8; font: 600 11.5px var(--mono); letter-spacing: -.01em; }
+    .tier-row.active .tier-tag { color: #9fe8fd; }
+    .tier-row.done .tier-tag { color: #9defc0; }
+    .tier-bar { flex: 1; height: 5px; overflow: hidden; border-radius: 999px; background: rgba(103, 143, 189, .2); }
+    .tier-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #45d6ff, #62e6b5); }
+    .tier-row.done .tier-bar i { background: linear-gradient(90deg, #41e38a, #7cf0ad); }
+    .tier-status { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; width: 65px; flex: none; color: #7f96b5; font: 500 10.5px var(--mono); white-space: nowrap; }
+    .tier-status .ico-tick { width: 12px; height: 12px; border-width: 1px; }
+    .tier-status .ico-tick .tick { width: 6px; height: 3px; border-width: 0 1.4px 1.4px 0; margin-top: -1.5px; }
+    .tier-row.done .tier-status { color: #8beeb5; }
+    .tier-row.done .tier-status .ico-tick { opacity: 1; }
+    .client-foot { margin-top: auto; color: #8199b7; font-size: 11px; line-height: 1.35; white-space: nowrap; }
+    .client-foot b { color: #a9e9c3; font-weight: 650; }
+
+    .leader-card {
+      position: absolute; z-index: 2; left: 278px; top: 28px; width: 222px; height: 220px;
+      padding: 14px 16px; display: flex; flex-direction: column;
+      border-color: rgba(69, 214, 255, .32);
+      background: linear-gradient(158deg, rgba(19, 39, 62, .97), rgba(8, 19, 33, .98));
+    }
+    .node-top { display: flex; justify-content: space-between; align-items: center; height: 19px; }
+    .node-id { color: #9db4d1; font: 600 11.5px var(--mono); letter-spacing: .01em; }
+    .leader-sub { margin-top: 5px; color: #8ea6c2; font-size: 11.5px; line-height: 1.35; white-space: nowrap; }
+    .stage-row { display: flex; align-items: center; gap: 7px; height: 22px; margin-top: 8px; }
+    .stage-row + .stage-row { margin-top: 5px; }
+    .stage-label { width: 74px; flex: none; color: #c0d3e9; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .mini-bar { flex: 1; height: 6px; overflow: hidden; border-radius: 999px; background: rgba(105, 145, 193, .2); }
+    .mini-bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #45d6ff, #68e6d1); }
+    .ack-dots { display: inline-flex; align-items: center; gap: 4px; }
+    .ack-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(105, 145, 193, .28); border: 1px solid rgba(117, 159, 209, .35); }
+    .ack-wrap.done .ack-dot { background: var(--green); border-color: var(--green); box-shadow: 0 0 8px rgba(65, 227, 138, .55); }
+    .row-tick { width: 17px; height: 17px; }
+    .ack-count { width: 28px; flex: none; text-align: right; color: #829ab9; font: 500 11px var(--mono); }
+    .ack-wrap.done .ack-count { color: #89efb5; }
+    .leader-metric {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      min-height: 68px; margin-top: auto; padding: 9px 11px 10px;
+      border: 1px solid rgba(79, 127, 178, .28); border-radius: 11px; background: rgba(5, 11, 21, .5);
+    }
+    .metric-label { display: block; color: #8ea5c2; font: 500 11px/1.25 var(--mono); letter-spacing: -.01em; white-space: nowrap; }
+    .metric-num { display: block; margin-top: 3px; color: #f4faff; font: 700 33px/1.05 var(--mono); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+    .lag-chip { display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(65, 227, 138, .3); background: rgba(65, 227, 138, .07); color: #93efbc; font: 600 11px var(--mono); white-space: nowrap; }
+
+    .follower-card {
+      position: absolute; z-index: 2; left: 666px; width: 198px; height: 116px; padding: 12px 14px 11px;
+      display: flex; flex-direction: column;
+    }
+    .follower-card.f1 { top: 4px; }
+    .follower-card.f2 { top: 158px; }
+    .follower-card .stage-row { margin-top: 10px; }
+    .follower-card .stage-label { width: 56px; font-size: 11.5px; }
+    .follower-card .mini-bar { height: 5px; }
+    .follower-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; color: #8da4c1; font-size: 11px; line-height: 1.3; white-space: nowrap; }
+    .follower-foot b { color: #e5f2ff; font: 600 11.5px var(--mono); }
+    .follower-foot .f-applied { display: inline-flex; align-items: center; gap: 4px; }
+    .follower-foot .ack-dot { width: 6px; height: 6px; }
+    .follower-card.acked .ack-dot { background: var(--green); border-color: var(--green); box-shadow: 0 0 7px rgba(65, 227, 138, .5); }
+    .follower-card.acked .follower-foot b { color: #8ef0b6; }
+
+    /* ── Scene 3 · Leader failure & idempotent retry ─────────────────── */
+    .s3-stage { display: flex; gap: 14px; height: 218px; }
+    .cluster-panel { flex: none; width: 424px; height: 218px; padding: 13px 16px 12px; }
+    .cluster-head { display: flex; align-items: center; justify-content: space-between; height: 20px; }
+    .cluster-head .k { color: #a2b9d4; font-size: 12px; font-weight: 600; letter-spacing: .025em; white-space: nowrap; }
+    .cluster-head .k span { color: #6f88a8; font-weight: 400; }
+    .term-pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(69, 214, 255, .28); background: rgba(69, 214, 255, .065); color: #97e5fb; font: 600 10px var(--mono); white-space: nowrap; }
+    .cluster-nodes { display: flex; gap: 8px; margin-top: 9px; height: 104px; }
+    .cluster-node {
+      position: relative; flex: 1; min-width: 0; height: 104px; padding: 10px 8px 9px;
+      border-radius: 12px; border: 1px solid rgba(86, 134, 184, .28);
+      background: linear-gradient(160deg, rgba(20, 35, 56, .9), rgba(8, 16, 29, .94));
+      overflow: visible;
+    }
+    .cluster-node .node-top { height: 18px; gap: 3px; }
+    .cluster-node .node-id { font-size: 10.5px; color: #9ab2cf; white-space: nowrap; }
+    .cluster-node .role-pill { height: 17px; padding: 0 4px; font-size: 8px; letter-spacing: .045em; }
+    .node-state { margin-top: 11px; color: #eff7ff; font-size: 16px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; white-space: nowrap; }
+    .node-detail { margin-top: 4px; color: #8da5c2; font-size: 10.5px; line-height: 1.35; white-space: nowrap; }
+    .cluster-node.active-leader { border-color: rgba(69, 214, 255, .5); background: linear-gradient(160deg, rgba(20, 47, 71, .94), rgba(8, 21, 36, .96)); box-shadow: 0 0 22px rgba(69, 214, 255, .07); }
+    .cluster-node.active-leader .node-state { color: #9fe9ff; }
+    .cluster-node.leader { border-color: rgba(65, 227, 138, .52); background: linear-gradient(160deg, rgba(18, 53, 44, .94), rgba(8, 24, 21, .96)); box-shadow: 0 0 22px rgba(65, 227, 138, .09); }
+    .cluster-node.leader .node-state { color: #a5f4c4; }
+    .cluster-node.dead { border-color: rgba(255, 107, 122, .62); background: linear-gradient(160deg, rgba(55, 22, 31, .92), rgba(24, 10, 18, .96)); box-shadow: 0 0 22px rgba(255, 107, 122, .08); }
+    .cluster-node.dead .node-state, .cluster-node.dead .node-detail { color: #ffafb8; }
+    .kill-stamp {
+      position: absolute; z-index: 5; left: 50%; top: 50%; width: 92px; padding: 4px 6px 5px;
+      border: 1.5px solid rgba(255, 107, 122, .9); border-radius: 8px;
+      background: rgba(28, 9, 17, .95); color: #ffc2c9; text-align: center; line-height: 1.05;
+      box-shadow: 0 7px 18px rgba(0, 0, 0, .48), 0 0 18px rgba(255, 107, 122, .16);
+      opacity: 0; transform-origin: center; will-change: transform, opacity;
+    }
+    .kill-stamp b { display: block; color: #ff8b99; font: 800 15px/1.2 var(--mono); letter-spacing: .035em; }
+    .kill-stamp span { display: block; margin-top: 1px; color: #ffc3ca; font: 600 10px/1.2 var(--mono); letter-spacing: .03em; }
+    .cluster-foot { margin-top: 8px; }
+    .cluster-foot .cf1 { display: flex; align-items: baseline; gap: 5px; color: #d3e1f2; font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap; }
+    .cluster-foot .cf1 b { color: #ffb2bb; font: 700 16px/1.2 var(--mono); letter-spacing: -.01em; }
+    .cluster-foot .cf2 { margin-top: 2px; color: #849cbb; font-size: 10.5px; line-height: 1.4; white-space: nowrap; }
+    .cluster-foot .cf2 b { color: #b9cde4; font-weight: 600; }
+
+    .request-panel { flex: 1; min-width: 0; height: 218px; padding: 13px 15px 12px; display: flex; flex-direction: column; }
+    .request-head { display: flex; align-items: center; justify-content: space-between; height: 20px; }
+    .request-head .r-title { color: #d4e5f9; font-size: 13.5px; font-weight: 700; letter-spacing: .005em; white-space: nowrap; }
+    .identity-row { display: flex; align-items: center; gap: 9px; margin-top: 8px; height: 32px; }
+    .mini-label { flex: none; color: #8ea5c2; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .identity-pill {
+      display: inline-flex; align-items: center; height: 32px; padding: 0 11px; flex: 1; min-width: 0;
+      border: 1px solid rgba(69, 214, 255, .34); border-radius: 8px;
+      background: linear-gradient(90deg, rgba(69, 214, 255, .11), rgba(69, 214, 255, .045));
+      color: #b2ecff; font: 600 12.5px/1 var(--mono); letter-spacing: -.005em; white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
+    }
+    .attempts { display: flex; flex-direction: column; gap: 4px; margin-top: 7px; }
+    .attempt-row {
+      display: flex; align-items: center; gap: 6px; height: 33px; padding: 0 9px;
+      border: 1px solid rgba(87, 132, 180, .24); border-radius: 8px; background: rgba(5, 12, 22, .44);
+      font-size: 11.5px; white-space: nowrap; opacity: 0; will-change: transform, opacity;
+    }
+    .attempt-row.second { border-color: rgba(69, 214, 255, .16); background: rgba(12, 28, 44, .46); }
+    .attempt-no { width: 20px; flex: none; color: #6e88a9; font: 600 10.5px var(--mono); }
+    .attempt-id { color: #d1e4f9; font: 500 11.5px var(--mono); letter-spacing: -.01em; }
+    .attempt-row .arrow { color: #5f7e9f; font-family: var(--mono); font-size: 12px; }
+    .attempt-target { color: #b3c8e2; font: 600 11px var(--mono); }
+    .attempt-result { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 11.5px; font-weight: 650; opacity: 0; }
+    .attempt-result.red { color: #ff96a3; }
+    .attempt-result.green { color: #8cf0b7; }
+    .replay-row { margin-top: 7px; opacity: 0; }
+    .replay-copy { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; color: #a1b6d0; font-size: 11.5px; line-height: 1.35; white-space: nowrap; }
+    .replay-copy b { color: #eaf5ff; font: 600 11.5px var(--mono); }
+    .replay-copy .replay-ok { color: #8ef0b6; }
+    .replay-copy .db-note { color: #9db4ce; font-size: 11px; }
+    .replay-bar { height: 4px; margin-top: 5px; border-radius: 999px; background: rgba(103, 143, 189, .19); overflow: hidden; }
+    .replay-bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #45d6ff, #41e38a); }
+
+    .s3-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; height: 80px; margin-top: 12px; }
+    .kpi {
+      height: 80px; padding: 8px 12px 8px; border-radius: 13px;
+      border: 1px solid rgba(83, 131, 181, .28);
+      background: linear-gradient(158deg, rgba(18, 31, 50, .93), rgba(8, 15, 27, .95));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
+      opacity: 0; will-change: transform, opacity;
+    }
+    .kpi-label { color: #91a8c5; font-size: 11px; line-height: 1.25; letter-spacing: .015em; white-space: nowrap; }
+    .kpi-value { display: flex; align-items: baseline; gap: 4px; margin-top: 2px; color: #eef7ff; font: 700 25px/1.12 var(--mono); letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .kpi-value .unit { color: #9db4ce; font: 500 12px var(--sans); letter-spacing: 0; }
+    .kpi-value .eq { color: #7390b1; font-weight: 500; margin: 0 1px; }
+    .kpi-foot { margin-top: 2px; color: #7f97b6; font-size: 10.5px; line-height: 1.25; white-space: nowrap; }
+    .kpi.kpi-good .kpi-value { color: #c5f7d8; }
+    .kpi.kpi-cyan .kpi-value { color: #b8edff; }
+
+    /* ── Scene 4 · Reconcile & PITR boundary ─────────────────────────── */
+    .s4-top { display: flex; gap: 14px; height: 212px; }
+    .pitr-panel { position: relative; flex: none; width: 528px; height: 212px; }
+    .pitr-head { position: absolute; z-index: 6; left: 16px; right: 16px; top: 12px; height: 19px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pitr-head .p-title { color: #b8cee7; font-size: 12.5px; font-weight: 650; letter-spacing: .02em; white-space: nowrap; }
+    .pitr-meta { color: #78cfe8; font: 500 10px/1.3 var(--mono); letter-spacing: -.01em; white-space: nowrap; }
+    .pitr-meta.done { color: #8cf0b7; }
+    .pitr-canvas { position: absolute; inset: 0; z-index: 1; }
+    .pitr-canvas svg { position: absolute; inset: 0; width: 528px; height: 212px; overflow: visible; }
+    .axis-base { stroke: #294762; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 3 7; opacity: .8; }
+    .axis-seg { stroke-width: 2.8; stroke-linecap: round; }
+    .axis-seg.wal { stroke: #45d6ff; }
+    .axis-seg.wrong { stroke: #ff6b7a; }
+    .axis-dot { fill: #0c1828; stroke-width: 2.5; }
+    .packet { opacity: 0; }
+    .rewind-path { fill: none; stroke: #41e38a; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+    .pt-card {
+      position: absolute; z-index: 3; top: 38px; height: 76px; padding: 8px 10px;
+      border-radius: 11px; border: 1px solid rgba(91, 135, 184, .28);
+      background: linear-gradient(160deg, rgba(14, 26, 43, .95), rgba(7, 14, 25, .96));
+      line-height: 1.2; overflow: hidden; will-change: transform, opacity;
+    }
+    .pt-idx { display: flex; align-items: center; gap: 4px; color: #8bdcf6; font: 600 12.5px/1.2 var(--mono); letter-spacing: -.005em; white-space: nowrap; }
+    .pt-main { margin-top: 5px; color: #e0eefc; font-size: 14.5px; font-weight: 650; line-height: 1.22; letter-spacing: -.005em; white-space: nowrap; }
+    .pt-sub { margin-top: 3px; color: #ff9ba8; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+    .pt-snap { left: 10px; width: 140px; }
+    .pt-target {
+      left: 172px; width: 182px;
+      border-color: rgba(65, 227, 138, .48);
+      background: linear-gradient(165deg, rgba(20, 55, 43, .95), rgba(7, 24, 21, .97));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 8px 22px rgba(0, 0, 0, .2);
+      opacity: 0; will-change: transform, opacity;
+    }
+    .pt-target .pt-idx { color: #83efb2; }
+    .pt-target .pt-main { margin-top: 7px; color: #d1ffe4; font-size: 16px; font-weight: 700; }
+    .pt-wrong {
+      left: 366px; width: 148px;
+      border-color: rgba(255, 107, 122, .44);
+      background: linear-gradient(165deg, rgba(58, 23, 33, .94), rgba(25, 10, 18, .97));
+      opacity: 0; will-change: transform, opacity;
+    }
+    .pt-wrong .pt-idx { color: #ff96a4; }
+    .pt-wrong .pt-main { margin-top: 4px; font-size: 13.5px; color: #ffe1e5; }
+    .axis-badge {
+      position: absolute; z-index: 4; top: 139px; height: 20px; padding: 0 7px;
+      display: inline-flex; align-items: center; border-radius: 999px;
+      border: 1px solid rgba(69, 214, 255, .34); background: #0b1a2b;
+      color: #8de4fb; font: 600 10px/1 var(--mono); letter-spacing: -.01em; white-space: nowrap;
+    }
+    .axis-badge.wal { left: 171px; transform: translateX(-50%); opacity: 0; }
+    .axis-badge.bad { left: 351px; transform: translateX(-50%); border-color: rgba(255, 107, 122, .42); background: #23101a; color: #ff9ba8; opacity: 0; }
+    .rewind-label {
+      position: absolute; z-index: 4; left: 50%; top: 188px; transform: translateX(-50%);
+      height: 20px; padding: 0 8px; display: inline-flex; align-items: center;
+      border-radius: 999px; background: #0b1723; color: #91efb9;
+      font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .01em; white-space: nowrap; opacity: 0;
+    }
+    .result-pair { display: flex; flex-direction: column; gap: 8px; width: 322px; flex: none; height: 212px; }
+    .result-card {
+      position: relative; height: 102px; padding: 11px 14px 10px; border-radius: 14px;
+      border: 1px solid rgba(86, 133, 184, .3); overflow: hidden;
+      opacity: 0; will-change: transform, opacity;
+    }
+    .result-card.restored {
+      border-color: rgba(65, 227, 138, .4);
+      background: linear-gradient(152deg, rgba(19, 52, 41, .96), rgba(8, 22, 19, .97));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045), 0 10px 26px rgba(0, 0, 0, .18);
+    }
+    .result-card.restored::after {
+      content: ""; position: absolute; right: -34px; top: -54px; width: 150px; height: 150px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(65, 227, 138, .12), transparent 68%); pointer-events: none;
+    }
+    .result-card.original {
+      border-color: rgba(255, 200, 87, .34);
+      background: linear-gradient(152deg, rgba(52, 39, 20, .9), rgba(22, 18, 14, .97));
+    }
+    .result-card > * { position: relative; z-index: 1; }
+    .result-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 20px; white-space: nowrap; }
+    .result-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; line-height: 1.2; letter-spacing: .015em; }
+    .result-label > i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .result-card.restored .result-label { color: #99f2bd; }
+    .result-card.original .result-label { color: #ffd58a; }
+    .result-main { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 5px; white-space: nowrap; }
+    .result-main b { color: #f5fbff; font-size: 23px; font-weight: 750; line-height: 1.05; letter-spacing: -.015em; }
+    .result-net { font: 700 22px/1 var(--mono); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+    .result-card.restored .result-net { color: #8df5b8; }
+    .result-card.original .result-net { color: #ffd37d; }
+    .result-sub { margin-top: 6px; color: #b2c5d7; font-size: 10.5px; line-height: 1.3; white-space: nowrap; }
+    .result-card.original .result-sub { color: #cbbba0; }
+    .hard-limit {
+      display: flex; align-items: center; gap: 12px; height: 94px; margin-top: 10px;
+      padding: 11px 16px 11px 17px; border-radius: 14px;
+      border: 1px solid rgba(255, 200, 87, .34); border-left: 3px solid rgba(255, 200, 87, .86);
+      background: linear-gradient(90deg, rgba(255, 200, 87, .085), rgba(255, 200, 87, .032));
+      opacity: 0; will-change: transform, opacity;
+    }
+    .warn-icon {
+      flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
+      border: 1px solid rgba(255, 200, 87, .4); background: rgba(255, 200, 87, .13);
+      color: #ffd67b; font: 800 20px/1 var(--mono);
+    }
+    .warn-copy { flex: 1; min-width: 0; }
+    .warn-main { color: #ffe2a6; font-size: 17px; font-weight: 700; line-height: 1.25; letter-spacing: .002em; white-space: nowrap; }
+    .warn-sub { margin-top: 5px; color: #cebc97; font-size: 12.5px; line-height: 1.35; white-space: nowrap; }
+    .warn-sub b { color: #ffe0a0; font-weight: 650; }
+    .warn-tag { flex: none; padding-left: 14px; border-left: 1px solid rgba(255, 200, 87, .22); text-align: right; color: #b69f6e; font: 600 9.5px/1.25 var(--mono); letter-spacing: .08em; white-space: nowrap; }
+    .warn-tag b { display: block; margin-top: 2px; color: #ffd782; font: 750 18px/1.15 var(--sans); letter-spacing: 0; }
+
+    /* ── Scene 5 · Summary ──────────────────────────────────────────── */
+    .s5-head { position: absolute; left: 48px; right: 48px; top: 12px; height: 62px; text-align: center; }
+    .s5-head .eyebrow { justify-content: center; }
+    .s5-head h2 { font-size: 28px; }
+    .s5-body { position: absolute; left: 48px; right: 48px; top: 86px; height: 326px; }
+    .summary-panel {
+      display: flex; align-items: stretch; gap: 20px; height: 292px; padding: 22px;
+      border-radius: 18px; position: relative; overflow: hidden;
+      border: 1px solid rgba(86, 138, 190, .34);
+      background:
+        radial-gradient(440px 230px at 100% 0%, rgba(65, 227, 138, .085), transparent 70%),
+        radial-gradient(280px 240px at 0% 100%, rgba(69, 214, 255, .07), transparent 70%),
+        linear-gradient(154deg, rgba(20, 37, 58, .96), rgba(8, 15, 27, .98) 64%);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .04);
+      opacity: 0; will-change: transform, opacity;
+    }
+    .summary-panel::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--green) 58%, transparent);
+      opacity: .86;
+    }
+    .summary-left { flex: none; width: 300px; padding-right: 20px; border-right: 1px solid rgba(104, 145, 194, .24); display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    .s5-run { display: inline-flex; align-items: center; gap: 7px; color: #7fd9f3; font: 600 11px/1.35 var(--mono); letter-spacing: .005em; white-space: nowrap; }
+    .s5-run .hud-dot { width: 5px; height: 5px; }
+    .s5-pass-line { display: flex; align-items: baseline; gap: 9px; margin-top: 10px; white-space: nowrap; }
+    .s5-big { color: #83f1b3; font-weight: 760; font-size: 67px; line-height: .95; letter-spacing: -.05em; font-variant-numeric: tabular-nums; text-shadow: 0 0 28px rgba(65, 227, 138, .13); }
+    .s5-unit { color: #dbebf9; font-size: 18px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+    .s5-unit b { color: #8df2b6; font-weight: 700; }
+    .s5-check-line { display: flex; align-items: baseline; gap: 8px; margin-top: 7px; white-space: nowrap; }
+    .s5-checks { color: #f2f9ff; font: 700 35px/1 var(--mono); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+    .s5-check-unit { color: #a8bdd6; font-size: 15px; font-weight: 600; }
+    .s5-meta { display: flex; align-items: center; gap: 6px; margin-top: 14px; color: #879ebc; font-size: 11.5px; line-height: 1.4; white-space: nowrap; }
+    .s5-meta b { color: #d6e5f5; font: 600 13px var(--mono); }
+    .s5-meta .dotsep { color: #526a89; }
+    .summary-right { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, 1fr); gap: 10px; }
+    .act-card {
+      display: flex; flex-direction: column; justify-content: center; gap: 5px;
+      padding: 10px 13px; min-width: 0; overflow: hidden;
+      border: 1px solid rgba(88, 134, 182, .27); border-radius: 12px;
+      background: linear-gradient(158deg, rgba(17, 32, 52, .86), rgba(7, 14, 26, .86));
+      opacity: 0; will-change: transform, opacity;
+    }
+    .act-top { display: flex; align-items: center; gap: 8px; height: 21px; }
+    .act-no { flex: none; width: 20px; color: #6684a7; font: 600 9.5px/1 var(--mono); letter-spacing: .03em; }
+    .act-name { flex: 1; color: #eef7ff; font-size: 15.5px; font-weight: 650; line-height: 1.2; letter-spacing: .005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .act-top .ico-tick { width: 18px; height: 18px; }
+    .act-meta { display: flex; align-items: center; gap: 5px; padding-left: 28px; color: #92aac7; font-size: 11.5px; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .act-meta b { color: #89efb5; font: 700 11.5px var(--mono); letter-spacing: -.01em; }
+    .act-meta .act-pass { color: #74cdb0; font: 600 9.5px var(--mono); letter-spacing: .07em; margin-left: 2px; }
+    .s5-footer { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 10px; height: 22px; color: #8ea4c2; font-size: 12.5px; line-height: 1.4; white-space: nowrap; opacity: 0; }
+    .s5-footer code { color: #b3e9fa; font-size: 11.5px; letter-spacing: .005em; }
+    .s5-footer .hud-dot { width: 5px; height: 5px; }
+
+    /* ── Persistent 18 s timeline ───────────────────────────────────── */
+    .timeline {
+      position: absolute; z-index: 40; left: 48px; right: 48px; bottom: 10px; height: 32px;
+      display: flex; align-items: stretch; gap: 10px; pointer-events: none;
+    }
+    .tl-item { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+    .tl-label { display: flex; align-items: baseline; gap: 5px; margin-bottom: 6px; color: #6d83a2; font-size: 11px; font-weight: 500; line-height: 1.25; letter-spacing: .01em; white-space: nowrap; }
+    .tl-no { color: #587391; font: 600 9.5px var(--mono); letter-spacing: .03em; }
+    .tl-bar { height: 3px; overflow: hidden; border-radius: 999px; background: rgba(106, 143, 189, .18); }
+    .tl-bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #45d6ff, #7fe8c2); }
+    .tl-item.done .tl-label { color: #9ab2ce; }
+    .tl-item.done .tl-no { color: #63bdd4; }
+    .tl-item.done .tl-bar i { background: linear-gradient(90deg, #2fa6ca, #4fcba4); }
+    .tl-item.active .tl-label { color: #eff7ff; font-weight: 600; }
+    .tl-item.active .tl-no { color: #69dbf5; }
+    .tl-item.active .tl-bar { background: rgba(80, 143, 190, .24); }
+
+    /* ── Error overlay ──────────────────────────────────────────────── */
+    .boot-error {
+      position: absolute; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+      padding: 52px; background: #07101c; color: #ffd0d5; font-size: 15px; line-height: 1.7;
+    }
+    .boot-error b { color: #fff; font-size: 20px; }
+    .boot-error code { display: block; color: #ff9ba8; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="stage" role="img" aria-label="18 秒 BusTub + Raft 电商订单事件机制动画。真实运行数据驱动，非实时录屏。">
+    <div class="bg" aria-hidden="true"></div>
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="bg-ring" aria-hidden="true"></div>
+    <div class="bg-vignette" aria-hidden="true"></div>
+
+    <header class="hud">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">B+</span>
+        <span class="brand-name">BusTub + Raft</span>
+        <span class="brand-div" aria-hidden="true"></span>
+        <span class="brand-sub">电商订单事件 · 机制动画</span>
+      </div>
+      <div class="hud-right">
+        <button class="preview-btn preview-only" id="preview-toggle" type="button">空格 暂停 · R 重播</button>
+        <span class="hud-badge"><i class="hud-dot" aria-hidden="true"></i>真实运行数据 · 机制动画示意</span>
+      </div>
+    </header>
+
+    <!-- 01 · Order ledger -->
+    <section class="scene" id="scene-1" data-scene="1" aria-label="订单账本">
+      <div class="s1-wrap">
+        <div class="s1-left">
+          <div class="s1-kicker">E-COMMERCE ORDER EVENTS · 18s MECHANISM CUT</div>
+          <div class="s1-title">
+            <span class="title-line"><span id="s1-line1">从 220 条订单事件，</span></span>
+            <span class="title-line accent"><span id="s1-line2">看一套复制系统如何工作</span></span>
+          </div>
+          <div class="s1-sub" id="s1-sub"><b>BusTub + Raft</b> · 三节点本地集群</div>
+          <div class="s1-flow" aria-label="动画主线">
+            <span class="s1-step"><i>01</i>写入</span>
+            <span class="s1-step"><i>02</i>复制</span>
+            <span class="s1-step"><i>03</i>故障重试</span>
+            <span class="s1-step"><i>04</i>对账 / PITR</span>
+          </div>
+          <div class="s1-source" id="s1-source"><i class="hud-dot" aria-hidden="true"></i><span>真实运行数据 · 机制动画示意</span><span class="sep">·</span><code>all_20261226_130028</code></div>
+        </div>
+
+        <aside class="ledger-card" id="s1-card" aria-label="订单账本数字">
+          <div class="card-head">
+            <span class="card-title">订单账本 · order_events</span>
+            <span class="card-meta" id="s1-seed">seed 20261226</span>
+          </div>
+          <div class="s1-top">
+            <div>
+              <div class="ledger-cap">订单事件</div>
+              <div class="ledger-big"><span id="s1-events">220</span><small>条</small></div>
+            </div>
+            <div class="refund-chip" id="s1-refund-chip">
+              <div class="rc-top">退款 <b><span id="s1-refund-count">20</span> 笔</b></div>
+              <div class="rc-amount">−<span id="s1-refund-abs">28,447</span></div>
+            </div>
+          </div>
+          <div class="kind-block">
+            <div class="kind-head"><span class="k">事件构成</span><span class="v">220 events · 整数分</span></div>
+            <div class="kind-bar" id="s1-kind-bar" aria-hidden="true"></div>
+            <div class="kind-legend" id="s1-legend"></div>
+          </div>
+          <div class="ledger-divider"></div>
+          <div class="net-block">
+            <div class="net-head">
+              <span class="net-label">净额 · 整数分</span>
+              <span class="net-formula">毛额 <span id="s1-gross">1,502,070</span> · 退款 −<span id="s1-refund-formula">28,447</span></span>
+            </div>
+            <div class="net-value" id="s1-net">+1,473,623</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 02 · Concurrent writes & Raft replication -->
+    <section class="scene" id="scene-2" data-scene="2" aria-label="并发写入与三节点 Raft 复制">
+      <div class="scene-head">
+        <div>
+          <div class="eyebrow">02 · CONCURRENT WRITES / RAFT REPLICATION</div>
+          <h2>并发写入，经由三节点复制提交</h2>
+        </div>
+        <div class="head-note">功能演示 · <b>非吞吐基准</b></div>
+      </div>
+      <div class="scene-body">
+        <div class="s2-meta">
+          <div class="s2-chips">
+            <span class="chip cyan" id="s2-chip-tiers"><b>8 → 32 → 64</b> 客户端</span>
+            <span class="chip green" id="s2-chip-per-tier"><b>每档 220/220</b> 写入</span>
+          </div>
+          <div class="s2-live">
+            <span class="write-counter">写入 <b id="s2-writes">220</b><span>/ 220</span></span>
+            <span class="lag-mini"><i aria-hidden="true"></i>lag <span id="s2-lag-top">0</span></span>
+          </div>
+        </div>
+
+        <div class="s2-topo" id="s2-topo">
+          <svg class="links" viewBox="0 0 864 282" aria-hidden="true">
+            <line class="link-base" x1="172" y1="138" x2="278" y2="138"></line>
+            <line class="link-base" x1="500" y1="138" x2="666" y2="62"></line>
+            <line class="link-base" x1="500" y1="138" x2="666" y2="216"></line>
+            <line class="link-flow" id="s2-flow-client" x1="172" y1="138" x2="278" y2="138"></line>
+            <line class="link-flow" id="s2-flow-f1" x1="500" y1="138" x2="666" y2="62"></line>
+            <line class="link-flow" id="s2-flow-f2" x1="500" y1="138" x2="666" y2="216"></line>
+            <circle class="flow-dot" id="s2-req-a" r="4.5" cx="172" cy="138" fill="#45d6ff"></circle>
+            <circle class="flow-dot" id="s2-req-b" r="3.5" cx="172" cy="138" fill="#9fe9ff"></circle>
+            <circle class="flow-dot" id="s2-send-f1" r="4" cx="500" cy="138" fill="#45d6ff"></circle>
+            <circle class="flow-dot" id="s2-send-f2" r="4" cx="500" cy="138" fill="#45d6ff"></circle>
+            <circle class="flow-dot ack" id="s2-ack-f1" r="3.8" cx="666" cy="62" fill="#41e38a"></circle>
+            <circle class="flow-dot ack" id="s2-ack-f2" r="3.8" cx="666" cy="216" fill="#41e38a"></circle>
+          </svg>
+
+          <div class="panel client-card" id="s2-clients">
+            <div class="mini-kicker">并发客户端</div>
+            <div class="client-tiers" id="s2-client-tiers">8 <span>→</span> 32 <span>→</span> 64</div>
+            <div class="client-cap">客户端线程档位</div>
+            <div class="tier-list" id="s2-tier-list"></div>
+            <div class="client-foot">三档均写入 <b>220/220</b> · 无重试</div>
+          </div>
+
+          <div class="panel leader-card" id="s2-leader">
+            <div class="node-top">
+              <span class="node-id">node 0</span>
+              <span class="role-pill cyan">LEADER</span>
+            </div>
+            <div class="leader-sub">写入 → 多数派复制 → 提交应用</div>
+            <div class="stage-row">
+              <span class="stage-label">WAL fsync</span>
+              <div class="mini-bar"><i id="s2-wal-fill"></i></div>
+              <span class="ico-tick row-tick" id="s2-wal-check"><i class="tick"></i></span>
+            </div>
+            <div class="stage-row ack-wrap" id="s2-ack-wrap">
+              <span class="stage-label">多数派复制</span>
+              <span class="ack-dots"><i class="ack-dot"></i><i class="ack-dot"></i></span>
+              <span class="ack-count">2/2</span>
+            </div>
+            <div class="leader-metric">
+              <div>
+                <span class="metric-label">commit = applied</span>
+                <span class="metric-num" id="s2-commit">222</span>
+              </div>
+              <span class="lag-chip">lag <span id="s2-lag">0</span></span>
+            </div>
+          </div>
+
+          <div class="panel follower-card f1" id="s2-follower1">
+            <div class="node-top">
+              <span class="node-id">node 1</span>
+              <span class="role-pill">FOLLOWER</span>
+            </div>
+            <div class="stage-row">
+              <span class="stage-label">WAL 同步</span>
+              <div class="mini-bar"><i id="s2-f1-fill"></i></div>
+              <span class="ico-tick row-tick" id="s2-f1-check"><i class="tick"></i></span>
+            </div>
+            <div class="follower-foot">
+              <span class="f-acked"><i class="ack-dot" id="s2-f1-ackdot"></i> 已确认 2/2</span>
+              <span class="f-applied">applied <b id="s2-f1-applied">222</b></span>
+            </div>
+          </div>
+
+          <div class="panel follower-card f2" id="s2-follower2">
+            <div class="node-top">
+              <span class="node-id">node 2</span>
+              <span class="role-pill">FOLLOWER</span>
+            </div>
+            <div class="stage-row">
+              <span class="stage-label">WAL 同步</span>
+              <div class="mini-bar"><i id="s2-f2-fill"></i></div>
+              <span class="ico-tick row-tick" id="s2-f2-check"><i class="tick"></i></span>
+            </div>
+            <div class="follower-foot">
+              <span class="f-acked"><i class="ack-dot" id="s2-f2-ackdot"></i> 已确认 2/2</span>
+              <span class="f-applied">applied <b id="s2-f2-applied">222</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · Leader failure, election, idempotent retry -->
+    <section class="scene" id="scene-3" data-scene="3" aria-label="Leader 故障、切主与同请求幂等重试">
+      <div class="scene-head">
+        <div>
+          <div class="eyebrow">03 · LEADER FAILURE / IDEMPOTENT RETRY</div>
+          <h2>Leader 被 SIGKILL，同请求重试后恢复</h2>
+        </div>
+        <div class="head-note">64 客户端线程 · <b>单次 leader 故障注入</b></div>
+      </div>
+      <div class="scene-body">
+        <div class="s3-stage">
+          <div class="panel cluster-panel">
+            <div class="cluster-head">
+              <span class="k">三节点集群 <span>· 同一请求身份重试</span></span>
+              <span class="term-pill" id="s3-term">term 2</span>
+            </div>
+            <div class="cluster-nodes">
+              <div class="cluster-node active-leader" id="s3-node0">
+                <div class="node-top"><span class="node-id">node 0</span><span class="role-pill cyan" id="s3-node0-badge">LEADER</span></div>
+                <div class="node-body" id="s3-node0-body">
+                  <div class="node-state" id="s3-node0-state">Leader</div>
+                  <div class="node-detail" id="s3-node0-detail">term 2 · 接写入</div>
+                </div>
+                <div class="kill-stamp" id="s3-kill-stamp"><b>SIGKILL</b><span>kill -9</span></div>
+              </div>
+              <div class="cluster-node" id="s3-node1">
+                <div class="node-top"><span class="node-id">node 1</span><span class="role-pill" id="s3-node1-badge">FOLLOWER</span></div>
+                <div class="node-state" id="s3-node1-state">跟随者</div>
+                <div class="node-detail" id="s3-node1-detail">term 2 · 跟随</div>
+              </div>
+              <div class="cluster-node" id="s3-node2">
+                <div class="node-top"><span class="node-id">node 2</span><span class="role-pill" id="s3-node2-badge">FOLLOWER</span></div>
+                <div class="node-state" id="s3-node2-state">跟随者</div>
+                <div class="node-detail" id="s3-node2-detail">term 2 · 已同步</div>
+              </div>
+            </div>
+            <div class="cluster-foot">
+              <div class="cf1">停机瞬间已确认 <b id="s3-confirmed">67</b> 条 <span>·</span> <span style="color:#9fb5d1;font-weight:500;">无丢写</span></div>
+              <div class="cf2">+<b id="s3-kill-offset">366.8</b> ms 注入 SIGKILL · <b id="s3-elect-ms">503.64</b> ms 后观测到 node 1 接棒</div>
+            </div>
+          </div>
+
+          <div class="panel request-panel" id="s3-request-panel">
+            <div class="request-head">
+              <span class="r-title">同请求重试 · 幂等去重</span>
+              <span class="tiny-pill green" id="s3-db-pill">DB 不变</span>
+            </div>
+            <div class="identity-row">
+              <span class="mini-label">请求身份</span>
+              <code class="identity-pill">(client_id, request_id, sql)</code>
+            </div>
+            <div class="attempts">
+              <div class="attempt-row" id="s3-attempt1">
+                <span class="attempt-no">#1</span>
+                <span class="attempt-id" id="s3-attempt1-id">client 3 · req 91</span>
+                <span class="arrow">→</span>
+                <span class="attempt-target">node 0</span>
+                <span class="attempt-result red" id="s3-attempt1-result">× 无确认</span>
+              </div>
+              <div class="attempt-row second" id="s3-attempt2">
+                <span class="attempt-no">#2</span>
+                <span class="attempt-id">同一三元组</span>
+                <span class="arrow">→</span>
+                <span class="attempt-target">node 1</span>
+                <span class="attempt-result green" id="s3-attempt2-result">✓ 已确认</span>
+              </div>
+            </div>
+            <div class="replay-row" id="s3-replay-row">
+              <div class="replay-copy">
+                <span>同请求重放 <b class="replay-ok"><span id="s3-replay-ok">160</span> / 160</b> 成功</span>
+                <span class="db-note">DB 仍为 <b>220</b> 行 / <b>1,473,623</b></span>
+              </div>
+              <div class="replay-bar"><i id="s3-replay-fill"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="s3-kpis">
+          <div class="kpi kpi-good" id="s3-kpi1">
+            <div class="kpi-label">写入成功</div>
+            <div class="kpi-value"><span id="s3-kpi-writes">220</span><span class="unit">/ 220</span></div>
+            <div class="kpi-foot">failed 0 · unknown 0</div>
+          </div>
+          <div class="kpi" id="s3-kpi2">
+            <div class="kpi-label">写重试</div>
+            <div class="kpi-value"><span id="s3-kpi-retries">5</span><span class="unit">次</span></div>
+            <div class="kpi-foot">5 个逻辑写 · 最大 2 次尝试</div>
+          </div>
+          <div class="kpi kpi-cyan" id="s3-kpi3">
+            <div class="kpi-label">同请求重放</div>
+            <div class="kpi-value"><span id="s3-kpi-replay">160</span><span class="unit">/ 160</span></div>
+            <div class="kpi-foot">DB 不变 · 220 行 / 1,473,623</div>
+          </div>
+          <div class="kpi" id="s3-kpi4">
+            <div class="kpi-label">commit = applied</div>
+            <div class="kpi-value"><span id="s3-kpi-commit-a">384</span><span class="eq">=</span><span id="s3-kpi-commit-b">384</span></div>
+            <div class="kpi-foot">lag 0 · 含重试 / 重放提案</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · Reconciliation & PITR boundary -->
+    <section class="scene" id="scene-4" data-scene="4" aria-label="日终对账与 PITR 边界">
+      <div class="scene-head">
+        <div>
+          <div class="eyebrow">04 · RECONCILE / POINT-IN-TIME RECOVERY</div>
+          <h2>对账发现脏数据，回退到 index 162</h2>
+        </div>
+        <div class="head-note">日终对账 · <b>错误批次 +5 行</b></div>
+      </div>
+      <div class="scene-body">
+        <div class="s4-top">
+          <div class="panel pitr-panel" id="s4-timeline-panel">
+            <div class="pitr-head">
+              <span class="p-title">PITR 时间线</span>
+              <span class="pitr-meta" id="s4-head-meta">snapshot + truncated_wal · recordsReplayed 5</span>
+            </div>
+            <div class="pitr-canvas">
+              <svg viewBox="0 0 528 212" aria-hidden="true">
+                <defs>
+                  <marker id="s4-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#41e38a"></path>
+                  </marker>
+                </defs>
+                <line class="axis-base" x1="80" y1="150" x2="440" y2="150"></line>
+                <line class="axis-seg wal" id="s4-seg-wal" x1="80" y1="150" x2="80" y2="150"></line>
+                <line class="axis-seg wrong" id="s4-seg-wrong" x1="263" y1="150" x2="263" y2="150"></line>
+                <circle class="axis-dot" id="s4-dot-snap" cx="80" cy="150" r="6" stroke="#45d6ff"></circle>
+                <circle class="axis-dot" id="s4-dot-target" cx="263" cy="150" r="6" stroke="#41e38a" opacity="0"></circle>
+                <circle class="axis-dot" id="s4-dot-wrong" cx="440" cy="150" r="6" stroke="#ff6b7a" opacity="0"></circle>
+                <circle class="packet" id="s4-wal-0" r="3" fill="#7fe6ff"></circle>
+                <circle class="packet" id="s4-wal-1" r="3" fill="#7fe6ff"></circle>
+                <circle class="packet" id="s4-wal-2" r="3" fill="#7fe6ff"></circle>
+                <circle class="packet" id="s4-wal-3" r="3" fill="#7fe6ff"></circle>
+                <circle class="packet" id="s4-wal-4" r="3" fill="#7fe6ff"></circle>
+                <circle class="packet" id="s4-bad-0" r="3" fill="#ff8795"></circle>
+                <circle class="packet" id="s4-bad-1" r="3" fill="#ff8795"></circle>
+                <circle class="packet" id="s4-bad-2" r="3" fill="#ff8795"></circle>
+                <circle class="packet" id="s4-bad-3" r="3" fill="#ff8795"></circle>
+                <circle class="packet" id="s4-bad-4" r="3" fill="#ff8795"></circle>
+                <path class="rewind-path" id="s4-rewind" d="M 440 158 C 440 204, 402 202, 366 202 L 316 202 C 288 202, 263 184, 263 160" marker-end="url(#s4-arrow)"></path>
+              </svg>
+              <div class="pt-card pt-snap" id="s4-snap-card">
+                <div class="pt-idx">idx 157</div>
+                <div class="pt-main">快照 · <span id="s4-snap-rows">155</span> 行</div>
+              </div>
+              <div class="pt-card pt-target" id="s4-target-card">
+                <div class="pt-idx">idx 162 · TARGET</div>
+                <div class="pt-main"><span id="s4-target-rows">160</span> 行 · <span id="s4-target-net">982,345</span></div>
+              </div>
+              <div class="pt-card pt-wrong" id="s4-wrong-card">
+                <div class="pt-idx">idx 167</div>
+                <div class="pt-sub">+<span id="s4-wrong-delta">5</span> 错误行</div>
+                <div class="pt-main"><span id="s4-wrong-rows">165</span> 行 · <span id="s4-wrong-net">1,160,121</span></div>
+              </div>
+              <span class="axis-badge wal" id="s4-badge-wal">+5 WAL</span>
+              <span class="axis-badge bad" id="s4-badge-wrong">+5 错行</span>
+              <span class="rewind-label" id="s4-rewind-label">回退目标 162</span>
+            </div>
+          </div>
+
+          <div class="result-pair">
+            <article class="result-card restored" id="s4-restored">
+              <div class="result-top">
+                <span class="result-label"><i aria-hidden="true"></i>独立恢复节点</span>
+                <span class="tiny-pill green">PITR 产物</span>
+              </div>
+              <div class="result-main">
+                <b><span id="s4-restored-count">160</span> 事件</b>
+                <span class="result-net" id="s4-restored-net">982,345</span>
+              </div>
+              <div class="result-sub">错误 ID 全缺席 · 快照 157 + 重放 5 条 WAL</div>
+            </article>
+            <article class="result-card original" id="s4-original">
+              <div class="result-top">
+                <span class="result-label"><i aria-hidden="true"></i>原集群 · 重启后</span>
+                <span class="tiny-pill amber">未原地回滚</span>
+              </div>
+              <div class="result-main">
+                <b>仍 <span id="s4-orig-count">165</span> 事件</b>
+                <span class="result-net" id="s4-orig-net">1,160,121</span>
+              </div>
+              <div class="result-sub">错误批次仍在 · 恢复独立节点，不改写原集群</div>
+            </article>
+          </div>
+        </div>
+
+        <div class="hard-limit" id="s4-warning" role="note">
+          <div class="warn-icon" aria-hidden="true">!</div>
+          <div class="warn-copy">
+            <div class="warn-main">160 事件前缀 · 恢复到独立节点，非原地回滚</div>
+            <div class="warn-sub">全量 220 恢复受 <b>~<span id="s4-ceiling">186</span> 行上限</b>限制（失败证据已保留）</div>
+          </div>
+          <div class="warn-tag">HARD LIMIT<b>~186 行上限</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 · Summary -->
+    <section class="scene" id="scene-5" data-scene="5" aria-label="六幕结果汇总">
+      <div class="s5-head">
+        <div class="eyebrow">05 · RESULT / SIX ACTS</div>
+        <h2>六幕全部 PASS，结果可逐项复核</h2>
+      </div>
+      <div class="s5-body">
+        <div class="summary-panel" id="s5-panel">
+          <div class="summary-left">
+            <div class="s5-run"><i class="hud-dot" aria-hidden="true"></i>主运行 · <span id="s5-run">all_20261226_130028</span></div>
+            <div class="s5-pass-line">
+              <span class="s5-big" id="s5-pass">6 / 6</span>
+              <span class="s5-unit">幕 <b>PASS</b></span>
+            </div>
+            <div class="s5-check-line">
+              <span class="s5-checks" id="s5-checks">785 / 785</span>
+              <span class="s5-check-unit">项检查</span>
+            </div>
+            <div class="s5-meta"><b id="s5-duration">127.93 s</b><span class="dotsep">·</span>单机 WSL2<span class="dotsep">·</span>功能演示</div>
+          </div>
+          <div class="summary-right" id="s5-acts"></div>
+        </div>
+        <div class="s5-footer" id="s5-footer">
+          <i class="hud-dot" aria-hidden="true"></i>真实运行数据 + 机制动画示意 · 非实时录屏 · 来源 <code id="s5-source">all_20261226_130028</code>
+        </div>
+      </div>
+    </section>
+
+    <footer class="timeline" aria-label="18 秒分镜时间线">
+      <div class="tl-item" data-tl="1" style="flex-grow:28"><div class="tl-label"><span class="tl-no">01</span><span>订单账本</span></div><div class="tl-bar"><i></i></div></div>
+      <div class="tl-item" data-tl="2" style="flex-grow:36"><div class="tl-label"><span class="tl-no">02</span><span>并发复制</span></div><div class="tl-bar"><i></i></div></div>
+      <div class="tl-item" data-tl="3" style="flex-grow:44"><div class="tl-label"><span class="tl-no">03</span><span>故障重试</span></div><div class="tl-bar"><i></i></div></div>
+      <div class="tl-item" data-tl="4" style="flex-grow:46"><div class="tl-label"><span class="tl-no">04</span><span>对账 · PITR</span></div><div class="tl-bar"><i></i></div></div>
+      <div class="tl-item" data-tl="5" style="flex-grow:26"><div class="tl-label"><span class="tl-no">05</span><span>六幕结果</span></div><div class="tl-bar"><i></i></div></div>
+    </footer>
+
+    <div class="boot-error" id="boot-error" hidden>
+      <b>动效页面初始化失败</b>
+      <span>请确认页面与 <code>data/ecommerce-showcase.js</code> 位于同一目录结构下，并用本地 HTTP 或直接双击打开。</span>
+      <code id="boot-error-detail"></code>
+    </div>
+  </div>
+
+  <script src="data/ecommerce-showcase.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    // ── Fixed motion specification ───────────────────────────────────────
+    const WIDTH = 960;
+    const HEIGHT = 540;
+    const FPS = 12;
+    const DURATION_MS = 18000;
+    const FRAME_COUNT = 216;
+    const RUN_ID = 'all_20261226_130028';
+    const CAPTURE = new URLSearchParams(location.search).has('capture');
+
+    const SCENES = [
+      { n: 1, start: 0, end: 2800, dur: 2800 },
+      { n: 2, start: 2800, end: 6400, dur: 3600 },
+      { n: 3, start: 6400, end: 10800, dur: 4400 },
+      { n: 4, start: 10800, end: 15400, dur: 4600 },
+      { n: 5, start: 15400, end: 18000, dur: 2600 }
+    ];
+    const LEAD_IN_MS = 50; // incoming scene starts fading in 50 ms before its nominal cut
+
+    // ── Math & formatting helpers ────────────────────────────────────────
+    const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
+    const lerp = (a, b, p) => a + (b - a) * p;
+    const smooth = (x) => { const p = clamp(x); return p * p * (3 - 2 * p); };
+    const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x), 3);
+    const easeInCubic = (x) => Math.pow(clamp(x), 3);
+    const easeInOutCubic = (x) => {
+      const p = clamp(x);
+      return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    };
+    const easeOutBack = (x) => {
+      const p = clamp(x);
+      const c1 = 1.20158, c3 = c1 + 1;
+      return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+    };
+    const prog = (t, a, b, ease) => {
+      const p = clamp((t - a) / (b - a));
+      return ease ? ease(p) : p;
+    };
+    const fmt = (n) => {
+      const v = Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return (n < 0 ? '−' : '') + v;
+    };
+    const fmtSigned = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(Math.round(n)));
+    const $ = (id) => document.getElementById(id);
+    const setText = (el, value) => {
+      const s = String(value);
+      if (el && el.__motionText !== s) { el.textContent = s; el.__motionText = s; }
+    };
+    const setOpacity = (el, value) => { if (el) el.style.opacity = clamp(value).toFixed(3); };
+    const setTransform = (el, value) => { if (el) el.style.transform = value; };
+    const toggle = (el, cls, on) => { if (el && el.classList.contains(cls) !== !!on) el.classList.toggle(cls, !!on); };
+
+    // ── Small in-page facts registry ─────────────────────────────────────
+    const factChecks = [];
+    function expect(name, actual, expected) {
+      const ok = Object.is(actual, expected);
+      factChecks.push({ name, value: actual, expected, ok });
+      if (!ok) throw new Error(`Fact mismatch at ${name}: data has ${JSON.stringify(actual)}, animation expects ${JSON.stringify(expected)}`);
+    }
+    function expectAll(name, actual, expected) {
+      const ja = JSON.stringify(actual), je = JSON.stringify(expected);
+      factChecks.push({ name, value: actual, expected, ok: ja === je });
+      if (ja !== je) throw new Error(`Fact mismatch at ${name}: data has ${ja}, animation expects ${je}`);
+    }
+
+    // Assert every displayed / narrated number against the committed JSON.
+    function validateFacts(D) {
+      const m = D.master;
+      expect('master.runId', m.runId, RUN_ID);
+      expect('master.status', m.status, 'PASS');
+      expect('master.passed', m.passed, 6);
+      expect('master.requested', m.requested, 6);
+      expect('master.checksPassed', m.checksPassed, 785);
+      expect('master.checksTotal', m.checksTotal, 785);
+      expect('master.durationSecondsRounded', (m.durationMs / 1000).toFixed(2), '127.93');
+      const actsById = Object.fromEntries(m.acts.map((a) => [a.id, a]));
+      expectAll('acts.ids', m.acts.map((a) => a.id), ['live', 'scale', 'fault', 'pitr', 'ingress', 'http']);
+      expectAll('acts.statuses', m.acts.map((a) => a.status), ['PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS']);
+      expectAll('acts.checksPassed', m.acts.map((a) => a.checksPassed), [61, 178, 60, 203, 273, 10]);
+      expect('acts.checksSum', m.acts.reduce((sum, a) => sum + a.checksPassed, 0), 785);
+      expectAll('master.passedEqualsRequested', [m.passed, m.requested], [6, 6]);
+
+      // Order ledger model
+      const model = D.model;
+      const totals = model.totals;
+      expect('model.rowCount', model.rowCount, 220);
+      expect('model.refundCount', model.refundCount, 20);
+      expect('model.totals.count', totals.count, 220);
+      expect('model.totals.grossAmount', totals.grossAmount, 1502070);
+      expect('model.totals.refundAmount', totals.refundAmount, -28447);
+      expect('model.totals.netAmount', totals.netAmount, 1473623);
+      expect('model.grossMinusRefundEqualsNet', totals.grossAmount + totals.refundAmount, 1473623);
+      expectAll('model.byKind.codes', model.byKind.map((k) => k.code), ['normal', 'flash', 'presale', 'bulk', 'refund']);
+      expectAll('model.byKind.counts', model.byKind.map((k) => k.count), [20, 160, 10, 10, 20]);
+      expectAll('model.byKind.amounts', model.byKind.map((k) => k.amount), [114174, 451905, 261860, 674131, -28447]);
+      expect('model.byKind.countSum', model.byKind.reduce((sum, k) => sum + k.count, 0), 220);
+      expect('model.byKind.amountSum', model.byKind.reduce((sum, k) => sum + k.amount, 0), 1473623);
+      expect('model.seed', model.seed, 20261226);
+
+      // Concurrency ladder (functional, no throughput claim)
+      const scale = D.scale;
+      expect('scale.status', scale.status, 'PASS');
+      expect('scale.checksPassed', scale.checksPassed, 178);
+      expectAll('scale.tiers.threads', scale.tiers.map((x) => x.threads), [8, 32, 64]);
+      expectAll('scale.tiers.writesOk', scale.tiers.map((x) => x.writes.ok), [220, 220, 220]);
+      expectAll('scale.tiers.writesTotal', scale.tiers.map((x) => x.writes.total), [220, 220, 220]);
+      expectAll('scale.tiers.failed', scale.tiers.map((x) => x.writes.failed), [0, 0, 0]);
+      expectAll('scale.tiers.unknown', scale.tiers.map((x) => x.writes.unknown), [0, 0, 0]);
+      expectAll('scale.tiers.retries', scale.tiers.map((x) => x.writes.retries), [0, 0, 0]);
+      expectAll('scale.tiers.commit', scale.tiers.map((x) => x.convergence.commit), [222, 222, 222]);
+      expectAll('scale.tiers.applied', scale.tiers.map((x) => x.convergence.applied), [222, 222, 222]);
+      expectAll('scale.tiers.lag', scale.tiers.map((x) => x.convergence.lag), [0, 0, 0]);
+
+      // Live act (summary chip + doc provenance)
+      const live = D.live;
+      expect('live.status', live.status, 'PASS');
+      expect('live.checksPassed', live.checksPassed, 61);
+      expect('live.writesOk', live.writes.ok, 220);
+      expect('live.readersOk', live.readers.ok, 72);
+      expect('live.database.count', live.database.totals.count, 220);
+      expect('live.database.net', live.database.totals.netAmount, 1473623);
+
+      // Fault act
+      const fault = D.fault;
+      expect('fault.status', fault.status, 'PASS');
+      expect('fault.checksPassed', fault.checksPassed, 60);
+      expect('fault.layout.threadsTotal', fault.layout.threadsTotal, 64);
+      expect('fault.fault.acceptedAtKill', fault.fault.acceptedAtKill, 67);
+      expect('fault.fault.killOffsetMs', fault.fault.killOffsetMs, 366.8);
+      expect('fault.fault.oldLeader', fault.fault.oldLeader, 0);
+      expect('fault.fault.oldLeaderTermBefore', fault.fault.oldLeaderTermBefore, 2);
+      expect('fault.election.newLeader', fault.election.newLeader, 1);
+      expect('fault.election.newTerm', fault.election.newTerm, 3);
+      expect('fault.election.detectedAfterKillMs', fault.election.detectedAfterKillMs, 503.64);
+      expect('fault.writes.total', fault.writes.total, 220);
+      expect('fault.writes.ok', fault.writes.ok, 220);
+      expect('fault.writes.failed', fault.writes.failed, 0);
+      expect('fault.writes.unknown', fault.writes.unknown, 0);
+      expect('fault.writes.retries', fault.writes.retries, 5);
+      expect('fault.writes.maxAttempts', fault.writes.maxAttempts, 2);
+      expect('fault.writes.opsWithRetries', fault.writes.opsWithRetries, 5);
+      expect('fault.retriedOps.sample.client', fault.writes.retriedOps[0].client, 3);
+      expect('fault.retriedOps.sample.requestId', fault.writes.retriedOps[0].requestId, 91);
+      expect('fault.replay.requested', fault.replay.requested, 160);
+      expect('fault.replay.successes', fault.replay.successes, 160);
+      expect('fault.replay.dbUnchanged', fault.replay.dbUnchanged, true);
+      expect('fault.readers.ok', fault.readers.ok, 104);
+      expect('fault.readers.observations', fault.readers.observations, 104);
+      expect('fault.convergence.commit', fault.convergence.commit, 384);
+      expect('fault.convergence.applied', fault.convergence.applied, 384);
+      expect('fault.convergence.lag', fault.convergence.lag, 0);
+      expect('fault.convergence.leader', fault.convergence.leader, 1);
+      expect('fault.convergence.term', fault.convergence.term, 3);
+      expect('fault.convergence.oldLeaderRoleAfterRestart', fault.convergence.oldLeaderRoleAfterRestart, 'FOLLOWER');
+      expect('fault.logAccounting.baselineAfterDdl', fault.logAccounting.baselineAfterDdl, 2);
+
+      // PITR act + hard limit
+      const pitr = D.pitr;
+      expect('pitr.status', pitr.status, 'PASS');
+      expect('pitr.checksPassed', pitr.checksPassed, 203);
+      expect('pitr.design.planRows', pitr.design.planRows, 220);
+      expect('pitr.design.restoreEvents', pitr.design.restoreEvents, 160);
+      expect('pitr.design.snapshotPrefixEvents', pitr.design.snapshotPrefixEvents, 155);
+      expect('pitr.design.tailEvents', pitr.design.tailEvents, 5);
+      expect('pitr.design.targetIndex', pitr.design.targetIndex, 162);
+      expect('pitr.design.wrongBatchIndex', pitr.design.wrongBatchIndex, 167);
+      expect('pitr.indices.snapshot', pitr.indices.snapshot, 157);
+      expect('pitr.indices.baseline', pitr.indices.baseline, 162);
+      expect('pitr.indices.wrong', pitr.indices.wrong, 167);
+      expect('pitr.snapshot.index', pitr.snapshot.index, 157);
+      expect('pitr.restore.targetIndex', pitr.restore.targetIndex, 162);
+      expect('pitr.restore.recordsReplayed', pitr.restore.recordsReplayed, 5);
+      expect('pitr.restore.restoreMode', pitr.restore.restoreMode, 'snapshot+truncated_wal');
+      expect('pitr.baseline.count', pitr.baseline.count, 160);
+      expect('pitr.baseline.netAmount', pitr.baseline.netAmount, 982345);
+      expect('pitr.wrong.count', pitr.wrong.count, 165);
+      expect('pitr.wrong.netAmount', pitr.wrong.netAmount, 1160121);
+      expect('pitr.wrong.deltaCount', pitr.wrong.deltaCount, 5);
+      expect('pitr.restored.count', pitr.restored.count, 160);
+      expect('pitr.restored.netAmount', pitr.restored.netAmount, 982345);
+      expect('pitr.restored.wrongIdsAbsent', pitr.restored.wrongIdsAbsent, true);
+      expect('pitr.originalAfterRestore.count', pitr.originalAfterRestore.count, 165);
+      expect('pitr.originalAfterRestore.netAmount', pitr.originalAfterRestore.netAmount, 1160121);
+      expect('pitr.originalAfterRestore.rollbackObserved', pitr.originalAfterRestore.rollbackObserved, false);
+      expect('pitr.hardLimit.fullPlanEvents', pitr.hardLimit.fullPlanEvents, 220);
+      expect('pitr.hardLimit.restoreEvents', pitr.hardLimit.restoreEvents, 160);
+      expect('pitr.hardLimit.approximateRowCeiling', pitr.hardLimit.approximateRowCeiling, 186);
+      expect('pitr.hardLimit.requiresCoreChange', pitr.hardLimit.requiresCoreChange, true);
+      expectAll('pitr.hardLimit.failureRunIds', pitr.hardLimit.failures.map((f) => f.runId), ['pitr_20261226_114411', 'pitr_20261226_115057']);
+      expectAll('pitr.hardLimit.failureStatuses', pitr.hardLimit.failures.map((f) => f.status), ['FAIL', 'FAIL']);
+      expectAll('pitr.hardLimit.failureScores', pitr.hardLimit.failures.map((f) => [f.checksPassed, f.checksTotal]), [[98, 99], [98, 99]]);
+
+      // Ingress + HTTP acts (summary chips)
+      expect('ingress.status', D.ingress.status, 'PASS');
+      expect('ingress.checksPassed', D.ingress.checksPassed, 273);
+      expect('http.status', D.http.status, 'PASS');
+      expect('http.checksPassed', D.http.checksPassed, 10);
+
+      // Cross-act coherence for the primary run only
+      expect('splitSnapshotBaselineCheck', actsById.pitr.evidenceRunId, 'pitr_20261226_130115');
+      expect('crossAct.pitrFailuresKept', pitr.hardLimit.failures.length, 2);
+    }
+
+    // ── Runtime data snapshot (hydrated once from committed JSON) ───────
+    const R = {
+      ready: false,
+      capture: CAPTURE,
+      runtime: null,
+      factChecks,
+      els: {},
+      built: false
+    };
+
+    let DATA = null;
+
+    function hydrate(D) {
+      DATA = D;
+      const m = D.master;
+      const model = D.model;
+      const totals = model.totals;
+      const fault = D.fault;
+      const pitr = D.pitr;
+
+      R.runtime = {
+        runId: m.runId,
+        durationMs: m.durationMs,
+        durationSeconds: (m.durationMs / 1000).toFixed(2),
+        pass: m.passed,
+        checksPassed: m.checksPassed,
+        checksTotal: m.checksTotal,
+        rowCount: model.rowCount,
+        refundCount: model.refundCount,
+        gross: totals.grossAmount,
+        refund: totals.refundAmount,
+        net: totals.netAmount,
+        seed: model.seed,
+        kinds: model.byKind.map((k) => ({ code: k.code, label: k.label, count: k.count, amount: k.amount })),
+        tiers: D.scale.tiers.map((t) => ({ threads: t.threads, ok: t.writes.ok, total: t.writes.total })),
+        scaleCommit: D.scale.tiers[0].convergence.commit,
+        scaleApplied: D.scale.tiers[0].convergence.applied,
+        scaleLag: D.scale.tiers[0].convergence.lag,
+        kill: {
+          threads: fault.layout.threadsTotal,
+          oldLeader: fault.fault.oldLeader,
+          oldTerm: fault.fault.oldLeaderTermBefore,
+          newLeader: fault.election.newLeader,
+          newTerm: fault.election.newTerm,
+          confirmedAtKill: fault.fault.acceptedAtKill,
+          killOffsetMs: fault.fault.killOffsetMs,
+          detectMs: fault.election.detectedAfterKillMs,
+          writesOk: fault.writes.ok,
+          writesTotal: fault.writes.total,
+          failed: fault.writes.failed,
+          unknown: fault.writes.unknown,
+          retries: fault.writes.retries,
+          maxAttempts: fault.writes.maxAttempts,
+          opsWithRetries: fault.writes.opsWithRetries,
+          sampleClient: fault.writes.retriedOps[0].client,
+          sampleRequestId: fault.writes.retriedOps[0].requestId,
+          replayRequested: fault.replay.requested,
+          replaySuccesses: fault.replay.successes,
+          readersOk: fault.readers.ok,
+          readersTotal: fault.readers.observations,
+          commit: fault.convergence.commit,
+          applied: fault.convergence.applied,
+          lag: fault.convergence.lag,
+          oldLeaderRole: fault.convergence.oldLeaderRoleAfterRestart
+        },
+        pitr: {
+          planRows: pitr.design.planRows,
+          restoreEvents: pitr.design.restoreEvents,
+          snapRows: pitr.baseline.count - pitr.design.tailEvents,
+          tailEvents: pitr.design.tailEvents,
+          snapIndex: pitr.indices.snapshot,
+          targetIndex: pitr.indices.baseline,
+          wrongIndex: pitr.indices.wrong,
+          targetRows: pitr.baseline.count,
+          targetNet: pitr.baseline.netAmount,
+          wrongDelta: pitr.wrong.deltaCount,
+          wrongRows: pitr.wrong.count,
+          wrongNet: pitr.wrong.netAmount,
+          recordsReplayed: pitr.restore.recordsReplayed,
+          restoreMode: pitr.restore.restoreMode,
+          restoredRows: pitr.restored.count,
+          restoredNet: pitr.restored.netAmount,
+          originalRows: pitr.originalAfterRestore.count,
+          originalNet: pitr.originalAfterRestore.netAmount,
+          ceiling: pitr.hardLimit.approximateRowCeiling,
+          fullPlanEvents: pitr.hardLimit.fullPlanEvents
+        },
+        acts: m.acts.map((a) => ({ id: a.id, checks: a.checksPassed, total: a.checksTotal, status: a.status })),
+        duration: (m.durationMs / 1000).toFixed(2)
+      };
+
+      // Scene 1 · ledger card
+      setText($('s1-seed'), `seed ${model.seed}`);
+      setText($('s1-gross'), fmt(totals.grossAmount));
+      setText($('s1-refund-formula'), fmt(Math.abs(totals.refundAmount)));
+      const kindColors = { normal: '#78a9ff', flash: '#45d6ff', presale: '#9b8cff', bulk: '#41e38a', refund: '#ff6b7a' };
+      const kb = $('s1-kind-bar');
+      kb.innerHTML = '';
+      R.els.kindSegs = [];
+      const lg = $('s1-legend');
+      lg.innerHTML = '';
+      R.els.legendItems = [];
+      for (const k of R.runtime.kinds) {
+        const color = kindColors[k.code] || '#8da5c2';
+        const seg = document.createElement('i');
+        seg.style.flex = `${k.count} 1 0`;
+        seg.style.background = color;
+        kb.appendChild(seg);
+        R.els.kindSegs.push(seg);
+        const item = document.createElement('span');
+        item.className = 'lg-item';
+        const dot = document.createElement('i');
+        dot.style.background = color;
+        item.appendChild(dot);
+        item.appendChild(document.createTextNode(`${k.label} `));
+        const b = document.createElement('b');
+        b.textContent = String(k.count);
+        item.appendChild(b);
+        lg.appendChild(item);
+        R.els.legendItems.push(item);
+      }
+
+      // Scene 2 · tier chips, chips text, top counters
+      const chipsHost = $('s2-chip-tiers');
+      chipsHost.innerHTML = '';
+      const bThreads = document.createElement('b');
+      bThreads.textContent = R.runtime.tiers.map((t) => t.threads).join(' → ');
+      chipsHost.appendChild(bThreads);
+      chipsHost.appendChild(document.createTextNode(' 客户端'));
+      const tierList = $('s2-tier-list');
+      tierList.innerHTML = '';
+      R.els.tiers = [];
+      R.runtime.tiers.forEach((tier, i) => {
+        const row = document.createElement('div');
+        row.className = 'tier-row';
+        row.id = `s2-tier-${i}`;
+        const tag = document.createElement('span'); tag.className = 'tier-tag'; tag.textContent = `T${tier.threads}`;
+        const bar = document.createElement('div'); bar.className = 'tier-bar';
+        const fill = document.createElement('i'); bar.appendChild(fill);
+        const status = document.createElement('span'); status.className = 'tier-status';
+        const tick = document.createElement('span'); tick.className = 'ico-tick'; const tk = document.createElement('i'); tk.className = 'tick'; tick.appendChild(tk);
+        const label = document.createElement('span'); label.textContent = `${tier.ok}/${tier.total}`;
+        status.appendChild(tick); status.appendChild(label);
+        row.appendChild(tag); row.appendChild(bar); row.appendChild(status);
+        tierList.appendChild(row);
+        R.els.tiers.push({ row, fill, tick });
+      });
+      $('s2-client-tiers').innerHTML = `${R.runtime.tiers.map((t) => t.threads).join(' <span>→</span> ')}`;
+
+      // Scene 3 · retry sample, constants
+      setText($('s3-attempt1-id'), `client ${R.runtime.kill.sampleClient} · req ${R.runtime.kill.sampleRequestId}`);
+      setText($('s3-confirmed'), R.runtime.kill.confirmedAtKill);
+      setText($('s3-kill-offset'), String(R.runtime.kill.killOffsetMs));
+      setText($('s3-elect-ms'), String(R.runtime.kill.detectMs));
+      setText($('s3-replay-ok'), R.runtime.kill.replaySuccesses);
+      setText($('s3-kpi-writes'), R.runtime.kill.writesOk);
+      setText($('s3-kpi-retries'), R.runtime.kill.retries);
+      setText($('s3-kpi-replay'), R.runtime.kill.replaySuccesses);
+      setText($('s3-kpi-commit-a'), R.runtime.kill.commit);
+      setText($('s3-kpi-commit-b'), R.runtime.kill.commit);
+
+      // Scene 4 · PITR constants
+      setText($('s4-snap-rows'), R.runtime.pitr.snapRows);
+      setText($('s4-target-rows'), R.runtime.pitr.targetRows);
+      setText($('s4-target-net'), fmt(R.runtime.pitr.targetNet));
+      setText($('s4-wrong-delta'), R.runtime.pitr.wrongDelta);
+      setText($('s4-wrong-rows'), R.runtime.pitr.wrongRows);
+      setText($('s4-wrong-net'), fmt(R.runtime.pitr.wrongNet));
+      setText($('s4-restored-count'), R.runtime.pitr.restoredRows);
+      setText($('s4-restored-net'), fmt(R.runtime.pitr.restoredNet));
+      setText($('s4-orig-count'), R.runtime.pitr.originalRows);
+      setText($('s4-orig-net'), fmt(R.runtime.pitr.originalNet));
+      setText($('s4-ceiling'), R.runtime.pitr.ceiling);
+
+      // Scene 5 · summary cards
+      setText($('s5-run'), R.runtime.runId);
+      setText($('s5-source'), R.runtime.runId);
+      setText($('s5-pass'), `${R.runtime.pass} / ${R.runtime.pass}`);
+      setText($('s5-duration'), `${R.runtime.duration} s`);
+      const actShort = [
+        { id: 'live', label: '实时看板' },
+        { id: 'scale', label: '并发阶梯' },
+        { id: 'fault', label: '故障重放' },
+        { id: 'pitr', label: '对账 / PITR' },
+        { id: 'ingress', label: '入口 A/B' },
+        { id: 'http', label: 'HTTP 隔离' }
+      ];
+      const actsHost = $('s5-acts');
+      actsHost.innerHTML = '';
+      R.els.acts = [];
+      actShort.forEach((meta, i) => {
+        const src = R.runtime.acts.find((a) => a.id === meta.id);
+        if (!src) throw new Error(`Missing act ${meta.id}`);
+        const card = document.createElement('div');
+        card.className = 'act-card';
+        card.id = `s5-act-${i}`;
+        const top = document.createElement('div'); top.className = 'act-top';
+        const no = document.createElement('span'); no.className = 'act-no'; no.textContent = String(i + 1).padStart(2, '0');
+        const name = document.createElement('span'); name.className = 'act-name'; name.textContent = meta.label;
+        const tick = document.createElement('span'); tick.className = 'ico-tick on'; const tk = document.createElement('i'); tk.className = 'tick'; tick.appendChild(tk);
+        top.appendChild(no); top.appendChild(name); top.appendChild(tick);
+        const metaRow = document.createElement('div'); metaRow.className = 'act-meta';
+        const cur = document.createElement('b'); cur.textContent = String(src.checks);
+        metaRow.appendChild(cur);
+        const totalText = document.createElement('span');
+        totalText.textContent = `/${src.total} 项检查`;
+        metaRow.appendChild(totalText);
+        const pass = document.createElement('span'); pass.className = 'act-pass'; pass.textContent = 'PASS';
+        metaRow.appendChild(pass);
+        card.appendChild(top); card.appendChild(metaRow);
+        actsHost.appendChild(card);
+        R.els.acts.push({ card, cur, checks: src.checks, total: src.total });
+      });
+
+      // Cache element references and decoration state
+      const ids = [
+        'scene-1','scene-2','scene-3','scene-4','scene-5',
+        's1-card','s1-events','s1-refund-chip','s1-refund-count','s1-refund-abs','s1-net','s1-kind-bar',
+        's1-kicker-holder','s1-line1','s1-line2','s1-sub','s1-flow','s1-source',
+        's2-writes','s2-commit','s2-wal-fill','s2-wal-check','s2-ack-wrap','s2-lag','s2-lag-top',
+        's2-f1-fill','s2-f1-check','s2-follower1','s2-f2-fill','s2-f2-check','s2-follower2',
+        's2-f1-applied','s2-f2-applied','s2-flow-client','s2-flow-f1','s2-flow-f2',
+        's2-req-a','s2-req-b','s2-send-f1','s2-send-f2','s2-ack-f1','s2-ack-f2',
+        's3-term','s3-node0','s3-node0-badge','s3-node0-body','s3-node0-state','s3-node0-detail',
+        's3-node1','s3-node1-badge','s3-node1-state','s3-node1-detail',
+        's3-node2','s3-node2-badge','s3-node2-state','s3-node2-detail',
+        's3-kill-stamp','s3-attempt1','s3-attempt2','s3-attempt1-result','s3-attempt2-result',
+        's3-replay-row','s3-replay-fill','s3-replay-ok','s3-db-pill',
+        's3-kpi1','s3-kpi2','s3-kpi3','s3-kpi4','s3-kpi-writes','s3-kpi-retries','s3-kpi-replay','s3-kpi-commit-a','s3-kpi-commit-b',
+        's4-head-meta','s4-seg-wal','s4-seg-wrong','s4-dot-snap','s4-dot-target','s4-dot-wrong','s4-rewind',
+        's4-target-card','s4-wrong-card','s4-badge-wal','s4-badge-wrong','s4-rewind-label',
+        's4-restored','s4-original','s4-restored-count','s4-restored-net','s4-orig-count','s4-orig-net','s4-warning',
+        's5-panel','s5-checks','s5-footer'
+      ];
+      R.els.byId = {};
+      for (const id of ids) R.els.byId[id] = $(id);
+      R.els.steps = Array.from(document.querySelectorAll('.s1-step'));
+      for (let i = 0; i < 5; i++) {
+        for (let j = 0; j < 5; j++) {
+          R.els.byId[`s4-wal-${j}`] = $(`s4-wal-${j}`);
+          R.els.byId[`s4-bad-${j}`] = $(`s4-bad-${j}`);
+        }
+      }
+      R.els.rewindLen = R.els.byId['s4-rewind'].getTotalLength();
+      R.els.tlItems = Array.from(document.querySelectorAll('.tl-item')).map((root) => ({
+        root,
+        fill: root.querySelector('.tl-bar i')
+      }));
+      R.els.scenes = SCENES.map((s) => $(`scene-${s.n}`));
+      R.els.s1Left = document.querySelector('.s1-left');
+      R.els.s2FlowClient = $('s2-flow-client');
+      R.els.s2FlowF1 = $('s2-flow-f1');
+      R.els.s2FlowF2 = $('s2-flow-f2');
+
+      // Static CSS-only inline decorations that JS later animates
+      R.els.byId['s5-checks'].__motionText = '';
+      R.built = true;
+    }
+
+    // ── Render helpers ───────────────────────────────────────────────────
+    function setSceneVisibility(index, alpha, lift) {
+      const el = R.els.scenes[index];
+      if (!el) return;
+      if (alpha <= 0.0005) {
+        el.style.visibility = 'hidden';
+        el.style.opacity = '0';
+      } else {
+        el.style.visibility = 'visible';
+        el.style.opacity = clamp(alpha).toFixed(4);
+        el.style.transform = lift > 0.01 ? `translateY(${lift.toFixed(2)}px)` : 'translateY(0px)';
+      }
+    }
+
+    function renderScene1(local) {
+      // Headline: masked line reveal, then a long readable hold
+      const p1 = easeOutCubic(prog(local, -260, 80));
+      const p2 = easeOutCubic(prog(local, -200, 130));
+      setTransform($('s1-line1'), `translateY(${((1 - p1) * 108).toFixed(2)}%)`);
+      setOpacity($('s1-line1'), p1);
+      setTransform($('s1-line2'), `translateY(${((1 - p2) * 108).toFixed(2)}%)`);
+      setOpacity($('s1-line2'), p2);
+      setOpacity($('s1-sub'), 1);
+      R.els.steps.forEach((step, i) => {
+        const p = easeOutCubic(prog(local, 260 + i * 50, 500 + i * 60));
+        step.style.opacity = p.toFixed(3);
+        step.style.transform = `translateY(${((1 - p) * 7).toFixed(2)}px)`;
+      });
+      setOpacity($('s1-source'), prog(local, 420, 680));
+
+      // Ledger card
+      const cardP = easeOutCubic(prog(local, -140, 180));
+      setOpacity($('s1-card'), cardP);
+      setTransform($('s1-card'), `translateY(${((1 - cardP) * 16).toFixed(2)}px) scale(${(0.985 + 0.015 * cardP).toFixed(4)})`);
+      const evP = easeOutCubic(prog(local, 40, 560));
+      setText($('s1-events'), Math.round(R.runtime.rowCount * evP));
+      const barP = easeOutCubic(prog(local, 120, 760));
+      setTransform($('s1-kind-bar'), `scaleX(${barP.toFixed(4)})`);
+      R.els.legendItems.forEach((item, i) => {
+        const p = easeOutCubic(prog(local, 260 + i * 40, 560 + i * 40));
+        item.style.opacity = (0.25 + 0.75 * p).toFixed(3);
+      });
+      const rfP = easeOutCubic(prog(local, 340, 620));
+      setOpacity($('s1-refund-chip'), rfP);
+      setTransform($('s1-refund-chip'), `translateY(${((1 - rfP) * 6).toFixed(2)}px)`);
+      setText($('s1-refund-count'), Math.round(R.runtime.refundCount * widthEase(rfP)));
+      setText($('s1-refund-abs'), fmt(Math.abs(R.runtime.refund) * widthEase(rfP)));
+      const netP = easeOutCubic(prog(local, 320, 1020));
+      setText($('s1-net'), fmtSigned(Math.round(R.runtime.net * netP)));
+    }
+
+    // helper used by refund count: monotonic ease without overshoot
+    function widthEase(p) { return easeOutCubic(p); }
+
+    function dotAlongLine(el, x1, y1, x2, y2, u, alpha) {
+      if (!el) return;
+      el.setAttribute('cx', lerp(x1, x2, u).toFixed(2));
+      el.setAttribute('cy', lerp(y1, y2, u).toFixed(2));
+      el.style.opacity = clamp(alpha).toFixed(3);
+    }
+
+    function renderScene2(local) {
+      const K = R.runtime;
+      const starts = [340, 890, 1440]; // ms
+      const cycle = 550;
+      const waveLen = 480;
+      const animStart = starts[0];
+      const animEnd = starts[2] + waveLen; // 1920 ms
+      const overallP = easeInOutCubic(prog(local, animStart, animEnd));
+      const writes = Math.round(K.tiers[2].total * overallP);
+      setText($('s2-writes'), writes);
+      const commitK = Math.round(K.scaleCommit * easeInOutCubic(prog(local, animStart + 40, animEnd + 20)));
+      setText($('s2-commit'), commitK);
+      setText($('s2-f1-applied'), Math.round(K.scaleApplied * easeInOutCubic(prog(local, animStart + 100, animEnd + 60))));
+      setText($('s2-f2-applied'), Math.round(K.scaleApplied * easeInOutCubic(prog(local, animStart + 100, animEnd + 60))));
+      setText($('s2-lag-top'), K.scaleLag);
+      setText($('s2-lag'), K.scaleLag);
+
+      // Waves: 3 functional tiers, looped as WAL-fsync → replicate → ack → commit cycles
+      const activeWave = local < starts[0] ? 0 : Math.min(2, Math.floor((local - starts[0]) / cycle));
+      const waveStart = starts[activeWave];
+      const inAnim = local >= animStart && local < animEnd + 60;
+      const phase = local < animStart ? 0 : (local >= animEnd ? 1 : clamp((local - waveStart) / waveLen));
+      const afterAll = local >= animEnd;
+      const gapClock = clamp((local - waveStart) / waveLen);
+
+      // Tier rows
+      R.els.tiers.forEach((tier, i) => {
+        const s = starts[i], e = s + waveLen;
+        const done = local >= e;
+        const active = local >= s && local < starts[i] + cycle && !done;
+        toggle(tier.row, 'done', done);
+        toggle(tier.row, 'active', active);
+        let fill;
+        if (local < s) fill = 0;
+        else if (local >= e) fill = 1;
+        else fill = smooth((local - s) / waveLen);
+        tier.fill.style.width = `${(fill * 100).toFixed(2)}%`;
+        toggle(tier.tick, 'done', done);
+      });
+
+      // Leader WAL + quorum acknowledgement dots (reset at each new wave; stay complete after last wave)
+      const walFill = local < animStart ? 0 : (local >= animEnd ? 1 : smooth(prog(phase, 0.07, 0.36)));
+      const walDone = local >= animStart && (afterAll || (inAnim && phase >= 0.36 && local < animEnd));
+      // During inter-wave gaps, bars stay complete; in wave reset they restart.
+      const phaseForState = local < animStart ? 0 : (afterAll ? 1 : phase);
+      const walBar = local < animStart ? 0 : (afterAll ? 1 : smooth(clamp((phaseForState - 0.07) / 0.29)));
+      const followerBar = local < animStart ? 0 : (afterAll ? 1 : smooth(clamp((phaseForState - 0.48) / 0.30)));
+      $('s2-wal-fill').style.width = `${(walBar * 100).toFixed(2)}%`;
+      toggle($('s2-wal-check'), 'done', local >= animStart && (afterAll || phaseForState >= 0.36));
+      toggle($('s2-ack-wrap'), 'done', local >= animStart && (afterAll || phaseForState >= 0.76));
+      $('s2-f1-fill').style.width = `${(followerBar * 100).toFixed(2)}%`;
+      $('s2-f2-fill').style.width = `${(followerBar * 100).toFixed(2)}%`;
+      const followerAck = local >= animStart && (afterAll || phaseForState >= 0.82);
+      toggle($('s2-f1-check'), 'done', followerAck);
+      toggle($('s2-f2-check'), 'done', followerAck);
+      toggle($('s2-follower1'), 'acked', followerAck);
+      toggle($('s2-follower2'), 'acked', followerAck);
+
+      // Flowing link dots
+      const dots = {
+        's2-flow-client': R.els.s2FlowClient,
+        's2-flow-f1': R.els.s2FlowF1,
+        's2-flow-f2': R.els.s2FlowF2
+      };
+      for (const k in dots) dots[k].style.strokeDashoffset = (-(local * 0.08) % 14).toFixed(2);
+
+      const moving = local >= animStart && local < animEnd + 30;
+      const p = phaseForState;
+      if (moving) {
+        // client → leader request pulse (two dots, short train)
+        const reqA = clamp((p - 0.00) / 0.27);
+        const reqB = clamp((p - 0.10) / 0.27);
+        const reqAlpha = (ph) => (ph > 0 && ph < 1 ? Math.sin(Math.PI * ph) : 0);
+        dotAlongLine($('s2-req-a'), 172, 138, 278, 138, smooth(reqA), reqAlpha(reqA) * 0.95);
+        dotAlongLine($('s2-req-b'), 172, 138, 278, 138, smooth(reqB), reqAlpha(reqB) * 0.55);
+        // leader → followers replication dots
+        const send = clamp((p - 0.34) / 0.32);
+        dotAlongLine($('s2-send-f1'), 500, 138, 666, 62, smooth(send), reqAlpha(send) * 0.95);
+        dotAlongLine($('s2-send-f2'), 500, 138, 666, 216, smooth(send), reqAlpha(send) * 0.95);
+        // followers → leader acknowledgement dots
+        const ack = clamp((p - 0.72) / 0.18);
+        dotAlongLine($('s2-ack-f1'), 666, 62, 500, 138, smooth(ack), reqAlpha(ack) * 0.95);
+        dotAlongLine($('s2-ack-f2'), 666, 216, 500, 138, smooth(ack), reqAlpha(ack) * 0.95);
+      } else {
+        ['s2-req-a','s2-req-b','s2-send-f1','s2-send-f2','s2-ack-f1','s2-ack-f2'].forEach((id) => {
+          const el = $(id); if (el) el.style.opacity = '0';
+        });
+      }
+
+      // Make sure the chip's plain text stays in sync if data were ever reloaded.
+      // (Text nodes are static after hydrate.)
+    }
+
+    function renderScene3(local) {
+      const K = R.runtime.kill;
+      const KILL = 840;       // ms local
+      const ELECT = 1170;
+      const RESTART = 2860;
+      const deadP = easeOutCubic(prog(local, KILL, KILL + 150));
+      const restartP = easeOutCubic(prog(local, RESTART, RESTART + 260));
+      const dead = local >= KILL && local < RESTART;
+
+      // node 0: leader → SIGKILL → restarted follower
+      toggle($('s3-node0'), 'active-leader', local < KILL);
+      toggle($('s3-node0'), 'dead', dead);
+      const body0 = $('s3-node0-body');
+      if (dead) {
+        setText($('s3-node0-badge'), 'DEAD');
+        $('s3-node0-badge').className = 'role-pill red';
+        body0.style.opacity = (1 - 0.86 * deadP).toFixed(3);
+        setText($('s3-node0-state'), '已下线');
+        setText($('s3-node0-detail'), `已确认 ${K.confirmedAtKill} 条 · 不再接写`);
+      } else if (local >= RESTART) {
+        setText($('s3-node0-badge'), 'FOLLOWER');
+        $('s3-node0-badge').className = 'role-pill';
+        body0.style.opacity = (0.14 + 0.86 * restartP).toFixed(3);
+        setText($('s3-node0-state'), '已重启');
+        setText($('s3-node0-detail'), 'FOLLOWER · 已追平');
+      } else {
+        setText($('s3-node0-badge'), 'LEADER');
+        $('s3-node0-badge').className = 'role-pill cyan';
+        body0.style.opacity = '1';
+        setText($('s3-node0-state'), 'Leader');
+        setText($('s3-node0-detail'), `term ${K.oldTerm} · 接写入`);
+      }
+      const stampP = local < KILL ? 0 : (local >= RESTART ? 1 - restartP : 1);
+      const stamp = $('s3-kill-stamp');
+      const stampScale = local < KILL ? 1.28 : (local < RESTART ? 1.28 - 0.28 * easeOutCubic(prog(local, KILL, KILL + 170)) : 0.9 + 0.1 * (1 - restartP));
+      stamp.style.opacity = stampP.toFixed(3);
+      stamp.style.transform = `translate(-50%, -50%) rotate(-5deg) scale(${stampScale.toFixed(4)})`;
+
+      // node 1: follower → new leader (term 3)
+      const elected = local >= ELECT;
+      toggle($('s3-node1'), 'leader', elected);
+      if (elected) {
+        setText($('s3-node1-badge'), 'LEADER');
+        $('s3-node1-badge').className = 'role-pill green';
+        setText($('s3-node1-state'), '新 Leader');
+        setText($('s3-node1-detail'), `term ${K.newTerm} · 已接棒`);
+      } else {
+        setText($('s3-node1-badge'), 'FOLLOWER');
+        $('s3-node1-badge').className = 'role-pill';
+        setText($('s3-node1-state'), '跟随者');
+        setText($('s3-node1-detail'), `term ${K.oldTerm} · 跟随`);
+      }
+
+      // node 2: stays follower, observes term 3
+      setText($('s3-node2-detail'), elected ? `term ${K.newTerm} · 已同步` : `term ${K.oldTerm} · 已同步`);
+      setText($('s3-node2-badge'), 'FOLLOWER');
+      $('s3-node2-badge').className = 'role-pill';
+      setText($('s3-node2-state'), '跟随者');
+      // subtle election presence on node 1 card without extra flashes
+      $('s3-node1').style.transform = elected ? `scale(${(1 + 0.018 * (1 - clamp((local - ELECT) / 360))).toFixed(4)})` : 'none';
+
+      setText($('s3-term'), elected ? `term ${K.oldTerm} → ${K.newTerm}` : `term ${K.oldTerm}`);
+
+      // Retry flow
+      const a1p = easeOutCubic(prog(local, 1080, 1270));
+      const a2p = easeOutCubic(prog(local, 1510, 1690));
+      setOpacity($('s3-attempt1'), a1p);
+      setTransform($('s3-attempt1'), `translateX(${((1 - a1p) * -8).toFixed(2)}px)`);
+      setOpacity($('s3-attempt2'), a2p);
+      setTransform($('s3-attempt2'), `translateX(${((1 - a2p) * -8).toFixed(2)}px)`);
+      setOpacity($('s3-attempt1-result'), prog(local, 1320, 1440));
+      setOpacity($('s3-attempt2-result'), prog(local, 1720, 1830));
+
+      const replayP = easeOutCubic(prog(local, 1660, 2180));
+      setOpacity($('s3-replay-row'), easeOutCubic(prog(local, 1580, 1760)));
+      $('s3-replay-fill').style.width = `${(replayP * 100).toFixed(2)}%`;
+      setText($('s3-replay-ok'), Math.round(K.replaySuccesses * replayP));
+      setOpacity($('s3-db-pill'), easeOutCubic(prog(local, 2080, 2240)));
+
+      // KPI strip
+      const kTimes = [[1050, 1270], [1240, 1460], [1430, 1650], [1620, 1840]];
+      kTimes.forEach((times, i) => {
+        const p = easeOutCubic(prog(local, times[0], times[1]));
+        const tile = $(`s3-kpi${i + 1}`);
+        setOpacity(tile, p);
+        setTransform(tile, `translateY(${((1 - p) * 8).toFixed(2)}px)`);
+      });
+      setText($('s3-kpi-writes'), Math.round(K.writesOk * easeOutCubic(prog(local, 1180, 1850))));
+      setText($('s3-kpi-retries'), Math.round(K.retries * easeOutCubic(prog(local, 1300, 1800))));
+      setText($('s3-kpi-replay'), Math.round(K.replaySuccesses * replayP));
+      const cP = easeOutCubic(prog(local, 1280, 2100));
+      setText($('s3-kpi-commit-a'), Math.round(K.commit * cP));
+      setText($('s3-kpi-commit-b'), Math.round(K.applied * cP));
+    }
+
+    function renderScene4(local) {
+      const P = R.runtime.pitr;
+      const WAL0 = 250, WAL1 = 700;
+      const BAD0 = 780, BAD1 = 1140;
+      const REW0 = 1230, REW1 = 1700;
+      const WARN0 = 1600, WARN1 = 1860;
+
+      // Timeline: snapshot → baseline target → wrong batch
+      const walP = easeOutCubic(prog(local, WAL0, WAL1));
+      const targetP = easeOutCubic(prog(local, 570, 780));
+      const wrongP = easeOutCubic(prog(local, 790, BAD1));
+      const wrongCardP = easeOutCubic(prog(local, 1000, 1200));
+
+      $('s4-seg-wal').setAttribute('x2', (80 + 183 * walP).toFixed(2));
+      $('s4-seg-wrong').setAttribute('x2', (263 + 177 * wrongP).toFixed(2));
+      setOpacity($('s4-dot-target'), targetP);
+      setOpacity($('s4-dot-wrong'), wrongCardP);
+      setOpacity($('s4-target-card'), targetP);
+      setTransform($('s4-target-card'), `translateY(${((1 - targetP) * 7).toFixed(2)}px) scale(${(0.97 + 0.03 * targetP).toFixed(4)})`);
+      setOpacity($('s4-badge-wal'), 0.25 + 0.75 * walP);
+      setOpacity($('s4-wrong-card'), wrongCardP);
+      setTransform($('s4-wrong-card'), `translateY(${((1 - wrongCardP) * 7).toFixed(2)}px) scale(${(0.97 + 0.03 * wrongCardP).toFixed(4)})`);
+      setOpacity($('s4-badge-wrong'), wrongP);
+
+      // Traveling packets: 5 valid WAL records (snapshot → target), then 5 bad rows (target → wrong)
+      for (let i = 0; i < 5; i++) {
+        const wp = clamp((local - (WAL0 + i * 40)) / 300);
+        const wa = wp > 0 && wp < 1 ? Math.min(1, Math.min(wp, 1 - wp) * 9) : 0;
+        const wu = smooth(wp);
+        const wdot = $(`s4-wal-${i}`);
+        wdot.setAttribute('cx', lerp(80, 263, wu).toFixed(2));
+        wdot.setAttribute('cy', (150 - Math.sin(Math.PI * wu) * 22).toFixed(2));
+        wdot.style.opacity = wa.toFixed(3);
+
+        const bp = clamp((local - (BAD0 + i * 35)) / 220);
+        const ba = bp > 0 && bp < 1 ? Math.min(1, Math.min(bp, 1 - bp) * 9) : 0;
+        const bu = smooth(bp);
+        const bdot = $(`s4-bad-${i}`);
+        bdot.setAttribute('cx', lerp(263, 440, bu).toFixed(2));
+        bdot.setAttribute('cy', (150 + Math.sin(Math.PI * bu) * 15).toFixed(2));
+        bdot.style.opacity = ba.toFixed(3);
+      }
+
+      // Rewind arrow: from wrong checkpoint back to target 162
+      const rewP = easeInOutCubic(prog(local, REW0, REW1));
+      const rew = $('s4-rewind');
+      const len = R.els.rewindLen;
+      rew.style.strokeDasharray = `${len.toFixed(2)} ${len.toFixed(2)}`;
+      rew.style.strokeDashoffset = (len * (1 - rewP)).toFixed(2);
+      rew.style.opacity = rewP > 0.001 ? '1' : '0';
+      setOpacity($('s4-rewind-label'), prog(local, 1350, 1570));
+      toggle($('s4-head-meta'), 'done', rewP > 0.55);
+      $('s4-head-meta').style.opacity = (0.72 + 0.28 * rewP).toFixed(3);
+
+      // Right column: restored standalone node (green) vs original cluster (amber)
+      const origReveal = easeOutCubic(prog(local, 1240, 1460));
+      setOpacity($('s4-original'), origReveal);
+      setTransform($('s4-original'), `translateX(${((1 - origReveal) * 10).toFixed(2)}px)`);
+      const oc = easeOutCubic(prog(local, 1300, 1660));
+      setText($('s4-orig-count'), Math.round(P.originalRows * oc));
+      setText($('s4-orig-net'), fmt(Math.round(P.originalNet * oc)));
+
+      const restoredReveal = easeOutCubic(prog(local, 1420, 1620));
+      setOpacity($('s4-restored'), restoredReveal);
+      setTransform($('s4-restored'), `translateX(${((1 - restoredReveal) * 10).toFixed(2)}px)`);
+      const rc = easeOutCubic(prog(local, 1480, 1720));
+      setText($('s4-restored-count'), Math.round(P.restoredRows * rc));
+      setText($('s4-restored-net'), fmt(Math.round(P.restoredNet * rc)));
+
+      // Hard-limit warning
+      const warnP = easeOutCubic(prog(local, WARN0, WARN1));
+      setOpacity($('s4-warning'), warnP);
+      setTransform($('s4-warning'), `translateY(${((1 - warnP) * 9).toFixed(2)}px)`);
+    }
+
+    function renderScene5(local) {
+      const P = R.runtime;
+      const panelP = easeOutCubic(prog(local, 40, 300));
+      setOpacity($('s5-panel'), panelP);
+      setTransform($('s5-panel'), `translateY(${((1 - panelP) * 10).toFixed(2)}px) scale(${(0.992 + 0.008 * panelP).toFixed(4)})`);
+
+      // Six act chips stagger in; totals count up in sync with the last chip
+      R.els.acts.forEach((act, i) => {
+        const reveal = easeOutCubic(prog(local, 110 + i * 50, 320 + i * 50));
+        setOpacity(act.card, reveal);
+        setTransform(act.card, `translateY(${((1 - reveal) * 7).toFixed(2)}px)`);
+        const cp = easeOutCubic(prog(local, 200 + i * 50, 480 + i * 50));
+        setText(act.cur, Math.round(act.checks * cp));
+      });
+      const totalP = easeOutCubic(prog(local, 200, 730));
+      setText($('s5-checks'), `${Math.round(P.checksPassed * totalP)} / ${P.checksTotal}`);
+      setOpacity($('s5-footer'), easeOutCubic(prog(local, 420, 620)));
+    }
+
+    function renderTimeline(t) {
+      R.els.tlItems.forEach((item, i) => {
+        const s = SCENES[i];
+        const p = clamp((t - s.start) / (s.end - s.start));
+        item.fill.style.width = `${(p * 100).toFixed(2)}%`;
+        const done = t >= s.end;
+        const active = t >= s.start && t < s.end;
+        toggle(item.root, 'done', done);
+        toggle(item.root, 'active', active);
+        if (active && item.root.getAttribute('aria-current') !== 'step') item.root.setAttribute('aria-current', 'step');
+        else if (!active && item.root.hasAttribute('aria-current')) item.root.removeAttribute('aria-current');
+      });
+    }
+
+    function renderAt(ms) {
+      const raw = Number(ms);
+      const value = Number.isFinite(raw) ? raw : 0;
+      const t = ((value % DURATION_MS) + DURATION_MS) % DURATION_MS;
+      if (!R.built) return t;
+
+      for (let i = 0; i < SCENES.length; i++) {
+        const s = SCENES[i];
+        const lead = i === 0 ? 0 : LEAD_IN_MS;
+        const local = t - s.start + lead;
+        if (local < 0 || local >= s.dur) {
+          setSceneVisibility(i, 0, 0);
+          continue;
+        }
+        const first = i === 0;
+        const last = i === SCENES.length - 1;
+        const inP = first ? 0.34 + 0.66 * easeOutCubic(clamp(local / 240)) : easeOutCubic(clamp(local / 220));
+        let outP;
+        if (last) outP = 1 - easeInOutCubic(clamp((local - 2300) / 280));
+        else outP = 1 - easeInOutCubic(clamp((local - (s.dur - 200)) / 175));
+        const alpha = inP * outP;
+        setSceneVisibility(i, alpha, (1 - inP) * 4);
+        if (alpha <= 0.0005) continue;
+        if (i === 0) renderScene1(local);
+        else if (i === 1) renderScene2(local);
+        else if (i === 2) renderScene3(local);
+        else if (i === 3) renderScene4(local);
+        else renderScene5(local);
+      }
+      renderTimeline(t);
+      return t;
+    }
+
+    // ── Preview playback only (capture mode never starts a RAF loop) ─────
+    function setupPreview() {
+      const stage = $('stage');
+      const toggleBtn = $('preview-toggle');
+      let playing = true;
+      let current = 0;
+      let anchor = performance.now();
+      let raf = 0;
+
+      function resize() {
+        if (CAPTURE) return;
+        const scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
+        stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      }
+      function updateBtn() {
+        if (toggleBtn) toggleBtn.textContent = playing ? '空格 暂停 · R 重播' : '已暂停 · 空格继续 · R 重播';
+      }
+      function tick(now) {
+        if (playing) {
+          const elapsed = Math.max(0, now - anchor);
+          current = elapsed % DURATION_MS;
+          renderAt(current);
+        }
+        raf = requestAnimationFrame(tick);
+      }
+      function pause() {
+        if (!playing) return;
+        playing = false;
+        updateBtn();
+      }
+      function play() {
+        if (playing) return;
+        playing = true;
+        anchor = performance.now() - current;
+        updateBtn();
+      }
+      function togglePlay() { if (playing) pause(); else play(); }
+      function replay() {
+        current = 0;
+        anchor = performance.now();
+        playing = true;
+        updateBtn();
+        renderAt(0);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      if (toggleBtn) toggleBtn.addEventListener('click', (ev) => { ev.stopPropagation(); togglePlay(); });
+      stage.addEventListener('click', (ev) => {
+        if (ev.target.closest('.preview-only')) return;
+        togglePlay();
+      });
+      window.addEventListener('keydown', (ev) => {
+        if (ev.code === 'Space') { ev.preventDefault(); togglePlay(); }
+        else if (ev.key === 'r' || ev.key === 'R') { ev.preventDefault(); replay(); }
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && playing) anchor = performance.now() - current;
+      });
+      updateBtn();
+      anchor = performance.now();
+      raf = requestAnimationFrame(tick);
+      R.preview = { pause, play, togglePlay, replay, get current() { return current; }, raf };
+    }
+
+    function showError(error) {
+      const box = $('boot-error');
+      const detail = $('boot-error-detail');
+      if (box) box.hidden = false;
+      if (detail) detail.textContent = error && error.stack ? error.stack : String(error);
+      window.__motionError = error && error.message ? error.message : String(error);
+      window.__ready = false;
+    }
+
+    async function init() {
+      document.body.classList.toggle('capture', CAPTURE);
+      // Capture mode: CSS overrides #stage to exact viewport coordinates.
+      if (!CAPTURE) {
+        const stage = $('stage');
+        const scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
+        stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      }
+      try {
+        if (typeof window.ECOMMERCE_SHOWCASE_DATA === 'undefined') {
+          throw new Error('未找到 data/ecommerce-showcase.js：请确认页面从 demo-site/ 内打开，且数据文件与页面同目录。');
+        }
+        const D = window.ECOMMERCE_SHOWCASE_DATA;
+        validateFacts(D);
+        hydrate(D);
+        window.__motionMeta = {
+          width: WIDTH, height: HEIGHT, fps: FPS, durationMs: DURATION_MS, frames: FRAME_COUNT,
+          runId: R.runtime.runId, capture: CAPTURE,
+          kind: 'real-run-data-driven mechanism animation; not a live recording',
+          sceneRangeMs: SCENES.map((s) => ({ scene: s.n, startMs: s.start, endMs: s.end }))
+        };
+        window.__renderAt = (ms) => renderAt(ms);
+        window.__factChecks = factChecks;
+        await document.fonts.ready;
+        renderAt(0);
+        if (CAPTURE) {
+          window.__ready = true;
+          R.ready = true;
+          return;
+        }
+        setupPreview();
+        window.__ready = true;
+        R.ready = true;
+      } catch (error) {
+        showError(error);
+        console.error(error);
+      }
+    }
+
+    // Expose a tiny read-only debug surface for capture manifests.
+    window.__motionDebug = R;
+    init();
+  })();
+  </script>
+</body>
+</html>

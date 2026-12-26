@@ -1,0 +1,1647 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="25 秒看懂 BusTub + Raft 订单账本可靠性：3 台机器如何一起确认写入、主节点宕机后如何接手且不重复记账、写错数据时如何回到出错前。真实运行数据驱动，机制动画示意，非实时录屏。" />
+  <title>25 秒看懂 BusTub + Raft 订单账本 · 科普版机制动效</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2345d6ff'/%3E%3Ctext%20x='32'%20y='43'%20font-family='monospace'%20font-size='28'%20font-weight='700'%20text-anchor='middle'%20fill='%23041018'%3EB%2B%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070b12;
+      --panel: #0c1625;
+      --panel-2: #111d30;
+      --line: #233952;
+      --line-soft: rgba(82, 130, 180, .26);
+      --text: #edf5ff;
+      --muted: #93a7c3;
+      --dim: #6f87a5;
+      --cyan: #45d6ff;
+      --green: #41e38a;
+      --amber: #ffc857;
+      --red: #ff6b7a;
+      --purple: #9b8cff;
+      --sans: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --mono: "Cascadia Mono", "Consolas", "Microsoft YaHei UI", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #03070d; }
+    body { font-family: var(--sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+    button { font: inherit; color: inherit; }
+    code { font-family: var(--mono); }
+    [hidden] { display: none !important; }
+
+    #stage {
+      position: absolute; left: 50%; top: 50%;
+      width: 960px; height: 540px;
+      transform: translate(-50%, -50%);
+      overflow: hidden; background: var(--bg); color: var(--text);
+      isolation: isolate; user-select: none;
+      box-shadow: 0 26px 90px rgba(0, 0, 0, .55);
+    }
+    body.capture #stage { left: 0; top: 0; transform: none !important; box-shadow: none; }
+    body.capture { cursor: none; }
+    body.capture .preview-only { display: none !important; }
+
+    /* ── Background ─────────────────────────────────────────────────── */
+    .bg {
+      position: absolute; inset: 0; z-index: 0;
+      background:
+        radial-gradient(760px 430px at 91% -8%, rgba(69, 214, 255, .15), transparent 64%),
+        radial-gradient(680px 480px at -8% 108%, rgba(155, 140, 255, .11), transparent 66%),
+        linear-gradient(158deg, #08121f 0%, #070d18 46%, #050912 100%);
+    }
+    .bg-grid {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(106, 165, 215, .04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(106, 165, 215, .04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, .95), rgba(0, 0, 0, .30) 66%, transparent 100%);
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, .95), rgba(0, 0, 0, .30) 66%, transparent 100%);
+    }
+    .bg-ring {
+      position: absolute; z-index: 1; pointer-events: none; border-radius: 50%;
+      width: 520px; height: 520px; right: -220px; top: -245px;
+      border: 1px solid rgba(69, 214, 255, .085);
+      box-shadow: 0 0 0 52px rgba(69, 214, 255, .016), 0 0 0 104px rgba(69, 214, 255, .01);
+    }
+    .bg-vignette {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background: linear-gradient(180deg, rgba(5, 9, 16, .18), transparent 22%, transparent 80%, rgba(4, 8, 14, .42));
+      box-shadow: inset 0 0 130px rgba(0, 0, 0, .32);
+    }
+
+    /* ── Persistent HUD ─────────────────────────────────────────────── */
+    .hud {
+      position: absolute; z-index: 40; top: 0; left: 0; right: 0; height: 50px;
+      padding: 0 40px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      border-bottom: 1px solid rgba(78, 122, 174, .22);
+      background: linear-gradient(180deg, rgba(7, 13, 24, .95), rgba(7, 12, 22, .62));
+    }
+    .brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; min-width: 0; }
+    .brand-mark {
+      width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #6be1ff, #28a6dd);
+      color: #041018; font: 800 13px var(--mono); letter-spacing: -.06em;
+      box-shadow: 0 0 18px rgba(69, 214, 255, .2);
+    }
+    .brand-name { font-size: 14.5px; font-weight: 700; letter-spacing: .01em; color: #f2f8ff; }
+    .brand-div { width: 1px; height: 14px; background: rgba(116, 152, 196, .3); margin: 0 2px; }
+    .brand-sub { font-size: 12px; color: #8da1be; letter-spacing: .02em; }
+    .hud-right { display: flex; align-items: center; gap: 8px; }
+    .hud-cut {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: 999px; border: 1px solid rgba(69, 214, 255, .34);
+      background: rgba(69, 214, 255, .08); color: #a9eaff;
+      font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    }
+    .hud-badge {
+      display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
+      font-size: 11.5px; color: #b6efcf; white-space: nowrap; border-radius: 999px;
+      border: 1px solid rgba(65, 227, 138, .26); background: rgba(65, 227, 138, .055);
+    }
+    .dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px rgba(65, 227, 138, .65); }
+    .preview-btn {
+      border: 1px solid rgba(116, 150, 195, .28); background: rgba(10, 18, 31, .72);
+      border-radius: 999px; padding: 4px 10px; font-size: 10.5px; line-height: 1.35;
+      color: #9fb3ce; cursor: pointer; white-space: nowrap;
+    }
+    .preview-btn:hover { border-color: rgba(69, 214, 255, .55); color: #d4f2ff; }
+
+    /* ── Scenes & shared type ───────────────────────────────────────── */
+    .scenes { position: absolute; inset: 0; z-index: 10; }
+    .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none; will-change: opacity, transform; }
+    .scene-head { position: absolute; left: 40px; right: 40px; top: 61px; }
+    .eyebrow {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+      color: #5bd8fb; font: 600 11px/1.3 var(--mono); letter-spacing: .12em; white-space: nowrap;
+    }
+    .eyebrow::before { content: ""; width: 16px; height: 1px; background: rgba(69, 214, 255, .62); }
+    .scene-title {
+      margin: 0; color: #f4f9ff; font-size: 35px; line-height: 1.22;
+      font-weight: 760; letter-spacing: -.025em; white-space: nowrap;
+    }
+    .scene-sub {
+      margin: 6px 0 0; color: #c1d3e7; font-size: 21px; line-height: 1.4;
+      letter-spacing: .002em; white-space: nowrap;
+    }
+    .scene-sub b { color: #f2f9ff; font-weight: 650; }
+    .s3-sub { font-size: 20.5px; }
+    .s4-sub { font-size: 20.5px; }
+    .panel {
+      border: 1px solid rgba(83, 131, 181, .28); border-radius: 16px;
+      background: linear-gradient(158deg, rgba(18, 31, 50, .96), rgba(9, 16, 28, .97));
+      box-shadow: 0 14px 34px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .035);
+    }
+    .panel-inset {
+      border: 1px solid rgba(83, 131, 181, .27); border-radius: 12px;
+      background: linear-gradient(152deg, rgba(17, 32, 53, .92), rgba(8, 16, 28, .92));
+    }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .ico-tick {
+      display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px;
+      border-radius: 50%; border: 1px solid rgba(65, 227, 138, .28);
+      background: rgba(65, 227, 138, .06); color: #79f0ac; opacity: .28;
+    }
+    .ico-tick .tick {
+      display: inline-block; width: 8px; height: 4px; margin-top: -2px;
+      border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor;
+      transform: rotate(45deg);
+    }
+    .ico-tick.done, .ico-tick.on { opacity: 1; background: rgba(65, 227, 138, .16); border-color: rgba(65, 227, 138, .55); box-shadow: 0 0 12px rgba(65, 227, 138, .12); }
+    .tech-foot {
+      position: absolute; left: 40px; right: 40px; color: #738ba9;
+      font: 500 11.5px/1.35 var(--mono); letter-spacing: .005em; white-space: nowrap; text-align: center;
+    }
+    .role-pill {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
+      border: 1px solid rgba(115, 151, 196, .3); border-radius: 999px;
+      background: rgba(113, 149, 192, .07); color: #9ab0cb;
+      font: 600 10px/1 var(--mono); letter-spacing: .04em; white-space: nowrap;
+    }
+    .role-pill.cyan { border-color: rgba(69, 214, 255, .38); background: rgba(69, 214, 255, .1); color: #8de8ff; }
+    .role-pill.green { border-color: rgba(65, 227, 138, .45); background: rgba(65, 227, 138, .12); color: #8bf2b9; }
+    .role-pill.red { border-color: rgba(255, 107, 122, .48); background: rgba(255, 107, 122, .13); color: #ff9ba6; }
+
+    /* ── Scene 1 · What is this? ────────────────────────────────────── */
+    .s1-left { position: absolute; left: 40px; top: 76px; width: 492px; }
+    .s1-left .eyebrow { font-size: 11.5px; margin-bottom: 10px; letter-spacing: .08em; }
+    .s1-title {
+      margin: 0; color: #f5f9ff; font-size: 42px; line-height: 1.23;
+      font-weight: 780; letter-spacing: -.03em;
+    }
+    .s1-title span { display: block; white-space: nowrap; }
+    .s1-title .accent {
+      color: #83e4ff;
+      background: linear-gradient(92deg, #43d6ff 4%, #8bdcff 48%, #b3a4ff 100%);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .s1-sub { margin: 14px 0 0; color: #bccfe4; font-size: 20px; line-height: 1.56; letter-spacing: .003em; }
+    .s1-sub b { color: #f1f8ff; font-weight: 650; }
+    .s1-teasers { margin-top: 19px; display: grid; gap: 7px; width: 474px; }
+    .s1-teaser {
+      display: flex; align-items: center; gap: 9px; height: 33px; padding: 0 12px;
+      border: 1px solid rgba(82, 130, 180, .22); border-radius: 9px;
+      background: linear-gradient(90deg, rgba(16, 30, 50, .68), rgba(9, 17, 30, .3));
+      color: #aebfd5; font-size: 14px; line-height: 1; white-space: nowrap;
+    }
+    .s1-teaser i { width: 7px; height: 7px; flex: none; border-radius: 50%; }
+    .s1-teaser b { color: #eef7ff; font-weight: 650; }
+    .s1-teaser span { color: #9fb3cc; }
+    .t-good i { background: var(--green); box-shadow: 0 0 8px rgba(65, 227, 138, .55); }
+    .t-cyan i { background: var(--cyan); box-shadow: 0 0 8px rgba(69, 214, 255, .55); }
+    .t-amber i { background: var(--amber); box-shadow: 0 0 8px rgba(255, 200, 87, .5); }
+    .s1-source {
+      display: flex; align-items: center; gap: 7px; margin-top: 16px;
+      color: #91a6c1; font-size: 12px; line-height: 1.4; white-space: nowrap;
+    }
+    .s1-source code { color: #bdefff; font-size: 11.5px; letter-spacing: .01em; }
+    .s1-source .sep { color: #4d6482; }
+
+    .ledger-card {
+      position: absolute; left: 556px; top: 76px; width: 364px; height: 360px;
+      padding: 18px 20px; overflow: hidden; border-radius: 18px;
+      border: 1px solid rgba(86, 138, 190, .34);
+      background:
+        radial-gradient(260px 170px at 102% -4%, rgba(155, 140, 255, .12), transparent 70%),
+        linear-gradient(154deg, rgba(23, 42, 67, .95), rgba(9, 17, 30, .98) 64%);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .04);
+    }
+    .ledger-card::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+      background: linear-gradient(90deg, var(--cyan), rgba(155, 140, 255, .82) 56%, transparent);
+      opacity: .88;
+    }
+    .ledger-card::after {
+      content: ""; position: absolute; right: 22px; bottom: 12px; width: 108px; height: 108px;
+      border-radius: 50%; border: 1px solid rgba(69, 214, 255, .07);
+      box-shadow: 0 0 0 22px rgba(69, 214, 255, .016); pointer-events: none;
+    }
+    .ledger-card > * { position: relative; z-index: 1; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; height: 18px; gap: 8px; }
+    .card-title { color: #c3d6ec; font-size: 12.5px; font-weight: 650; letter-spacing: .03em; white-space: nowrap; }
+    .card-meta { color: #778fab; font: 500 10.5px var(--mono); letter-spacing: .01em; white-space: nowrap; }
+    .s1-big-row { display: flex; align-items: center; height: 68px; margin-top: 8px; }
+    .big-num { color: #f5f9ff; font: 760 59px/1 var(--mono); letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+    .big-unit { margin: 20px 0 0 5px; color: #9db4cf; font-size: 17px; font-weight: 600; }
+    .big-label { margin: 22px 0 0 6px; color: #b3c7de; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+    .refund-chip {
+      margin-left: auto; min-width: 108px; padding: 6px 10px 7px; text-align: right; border-radius: 11px;
+      border: 1px solid rgba(255, 107, 122, .28); background: rgba(255, 107, 122, .065);
+    }
+    .refund-chip > span { display: block; color: #d4a4ac; font-size: 11px; line-height: 1.3; white-space: nowrap; }
+    .refund-chip b { color: #ffb2bc; font-size: 12px; font-weight: 700; }
+    .refund-chip em { display: block; margin-top: 1px; color: #ff939f; font: 600 14px/1.25 var(--mono); letter-spacing: -.02em; white-space: nowrap; font-style: normal; }
+    .ledger-divider { height: 1px; margin: 12px 0 11px; background: linear-gradient(90deg, rgba(110, 150, 198, .28), rgba(110, 150, 198, .04)); }
+    .kind-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .kind-head span:first-child { color: #a6bdd9; font-size: 12px; font-weight: 600; }
+    .kind-head span:last-child { color: #7089a8; font: 500 10px var(--mono); }
+    .kind-bar { position: relative; display: flex; gap: 3px; height: 10px; overflow: hidden; border-radius: 3px; background: rgba(81, 113, 150, .15); }
+    .kind-bar > i:not(.kind-scan) { display: block; height: 100%; min-width: 3px; border-radius: 2.5px; }
+    .kind-scan {
+      position: absolute; z-index: 3; top: 0; bottom: 0; left: -15%; width: 16%; pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .38), transparent);
+    }
+    .kind-legend { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-top: 8px; white-space: nowrap; }
+    .lg-item { display: inline-flex; align-items: center; gap: 4px; color: #9fb4cf; font-size: 10.5px; line-height: 1.3; }
+    .lg-item > i { width: 5px; height: 5px; flex: none; border-radius: 50%; }
+    .lg-item b { color: #e9f4ff; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .net-block {
+      margin-top: 11px; padding: 11px 13px 12px; border-radius: 12px;
+      border: 1px solid rgba(65, 227, 138, .22);
+      background: linear-gradient(140deg, rgba(65, 227, 138, .08), rgba(12, 26, 29, .44));
+    }
+    .net-head { display: flex; justify-content: space-between; align-items: center; height: 16px; }
+    .net-head > span:first-child { color: #a9c2d5; font-size: 12px; font-weight: 600; }
+    .unit-pill {
+      display: inline-flex; align-items: center; height: 17px; padding: 0 7px; border-radius: 999px;
+      border: 1px solid rgba(118, 154, 195, .24); color: #8ba2be; font: 500 10px var(--mono);
+    }
+    .net-value {
+      margin-top: 3px; color: #82f2b6; font: 700 36px/1.12 var(--mono);
+      letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap;
+      text-shadow: 0 0 24px rgba(65, 227, 138, .14);
+    }
+    .net-formula { margin-top: 2px; color: #7f98b4; font: 500 11px/1.35 var(--mono); white-space: nowrap; }
+    .ledger-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(110, 150, 198, .14);
+      color: #7f97b3; font-size: 10.5px; line-height: 1.3; white-space: nowrap;
+    }
+    .ledger-foot span:last-child { color: #8cb8c7; }
+
+    /* ── Scene 2 · Normal write ─────────────────────────────────────── */
+    .s2-diagram { position: absolute; left: 40px; top: 162px; width: 880px; height: 212px; }
+    .s2-diagram > .panel, .s2-diagram > .panel-inset { position: absolute; }
+    .s2-links { position: absolute; inset: 0; width: 880px; height: 212px; z-index: 1; overflow: visible; pointer-events: none; }
+    .s2-link { fill: none; stroke: rgba(92, 144, 195, .55); stroke-width: 2; }
+    .s2-client { left: 18px; top: 20px; width: 152px; height: 172px; padding: 12px 10px; text-align: center; z-index: 2; }
+    .mini-title { color: #c5dbea; font-size: 12.5px; font-weight: 650; letter-spacing: .03em; white-space: nowrap; }
+    .order-stack { position: relative; width: 58px; height: 47px; margin: 12px auto 6px; }
+    .order-stack i {
+      position: absolute; left: 8px; width: 42px; height: 26px; border-radius: 7px;
+      border: 1px solid rgba(69, 214, 255, .42); background: linear-gradient(145deg, rgba(25, 61, 88, .96), rgba(10, 26, 43, .96));
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+    }
+    .order-stack i::before { content: ""; position: absolute; left: 7px; top: 8px; width: 18px; height: 2px; border-radius: 2px; background: rgba(141, 230, 255, .72); box-shadow: 0 5px 0 rgba(141, 230, 255, .28); }
+    .order-stack i:nth-child(1) { top: 0; transform: translateX(-4px) rotate(-7deg); opacity: .72; }
+    .order-stack i:nth-child(2) { top: 7px; transform: translateX(3px) rotate(5deg); opacity: .82; }
+    .order-stack i:nth-child(3) { top: 15px; left: 6px; transform: none; }
+    .client-label { color: #8fa6c1; font-size: 11.5px; line-height: 1.3; }
+    .client-count { display: flex; align-items: baseline; justify-content: center; gap: 3px; margin-top: 4px; color: #dfeeff; }
+    .client-count b { font: 700 25px/1 var(--mono); letter-spacing: -.03em; color: #8de9ff; }
+    .client-count span { font-size: 12px; color: #9ab2ce; }
+    .client-sub { margin-top: 4px; color: #728ba8; font-size: 10.5px; white-space: nowrap; }
+    .s2-leader { left: 220px; top: 14px; width: 276px; height: 184px; padding: 13px 15px 11px; z-index: 2; }
+    .node-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
+    .node-name { color: #f2f9ff; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+    .node-tag { color: #7e9bbb; font: 500 10.5px var(--mono); letter-spacing: .01em; white-space: nowrap; }
+    .op-row { position: relative; display: flex; align-items: center; gap: 8px; height: 48px; margin-top: 9px; padding: 8px 9px 13px; border-radius: 9px; border: 1px solid rgba(82, 130, 180, .2); background: rgba(8, 17, 30, .42); }
+    .op-no { display: grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 50%; background: rgba(69, 214, 255, .13); border: 1px solid rgba(69, 214, 255, .35); color: #8ee9ff; font: 700 11px var(--mono); }
+    .op-label { flex: 1; color: #d6e5f6; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+    .op-row .ico-tick { width: 17px; height: 17px; }
+    .op-bar { position: absolute; left: 9px; right: 9px; bottom: 7px; height: 4px; overflow: hidden; border-radius: 3px; background: rgba(86, 121, 161, .22); }
+    .op-bar i { display: block; width: 0%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #31bdeb, #45d6ff); }
+    .leader-status { display: inline-flex; align-items: center; height: 24px; margin-top: 8px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(65, 227, 138, .26); background: rgba(65, 227, 138, .07); color: #9cecc0; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .s2-step3 {
+      position: absolute; left: 606px; top: 9px; z-index: 3; display: inline-flex; align-items: center; gap: 7px;
+      height: 27px; padding: 0 11px 0 7px; border-radius: 999px;
+      border: 1px solid rgba(65, 227, 138, .26); background: rgba(8, 24, 27, .86);
+      color: #91d7b1; font-size: 12.5px; font-weight: 650; white-space: nowrap;
+    }
+    .s2-step3 .ico-tick { width: 17px; height: 17px; }
+    .s2-step3.done { border-color: rgba(65, 227, 138, .58); background: rgba(65, 227, 138, .11); color: #a8f4c8; box-shadow: 0 0 18px rgba(65, 227, 138, .1); }
+    .s2-follower { width: 250px; height: 72px; padding: 9px 12px; z-index: 2; }
+    .s2-follower.f1 { left: 612px; top: 42px; }
+    .s2-follower.f2 { left: 612px; top: 124px; }
+    .s2-follower .node-name { font-size: 13.5px; }
+    .s2-follower .node-head { height: 19px; justify-content: flex-start; }
+    .s2-follower .node-tag { margin-left: auto; }
+    .s2-follower .ico-tick { width: 17px; height: 17px; margin-left: 2px; }
+    .f-bar { height: 5px; margin-top: 6px; overflow: hidden; border-radius: 3px; background: rgba(86, 121, 161, .22); }
+    .f-bar i { display: block; width: 0%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #2db8e4, #50dff2); }
+    .s2-follower.acked .f-bar i { background: linear-gradient(90deg, #2bbf75, #50e59b); }
+    .f-status { margin-top: 4px; color: #8099b6; font-size: 11.5px; line-height: 1.3; white-space: nowrap; }
+    .s2-follower.acked .f-status { color: #91e8b7; font-weight: 600; }
+
+    .s2-metrics { position: absolute; left: 40px; top: 384px; width: 880px; height: 78px; display: flex; gap: 12px; }
+    .metric-card { position: relative; display: flex; align-items: center; border: 1px solid rgba(83, 131, 181, .27); border-radius: 13px; background: linear-gradient(152deg, rgba(17, 31, 51, .93), rgba(8, 16, 28, .95)); overflow: hidden; }
+    .metric-card.primary { width: 300px; flex: none; padding: 0 16px; gap: 13px; border-color: rgba(65, 227, 138, .32); background: linear-gradient(135deg, rgba(65, 227, 138, .11), rgba(9, 22, 29, .93)); }
+    .metric-card.primary::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--green); }
+    .metric-big { display: flex; align-items: baseline; gap: 6px; color: #8bf2b9; font: 700 31px/1 var(--mono); letter-spacing: -.04em; white-space: nowrap; }
+    .metric-big .slash { color: #5c8b7b; font-weight: 500; }
+    .metric-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .metric-label { color: #f1faff; font-size: 15px; font-weight: 650; line-height: 1.25; white-space: nowrap; }
+    .metric-mini { color: #7fa594; font-size: 10.5px; line-height: 1.3; white-space: nowrap; }
+    .metric-card.wide { flex: 1; flex-direction: column; align-items: stretch; justify-content: center; padding: 9px 15px 8px; gap: 6px; }
+    .tier-pills { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .tier-pill {
+      display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
+      border: 1px solid rgba(88, 132, 181, .3); border-radius: 999px; background: rgba(10, 22, 38, .55);
+      color: #9eb5cf; font-size: 12px; line-height: 1; white-space: nowrap;
+    }
+    .tier-pill b { color: #e7f3ff; font: 700 13px var(--mono); }
+    .tier-pill .pill-tick { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(65, 227, 138, .25); color: #7af0ac; opacity: .35; }
+    .tier-pill .pill-tick::before { content: ""; display: block; width: 6px; height: 3px; margin-top: -1px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+    .tier-pill.active { border-color: rgba(69, 214, 255, .52); background: rgba(69, 214, 255, .1); color: #d5efff; }
+    .tier-pill.done { border-color: rgba(65, 227, 138, .4); background: rgba(65, 227, 138, .07); color: #a9eac5; }
+    .tier-pill.done .pill-tick { opacity: 1; background: rgba(65, 227, 138, .14); }
+    .metric-note { color: #8ba2bd; font-size: 11.5px; line-height: 1.3; white-space: nowrap; }
+    .s2-tech { top: 468px; }
+
+    /* ── Scene 3 · Leader failover & idempotent retry ───────────────── */
+    .s3-cluster { position: absolute; left: 40px; top: 164px; width: 880px; height: 92px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .node-card {
+      position: relative; height: 92px; padding: 10px 14px; overflow: hidden; border-radius: 13px;
+      border: 1px solid rgba(83, 131, 181, .28);
+      background: linear-gradient(152deg, rgba(17, 32, 53, .93), rgba(8, 16, 28, .95));
+    }
+    .node-top { display: flex; align-items: center; justify-content: space-between; height: 20px; }
+    .node-id { color: #809bb9; font: 600 10.5px var(--mono); letter-spacing: .04em; }
+    .node-main { display: flex; align-items: baseline; gap: 8px; margin-top: 3px; white-space: nowrap; }
+    .node-main .node-name { font-size: 19px; line-height: 1.25; }
+    .node-state { color: #8fa9c5; font-size: 12px; font-weight: 600; }
+    .node-sub { margin-top: 3px; color: #7d97b4; font-size: 11px; line-height: 1.3; white-space: nowrap; }
+    .node-card#s3-node0:not(.dead) { border-color: rgba(69, 214, 255, .43); box-shadow: inset 0 0 0 1px rgba(69, 214, 255, .06); }
+    .node-card#s3-node0:not(.dead) .node-state { color: #8ee9ff; }
+    .node-card#s3-node1.leader { border-color: rgba(65, 227, 138, .58); background: linear-gradient(152deg, rgba(19, 48, 44, .95), rgba(8, 22, 24, .96)); box-shadow: 0 0 0 1px rgba(65, 227, 138, .08), 0 10px 28px rgba(0, 0, 0, .18); }
+    .node-card#s3-node1.leader .node-state { color: #8ff2b9; }
+    .node-card#s3-node2.synced { border-color: rgba(65, 227, 138, .28); }
+    .node-card#s3-node2.synced .node-state { color: #8ad9b1; }
+    .node-card#s3-node0.dead { border-color: rgba(255, 107, 122, .54); background: linear-gradient(152deg, rgba(57, 24, 33, .94), rgba(24, 12, 19, .96)); }
+    .node-card#s3-node0.dead .node-name { color: #ffc4ca; }
+    .node-card#s3-node0.dead .node-state { color: #ff9ba6; }
+    .node-card#s3-node0.dead .node-sub { opacity: 0; }
+    .kill-stamp {
+      position: absolute; right: 10px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px;
+      height: 24px; padding: 0 8px; border-radius: 7px; opacity: 0; pointer-events: none;
+      border: 1px solid rgba(255, 107, 122, .62); background: rgba(75, 24, 33, .88);
+      color: #ffd2d6; font-size: 11px; font-weight: 700; white-space: nowrap;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, .25);
+    }
+    .kill-stamp span { font: 600 9.5px var(--mono); color: #ffb0b8; }
+
+    .s3-retry { position: absolute; left: 40px; top: 262px; width: 880px; height: 96px; border-radius: 14px; border: 1px solid rgba(83, 131, 181, .3); background: linear-gradient(152deg, rgba(19, 36, 60, .95), rgba(8, 17, 31, .96)); box-shadow: 0 12px 28px rgba(0, 0, 0, .18); }
+    .retry-order { position: absolute; left: 14px; top: 15px; width: 132px; height: 66px; padding: 8px 11px; border-radius: 10px; border: 1px solid rgba(69, 214, 255, .3); background: rgba(69, 214, 255, .065); }
+    .mini-kicker { color: #89a7c5; font-size: 10.5px; line-height: 1.3; white-space: nowrap; }
+    .retry-order-id { margin-top: 2px; color: #f3faff; font-size: 20px; font-weight: 750; letter-spacing: -.01em; line-height: 1.25; white-space: nowrap; }
+    .retry-order-sub { margin-top: 2px; color: #7ea4c5; font: 500 10px var(--mono); white-space: nowrap; }
+    .attempt {
+      position: absolute; top: 15px; height: 66px; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid rgba(83, 131, 181, .25); background: rgba(8, 16, 28, .5);
+    }
+    .attempt.bad { left: 156px; width: 250px; border-color: rgba(255, 107, 122, .3); background: rgba(255, 107, 122, .055); }
+    .attempt.good { left: 512px; width: 184px; border-color: rgba(65, 227, 138, .4); background: rgba(65, 227, 138, .075); }
+    .attempt-top { color: #9fb5cf; font-size: 11.5px; line-height: 1.3; white-space: nowrap; }
+    .attempt-main { margin-top: 6px; color: #eef7ff; font-size: 19px; font-weight: 700; line-height: 1.2; white-space: nowrap; letter-spacing: .01em; }
+    .attempt.bad .attempt-main { color: #ff9ba6; }
+    .attempt.good .attempt-main { color: #94f2bc; }
+    .retry-arrow { position: absolute; left: 412px; top: 17px; width: 92px; height: 64px; text-align: center; color: #a9c2dd; opacity: 0; }
+    .arrow-title { font-size: 11px; font-weight: 650; line-height: 1.25; white-space: nowrap; color: #d7e7f7; }
+    .retry-arrow svg { display: block; width: 92px; height: 20px; margin: 3px 0 1px; overflow: visible; }
+    .retry-arrow line { stroke: #55d5f2; stroke-width: 2; stroke-linecap: round; }
+    .retry-arrow polygon { fill: #55d5f2; }
+    .arrow-sub { font-size: 10px; line-height: 1.25; color: #7d9dbd; white-space: nowrap; }
+    .retry-meta { position: absolute; left: 710px; top: 20px; width: 156px; color: #8ea7c3; font-size: 11px; line-height: 1.55; white-space: nowrap; }
+    .meta-k { color: #6f89a7; font-size: 10px; letter-spacing: .04em; margin-bottom: 2px; }
+    .retry-meta div:not(.meta-k) { font: 500 10.5px/1.6 var(--mono); color: #a9c4df; }
+
+    .s3-results { position: absolute; left: 40px; top: 366px; width: 880px; height: 90px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .kpi-card { position: relative; padding: 12px 14px 11px; border-radius: 13px; border: 1px solid rgba(83, 131, 181, .28); background: linear-gradient(152deg, rgba(17, 32, 53, .93), rgba(8, 16, 28, .95)); overflow: hidden; }
+    .kpi-card:first-child { border-color: rgba(65, 227, 138, .32); }
+    .kpi-card .kpi-tick { position: absolute; right: 11px; top: 11px; width: 19px; height: 19px; }
+    .kpi-main { padding-right: 26px; color: #eaf4ff; font-size: 17.5px; font-weight: 650; line-height: 1.32; letter-spacing: -.005em; white-space: nowrap; }
+    .kpi-main b { color: #92f1b8; font-family: var(--mono); font-weight: 700; letter-spacing: -.02em; }
+    .kpi-sub { margin-top: 6px; color: #94abc6; font-size: 12px; line-height: 1.4; white-space: nowrap; }
+    .kpi-sub b { color: #a9e9c5; font-weight: 650; }
+    .kpi-sub .zero { color: #8ff0b8; }
+    .s3-tech { top: 462px; font-size: 11px; }
+
+    /* ── Scene 4 · Wrong write & restore ────────────────────────────── */
+    .s4-timeline { position: absolute; left: 40px; top: 166px; width: 880px; height: 152px; overflow: hidden; }
+    .tl-top { position: absolute; left: 16px; right: 16px; top: 10px; height: 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .tl-legend { display: flex; align-items: center; gap: 14px; color: #8fa7c2; font-size: 11.5px; white-space: nowrap; }
+    .tl-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .tl-legend i { width: 6px; height: 6px; border-radius: 50%; }
+    .tl-legend .green { background: var(--green); }
+    .tl-legend .red { background: var(--red); }
+    .rewind-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(65, 227, 138, .34); background: rgba(65, 227, 138, .08); color: #9defbf; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .tl-flag { position: absolute; top: 34px; width: 252px; text-align: center; line-height: 1.3; white-space: nowrap; }
+    .tl-flag b { display: block; font-size: 14px; font-weight: 700; letter-spacing: -.005em; }
+    .tl-flag > span { display: block; margin-top: 2px; color: #92a9c4; font-size: 12px; }
+    .tl-flag.f-snap { left: 4px; }
+    .tl-flag.f-snap b { color: #b9dcf5; }
+    .tl-flag.f-target { left: 288px; }
+    .tl-flag.f-target b { color: #8ff0b8; }
+    .tl-flag.f-wrong { left: 578px; }
+    .tl-flag.f-wrong b { color: #ff9ca7; }
+    .tl-flag.f-wrong > span { color: #ff9ca7; }
+    .tl-flag.f-wrong > span b { display: inline; color: #ffc2c8; }
+    .tl-line { position: absolute; left: 130px; top: 84px; width: 574px; height: 5px; border-radius: 3px; background: rgba(86, 121, 161, .25); }
+    .tl-seg { position: absolute; top: 84px; height: 5px; border-radius: 3px; }
+    .tl-seg.good { left: 130px; width: 284px; background: linear-gradient(90deg, rgba(69, 214, 255, .6), #41e38a 70%); }
+    .tl-seg.bad { left: 414px; width: 290px; background: linear-gradient(90deg, #b6c77a 0%, #ff6b7a 24%, #e45a6b 100%); }
+    .tl-marker { position: absolute; top: 80px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #08121f; border: 3px solid #4a7fa3; z-index: 2; }
+    .tl-marker.snap { left: 130px; border-color: #61c9e8; }
+    .tl-marker.target { left: 414px; border-color: #41e38a; border-width: 4px; width: 16px; height: 16px; top: 79px; margin-left: -8px; box-shadow: 0 0 0 4px rgba(65, 227, 138, .12), 0 0 16px rgba(65, 227, 138, .26); }
+    .tl-marker.wrong { left: 704px; border-color: #ff6b7a; }
+    .tl-bad-batch { position: absolute; left: 636px; top: 71px; display: flex; gap: 4px; z-index: 3; }
+    .tl-bad-batch i { display: block; width: 8px; height: 9px; border-radius: 2px; background: #ff6b7a; box-shadow: 0 0 8px rgba(255, 107, 122, .32); opacity: 0; }
+    .tl-net { position: absolute; top: 92px; width: 168px; text-align: center; font: 600 13px/1.35 var(--mono); letter-spacing: -.01em; white-space: nowrap; }
+    .tl-net.target { left: 330px; color: #8ff0b8; }
+    .tl-net.wrong { left: 620px; color: #ffa0aa; }
+    .rewind-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+    .rewind-path { fill: none; stroke: #54e395; stroke-width: 2; stroke-linecap: round; }
+    .rewind-arrow-head { fill: #54e395; }
+
+    .s4-cards { position: absolute; left: 40px; top: 326px; width: 880px; height: 88px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .s4-card { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 13px; overflow: hidden; }
+    .s4-card.restored { border: 1px solid rgba(65, 227, 138, .45); background: linear-gradient(140deg, rgba(65, 227, 138, .105), rgba(10, 25, 29, .9)); }
+    .s4-card.original { border: 1px solid rgba(255, 200, 87, .38); background: linear-gradient(140deg, rgba(255, 200, 87, .085), rgba(22, 22, 19, .9)); }
+    .s4-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; font-size: 18px; font-weight: 800; }
+    .s4-card.restored .s4-icon { border: 1px solid rgba(65, 227, 138, .48); background: rgba(65, 227, 138, .13); color: #91f0b9; }
+    .s4-card.original .s4-icon { border: 1px solid rgba(255, 200, 87, .44); background: rgba(255, 200, 87, .11); color: #ffd98b; font-size: 17px; }
+    .s4-card-copy { min-width: 0; }
+    .s4-card-kicker { color: #9fb8d2; font-size: 11.5px; line-height: 1.3; white-space: nowrap; }
+    .s4-card.restored .s4-card-kicker { color: #97d9b5; }
+    .s4-card.original .s4-card-kicker { color: #d7be86; }
+    .s4-card-main { margin-top: 2px; color: #f1f9ff; font-size: 22px; font-weight: 720; line-height: 1.28; letter-spacing: -.015em; white-space: nowrap; }
+    .s4-card.restored .s4-card-main b { color: #8ff0b8; font-family: var(--mono); letter-spacing: -.03em; }
+    .s4-card.original .s4-card-main b { color: #ffd98b; font-family: var(--mono); letter-spacing: -.03em; }
+    .s4-card-sub { margin-top: 3px; color: #96adc7; font-size: 12px; line-height: 1.35; white-space: nowrap; }
+    .s4-honesty {
+      position: absolute; left: 40px; top: 421px; width: 880px; height: 32px;
+      display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid rgba(255, 200, 87, .34); background: rgba(255, 200, 87, .075);
+      color: #ead7a9; font-size: 14px; line-height: 1.3; white-space: nowrap;
+    }
+    .s4-honesty .warn-icon { display: inline-grid; place-items: center; width: 17px; height: 17px; flex: none; border-radius: 50%; border: 1px solid rgba(255, 200, 87, .55); color: #ffd985; font: 700 11px var(--mono); }
+    .s4-honesty b { color: #ffe3a2; font-weight: 700; }
+    .s4-tech { top: 460px; font-size: 11px; }
+
+    /* ── Scene 5 · Results ──────────────────────────────────────────── */
+    .s5-wrap { position: absolute; inset: 0; }
+    .s5-head { position: absolute; left: 40px; right: 40px; top: 61px; }
+    .s5-head .eyebrow { margin-bottom: 4px; }
+    .s5-cards { position: absolute; left: 40px; top: 126px; width: 880px; height: 204px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .s5-card {
+      position: relative; padding: 14px 15px 13px; overflow: hidden; border-radius: 16px;
+      border: 1px solid rgba(83, 131, 181, .3);
+      background:
+        radial-gradient(230px 150px at 108% -12%, rgba(69, 214, 255, .11), transparent 70%),
+        linear-gradient(155deg, rgba(18, 34, 56, .96), rgba(8, 16, 29, .97));
+      box-shadow: 0 14px 30px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .035);
+    }
+    .s5-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--cyan), rgba(69, 214, 255, .1)); }
+    .s5-card.c2::before { background: linear-gradient(90deg, #55e59d, rgba(65, 227, 138, .1)); }
+    .s5-card.c3::before { background: linear-gradient(90deg, #9b8cff, #55e59d 64%, rgba(65, 227, 138, .1)); }
+    .s5-top { display: flex; align-items: center; justify-content: space-between; height: 30px; }
+    .s5-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; border: 1px solid rgba(69, 214, 255, .32); background: rgba(69, 214, 255, .09); }
+    .s5-icon svg { width: 20px; height: 20px; display: block; }
+    .c2 .s5-icon { border-color: rgba(65, 227, 138, .34); background: rgba(65, 227, 138, .09); }
+    .c3 .s5-icon { border-color: rgba(155, 140, 255, .38); background: rgba(155, 140, 255, .1); }
+    .s5-step { color: #6f8ca9; font: 600 10px var(--mono); letter-spacing: .09em; white-space: nowrap; }
+    .s5-kicker { margin-top: 7px; color: #9fb7d2; font-size: 14px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+    .s5-big { margin-top: 2px; font-size: 27px; font-weight: 760; line-height: 1.25; letter-spacing: -.025em; white-space: nowrap; color: #e9f8ff; }
+    .c1 .s5-big { color: #8feaff; }
+    .c2 .s5-big { color: #93f0ba; }
+    .c3 .s5-big { color: #a9ecc9; }
+    .s5-rule { height: 1px; margin: 9px 0 8px; background: linear-gradient(90deg, rgba(110, 150, 198, .28), rgba(110, 150, 198, .04)); }
+    .s5-result { color: #edf7ff; font-size: 17px; font-weight: 700; line-height: 1.38; white-space: nowrap; }
+    .c1 .s5-result { color: #a9e9c5; }
+    .c3 .s5-result { font-size: 16px; line-height: 1.45; }
+    .s5-detail { margin-top: 3px; color: #8fa7c1; font-size: 12px; line-height: 1.35; white-space: nowrap; }
+    .s5-proof { position: absolute; left: 40px; right: 40px; top: 343px; display: flex; align-items: center; justify-content: center; gap: 8px; color: #e8f3ff; white-space: nowrap; }
+    .proof-check { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; border: 1px solid rgba(65, 227, 138, .5); background: rgba(65, 227, 138, .12); color: #8ff0b8; font-size: 13px; font-weight: 800; }
+    .s5-proof b { font-size: 19.5px; font-weight: 700; letter-spacing: -.01em; }
+    .s5-proof .num { font-family: var(--mono); color: #96f0bc; letter-spacing: -.02em; }
+    .s5-proof-sub { position: absolute; left: 40px; right: 40px; top: 372px; text-align: center; color: #8da5c0; font-size: 12.5px; line-height: 1.4; white-space: nowrap; }
+    .s5-final {
+      position: absolute; left: 40px; top: 399px; width: 880px; height: 46px;
+      display: flex; align-items: center; justify-content: center; border-radius: 12px;
+      border: 1px solid rgba(69, 214, 255, .27);
+      background: linear-gradient(90deg, rgba(69, 214, 255, .05), rgba(155, 140, 255, .085) 52%, rgba(65, 227, 138, .06));
+      color: #f3faff; font-size: 21.5px; font-weight: 720; letter-spacing: -.012em; white-space: nowrap;
+      text-shadow: 0 0 24px rgba(69, 214, 255, .1);
+    }
+    .s5-footer { position: absolute; left: 40px; right: 40px; top: 454px; text-align: center; color: #778faa; font-size: 11px; line-height: 1.4; letter-spacing: .005em; white-space: nowrap; }
+    .s5-footer code { color: #9ab9d6; font-size: 10.5px; }
+
+    /* ── Bottom chapter progress ────────────────────────────────────── */
+    .timeline {
+      position: absolute; z-index: 45; left: 0; right: 0; bottom: 0; height: 46px;
+      padding: 9px 40px 8px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px;
+      background: linear-gradient(180deg, rgba(6, 11, 20, .35), rgba(5, 9, 16, .94) 58%);
+      border-top: 1px solid rgba(78, 122, 174, .15);
+    }
+    .tl-item { position: relative; min-width: 0; }
+    .tl-label { display: block; color: #6d86a3; font-size: 11.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; margin-bottom: 6px; }
+    .tl-bar { position: relative; height: 3px; overflow: hidden; border-radius: 3px; background: rgba(94, 128, 168, .22); }
+    .tl-fill { display: block; width: 0%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #2d9ac2, #45d6ff); }
+    .tl-item.active .tl-label { color: #dff5ff; }
+    .tl-item.active .tl-fill { background: linear-gradient(90deg, #45d6ff, #8cf0ff); }
+    .tl-item.done .tl-label { color: #9eb7d1; }
+    .tl-item.done .tl-fill { background: linear-gradient(90deg, #2aa86d, #54e097); }
+
+    /* ── Error overlay ──────────────────────────────────────────────── */
+    .boot-error {
+      position: absolute; z-index: 90; left: 50%; top: 50%; width: 620px; padding: 20px 22px;
+      transform: translate(-50%, -50%); border-radius: 14px; border: 1px solid rgba(255, 107, 122, .5);
+      background: #1a1118; color: #ffd7da; box-shadow: 0 20px 60px rgba(0, 0, 0, .55);
+    }
+    .boot-error b { display: block; margin-bottom: 8px; font-size: 18px; }
+    .boot-error span { display: block; color: #e7b9be; font-size: 13px; line-height: 1.6; }
+    .boot-error code { display: block; margin-top: 10px; color: #ff9ba6; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div id="stage" role="img" aria-label="25 秒看懂 BusTub + Raft 订单账本可靠性：3 台机器一起守住一份订单账本，正常写入需三台确认，主节点宕机后备份接手且同一请求重发不重复记账，写错的数据可在独立恢复副本中回到出错前。真实运行数据驱动，机制动画示意，非实时录屏。">
+    <div class="bg"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-ring"></div>
+    <div class="bg-vignette"></div>
+
+    <header class="hud">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">B+</span>
+        <span class="brand-name">BusTub + Raft</span>
+        <span class="brand-div" aria-hidden="true"></span>
+        <span class="brand-sub">订单账本可靠性演示</span>
+      </div>
+      <div class="hud-right">
+        <span class="hud-cut">看懂版 · 25 秒</span>
+        <span class="hud-badge"><i class="dot" aria-hidden="true"></i>真实运行数据 · 机制动画示意</span>
+        <button class="preview-btn preview-only" id="preview-toggle" type="button" aria-label="暂停或继续预览">空格 暂停 · R 重播</button>
+      </div>
+    </header>
+
+    <main class="scenes">
+      <!-- Scene 1 · 0–4.0 s -->
+      <section class="scene" id="scene-1" data-scene="1" aria-label="这是什么：3 台机器，一起守住一份订单账本">
+        <div class="s1-left">
+          <div class="eyebrow">数据库可靠性演示 · BusTub + Raft</div>
+          <h1 class="s1-title"><span>3 台机器，一起守住</span><span class="accent">一份订单账本</span></h1>
+          <p class="s1-sub">用 <b><span id="s1-sub-orders">220</span> 条模拟订单</b>，测一测：<br>写入、宕机、出错恢复</p>
+          <div class="s1-teasers" id="s1-teasers">
+            <div class="s1-teaser t-good"><i aria-hidden="true"></i><b>写进去</b><span>三台都确认，才回复“成功”</span></div>
+            <div class="s1-teaser t-cyan"><i aria-hidden="true"></i><b>坏一台</b><span>备份自动接手，不重复记账</span></div>
+            <div class="s1-teaser t-amber"><i aria-hidden="true"></i><b>写错了</b><span>回到出错前的正确时刻</span></div>
+          </div>
+          <div class="s1-source" id="s1-source"><i class="dot" aria-hidden="true"></i><span>真实运行数据 · 机制动画示意</span><span class="sep">·</span><code id="s1-run">all_20261226_130028</code></div>
+        </div>
+
+        <aside class="ledger-card panel" id="s1-card" aria-label="演示账本：测试用模拟订单">
+          <div class="card-head"><span class="card-title">模拟订单账本</span><span class="card-meta">测试负载 · seed <span id="s1-seed">20261226</span></span></div>
+          <div class="s1-big-row">
+            <span class="big-num" id="s1-events">220</span><span class="big-unit">条</span><span class="big-label">订单事件</span>
+            <div class="refund-chip"><span>其中退款 <b><span id="s1-refund-count">20</span> 笔</b></span><em>−<span id="s1-refund-abs">28,447</span></em></div>
+          </div>
+          <div class="ledger-divider"></div>
+          <div class="kind-head"><span>订单事件构成</span><span>共 5 类</span></div>
+          <div class="kind-bar" id="s1-kind-bar"></div>
+          <div class="kind-legend" id="s1-legend"></div>
+          <div class="net-block">
+            <div class="net-head"><span>到手净额</span><span class="unit-pill">金额单位：分</span></div>
+            <div class="net-value" id="s1-net">1,473,623</div>
+            <div class="net-formula">毛额 <span id="s1-gross">1,502,070</span> − 退款 <span id="s1-refund-formula">28,447</span></div>
+          </div>
+          <div class="ledger-foot"><span>模拟订单数据</span><span>用于可靠性测试 · 非购物应用</span></div>
+        </aside>
+      </section>
+
+      <!-- Scene 2 · 4.0–9.5 s -->
+      <section class="scene" id="scene-2" data-scene="2" aria-label="正常写入：三台都确认，才算真的写入成功">
+        <div class="scene-head">
+          <div class="eyebrow">01 · 正常写入</div>
+          <h2 class="scene-title">三台都确认，才算真的写入成功</h2>
+          <p class="scene-sub">主节点先记录，再让两台备份节点确认；三台都写好，才回复“成功”。</p>
+        </div>
+        <div class="s2-diagram" id="s2-diagram">
+          <svg class="s2-links" viewBox="0 0 880 212" aria-hidden="true">
+            <defs>
+              <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 8 5 L 0 9 z" fill="#5bc8e8" /></marker>
+            </defs>
+            <line class="s2-link" x1="172" y1="106" x2="216" y2="106" marker-end="url(#arr-cyan)" />
+            <path class="s2-link" d="M 496 106 C 542 106 568 74 608 74" marker-end="url(#arr-cyan)" />
+            <path class="s2-link" d="M 496 106 C 542 106 568 160 608 160" marker-end="url(#arr-cyan)" />
+            <circle id="s2-dot-req" r="4.5" cx="172" cy="106" fill="#6fe4ff" opacity="0" />
+            <circle id="s2-dot-sync1" r="4" cx="496" cy="106" fill="#6fe4ff" opacity="0" />
+            <circle id="s2-dot-sync2" r="4" cx="496" cy="106" fill="#6fe4ff" opacity="0" />
+            <circle id="s2-dot-ack1" r="3.8" cx="612" cy="86" fill="#58e89d" opacity="0" />
+            <circle id="s2-dot-ack2" r="3.8" cx="612" cy="154" fill="#58e89d" opacity="0" />
+          </svg>
+          <div class="s2-client panel-inset" id="s2-client">
+            <div class="mini-title">下单请求</div>
+            <div class="order-stack" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="client-label">并发客户端</div>
+            <div class="client-count"><b id="s2-clients-active">8</b><span>个</span></div>
+            <div class="client-sub">依次加压三档</div>
+          </div>
+          <div class="s2-leader panel-inset" id="s2-leader">
+            <div class="node-head"><span class="node-name">主节点</span><span class="node-tag">Leader · node 0</span></div>
+            <div class="op-row">
+              <span class="op-no">1</span><span class="op-label">写日志并落盘</span>
+              <span class="ico-tick" id="s2-wal-tick"><i class="tick"></i></span>
+              <div class="op-bar"><i id="s2-wal-fill"></i></div>
+            </div>
+            <div class="op-row">
+              <span class="op-no">2</span><span class="op-label">同步给两台备份</span>
+              <span class="ico-tick" id="s2-sync-tick"><i class="tick"></i></span>
+              <div class="op-bar"><i id="s2-sync-fill"></i></div>
+            </div>
+            <div class="leader-status" id="s2-leader-status">准备写入…</div>
+          </div>
+          <div class="s2-step3" id="s2-step3"><span class="ico-tick" id="s2-step3-tick"><i class="tick"></i></span><span>③ 三台确认</span></div>
+          <div class="s2-follower panel-inset f1" id="s2-f1">
+            <div class="node-head"><span class="node-name">备份节点 1</span><span class="node-tag">Follower</span><span class="ico-tick" id="s2-f1-tick"><i class="tick"></i></span></div>
+            <div class="f-bar"><i id="s2-f1-fill"></i></div>
+            <div class="f-status" id="s2-f1-status">等待同步</div>
+          </div>
+          <div class="s2-follower panel-inset f2" id="s2-f2">
+            <div class="node-head"><span class="node-name">备份节点 2</span><span class="node-tag">Follower</span><span class="ico-tick" id="s2-f2-tick"><i class="tick"></i></span></div>
+            <div class="f-bar"><i id="s2-f2-fill"></i></div>
+            <div class="f-status" id="s2-f2-status">等待同步</div>
+          </div>
+        </div>
+        <div class="s2-metrics">
+          <div class="metric-card primary">
+            <div class="metric-big"><span id="s2-ok">220</span><span class="slash">/</span><span id="s2-total">220</span></div>
+            <div class="metric-copy"><div class="metric-label">写入成功</div><div class="metric-mini">三台都写好，才回复成功</div></div>
+          </div>
+          <div class="metric-card wide">
+            <div class="tier-pills" id="s2-tier-pills"></div>
+            <div class="metric-note" id="s2-metric-note">并发逐渐增加，每档都全部成功</div>
+          </div>
+        </div>
+        <div class="tech-foot s2-tech" id="s2-tech">技术数据：commit=applied=222 · lag=0 · 重试 0</div>
+      </section>
+
+      <!-- Scene 3 · 9.5–15.0 s -->
+      <section class="scene" id="scene-3" data-scene="3" aria-label="主节点突然宕机，备份马上接手">
+        <div class="scene-head">
+          <div class="eyebrow">02 · 主节点突然宕机</div>
+          <h2 class="scene-title">主节点突然宕机，备份马上接手</h2>
+          <p class="scene-sub s3-sub">已经确认的订单一笔不丢；同一笔订单重新发送，也不会被记两遍。</p>
+        </div>
+
+        <div class="s3-cluster" id="s3-cluster">
+          <article class="node-card" id="s3-node0">
+            <div class="node-top"><span class="node-id" id="s3-nodeid-0">node 0</span><span class="role-pill cyan" id="s3-role-0">Leader</span></div>
+            <div class="node-main"><b class="node-name">主节点</b><span class="node-state" id="s3-state-0">运行中</span></div>
+            <div class="node-sub" id="s3-sub-0">接写入 · term 2</div>
+            <div class="kill-stamp" id="s3-kill-stamp">宕机 · <span id="s3-kill-signal">SIGKILL / kill -9</span></div>
+          </article>
+          <article class="node-card" id="s3-node1">
+            <div class="node-top"><span class="node-id" id="s3-nodeid-1">node 1</span><span class="role-pill" id="s3-role-1">Follower</span></div>
+            <div class="node-main"><b class="node-name">备份 1</b><span class="node-state" id="s3-state-1">待命</span></div>
+            <div class="node-sub" id="s3-sub-1">跟随主节点</div>
+          </article>
+          <article class="node-card" id="s3-node2">
+            <div class="node-top"><span class="node-id" id="s3-nodeid-2">node 2</span><span class="role-pill" id="s3-role-2">Follower</span></div>
+            <div class="node-main"><b class="node-name">备份 2</b><span class="node-state" id="s3-state-2">待命</span></div>
+            <div class="node-sub" id="s3-sub-2">跟随主节点</div>
+          </article>
+        </div>
+
+        <div class="s3-retry" id="s3-retry">
+          <div class="retry-order">
+            <div class="mini-kicker">同一笔订单</div>
+            <div class="retry-order-id" id="s3-order-id">订单 #91</div>
+            <div class="retry-order-sub" id="s3-order-req">requestId 91</div>
+          </div>
+          <div class="attempt bad" id="s3-attempt1">
+            <div class="attempt-top">第 1 次：发往旧主节点</div>
+            <div class="attempt-main" id="s3-attempt1-result">无响应 ×</div>
+          </div>
+          <div class="retry-arrow" id="s3-arrow">
+            <div class="arrow-title">同一笔订单重发</div>
+            <svg viewBox="0 0 92 20" aria-hidden="true">
+              <line id="s3-arrow-line" x1="4" y1="10" x2="76" y2="10" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" />
+              <polygon id="s3-arrow-head" points="76,4 88,10 76,16" />
+            </svg>
+            <div class="arrow-sub">同一请求身份</div>
+          </div>
+          <div class="attempt good" id="s3-attempt2">
+            <div class="attempt-top">第 2 次：新主节点</div>
+            <div class="attempt-main" id="s3-attempt2-result">已确认 ✓</div>
+          </div>
+          <div class="retry-meta" id="s3-retry-meta">
+            <div class="meta-k">重试样本</div>
+            <div id="s3-meta-client">client 3 · requestId 91</div>
+            <div id="s3-meta-attempt">2 次尝试 · 519.46 ms</div>
+            <div id="s3-meta-node">新主节点 node 1 · term 3</div>
+          </div>
+        </div>
+
+        <div class="s3-results">
+          <article class="kpi-card" id="s3-res-1">
+            <span class="kpi-tick ico-tick on"><i class="tick"></i></span>
+            <div class="kpi-main">最终 <b><span id="s3-kpi-ok">220</span> / <span id="s3-kpi-total">220</span></b> 写入成功</div>
+            <div class="kpi-sub">故障后全部补齐，无一丢失</div>
+          </article>
+          <article class="kpi-card" id="s3-res-2">
+            <span class="kpi-tick ico-tick on"><i class="tick"></i></span>
+            <div class="kpi-main">故障时已确认 <b><span id="s3-kpi-confirmed">67</span> 笔</b></div>
+            <div class="kpi-sub"><b class="zero">0 丢失</b> · 已确认的订单一笔不丢</div>
+          </article>
+          <article class="kpi-card" id="s3-res-3">
+            <span class="kpi-tick ico-tick on"><i class="tick"></i></span>
+            <div class="kpi-main">重放 <b><span id="s3-kpi-replay">160</span> 笔</b>已成功请求</div>
+            <div class="kpi-sub">→ 账本仍是 <b><span id="s3-kpi-final">220</span> 笔</b> · DB 不变</div>
+          </article>
+        </div>
+        <div class="tech-foot s3-tech" id="s3-tech">技术细节：同一请求身份 (client_id, request_id, sql) 复用 → 服务端去重 · term 2 → 3 · 新主节点 node 1 · 在途重试 5 次 · commit=applied=384</div>
+      </section>
+
+      <!-- Scene 4 · 15.0–21.0 s -->
+      <section class="scene" id="scene-4" data-scene="4" aria-label="写错数据怎么办：回到出错前，原集群保持原样">
+        <div class="scene-head">
+          <div class="eyebrow">03 · 写错数据怎么办</div>
+          <h2 class="scene-title">写错的数据，可以回到出错前</h2>
+          <p class="scene-sub s4-sub">在单独恢复出来的副本里，只保留出错前的 160 笔正确数据；原集群保持原样。</p>
+        </div>
+
+        <div class="s4-timeline panel" id="s4-timeline-panel">
+          <div class="tl-top">
+            <div class="tl-legend"><span><i class="green" aria-hidden="true"></i>绿色：正确时刻</span><span><i class="red" aria-hidden="true"></i>红色：出错之后</span></div>
+            <div class="rewind-pill" id="s4-rewind-label">↩ 回到第 160 笔，错误数据被截掉</div>
+          </div>
+          <div class="tl-flag f-snap"><b>第 <span id="s4-snap-rows">155</span> 笔</b><span>先备份一份</span></div>
+          <div class="tl-flag f-target"><b>第 <span id="s4-target-rows">160</span> 笔 · 正确状态</b></div>
+          <div class="tl-flag f-wrong"><b>第 <span id="s4-wrong-rows">165</span> 笔</b><span>混入 <b id="s4-wrong-delta">5</b> 笔错误数据</span></div>
+          <div class="tl-line"></div>
+          <div class="tl-seg good"></div>
+          <div class="tl-seg bad"></div>
+          <div class="tl-bad-batch" id="s4-bad-batch" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="tl-marker snap" id="s4-snap-dot"></div>
+          <div class="tl-marker target" id="s4-target-dot"></div>
+          <div class="tl-marker wrong" id="s4-wrong-dot"></div>
+          <div class="tl-net target">净额 <span id="s4-target-net">982,345</span></div>
+          <div class="tl-net wrong">净额 <span id="s4-wrong-net">1,160,121</span></div>
+          <svg class="rewind-svg" viewBox="0 0 880 152" aria-hidden="true">
+            <path class="rewind-path" id="s4-rewind" d="M 704 112 C 704 134, 640 144, 544 141 C 490 140, 444 134, 425 121" pathLength="1" />
+            <polygon class="rewind-arrow-head" id="s4-rewind-head" points="417,113 437,120 426,133" opacity="0" />
+          </svg>
+        </div>
+
+        <div class="s4-cards">
+          <article class="s4-card restored" id="s4-restored-card">
+            <div class="s4-icon" aria-hidden="true">✓</div>
+            <div class="s4-card-copy">
+              <div class="s4-card-kicker">恢复副本（单独恢复）</div>
+              <div class="s4-card-main"><b><span id="s4-restored-count">160</span> 笔</b> · 净额 <b><span id="s4-restored-net">982,345</span></b></div>
+              <div class="s4-card-sub">错误数据不在 · 与第 160 笔正确状态一致</div>
+            </div>
+          </article>
+          <article class="s4-card original" id="s4-original-card">
+            <div class="s4-icon" aria-hidden="true">!</div>
+            <div class="s4-card-copy">
+              <div class="s4-card-kicker">原集群（保持原样）</div>
+              <div class="s4-card-main">仍是 <b><span id="s4-orig-count">165</span> 笔</b></div>
+              <div class="s4-card-sub">净额 <span class="mono" id="s4-orig-net">1,160,121</span> · 原数据库不会被偷偷改写</div>
+            </div>
+          </article>
+        </div>
+
+        <div class="s4-honesty" id="s4-honesty" role="note">
+          <span class="warn-icon" aria-hidden="true">!</span>
+          <span>本次演示只恢复前 <b><span id="s4-honesty-restored">160</span></b> 笔；全量 <b><span id="s4-honesty-full">220</span></b> 笔的恢复受当前实现限制（约 <b><span id="s4-ceiling">186</span></b> 行），失败记录已保留。</span>
+        </div>
+        <div class="tech-foot s4-tech" id="s4-tech">技术细节：快照 @<span id="s4-tech-snap">157</span> → 目标 @<span id="s4-tech-target">162</span>（回放 <span id="s4-tech-replay">5</span> 条日志）→ 错误批次 @<span id="s4-tech-wrong">167</span> · 机制：PITR（按时间点恢复）</div>
+      </section>
+
+      <!-- Scene 5 · 21.0–25.0 s -->
+      <section class="scene" id="scene-5" data-scene="5" aria-label="结果：这就是这套系统能做到的事">
+        <div class="s5-wrap" id="s5-panel">
+          <div id="s5-body">
+            <div class="s5-head">
+              <div class="eyebrow">04 · 结果</div>
+              <h2 class="scene-title">这就是这套系统能做到的事</h2>
+            </div>
+            <div class="s5-cards">
+              <article class="s5-card c1 act-card" id="s5-card-0">
+                <div class="s5-top">
+                  <span class="s5-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="11" height="7" rx="2" stroke="#6fe1ff" stroke-width="1.6"/><rect x="4" y="13" width="11" height="7" rx="2" stroke="#6fe1ff" stroke-width="1.6"/><rect x="15" y="4" width="5" height="7" rx="1.8" stroke="#7cf0b1" stroke-width="1.6"/><rect x="15" y="13" width="5" height="7" rx="1.8" stroke="#7cf0b1" stroke-width="1.6"/></svg></span>
+                  <span class="s5-step">写入</span>
+                </div>
+                <div class="s5-kicker">写进去</div>
+                <div class="s5-big">三台同时保存</div>
+                <div class="s5-rule"></div>
+                <div class="s5-result"><span id="s5-card1-ok">220</span> / <span id="s5-card1-total">220</span> 写入成功</div>
+                <div class="s5-detail">三台都写好，才回复“成功”</div>
+              </article>
+              <article class="s5-card c2 act-card" id="s5-card-1">
+                <div class="s5-top">
+                  <span class="s5-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h6l3 5-3 5H4" stroke="#8ef0b7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 6l5 6-5 6" stroke="#6fe1ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="12" r="1.8" fill="#41e38a"/></svg></span>
+                  <span class="s5-step">故障</span>
+                </div>
+                <div class="s5-kicker">坏一台</div>
+                <div class="s5-big">备份自动接手</div>
+                <div class="s5-rule"></div>
+                <div class="s5-result">重复提交也不会多记一笔</div>
+                <div class="s5-detail">故障时已确认 <span id="s5-confirmed">67</span> 笔，0 丢失</div>
+              </article>
+              <article class="s5-card c3 act-card" id="s5-card-2">
+                <div class="s5-top">
+                  <span class="s5-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 8h10a5 5 0 0 1 0 10H9" stroke="#a99cff" stroke-width="1.6" stroke-linecap="round"/><path d="M9 5L6 8l3 3" stroke="#a99cff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 14l3 3-3 3" stroke="#7ef0b2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <span class="s5-step">恢复</span>
+                </div>
+                <div class="s5-kicker">写错了</div>
+                <div class="s5-big">回到正确时刻</div>
+                <div class="s5-rule"></div>
+                <div class="s5-result">恢复 <span id="s5-restored-count">160</span> 笔正确数据<br>原集群不受影响</div>
+                <div class="s5-detail">错误数据被截掉，原数据库保持原样</div>
+              </article>
+            </div>
+            <div class="s5-proof" id="s5-proof">
+              <span class="proof-check" aria-hidden="true">✓</span>
+              <b><span class="num" id="s5-pass">6 / 6</span> 组真实测试全部通过 · <span class="num" id="s5-checks">785 / 785</span> 项检查</b>
+            </div>
+            <div class="s5-proof-sub" id="s5-proof-sub">每一项都有日志、指标和数据库对账可复查</div>
+            <div class="s5-final" id="s5-final">一个扛得住宕机、不重复记账、能回到过去正确状态的数据库系统。</div>
+            <div class="s5-footer" id="s5-footer">BusTub + Raft · 真实运行数据改编（<span id="s5-run">all_20261226_130028</span>，<span id="s5-duration">127.93 s</span>）· 机制动画示意，非实时录屏</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="timeline" id="timeline" aria-label="章节进度">
+      <div class="tl-item" data-scene="1"><span class="tl-label">这是什么</span><div class="tl-bar"><i class="tl-fill"></i></div></div>
+      <div class="tl-item" data-scene="2"><span class="tl-label">正常写入</span><div class="tl-bar"><i class="tl-fill"></i></div></div>
+      <div class="tl-item" data-scene="3"><span class="tl-label">主机宕机</span><div class="tl-bar"><i class="tl-fill"></i></div></div>
+      <div class="tl-item" data-scene="4"><span class="tl-label">写错恢复</span><div class="tl-bar"><i class="tl-fill"></i></div></div>
+      <div class="tl-item" data-scene="5"><span class="tl-label">结果</span><div class="tl-bar"><i class="tl-fill"></i></div></div>
+    </nav>
+
+    <div class="boot-error" id="boot-error" hidden>
+      <b>动效页面初始化失败</b>
+      <span>请确认页面与 <code>data/ecommerce-showcase.js</code> 位于同一目录结构下，并用本地 HTTP 或直接双击打开。</span>
+      <code id="boot-error-detail"></code>
+    </div>
+  </div>
+
+  <script src="data/ecommerce-showcase.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    // ── Fixed motion specification ───────────────────────────────────────
+    const WIDTH = 960;
+    const HEIGHT = 540;
+    const FPS = 12;
+    const DURATION_MS = 25000;
+    const FRAME_COUNT = 300;
+    const RUN_ID = 'all_20261226_130028';
+    const CAPTURE = new URLSearchParams(location.search).has('capture');
+
+    const SCENES = [
+      { n: 1, start: 0, end: 4000, dur: 4000 },
+      { n: 2, start: 4000, end: 9500, dur: 5500 },
+      { n: 3, start: 9500, end: 15000, dur: 5500 },
+      { n: 4, start: 15000, end: 21000, dur: 6000 },
+      { n: 5, start: 21000, end: 25000, dur: 4000 }
+    ];
+
+    // ── Helpers ──────────────────────────────────────────────────────────
+    const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
+    const lerp = (a, b, p) => a + (b - a) * p;
+    const smooth = (x) => { const p = clamp(x); return p * p * (3 - 2 * p); };
+    const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x), 3);
+    const easeInOutCubic = (x) => {
+      const p = clamp(x);
+      return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    };
+    const prog = (t, a, b) => clamp((t - a) / (b - a));
+    const fmt = (n) => {
+      const v = Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return (n < 0 ? '−' : '') + v;
+    };
+    const $ = (id) => document.getElementById(id);
+    const setText = (el, value) => {
+      const s = String(value);
+      if (el && el.__motionText !== s) { el.textContent = s; el.__motionText = s; }
+    };
+    const setOpacity = (el, value) => { if (el) el.style.opacity = clamp(value).toFixed(3); };
+    const setTransform = (el, value) => { if (el) el.style.transform = value; };
+    const toggle = (el, cls, on) => { if (el && el.classList.contains(cls) !== !!on) el.classList.toggle(cls, !!on); };
+    const setDot = (el, x, y, alpha) => {
+      if (!el) return;
+      el.setAttribute('cx', x.toFixed(2));
+      el.setAttribute('cy', y.toFixed(2));
+      el.style.opacity = clamp(alpha).toFixed(3);
+    };
+
+    // ── Fact assertions against the committed single-run JSON ────────────
+    const factChecks = [];
+    function expect(name, actual, expected) {
+      const ok = Object.is(actual, expected);
+      factChecks.push({ name, value: actual, expected, ok });
+      if (!ok) throw new Error(`Fact mismatch at ${name}: data has ${JSON.stringify(actual)}, animation expects ${JSON.stringify(expected)}`);
+    }
+    function expectAll(name, actual, expected) {
+      const ja = JSON.stringify(actual), je = JSON.stringify(expected);
+      factChecks.push({ name, value: actual, expected, ok: ja === je });
+      if (ja !== je) throw new Error(`Fact mismatch at ${name}: data has ${ja}, animation expects ${je}`);
+    }
+
+    function validateFacts(D) {
+      const m = D.master;
+      const acts = m.acts;
+      expect('master.runId', m.runId, RUN_ID);
+      expect('master.status', m.status, 'PASS');
+      expect('master.passed', m.passed, 6);
+      expect('master.requested', m.requested, 6);
+      expect('master.checksPassed', m.checksPassed, 785);
+      expect('master.checksTotal', m.checksTotal, 785);
+      expect('master.durationSecondsRounded', (m.durationMs / 1000).toFixed(2), '127.93');
+      expect('master.passedEqualsRequested', m.passed, m.requested);
+      expect('master.checksPassedEqualsTotal', m.checksPassed, m.checksTotal);
+      expectAll('acts.ids', acts.map((a) => a.id), ['live', 'scale', 'fault', 'pitr', 'ingress', 'http']);
+      expectAll('acts.titles', acts.map((a) => a.title), ['实时看板', '并发阶梯', '并发故障与退款重放', '日终对账与 PITR', '128 并发与 SQL 入口对比', 'HTTP 监控并发与慢客户端隔离']);
+      expectAll('acts.statuses', acts.map((a) => a.status), ['PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS']);
+      expectAll('acts.checksPassed', acts.map((a) => a.checksPassed), [61, 178, 60, 203, 273, 10]);
+      expectAll('acts.checksTotal', acts.map((a) => a.checksTotal), [61, 178, 60, 203, 273, 10]);
+      expect('acts.checksPassedSum', acts.reduce((s, a) => s + a.checksPassed, 0), m.checksPassed);
+      expect('acts.checksTotalSum', acts.reduce((s, a) => s + a.checksTotal, 0), m.checksTotal);
+      expect('cross.master.passedActsAllPassed', acts.filter((a) => a.status === 'PASS').length, m.passed);
+
+      const model = D.model;
+      const totals = model.totals;
+      expect('model.seed', model.seed, 20261226);
+      expect('model.rowCount', model.rowCount, 220);
+      expect('model.refundCount', model.refundCount, 20);
+      expect('model.totals.count', totals.count, 220);
+      expect('model.totals.grossAmount', totals.grossAmount, 1502070);
+      expect('model.totals.refundAmount', totals.refundAmount, -28447);
+      expect('model.totals.netAmount', totals.netAmount, 1473623);
+      expect('model.netEqualsGrossPlusRefund', totals.grossAmount + totals.refundAmount, totals.netAmount);
+      expectAll('model.byKind.codes', model.byKind.map((k) => k.code), ['normal', 'flash', 'presale', 'bulk', 'refund']);
+      expectAll('model.byKind.labels', model.byKind.map((k) => k.label), ['普通销售', '秒杀', '预售', '大宗', '退款']);
+      expectAll('model.byKind.counts', model.byKind.map((k) => k.count), [20, 160, 10, 10, 20]);
+      expectAll('model.byKind.amounts', model.byKind.map((k) => k.amount), [114174, 451905, 261860, 674131, -28447]);
+      expect('model.byKind.countSum', model.byKind.reduce((s, k) => s + k.count, 0), totals.count);
+      expect('model.byKind.amountSum', model.byKind.reduce((s, k) => s + k.amount, 0), totals.netAmount);
+
+      const scale = D.scale;
+      expect('scale.status', scale.status, 'PASS');
+      expect('scale.checksPassed', scale.checksPassed, 178);
+      expectAll('scale.tiers.threads', scale.tiers.map((t) => t.threads), [8, 32, 64]);
+      expectAll('scale.tiers.writesTotal', scale.tiers.map((t) => t.writes.total), [220, 220, 220]);
+      expectAll('scale.tiers.writesOk', scale.tiers.map((t) => t.writes.ok), [220, 220, 220]);
+      expectAll('scale.tiers.writesFailed', scale.tiers.map((t) => t.writes.failed), [0, 0, 0]);
+      expectAll('scale.tiers.writesUnknown', scale.tiers.map((t) => t.writes.unknown), [0, 0, 0]);
+      expectAll('scale.tiers.writesRetries', scale.tiers.map((t) => t.writes.retries), [0, 0, 0]);
+      expectAll('scale.tiers.commit', scale.tiers.map((t) => t.convergence.commit), [222, 222, 222]);
+      expectAll('scale.tiers.applied', scale.tiers.map((t) => t.convergence.applied), [222, 222, 222]);
+      expectAll('scale.tiers.lag', scale.tiers.map((t) => t.convergence.lag), [0, 0, 0]);
+
+      const fault = D.fault;
+      expect('fault.status', fault.status, 'PASS');
+      expect('fault.checksPassed', fault.checksPassed, 60);
+      expect('fault.layout.threadsTotal', fault.layout.threadsTotal, 64);
+      expect('fault.fault.oldLeader', fault.fault.oldLeader, 0);
+      expect('fault.fault.oldLeaderTermBefore', fault.fault.oldLeaderTermBefore, 2);
+      expect('fault.fault.acceptedAtKill', fault.fault.acceptedAtKill, 67);
+      expect('fault.fault.killSignal', fault.fault.killSignal, 'SIGKILL (kill -9)');
+      expect('fault.election.newLeader', fault.election.newLeader, 1);
+      expect('fault.election.newTerm', fault.election.newTerm, 3);
+      expect('fault.election.detectedAfterKillMs', fault.election.detectedAfterKillMs, 503.64);
+      expect('fault.writes.total', fault.writes.total, 220);
+      expect('fault.writes.ok', fault.writes.ok, 220);
+      expect('fault.writes.failed', fault.writes.failed, 0);
+      expect('fault.writes.unknown', fault.writes.unknown, 0);
+      expect('fault.writes.retries', fault.writes.retries, 5);
+      expect('fault.writes.opsWithRetries', fault.writes.opsWithRetries, 5);
+      expect('fault.writes.maxAttempts', fault.writes.maxAttempts, 2);
+      expect('fault.writes.termsOfOkWrites.term2', fault.writes.termsOfOkWrites['2'], 67);
+      expect('fault.writes.termsOfOkWrites.term3', fault.writes.termsOfOkWrites['3'], 153);
+      expect('fault.writes.retriedOps.length', fault.writes.retriedOps.length, 5);
+      const sample = fault.writes.retriedOps[0];
+      expect('fault.retriedOps.0.client', sample.client, 3);
+      expect('fault.retriedOps.0.requestId', sample.requestId, 91);
+      expect('fault.retriedOps.0.attempts', sample.attempts, 2);
+      expect('fault.retriedOps.0.status', sample.status, 'ok');
+      expect('fault.retriedOps.0.node', sample.node, 1);
+      expect('fault.retriedOps.0.term', sample.term, 3);
+      expect('fault.retriedOps.0.durationMs', sample.durationMs, 519.46);
+      expect('fault.writes.allRetriedOk', fault.writes.retriedOps.every((r) => r.status === 'ok'), true);
+      expect('fault.writes.allRetriedTwoAttempts', fault.writes.retriedOps.every((r) => r.attempts === 2), true);
+      expect('fault.replay.requested', fault.replay.requested, 160);
+      expect('fault.replay.successes', fault.replay.successes, 160);
+      expect('fault.replay.dbUnchanged', fault.replay.dbUnchanged, true);
+      expect('fault.readers.ok', fault.readers.ok, 104);
+      expect('fault.readers.observations', fault.readers.observations, 104);
+      expect('fault.convergence.ok', fault.convergence.ok, true);
+      expect('fault.convergence.leader', fault.convergence.leader, 1);
+      expect('fault.convergence.term', fault.convergence.term, 3);
+      expect('fault.convergence.commit', fault.convergence.commit, 384);
+      expect('fault.convergence.applied', fault.convergence.applied, 384);
+      expect('fault.convergence.lag', fault.convergence.lag, 0);
+      expect('fault.convergence.oldLeaderRoleAfterRestart', fault.convergence.oldLeaderRoleAfterRestart, 'FOLLOWER');
+      expect('fault.convergence.nodes.length', fault.convergence.nodes.length, 3);
+      expectAll('fault.convergence.nodeIds', fault.convergence.nodes.map((n) => n.node), [0, 1, 2]);
+      expectAll('fault.convergence.roles', fault.convergence.nodes.map((n) => n.role), ['FOLLOWER', 'LEADER', 'FOLLOWER']);
+      expectAll('fault.convergence.lags', fault.convergence.nodes.map((n) => n.lag), [0, 0, 0]);
+      expect('cross.fault.writesTotalEqualsModelRows', fault.writes.total, model.rowCount);
+      expect('cross.fault.writesOkEqualsModelRows', fault.writes.ok, model.rowCount);
+      expect('cross.fault.retriesEqualsOpsWithRetries', fault.writes.retries, fault.writes.opsWithRetries);
+      expect('cross.fault.newLeaderIsNode1Leader', fault.convergence.leader, fault.election.newLeader);
+
+      const pitr = D.pitr;
+      expect('pitr.status', pitr.status, 'PASS');
+      expect('pitr.checksPassed', pitr.checksPassed, 203);
+      expect('pitr.design.planRows', pitr.design.planRows, 220);
+      expect('pitr.design.restoreEvents', pitr.design.restoreEvents, 160);
+      expect('pitr.design.snapshotPrefixEvents', pitr.design.snapshotPrefixEvents, 155);
+      expect('pitr.design.tailEvents', pitr.design.tailEvents, 5);
+      expect('pitr.design.targetIndex', pitr.design.targetIndex, 162);
+      expect('pitr.design.wrongBatchIndex', pitr.design.wrongBatchIndex, 167);
+      expect('pitr.indices.snapshot', pitr.indices.snapshot, 157);
+      expect('pitr.indices.baseline', pitr.indices.baseline, 162);
+      expect('pitr.indices.wrong', pitr.indices.wrong, 167);
+      expect('pitr.snapshot.index', pitr.snapshot.index, 157);
+      expect('pitr.restore.targetIndex', pitr.restore.targetIndex, 162);
+      expect('pitr.restore.recordsReplayed', pitr.restore.recordsReplayed, 5);
+      expect('pitr.restore.restoreMode', pitr.restore.restoreMode, 'snapshot+truncated_wal');
+      expect('pitr.baseline.count', pitr.baseline.count, 160);
+      expect('pitr.baseline.netAmount', pitr.baseline.netAmount, 982345);
+      expect('pitr.wrong.count', pitr.wrong.count, 165);
+      expect('pitr.wrong.netAmount', pitr.wrong.netAmount, 1160121);
+      expect('pitr.wrong.deltaCount', pitr.wrong.deltaCount, 5);
+      expect('pitr.restored.count', pitr.restored.count, 160);
+      expect('pitr.restored.netAmount', pitr.restored.netAmount, 982345);
+      expect('pitr.restored.wrongIdsAbsent', pitr.restored.wrongIdsAbsent, true);
+      expect('pitr.originalAfterRestore.count', pitr.originalAfterRestore.count, 165);
+      expect('pitr.originalAfterRestore.netAmount', pitr.originalAfterRestore.netAmount, 1160121);
+      expect('pitr.originalAfterRestore.rollbackObserved', pitr.originalAfterRestore.rollbackObserved, false);
+      expect('pitr.hardLimit.fullPlanEvents', pitr.hardLimit.fullPlanEvents, 220);
+      expect('pitr.hardLimit.restoreEvents', pitr.hardLimit.restoreEvents, 160);
+      expect('pitr.hardLimit.approximateRowCeiling', pitr.hardLimit.approximateRowCeiling, 186);
+      expect('pitr.hardLimit.requiresCoreChange', pitr.hardLimit.requiresCoreChange, true);
+      expect('pitr.hardLimit.failures.length', pitr.hardLimit.failures.length, 2);
+      expectAll('pitr.hardLimit.failures.runIds', pitr.hardLimit.failures.map((f) => f.runId), ['pitr_20261226_114411', 'pitr_20261226_115057']);
+      expectAll('pitr.hardLimit.failures.statuses', pitr.hardLimit.failures.map((f) => f.status), ['FAIL', 'FAIL']);
+      expectAll('pitr.hardLimit.failures.scores', pitr.hardLimit.failures.map((f) => [f.checksPassed, f.checksTotal]), [[98, 99], [98, 99]]);
+      expect('cross.pitr.planRowsEqualsModelRows', pitr.design.planRows, model.rowCount);
+      expect('cross.pitr.baselineRowsPlusTail', pitr.baseline.count, pitr.design.snapshotPrefixEvents + pitr.design.tailEvents);
+      expect('cross.pitr.wrongRowsEqualsBaselinePlusDelta', pitr.wrong.count, pitr.baseline.count + pitr.wrong.deltaCount);
+      expect('cross.pitr.restoredRowsEqualsRestoreEvents', pitr.restored.count, pitr.design.restoreEvents);
+      expect('cross.pitr.restoredMatchesBaseline', pitr.restored.netAmount, pitr.baseline.netAmount);
+      expect('cross.pitr.originalMatchesWrong', pitr.originalAfterRestore.count, pitr.wrong.count);
+      expect('cross.pitr.originalNetMatchesWrong', pitr.originalAfterRestore.netAmount, pitr.wrong.netAmount);
+      expect('cross.pitr.recordsReplayedEqualsTail', pitr.restore.recordsReplayed, pitr.design.tailEvents);
+      expect('cross.pitr.targetMinusSnapshotIndex', pitr.restore.targetIndex - pitr.snapshot.index, pitr.restore.recordsReplayed);
+
+      expect('live.status', D.live.status, 'PASS');
+      expect('live.checksPassed', D.live.checksPassed, 61);
+      expect('ingress.status', D.ingress.status, 'PASS');
+      expect('ingress.checksPassed', D.ingress.checksPassed, 273);
+      expect('http.status', D.http.status, 'PASS');
+      expect('http.checksPassed', D.http.checksPassed, 10);
+    }
+
+    const R = { ready: false, capture: CAPTURE, runtime: null, factChecks, els: {}, built: false };
+
+    function hydrate(D) {
+      const m = D.master;
+      const model = D.model;
+      const totals = model.totals;
+      const scale = D.scale;
+      const fault = D.fault;
+      const pitr = D.pitr;
+      const fw = fault.writes;
+      const sample = fw.retriedOps[0];
+      const restored = pitr.restored;
+      const baseline = pitr.baseline;
+      const wrong = pitr.wrong;
+      const original = pitr.originalAfterRestore;
+      const hard = pitr.hardLimit;
+
+      R.runtime = {
+        runId: m.runId,
+        pass: m.passed,
+        checksPassed: m.checksPassed,
+        checksTotal: m.checksTotal,
+        duration: (m.durationMs / 1000).toFixed(2),
+        seed: model.seed,
+        events: model.rowCount,
+        refundCount: model.refundCount,
+        gross: totals.grossAmount,
+        refund: totals.refundAmount,
+        net: totals.netAmount,
+        kinds: model.byKind.map((k) => ({ code: k.code, label: k.label, count: k.count, amount: k.amount })),
+        tiers: scale.tiers.map((t) => ({ threads: t.threads, ok: t.writes.ok, total: t.writes.total })),
+        scaleCommit: scale.tiers[0].convergence.commit,
+        scaleApplied: scale.tiers[0].convergence.applied,
+        scaleLag: scale.tiers[0].convergence.lag,
+        scaleRetries: scale.tiers[0].writes.retries,
+        kill: {
+          nodes: fault.convergence.nodes.map((n) => n.node),
+          oldLeader: fault.fault.oldLeader,
+          oldTerm: fault.fault.oldLeaderTermBefore,
+          newLeader: fault.election.newLeader,
+          newTerm: fault.election.newTerm,
+          confirmedAtKill: fault.fault.acceptedAtKill,
+          killSignalShort: fault.fault.killSignal.replace(' (', ' / ').replace(')', ''),
+          killOffsetMs: fault.fault.killOffsetMs,
+          detectMs: fault.election.detectedAfterKillMs,
+          writesOk: fw.ok,
+          writesTotal: fw.total,
+          retries: fw.retries,
+          sampleClient: sample.client,
+          sampleRequestId: sample.requestId,
+          sampleAttempts: sample.attempts,
+          sampleNode: sample.node,
+          sampleTerm: sample.term,
+          sampleDurationMs: sample.durationMs,
+          replayRequested: fault.replay.requested,
+          replaySuccesses: fault.replay.successes,
+          commit: fault.convergence.commit,
+          applied: fault.convergence.applied
+        },
+        pitr: {
+          snapshotIndex: pitr.snapshot.index,
+          targetIndex: pitr.restore.targetIndex,
+          wrongIndex: pitr.design.wrongBatchIndex,
+          snapRows: pitr.design.snapshotPrefixEvents,
+          targetRows: baseline.count,
+          targetNet: baseline.netAmount,
+          wrongDelta: wrong.deltaCount,
+          wrongRows: wrong.count,
+          wrongNet: wrong.netAmount,
+          recordsReplayed: pitr.restore.recordsReplayed,
+          restoredRows: restored.count,
+          restoredNet: restored.netAmount,
+          originalRows: original.count,
+          originalNet: original.netAmount,
+          ceiling: hard.approximateRowCeiling,
+          fullPlanEvents: hard.fullPlanEvents,
+          restoreEvents: hard.restoreEvents
+        }
+      };
+
+      // Scene 1 · simulated test ledger
+      setText($('s1-sub-orders'), R.runtime.events);
+      setText($('s1-run'), R.runtime.runId);
+      setText($('s1-seed'), R.runtime.seed);
+      setText($('s1-events'), R.runtime.events);
+      setText($('s1-refund-count'), R.runtime.refundCount);
+      setText($('s1-refund-abs'), fmt(Math.abs(R.runtime.refund)));
+      setText($('s1-gross'), fmt(R.runtime.gross));
+      setText($('s1-refund-formula'), fmt(Math.abs(R.runtime.refund)));
+      setText($('s1-net'), fmt(R.runtime.net));
+      const kindColors = { normal: '#78a9ff', flash: '#45d6ff', presale: '#9b8cff', bulk: '#41e38a', refund: '#ff6b7a' };
+      const kb = $('s1-kind-bar');
+      kb.innerHTML = '';
+      const lg = $('s1-legend');
+      lg.innerHTML = '';
+      for (const k of R.runtime.kinds) {
+        const color = kindColors[k.code] || '#8da5c2';
+        const seg = document.createElement('i');
+        seg.style.flex = `${k.count} 1 0`;
+        seg.style.background = color;
+        kb.appendChild(seg);
+        const item = document.createElement('span');
+        item.className = 'lg-item';
+        const dot = document.createElement('i');
+        dot.style.background = color;
+        item.appendChild(dot);
+        item.appendChild(document.createTextNode(`${k.label} `));
+        const b = document.createElement('b');
+        b.textContent = String(k.count);
+        item.appendChild(b);
+        lg.appendChild(item);
+      }
+      const scan = document.createElement('i');
+      scan.className = 'kind-scan';
+      scan.id = 's1-scan';
+      kb.appendChild(scan);
+
+      // Scene 2 · normal write
+      setText($('s2-ok'), R.runtime.kill.writesOk);
+      setText($('s2-total'), R.runtime.kill.writesTotal);
+      setText($('s2-tech'), `技术数据：commit=applied=${R.runtime.scaleCommit} · lag=${R.runtime.scaleLag} · 重试 ${R.runtime.scaleRetries}`);
+      const pillsHost = $('s2-tier-pills');
+      pillsHost.innerHTML = '';
+      for (let i = 0; i < R.runtime.tiers.length; i++) {
+        const tier = R.runtime.tiers[i];
+        const pill = document.createElement('span');
+        pill.className = 'tier-pill';
+        pill.id = `s2-pill-${i}`;
+        pill.innerHTML = `<b>${tier.threads}</b> 客户端 <span class="pill-tick" aria-hidden="true"></span> ${tier.ok}/${tier.total}`;
+        pillsHost.appendChild(pill);
+      }
+
+      // Scene 3 · failover & same-request retry
+      const K = R.runtime.kill;
+      setText($('s3-nodeid-0'), `node ${K.nodes[0]}`);
+      setText($('s3-nodeid-1'), `node ${K.nodes[1]}`);
+      setText($('s3-nodeid-2'), `node ${K.nodes[2]}`);
+      setText($('s3-kill-signal'), K.killSignalShort);
+      setText($('s3-order-id'), `订单 #${K.sampleRequestId}`);
+      setText($('s3-order-req'), `请求编号 ${K.sampleRequestId}`);
+      setText($('s3-meta-client'), `client ${K.sampleClient} · requestId ${K.sampleRequestId}`);
+      setText($('s3-meta-attempt'), `${K.sampleAttempts} 次尝试 · ${K.sampleDurationMs.toFixed(2)} ms`);
+      setText($('s3-meta-node'), `新主节点 node ${K.newLeader} · term ${K.newTerm}`);
+      setText($('s3-kpi-ok'), K.writesOk);
+      setText($('s3-kpi-total'), K.writesTotal);
+      setText($('s3-kpi-confirmed'), K.confirmedAtKill);
+      setText($('s3-kpi-replay'), K.replaySuccesses);
+      setText($('s3-kpi-final'), R.runtime.events);
+      setText($('s3-tech'), `技术细节：同一请求身份 (client_id, request_id, sql) 复用 → 服务端去重 · term ${K.oldTerm} → ${K.newTerm} · 新主节点 node ${K.newLeader} · 在途重试 ${K.retries} 次 · commit=applied=${K.commit}`);
+
+      // Scene 4 · wrong batch & PITR prefix
+      const P = R.runtime.pitr;
+      setText($('s4-snap-rows'), P.snapRows);
+      setText($('s4-target-rows'), P.targetRows);
+      setText($('s4-wrong-rows'), P.wrongRows);
+      setText($('s4-wrong-delta'), P.wrongDelta);
+      setText($('s4-target-net'), fmt(P.targetNet));
+      setText($('s4-wrong-net'), fmt(P.wrongNet));
+      setText($('s4-restored-count'), P.restoredRows);
+      setText($('s4-restored-net'), fmt(P.restoredNet));
+      setText($('s4-orig-count'), P.originalRows);
+      setText($('s4-orig-net'), fmt(P.originalNet));
+      setText($('s4-honesty-restored'), P.restoreEvents);
+      setText($('s4-honesty-full'), P.fullPlanEvents);
+      setText($('s4-ceiling'), P.ceiling);
+      setText($('s4-tech-snap'), P.snapshotIndex);
+      setText($('s4-tech-target'), P.targetIndex);
+      setText($('s4-tech-replay'), P.recordsReplayed);
+      setText($('s4-tech-wrong'), P.wrongIndex);
+
+      // Scene 5 · results
+      setText($('s5-pass'), `${R.runtime.pass} / ${R.runtime.pass}`);
+      setText($('s5-checks'), `${R.runtime.checksPassed} / ${R.runtime.checksTotal}`);
+      setText($('s5-run'), R.runtime.runId);
+      setText($('s5-duration'), `${R.runtime.duration} s`);
+      setText($('s5-card1-ok'), K.writesOk);
+      setText($('s5-card1-total'), K.writesTotal);
+      setText($('s5-confirmed'), K.confirmedAtKill);
+      setText($('s5-restored-count'), P.restoredRows);
+
+      // Cached references
+      R.els.scan = $('s1-scan');
+      R.els.teasers = Array.from(document.querySelectorAll('.s1-teaser'));
+      R.els.pills = R.runtime.tiers.map((_, i) => $(`s2-pill-${i}`));
+      R.els.tlItems = Array.from(document.querySelectorAll('.tl-item')).map((root) => ({
+        root,
+        fill: root.querySelector('.tl-fill')
+      }));
+      R.els.badSquares = Array.from(document.querySelectorAll('#s4-bad-batch i'));
+      R.els.rewind = $('s4-rewind');
+      R.els.rewind.setAttribute('pathLength', '1');
+      R.els.rewind.style.strokeDasharray = '1';
+      R.els.s5Cards = [0, 1, 2].map((i) => $(`s5-card-${i}`));
+      R.built = true;
+    }
+
+    // ── Render helpers ───────────────────────────────────────────────────
+    function setSceneVisibility(index, alpha, lift) {
+      const el = R.els.scenes[index];
+      if (!el) return;
+      if (alpha <= 0.0005) {
+        el.style.visibility = 'hidden';
+        el.style.opacity = '0';
+      } else {
+        el.style.visibility = 'visible';
+        el.style.opacity = clamp(alpha).toFixed(4);
+        setTransform(el, lift > 0.01 ? `translateY(${lift.toFixed(2)}px)` : 'translateY(0px)');
+      }
+    }
+
+    function renderScene1(local) {
+      // Ledger numbers stay fixed; the scan adds life without hiding facts.
+      const cycle = 2400;
+      const scanP = (local % cycle) / cycle;
+      if (R.els.scan) {
+        R.els.scan.style.left = `${(-15 + scanP * 115).toFixed(2)}%`;
+        R.els.scan.style.opacity = (0.35 + 0.45 * Math.sin(Math.PI * scanP)).toFixed(3);
+      }
+      R.els.teasers.forEach((el, i) => {
+        const p = easeOutCubic(prog(local, 130 + i * 150, 500 + i * 150));
+        setOpacity(el, p);
+        setTransform(el, `translateX(${((1 - p) * 8).toFixed(2)}px)`);
+      });
+    }
+
+    function renderScene2(local) {
+      const K = R.runtime;
+      const starts = [180, 1630, 3080];
+      const waveDur = 1100;
+      let ai = 0;
+      for (let i = 0; i < starts.length; i++) if (local >= starts[i]) ai = i;
+      const wp = clamp((local - starts[ai]) / waveDur);
+      const done = wp >= 1;
+      const tier = K.tiers[ai];
+      setText($('s2-clients-active'), tier.threads);
+
+      const reqA = clamp((wp - 0.00) / 0.26);
+      const walP = smooth(prog(wp, 0.06, 0.34));
+      const syncP = smooth(prog(wp, 0.34, 0.58));
+      const fP = smooth(prog(wp, 0.40, 0.72));
+      const walDone = wp >= 0.34 || done;
+      const syncDone = wp >= 0.58 || done;
+      const followerDone = wp >= 0.72 || done;
+      const step3Done = wp >= 0.84 || done;
+
+      $('s2-wal-fill').style.width = `${(walP * 100).toFixed(2)}%`;
+      $('s2-sync-fill').style.width = `${(syncP * 100).toFixed(2)}%`;
+      $('s2-f1-fill').style.width = `${(fP * 100).toFixed(2)}%`;
+      $('s2-f2-fill').style.width = `${(fP * 100).toFixed(2)}%`;
+      toggle($('s2-wal-tick'), 'done', walDone);
+      toggle($('s2-sync-tick'), 'done', syncDone);
+      toggle($('s2-f1-tick'), 'done', followerDone);
+      toggle($('s2-f2-tick'), 'done', followerDone);
+      toggle($('s2-f1'), 'acked', followerDone);
+      toggle($('s2-f2'), 'acked', followerDone);
+      setText($('s2-f1-status'), followerDone ? '已写好并确认 ✓' : (fP > 0.02 ? '正在同步…' : '等待同步'));
+      setText($('s2-f2-status'), followerDone ? '已写好并确认 ✓' : (fP > 0.02 ? '正在同步…' : '等待同步'));
+
+      let leaderText = '准备写入…';
+      if (wp >= 0.84 || done) leaderText = '三台已确认 ✓';
+      else if (wp >= 0.58) leaderText = '等待备份确认…';
+      else if (wp >= 0.06) leaderText = '主节点先记录…';
+      setText($('s2-leader-status'), leaderText);
+      toggle($('s2-step3'), 'done', step3Done);
+      toggle($('s2-step3-tick'), 'done', step3Done);
+      setOpacity($('s2-step3'), 0.58 + 0.42 * easeOutCubic(prog(wp, 0.72, 0.86)));
+
+      R.els.pills.forEach((pill, i) => {
+        toggle(pill, 'active', i === ai);
+        toggle(pill, 'done', i < ai || (i === ai && step3Done));
+      });
+
+      // Moving request / replication / acknowledgement dots (reset per tier).
+      if (reqA > 0 && reqA < 1) setDot($('s2-dot-req'), lerp(172, 216, smooth(reqA)), 106, Math.sin(Math.PI * reqA) * 0.95);
+      else setDot($('s2-dot-req'), 172, 106, 0);
+      const sP = clamp((wp - 0.34) / 0.32);
+      if (sP > 0 && sP < 1) {
+        const u = smooth(sP);
+        const a = Math.sin(Math.PI * sP) * 0.95;
+        setDot($('s2-dot-sync1'), lerp(496, 608, u), lerp(106, 74, u), a);
+        setDot($('s2-dot-sync2'), lerp(496, 608, u), lerp(106, 160, u), a);
+      } else {
+        setDot($('s2-dot-sync1'), 496, 106, 0);
+        setDot($('s2-dot-sync2'), 496, 106, 0);
+      }
+      const aP = clamp((wp - 0.82) / 0.14);
+      if (aP > 0 && aP < 1) {
+        const u = smooth(aP);
+        const a = Math.sin(Math.PI * aP) * 0.9;
+        setDot($('s2-dot-ack1'), lerp(612, 504, u), lerp(86, 112, u), a);
+        setDot($('s2-dot-ack2'), lerp(612, 154, u), lerp(154, 114, u), a);
+      } else {
+        setDot($('s2-dot-ack1'), 612, 86, 0);
+        setDot($('s2-dot-ack2'), 612, 154, 0);
+      }
+    }
+
+    function renderScene3(local) {
+      const K = R.runtime.kill;
+      const KILL_AT = 420;
+      const ELECT_AT = 700;
+      const A1_AT = 820;
+      const ARROW_AT = 1040;
+      const A2_AT = 1250;
+      const dead = local >= KILL_AT;
+      const elected = local >= ELECT_AT;
+      const killP = easeOutCubic(prog(local, KILL_AT, KILL_AT + 160));
+
+      // node 0: old leader -> killed
+      toggle($('s3-node0'), 'dead', dead);
+      setText($('s3-role-0'), dead ? 'DOWN' : 'Leader');
+      $('s3-role-0').className = dead ? 'role-pill red' : 'role-pill cyan';
+      setText($('s3-state-0'), dead ? '已宕机' : '运行中');
+      setText($('s3-sub-0'), dead ? '不再接受写入' : `接写入 · term ${K.oldTerm}`);
+      const stamp = $('s3-kill-stamp');
+      setOpacity(stamp, dead ? killP : 0);
+      setTransform(stamp, `translateY(${(dead ? (1 - killP) * 5 : 0).toFixed(2)}px) rotate(-3deg) scale(${(0.88 + 0.12 * killP).toFixed(4)})`);
+
+      // node 1: follower -> new leader
+      toggle($('s3-node1'), 'leader', elected);
+      setText($('s3-role-1'), elected ? '新主节点' : 'Follower');
+      $('s3-role-1').className = elected ? 'role-pill green' : 'role-pill';
+      setText($('s3-state-1'), elected ? '已接棒' : '待命');
+      setText($('s3-sub-1'), elected ? `term ${K.newTerm} · 接写入` : `term ${K.oldTerm} · 跟随主节点`);
+
+      // node 2: stays follower and syncs with the new leader
+      toggle($('s3-node2'), 'synced', elected);
+      setText($('s3-state-2'), elected ? '已同步' : '待命');
+      setText($('s3-sub-2'), elected ? `term ${K.newTerm} · 已同步` : '跟随主节点');
+
+      // Retry hero: attempt 1 appears after failover, then same order is re-sent.
+      const a1p = easeOutCubic(prog(local, A1_AT, A1_AT + 200));
+      setOpacity($('s3-attempt1'), a1p);
+      setTransform($('s3-attempt1'), `translateX(${((1 - a1p) * 6).toFixed(2)}px)`);
+      const arrowP = easeOutCubic(prog(local, ARROW_AT, ARROW_AT + 300));
+      setOpacity($('s3-arrow'), arrowP);
+      $('s3-arrow-line').style.strokeDashoffset = (1 - easeOutCubic(prog(local, ARROW_AT, ARROW_AT + 280))).toFixed(4);
+      setOpacity($('s3-arrow-head'), easeOutCubic(prog(local, ARROW_AT + 190, ARROW_AT + 310)));
+      const a2p = easeOutCubic(prog(local, A2_AT, A2_AT + 220));
+      setOpacity($('s3-attempt2'), a2p);
+      setTransform($('s3-attempt2'), `translateX(${((1 - a2p) * 8).toFixed(2)}px)`);
+      setOpacity($('s3-retry-meta'), easeOutCubic(prog(local, 1360, 1640)));
+
+      const rTimes = [[1320, 1560], [1600, 1840], [1880, 2120]];
+      for (let i = 0; i < 3; i++) {
+        const p = easeOutCubic(prog(local, rTimes[i][0], rTimes[i][1]));
+        setOpacity($(`s3-res-${i + 1}`), p);
+        setTransform($(`s3-res-${i + 1}`), `translateY(${((1 - p) * 6).toFixed(2)}px)`);
+      }
+    }
+
+    function renderScene4(local) {
+      R.els.badSquares.forEach((el, i) => {
+        const p = easeOutCubic(prog(local, 240 + i * 70, 420 + i * 70));
+        setOpacity(el, p);
+      });
+      const rewP = easeInOutCubic(prog(local, 420, 1150));
+      R.els.rewind.style.strokeDashoffset = (1 - rewP).toFixed(4);
+      setOpacity($('s4-rewind-head'), easeOutCubic(prog(local, 980, 1180)));
+      setOpacity($('s4-rewind-label'), 0.6 + 0.4 * easeOutCubic(prog(local, 420, 1100)));
+      const pulse = Math.sin(Math.PI * clamp((local - 900) / 900));
+      setTransform($('s4-target-dot'), `scale(${(1 + 0.16 * pulse).toFixed(4)})`);
+      setOpacity($('s4-target-dot'), 1);
+    }
+
+    function renderScene5(local) {
+      const cards = [[40, 320], [120, 400], [200, 480]];
+      for (let i = 0; i < 3; i++) {
+        const p = easeOutCubic(prog(local, cards[i][0], cards[i][1]));
+        setOpacity(R.els.s5Cards[i], p);
+        setTransform(R.els.s5Cards[i], `translateY(${((1 - p) * 8).toFixed(2)}px)`);
+      }
+      const proofP = easeOutCubic(prog(local, 210, 450));
+      setOpacity($('s5-proof'), proofP);
+      setTransform($('s5-proof'), `translateY(${((1 - proofP) * 5).toFixed(2)}px)`);
+      const subP = easeOutCubic(prog(local, 260, 480));
+      setOpacity($('s5-proof-sub'), subP);
+      const finalP = easeOutCubic(prog(local, 310, 570));
+      setOpacity($('s5-final'), finalP);
+      setTransform($('s5-final'), `translateY(${((1 - finalP) * 5).toFixed(2)}px)`);
+      setOpacity($('s5-footer'), easeOutCubic(prog(local, 390, 620)));
+    }
+
+    function renderTimeline(t) {
+      R.els.tlItems.forEach((item, i) => {
+        const s = SCENES[i];
+        const p = clamp((t - s.start) / (s.end - s.start));
+        item.fill.style.width = `${(p * 100).toFixed(2)}%`;
+        toggle(item.root, 'done', t >= s.end);
+        toggle(item.root, 'active', t >= s.start && t < s.end);
+      });
+    }
+
+    function renderAt(ms) {
+      const raw = Number(ms);
+      const value = Number.isFinite(raw) ? raw : 0;
+      const t = ((value % DURATION_MS) + DURATION_MS) % DURATION_MS;
+      if (!R.built) return t;
+
+      for (let i = 0; i < SCENES.length; i++) {
+        const s = SCENES[i];
+        const local = t - s.start;
+        if (local < 0 || local >= s.dur) {
+          setSceneVisibility(i, 0, 0);
+          continue;
+        }
+        const first = i === 0;
+        const last = i === SCENES.length - 1;
+        const fadeIn = first ? 1 : 0.3 + 0.7 * easeOutCubic(clamp(local / 220));
+        const fadeSpan = last ? 90 : 140;
+        const fadeOut = 1 - easeInOutCubic(clamp((local - (s.dur - fadeSpan)) / fadeSpan));
+        const alpha = fadeIn * fadeOut;
+        setSceneVisibility(i, alpha, first ? 0 : (1 - fadeIn) * 4);
+        if (alpha <= 0.0005) continue;
+        if (i === 0) renderScene1(local);
+        else if (i === 1) renderScene2(local);
+        else if (i === 2) renderScene3(local);
+        else if (i === 3) renderScene4(local);
+        else renderScene5(local);
+      }
+      renderTimeline(t);
+      return t;
+    }
+
+    // ── Preview playback only (capture mode never starts a RAF loop) ─────
+    function setupPreview() {
+      const stage = $('stage');
+      const toggleBtn = $('preview-toggle');
+      let playing = true;
+      let current = 0;
+      let anchor = performance.now();
+      let raf = 0;
+
+      function resize() {
+        if (CAPTURE) return;
+        const scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
+        stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      }
+      function updateBtn() {
+        if (toggleBtn) toggleBtn.textContent = playing ? '空格 暂停 · R 重播' : '已暂停 · 空格继续 · R 重播';
+      }
+      function tick(now) {
+        if (playing) {
+          current = Math.max(0, now - anchor) % DURATION_MS;
+          renderAt(current);
+        }
+        raf = requestAnimationFrame(tick);
+      }
+      function pause() {
+        if (!playing) return;
+        playing = false;
+        updateBtn();
+      }
+      function play() {
+        if (playing) return;
+        playing = true;
+        anchor = performance.now() - current;
+        updateBtn();
+      }
+      function togglePlay() { if (playing) pause(); else play(); }
+      function replay() {
+        current = 0;
+        anchor = performance.now();
+        playing = true;
+        updateBtn();
+        renderAt(0);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      if (toggleBtn) toggleBtn.addEventListener('click', (ev) => { ev.stopPropagation(); togglePlay(); });
+      stage.addEventListener('click', (ev) => {
+        if (ev.target.closest('.preview-only')) return;
+        togglePlay();
+      });
+      window.addEventListener('keydown', (ev) => {
+        if (ev.code === 'Space') { ev.preventDefault(); togglePlay(); }
+        else if (ev.key === 'r' || ev.key === 'R') { ev.preventDefault(); replay(); }
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && playing) anchor = performance.now() - current;
+      });
+      updateBtn();
+      anchor = performance.now();
+      raf = requestAnimationFrame(tick);
+      R.preview = { pause, play, togglePlay, replay, get current() { return current; }, raf };
+    }
+
+    function showError(error) {
+      const box = $('boot-error');
+      const detail = $('boot-error-detail');
+      if (box) box.hidden = false;
+      if (detail) detail.textContent = error && error.stack ? error.stack : String(error);
+      window.__motionError = error && error.message ? error.message : String(error);
+      window.__ready = false;
+    }
+
+    async function init() {
+      document.body.classList.toggle('capture', CAPTURE);
+      if (!CAPTURE) {
+        const stage = $('stage');
+        const scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
+        stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      }
+      try {
+        if (typeof window.ECOMMERCE_SHOWCASE_DATA === 'undefined') {
+          throw new Error('未找到 data/ecommerce-showcase.js：请确认页面从 demo-site/ 内打开，且数据文件与页面同目录。');
+        }
+        const D = window.ECOMMERCE_SHOWCASE_DATA;
+        validateFacts(D);
+        hydrate(D);
+        R.els.scenes = SCENES.map((s) => $(`scene-${s.n}`));
+        window.__motionMeta = {
+          width: WIDTH, height: HEIGHT, fps: FPS, durationMs: DURATION_MS, frames: FRAME_COUNT,
+          runId: R.runtime.runId, capture: CAPTURE, profile: 'plain',
+          kind: 'lay-audience explanation cut; real-run-data-driven mechanism animation, not a live recording',
+          sceneRangeMs: SCENES.map((s) => ({ scene: s.n, startMs: s.start, endMs: s.end }))
+        };
+        window.__renderAt = (ms) => renderAt(ms);
+        window.__factChecks = factChecks;
+        window.__motionDebug = R;
+        await document.fonts.ready;
+        renderAt(0);
+        if (CAPTURE) {
+          window.__ready = true;
+          R.ready = true;
+          return;
+        }
+        setupPreview();
+        window.__ready = true;
+        R.ready = true;
+      } catch (error) {
+        showError(error);
+        console.error(error);
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

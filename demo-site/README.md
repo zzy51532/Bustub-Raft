@@ -16,7 +16,24 @@
   ```
 
 - 本次录制：`artifacts/ecommerce-showcase/recording_20261226_131855/`（真实交互运行 `live_20261226_131855`，PASS 61/61；会话 20.06 s，去重 28 个整屏，回放嵌入 14 帧；原始 ANSI、去控制码帧与 manifest 均已保存）。不生成 MP4：录屏交付物是 PTY 原始 ANSI + 页面可播放的真实帧回放。
-- 文件：`ecommerce.html`、`ecommerce.css`、`ecommerce.js`、`data/ecommerce-showcase.js`、`data/ecommerce-showcase.json`、`scripts/demo/build_ecommerce_site_data.py`、`scripts/demo/record_ecommerce_demo.py`、`docs/展示方案/07_录屏脚本与讲稿.md`。主证据来自 `all_20261226_130028`（6/6 幕、785/785 检查、127.93 s）。
+- **25 秒看懂版（推荐给非专业观众）：** `ecommerce.html` hero 下方展示区并列“看懂版 · 25 秒”卡片，封面为 `ecommerce-motion-plain-poster.png`（点击打开 `ecommerce-motion-plain.gif`）。质量规格 **960×540 · 300 帧 · 名义 12 fps · 25 s · 无声循环 · 2.00 MB**，真实运行数据驱动机制动画（非实时录屏），主运行 `all_20261226_130028`；白话字幕与三层信息规则，保留全量恢复边界说明；可暂停动效页是 `ecommerce-motion-plain.html`。分镜、口径与复现见 [`docs/展示方案/12_科普版动图分镜与说明.md`](../docs/展示方案/12_科普版动图分镜与说明.md)。
+- **18 秒工程版（完整指标与技术边界，保持原样）：** 原“18 秒看懂”动效，**960×540 · 216 帧 · 名义 12 fps · 18 s · 无声循环 · 2.46 MB**，可暂停动效页 `ecommerce-motion.html`；GIF/海报/页面字节级未改，供逐项核对。制作、历史验证与口径见 [`docs/展示方案/11_功能动图制作说明.md`](../docs/展示方案/11_功能动图制作说明.md)。
+- 重新生成动图（Windows PowerShell；Node 20 `--experimental-websocket` + Microsoft Edge + 捆绑 Pillow；抓帧走 `file://`，不依赖静态服务器；不改源码、不提交）：
+
+  ```powershell
+  $node = 'C:\Program Files\nodejs\node.exe'
+  $py   = 'C:\Users\Administrator\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+  # 看懂版（25 s / 300 帧）
+  $runDir = "artifacts/ecommerce-showcase/motion_plain_$(Get-Date -Format yyyyMMdd_HHmmss)"
+  & $node --experimental-websocket scripts\demo\capture_showcase_motion.mjs --page demo-site/ecommerce-motion-plain.html --duration-ms 25000 --fps 12 --out-dir $runDir --keep-frames
+  & $py scripts\demo\assemble_showcase_motion_gif.py --profile plain --frames "$runDir\frames" --out demo-site/ecommerce-motion-plain.gif --poster demo-site/ecommerce-motion-plain-poster.png --manifest-out "$runDir\gif_manifest.json" --keyframes-dir "$runDir\keyframes" --contact-sheet "$runDir\contact_sheet.png" --poster-frame 282
+  # 工程版（18 s / 216 帧；默认口径与输出路径不变）
+  & $node --experimental-websocket scripts\demo\capture_showcase_motion.mjs --out-root artifacts/ecommerce-showcase --fps 12 --duration-ms 18000
+  & $py scripts\demo\assemble_showcase_motion_gif.py --frames artifacts/ecommerce-showcase/motion_<timestamp>/frames --out demo-site/ecommerce-motion.gif --poster demo-site/ecommerce-motion-poster.png --manifest-out artifacts/ecommerce-showcase/motion_<timestamp>/gif_manifest.json
+  ```
+
+  只抓抽检帧用 `--frames 174,192,214,242,253,260`（看懂版）或 `--frames 6,58,98,150,172,210`（工程版）及 `--start-frame/--end-frame`；部分抓帧清单标记 `complete=false`，合成脚本会拒绝。合成脚本不传 `--profile` 时会从抓帧清单时长自动识别 18 s 或 25 s。看懂版最终证据在 `artifacts/ecommerce-showcase/motion_plain_20261226_174027/`，工程版历史证据在 `artifacts/ecommerce-showcase/motion_20261226_153314/`（本地未提交）。
+- 文件：`ecommerce.html`、`ecommerce.css`、`ecommerce.js`、`ecommerce-motion.html`、`ecommerce-motion.gif`、`ecommerce-motion-poster.png`、`ecommerce-motion-plain.html`、`ecommerce-motion-plain.gif`、`ecommerce-motion-plain-poster.png`、`data/ecommerce-showcase.js`、`data/ecommerce-showcase.json`、`scripts/demo/build_ecommerce_site_data.py`、`scripts/demo/record_ecommerce_demo.py`、`scripts/demo/capture_showcase_motion.mjs`、`scripts/demo/assemble_showcase_motion_gif.py`、`docs/展示方案/07_录屏脚本与讲稿.md`、`docs/展示方案/11_功能动图制作说明.md`、`docs/展示方案/12_科普版动图分镜与说明.md`。主证据来自 `all_20261226_130028`（6/6 幕、785/785 检查、127.93 s）。
 
 ## 七套演示
 
