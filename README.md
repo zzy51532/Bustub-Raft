@@ -87,6 +87,7 @@ bash demo-site/serve.sh 8080   # 打开 http://127.0.0.1:8080/demo-site/
 | 文档 | 内容 |
 |---|---|
 | [`HOW_TO_RUN.md`](HOW_TO_RUN.md) | 编译、测试、demo、SQL shell、排障 |
+| [`docs/展示方案/README.md`](docs/展示方案/README.md) | 电商订单事件六幕演示（8/32/64 并发、leader 故障与重放、对账/PITR、SQL 入口 A/B、HTTP 慢客户端隔离、实时看板与录屏）：一页结果、复现命令、硬边界与证据账本 |
 | [`docs/代码阅读地图.md`](docs/代码阅读地图.md) | 按数据流读主链（10 分钟版）与拆分去向 |
 | [`docs/测试教程_从单测到崩溃注入.md`](docs/测试教程_从单测到崩溃注入.md) | 单测、CI、sanitizer、覆盖率、崩溃注入、e2e、基准 |
 | [`docs/整合/36_系统总体结构.md`](docs/整合/36_系统总体结构.md) | 分层、线程、锁、磁盘格式 |
