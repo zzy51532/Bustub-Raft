@@ -1,0 +1,1727 @@
+{
+  "schema": "ecommerce-showcase-site/1",
+  "generatedAt": "2026-12-26T13:37:39+08:00",
+  "deterministic": false,
+  "title": "电商订单事件：从 220 条并发写入到故障、对账与 PITR",
+  "master": {
+    "runId": "all_20261226_130028",
+    "schema": "ecommerce-showcase-all/1",
+    "mode": "ci",
+    "status": "PASS",
+    "gitBranch": "exp/http-server-io",
+    "gitHeadShort": "ca66fdc",
+    "startedAt": "2026-12-26T13:00:28.804+08:00",
+    "finishedAt": "2026-12-26T13:02:36.731+08:00",
+    "durationMs": 127927.07,
+    "passed": 6,
+    "requested": 6,
+    "checksPassed": 785,
+    "checksTotal": 785,
+    "seed": 20261226,
+    "timeoutSeconds": 180.0,
+    "acts": [
+      {
+        "id": "live",
+        "order": 1,
+        "title": "实时看板",
+        "status": "PASS",
+        "checksPassed": 61,
+        "checksTotal": 61,
+        "durationMs": 8268.04,
+        "evidenceRunId": "live_20261226_130034",
+        "evidenceRelPath": "artifacts/ecommerce-showcase/live_20261226_130034",
+        "summaryRelPath": "artifacts/ecommerce-showcase/live_20261226_130034/live_summary.json",
+        "reportRelPath": "artifacts/ecommerce-showcase/live_20261226_130034/live_report.md"
+      },
+      {
+        "id": "scale",
+        "order": 2,
+        "title": "并发阶梯",
+        "status": "PASS",
+        "checksPassed": 178,
+        "checksTotal": 178,
+        "durationMs": 16487.64,
+        "evidenceRunId": "scale_20261226_130043",
+        "evidenceRelPath": "artifacts/ecommerce-showcase/scale_20261226_130043",
+        "summaryRelPath": "artifacts/ecommerce-showcase/scale_20261226_130043/scale_summary.json",
+        "reportRelPath": "artifacts/ecommerce-showcase/scale_20261226_130043/scale_report.md"
+      },
+      {
+        "id": "fault",
+        "order": 3,
+        "title": "并发故障与退款重放",
+        "status": "PASS",
+        "checksPassed": 60,
+        "checksTotal": 60,
+        "durationMs": 15282.94,
+        "evidenceRunId": "fault_20261226_130059",
+        "evidenceRelPath": "artifacts/ecommerce-showcase/fault_20261226_130059",
+        "summaryRelPath": "artifacts/ecommerce-showcase/fault_20261226_130059/fault_summary.json",
+        "reportRelPath": "artifacts/ecommerce-showcase/fault_20261226_130059/fault_report.md"
+      },
+      {
+        "id": "pitr",
+        "order": 4,
+        "title": "日终对账与 PITR",
+        "status": "PASS",
+        "checksPassed": 203,
+        "checksTotal": 203,
+        "durationMs": 21653.32,
+        "evidenceRunId": "pitr_20261226_130115",
+        "evidenceRelPath": "artifacts/ecommerce-showcase/pitr_20261226_130115",
+        "summaryRelPath": "artifacts/ecommerce-showcase/pitr_20261226_130115/pitr_summary.json",
+        "reportRelPath": "artifacts/ecommerce-showcase/pitr_20261226_130115/pitr_report.md"
+      },
+      {
+        "id": "ingress",
+        "order": 5,
+        "title": "128 并发与 SQL 入口对比",
+        "status": "PASS",
+        "checksPassed": 273,
+        "checksTotal": 273,
+        "durationMs": 19244.06,
+        "evidenceRunId": "ingress_20261226_130136",
+        "evidenceRelPath": "artifacts/ecommerce-showcase/ingress_20261226_130136",
+        "summaryRelPath": "artifacts/ecommerce-showcase/ingress_20261226_130136/ingress_summary.json",
+        "reportRelPath": "artifacts/ecommerce-showcase/ingress_20261226_130136/ingress_report.md"
+      },
+      {
+        "id": "http",
+        "order": 6,
+        "title": "HTTP 监控并发与慢客户端隔离",
+        "status": "PASS",
+        "checksPassed": 10,
+        "checksTotal": 10,
+        "durationMs": 40530.95,
+        "evidenceRunId": "http_20261226_130156",
+        "evidenceRelPath": "artifacts/ecommerce-showcase/http_20261226_130156",
+        "summaryRelPath": "artifacts/ecommerce-showcase/http_20261226_130156/isolation_summary.json",
+        "reportRelPath": null
+      }
+    ],
+    "summaryRelPath": "artifacts/ecommerce-showcase/all_20261226_130028/summary.json",
+    "reportRelPath": "artifacts/ecommerce-showcase/all_20261226_130028/report.md",
+    "repeat": {
+      "runId": "all_20261226_125701",
+      "status": "PASS",
+      "checksPassed": 785,
+      "checksTotal": 785,
+      "durationMs": 118279.4,
+      "startedAt": "2026-12-26T12:57:01.281+08:00",
+      "finishedAt": "2026-12-26T12:58:59.560+08:00",
+      "summaryRelPath": "artifacts/ecommerce-showcase/all_20261226_125701/summary.json",
+      "summarySha256": "0dbe00e9649ce11021b60909e008da50ecc5580c5fef42deb0d8fcc7fac2167a"
+    }
+  },
+  "model": {
+    "profile": "smoke",
+    "seed": 20261226,
+    "rowCount": 220,
+    "refundCount": 20,
+    "planSha256": "6e4d440e307d47bae5bd2c59494c792a7d513be757737616fee52e899fd198af",
+    "ledgerSha256": "c7f78dc1e69f31ba176b38c3bdc215c04005aa4708a3eaded946ca5ebf334f8d",
+    "totals": {
+      "count": 220,
+      "grossAmount": 1502070,
+      "refundAmount": -28447,
+      "netAmount": 1473623,
+      "eventIdSum": 24310,
+      "orderIdSum": 23104
+    },
+    "byKind": [
+      {
+        "id": 1,
+        "code": "normal",
+        "label": "普通销售",
+        "count": 20,
+        "amount": 114174
+      },
+      {
+        "id": 2,
+        "code": "flash",
+        "label": "秒杀",
+        "count": 160,
+        "amount": 451905
+      },
+      {
+        "id": 3,
+        "code": "presale",
+        "label": "预售",
+        "count": 10,
+        "amount": 261860
+      },
+      {
+        "id": 4,
+        "code": "bulk",
+        "label": "大宗",
+        "count": 10,
+        "amount": 674131
+      },
+      {
+        "id": 5,
+        "code": "refund",
+        "label": "退款",
+        "count": 20,
+        "amount": -28447
+      }
+    ],
+    "byChannel": [
+      {
+        "id": 1,
+        "name": "App",
+        "count": 93,
+        "amount": 354833
+      },
+      {
+        "id": 2,
+        "name": "小程序",
+        "count": 62,
+        "amount": 289997
+      },
+      {
+        "id": 3,
+        "name": "网页",
+        "count": 45,
+        "amount": 396375
+      },
+      {
+        "id": 4,
+        "name": "客服后台",
+        "count": 20,
+        "amount": 432418
+      }
+    ]
+  },
+  "acts": [
+    {
+      "id": "live",
+      "order": 1,
+      "title": "实时看板",
+      "status": "PASS",
+      "checksPassed": 61,
+      "checksTotal": 61,
+      "durationMs": 8268.04,
+      "evidenceRunId": "live_20261226_130034",
+      "evidenceRelPath": "artifacts/ecommerce-showcase/live_20261226_130034",
+      "summaryRelPath": "artifacts/ecommerce-showcase/live_20261226_130034/live_summary.json",
+      "reportRelPath": "artifacts/ecommerce-showcase/live_20261226_130034/live_report.md"
+    },
+    {
+      "id": "scale",
+      "order": 2,
+      "title": "并发阶梯",
+      "status": "PASS",
+      "checksPassed": 178,
+      "checksTotal": 178,
+      "durationMs": 16487.64,
+      "evidenceRunId": "scale_20261226_130043",
+      "evidenceRelPath": "artifacts/ecommerce-showcase/scale_20261226_130043",
+      "summaryRelPath": "artifacts/ecommerce-showcase/scale_20261226_130043/scale_summary.json",
+      "reportRelPath": "artifacts/ecommerce-showcase/scale_20261226_130043/scale_report.md"
+    },
+    {
+      "id": "fault",
+      "order": 3,
+      "title": "并发故障与退款重放",
+      "status": "PASS",
+      "checksPassed": 60,
+      "checksTotal": 60,
+      "durationMs": 15282.94,
+      "evidenceRunId": "fault_20261226_130059",
+      "evidenceRelPath": "artifacts/ecommerce-showcase/fault_20261226_130059",
+      "summaryRelPath": "artifacts/ecommerce-showcase/fault_20261226_130059/fault_summary.json",
+      "reportRelPath": "artifacts/ecommerce-showcase/fault_20261226_130059/fault_report.md"
+    },
+    {
+      "id": "pitr",
+      "order": 4,
+      "title": "日终对账与 PITR",
+      "status": "PASS",
+      "checksPassed": 203,
+      "checksTotal": 203,
+      "durationMs": 21653.32,
+      "evidenceRunId": "pitr_20261226_130115",
+      "evidenceRelPath": "artifacts/ecommerce-showcase/pitr_20261226_130115",
+      "summaryRelPath": "artifacts/ecommerce-showcase/pitr_20261226_130115/pitr_summary.json",
+      "reportRelPath": "artifacts/ecommerce-showcase/pitr_20261226_130115/pitr_report.md"
+    },
+    {
+      "id": "ingress",
+      "order": 5,
+      "title": "128 并发与 SQL 入口对比",
+      "status": "PASS",
+      "checksPassed": 273,
+      "checksTotal": 273,
+      "durationMs": 19244.06,
+      "evidenceRunId": "ingress_20261226_130136",
+      "evidenceRelPath": "artifacts/ecommerce-showcase/ingress_20261226_130136",
+      "summaryRelPath": "artifacts/ecommerce-showcase/ingress_20261226_130136/ingress_summary.json",
+      "reportRelPath": "artifacts/ecommerce-showcase/ingress_20261226_130136/ingress_report.md"
+    },
+    {
+      "id": "http",
+      "order": 6,
+      "title": "HTTP 监控并发与慢客户端隔离",
+      "status": "PASS",
+      "checksPassed": 10,
+      "checksTotal": 10,
+      "durationMs": 40530.95,
+      "evidenceRunId": "http_20261226_130156",
+      "evidenceRelPath": "artifacts/ecommerce-showcase/http_20261226_130156",
+      "summaryRelPath": "artifacts/ecommerce-showcase/http_20261226_130156/isolation_summary.json",
+      "reportRelPath": null
+    }
+  ],
+  "live": {
+    "runId": "live_20261226_130034",
+    "status": "PASS",
+    "checksPassed": 61,
+    "checksTotal": 61,
+    "durationMs": 8003.08,
+    "startedAt": "2026-12-26T13:00:34.827+08:00",
+    "finishedAt": "2026-12-26T13:00:42.830+08:00",
+    "workloadWallMs": 611,
+    "layout": {
+      "processes": 2,
+      "writersPerProcess": 3,
+      "readersPerProcess": 1,
+      "threads": 8,
+      "writersTotal": 6,
+      "readersTotal": 2
+    },
+    "writes": {
+      "total": 220,
+      "ok": 220,
+      "failed": 0,
+      "unknown": 0,
+      "retries": 0,
+      "maxAttempts": 1
+    },
+    "readers": {
+      "observations": 72,
+      "ok": 72,
+      "failed": 0,
+      "liveObservations": 68,
+      "finalObservations": 4,
+      "retries": 13,
+      "countMin": 0,
+      "countMax": 220,
+      "sumMin": 16800,
+      "sumMax": 1473623,
+      "countNonDecreasing": true,
+      "sumMonotonicAsserted": false,
+      "perReader": [
+        {
+          "client": 0,
+          "reader": 0,
+          "observations": 37,
+          "ok": 37,
+          "finalCount": 220,
+          "finalSum": 1473623,
+          "countMin": 0,
+          "countMax": 220
+        },
+        {
+          "client": 1,
+          "reader": 0,
+          "observations": 35,
+          "ok": 35,
+          "finalCount": 219,
+          "finalSum": 1473623,
+          "countMin": 6,
+          "countMax": 219
+        }
+      ]
+    },
+    "database": {
+      "queriesTotal": 24,
+      "queriesOk": true,
+      "allQueriesOk": true,
+      "fullRowsMatched": true,
+      "fullRowsReturned": 220,
+      "fullRowsExpected": 220,
+      "totals": {
+        "count": 220,
+        "netAmount": 1473623,
+        "eventIdSum": 24310,
+        "orderIdSum": 23104,
+        "refundCount": 20,
+        "refundAmount": -28447
+      }
+    },
+    "probe": {
+      "attempts": 5,
+      "ok": 5,
+      "failed": 0,
+      "displayOnly": true
+    },
+    "timeline": {
+      "samples": 7
+    },
+    "final": {
+      "leaderNode": 0,
+      "term": 2,
+      "commit": 222,
+      "applied": 222,
+      "lag": 0,
+      "nodes": [
+        {
+          "node": 0,
+          "role": "LEADER",
+          "commit": 222,
+          "applied": 222,
+          "lag": 0
+        },
+        {
+          "node": 1,
+          "role": "FOLLOWER",
+          "commit": 222,
+          "applied": 222,
+          "lag": 0
+        },
+        {
+          "node": 2,
+          "role": "FOLLOWER",
+          "commit": 222,
+          "applied": 222,
+          "lag": 0
+        }
+      ]
+    },
+    "summaryRelPath": "artifacts/ecommerce-showcase/live_20261226_130034/live_summary.json",
+    "summarySha256": "27edc9cebee7c389960f86328dfc93614743e3a6bbe60585a825bbf14f78fdb0"
+  },
+  "recording": {
+    "recordingId": "recording_20261226_131855",
+    "recordedAt": "2026-12-26T13:18:55.274+08:00",
+    "startedAt": "2026-12-26T13:18:55.274+08:00",
+    "finishedAt": "2026-12-26T13:19:15.337+08:00",
+    "durationSeconds": 20.061,
+    "exitCode": 0,
+    "recorder": "PTY capture of scripts/demo/showcase_ecommerce_live.py (interactive ASCII dashboard)",
+    "opDelayMs": 160,
+    "commandDisplay": "python3 scripts/demo/showcase_ecommerce_live.py --seed 20261226 --op-delay-ms 160 --timeout 120 --refresh-ms 250 --out-root artifacts/ecommerce-showcase",
+    "terminal": {
+      "cols": 100,
+      "rows": 34,
+      "term": "xterm-256color"
+    },
+    "mode": "real-pty-frame-capture",
+    "liveRunId": "live_20261226_131855",
+    "liveRunDirRelPath": "artifacts/ecommerce-showcase/live_20261226_131855",
+    "liveWorkloadWallMs": 6189,
+    "liveChecksPassed": 61,
+    "liveChecksTotal": 61,
+    "liveSummaryRelPath": "artifacts/ecommerce-showcase/live_20261226_131855/live_summary.json",
+    "totalDistinctFrames": 28,
+    "savedFrameCount": 20,
+    "embeddedFrameCount": 14,
+    "phases": [
+      "pass",
+      "running",
+      "verifying"
+    ],
+    "progress": {
+      "first": 0,
+      "last": 220,
+      "total": 220
+    },
+    "frames": [
+      {
+        "seq": 1,
+        "sourceIndex": 0,
+        "phase": "running",
+        "progress": {
+          "ok": 0,
+          "total": 220
+        },
+        "workloadTSec": 0.03,
+        "capturedMs": 7135.9,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  0.03s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [............................................]    0/220    0.0%\n   ok 0 | failed 0 | unknown 0 | retries 0 | rows logged 0 | not yet in logs 220\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> waiting for first ok (attempts 0, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   (no reader observations logged yet)\n   observed SUM range n/a | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2       2        2    0         2           0\n   * 1   LEADER       2       2        2    0         2           1\n     2   FOLLOWER     2       2        2    0         3           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 0/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 2,
+        "sourceIndex": 1,
+        "phase": "running",
+        "progress": {
+          "ok": 5,
+          "total": 220
+        },
+        "workloadTSec": 0.06,
+        "capturedMs": 7173.3,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  0.06s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [#...........................................]    5/220    2.3%\n   ok 5 | failed 0 | unknown 0 | retries 0 | rows logged 5 | not yet in logs 215\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> waiting for first ok (attempts 0, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 0 live count 0 sum -- | counts 0\n   p1/r0 seq 0 live count 0 sum -- | counts 0\n   observed SUM range n/a | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2       6        6    0         8           0\n   * 1   LEADER       2       8        8    0         8           7\n     2   FOLLOWER     2       6        6    0         8           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 5/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 3,
+        "sourceIndex": 3,
+        "phase": "running",
+        "progress": {
+          "ok": 30,
+          "total": 220
+        },
+        "workloadTSec": 0.82,
+        "capturedMs": 7933.8,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  0.82s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [######......................................]   30/220   13.6%\n   ok 30 | failed 0 | unknown 0 | retries 0 | rows logged 30 | not yet in logs 190\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 12 rows / net +110,274  (last ok 0.6s ago; ok 1, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 4 live count 24 sum 152,350 | counts 0 > 12 > 24\n   p1/r0 seq 4 live count 24 sum 152,350 | counts 0 > 12 > 24\n   observed SUM range 16,800 .. 152,350 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2      32       32    0        32           0\n   * 1   LEADER       2      32       32    0        32          31\n     2   FOLLOWER     2      32       32    0        32           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 30/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 4,
+        "sourceIndex": 4,
+        "phase": "running",
+        "progress": {
+          "ok": 48,
+          "total": 220
+        },
+        "workloadTSec": 1.34,
+        "capturedMs": 8454.9,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  1.34s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [##########..................................]   48/220   21.8%\n   ok 48 | failed 0 | unknown 0 | retries 0 | rows logged 48 | not yet in logs 172\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 36 rows / net +280,361  (last ok 0.4s ago; ok 2, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 8 live count 48 sum 295,074 | counts 0 > 12 > 24 > 36 > 48\n   p1/r0 seq 8 live count 48 sum 295,074 | counts 0 > 12 > 24 > 36 > 48\n   observed SUM range 16,800 .. 295,074 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2      50       50    0        51           0\n   * 1   LEADER       2      52       52    0        52          49\n     2   FOLLOWER     2      50       50    0        52           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 48/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 5,
+        "sourceIndex": 6,
+        "phase": "running",
+        "progress": {
+          "ok": 78,
+          "total": 220
+        },
+        "workloadTSec": 2.11,
+        "capturedMs": 9221.9,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  2.11s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [################............................]   78/220   35.5%\n   ok 78 | failed 0 | unknown 0 | retries 0 | rows logged 78 | not yet in logs 142\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 60 rows / net +338,942  (last ok 0.5s ago; ok 3, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 12 live count 72 sum 362,624 | counts 0 > .. > 48 > 60 > 72\n   p1/r0 seq 12 live count 72 sum 362,624 | counts 0 > .. > 48 > 60 > 72\n   observed SUM range 16,800 .. 362,624 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2      80       80    0        80           0\n   * 1   LEADER       2      80       80    0        80          79\n     2   FOLLOWER     2      80       80    0        80           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 78/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 6,
+        "sourceIndex": 7,
+        "phase": "running",
+        "progress": {
+          "ok": 90,
+          "total": 220
+        },
+        "workloadTSec": 2.37,
+        "capturedMs": 9477.1,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  2.37s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [##################..........................]   90/220   40.9%\n   ok 90 | failed 0 | unknown 0 | retries 0 | rows logged 90 | not yet in logs 130\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 89 rows / net +445,480  (last ok 0.0s ago; ok 4, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 14 live count 84 sum 416,969 | counts 0 > .. > 60 > 72 > 84\n   p1/r0 seq 14 live count 84 sum 416,969 | counts 0 > .. > 60 > 72 > 84\n   observed SUM range 16,800 .. 416,969 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2      91       91    0        92           0\n   * 1   LEADER       2      92       92    0        92          91\n     2   FOLLOWER     2      91       91    0        92           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 90/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 7,
+        "sourceIndex": 9,
+        "phase": "running",
+        "progress": {
+          "ok": 114,
+          "total": 220
+        },
+        "workloadTSec": 3.15,
+        "capturedMs": 10256.3,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  3.15s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [#######################.....................]  114/220   51.8%\n   ok 114 | failed 0 | unknown 0 | retries 0 | rows logged 114 | not yet in logs 106\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 114 rows / net +665,426  (last ok 0.1s ago; ok 5, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 19 live count 108 sum 665,426 | counts 0 > .. > 84 > 96 > 108\n   p1/r0 seq 19 live count 108 sum 665,426 | counts 0 > .. > 84 > 96 > 108\n   observed SUM range 16,800 .. 665,426 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2     116      116    0       116           0\n   * 1   LEADER       2     116      116    0       116         115\n     2   FOLLOWER     2     116      116    0       116           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 114/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 8,
+        "sourceIndex": 10,
+        "phase": "running",
+        "progress": {
+          "ok": 126,
+          "total": 220
+        },
+        "workloadTSec": 3.43,
+        "capturedMs": 10543.0,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  3.43s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [#########################...................]  126/220   57.3%\n   ok 126 | failed 0 | unknown 0 | retries 0 | rows logged 126 | not yet in logs 94\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 114 rows / net +665,426  (last ok 0.4s ago; ok 5, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 21 live count 120 sum 772,083 | counts 0 > .. > 96 > 108 > 120\n   p1/r0 seq 21 live count 120 sum 772,083 | counts 0 > .. > 96 > 108 > 120\n   observed SUM range 16,800 .. 772,083 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2     128      128    0       128           0\n   * 1   LEADER       2     128      128    0       128         127\n     2   FOLLOWER     2     128      128    0       128           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 126/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 9,
+        "sourceIndex": 12,
+        "phase": "running",
+        "progress": {
+          "ok": 156,
+          "total": 220
+        },
+        "workloadTSec": 4.19,
+        "capturedMs": 11297.8,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  4.19s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [###############################.............]  156/220   70.9%\n   ok 156 | failed 0 | unknown 0 | retries 0 | rows logged 156 | not yet in logs 64\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 138 rows / net +806,597  (last ok 0.4s ago; ok 6, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 25 live count 144 sum 849,168 | counts 0 > .. > 120 > 132 > 144\n   p1/r0 seq 25 live count 144 sum 849,168 | counts 0 > .. > 120 > 132 > 144\n   observed SUM range 16,800 .. 849,168 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2     157      157    0       158           0\n   * 1   LEADER       2     158      158    0       158         157\n     2   FOLLOWER     2     157      157    0       158           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 156/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 10,
+        "sourceIndex": 13,
+        "phase": "running",
+        "progress": {
+          "ok": 162,
+          "total": 220
+        },
+        "workloadTSec": 4.45,
+        "capturedMs": 11561.3,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  4.45s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [################################............]  162/220   73.6%\n   ok 162 | failed 0 | unknown 0 | retries 0 | rows logged 162 | not yet in logs 58\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 138 rows / net +806,597  (last ok 0.7s ago; ok 6, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 27 live count 156 sum 960,536 | counts 0 > .. > 132 > 144 > 156\n   p1/r0 seq 27 live count 156 sum 960,536 | counts 0 > .. > 132 > 144 > 156\n   observed SUM range 16,800 .. 960,536 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2     164      164    0       164           0\n   * 1   LEADER       2     164      164    0       164         163\n     2   FOLLOWER     2     164      164    0       164           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 162/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 11,
+        "sourceIndex": 15,
+        "phase": "running",
+        "progress": {
+          "ok": 192,
+          "total": 220
+        },
+        "workloadTSec": 5.23,
+        "capturedMs": 12336.8,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  5.23s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [######################################......]  192/220   87.3%\n   ok 192 | failed 0 | unknown 0 | retries 0 | rows logged 192 | not yet in logs 28\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 192 rows / net +1,329,574  (last ok 0.1s ago; ok 8, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 32 live count 192 sum 1,277,236 | counts 0 > .. > 168 > 180 > 192\n   p1/r0 seq 32 live count 192 sum 1,277,236 | counts 0 > .. > 168 > 180 > 192\n   observed SUM range 16,800 .. 1,277,236 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2     194      194    0       194           0\n   * 1   LEADER       2     194      194    0       194         193\n     2   FOLLOWER     2     194      194    0       194           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 192/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 12,
+        "sourceIndex": 16,
+        "phase": "running",
+        "progress": {
+          "ok": 210,
+          "total": 220
+        },
+        "workloadTSec": 5.75,
+        "capturedMs": 12856.3,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                         [ RUNNING ] t+  5.75s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 0/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [##########################################..]  210/220   95.5%\n   ok 210 | failed 0 | unknown 0 | retries 0 | rows logged 210 | not yet in logs 10\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 192 rows / net +1,329,574  (last ok 0.6s ago; ok 8, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 35 live count 204 sum 1,405,796 | counts 0 > .. > 180 > 192 > 204\n   p1/r0 seq 35 live count 204 sum 1,405,796 | counts 0 > .. > 180 > 192 > 204\n   observed SUM range 16,800 .. 1,405,796 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2     212      212    0       212           0\n   * 1   LEADER       2     212      212    0       212         211\n     2   FOLLOWER     2     212      212    0       212           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  workload running: 210/220 acknowledged in client logs; waiting for clients to exit...\n Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed."
+      },
+      {
+        "seq": 13,
+        "sourceIndex": 18,
+        "phase": "verifying",
+        "progress": {
+          "ok": 220,
+          "total": 220
+        },
+        "workloadTSec": 6.19,
+        "capturedMs": 13355.0,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                       [ VERIFYING ] t+  6.19s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 2/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [############################################]  220/220  100.0%\n   ok 220 | failed 0 | unknown 0 | retries 0 | rows logged 220 | not yet in logs 0\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 216 rows / net +1,428,564  (last ok 0.4s ago; ok 9, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 38 final count 220 sum 1,473,623 | counts 0 > .. > 204 > 216 > 220\n   p1/r0 seq 38 final count 220 sum 1,473,623 | counts 0 > .. > 204 > 216 > 220\n   observed SUM range 16,800 .. 1,473,623 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2     222      222    0       222           0\n   * 1   LEADER       2     222      222    0       222         221\n     2   FOLLOWER     2     222      222    0       222           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  converged; validating database with real SQL: 24 aggregates + full ORDER BY event_id ro"
+      },
+      {
+        "seq": 14,
+        "sourceIndex": 19,
+        "phase": "pass",
+        "progress": {
+          "ok": 220,
+          "total": 220
+        },
+        "workloadTSec": 6.19,
+        "capturedMs": 19030.7,
+        "text": "================================================================================================\n E-COMMERCE LIVE LEDGER - real 3-node Raft cluster                            [ PASS ] t+  6.19s\n================================================================================================\n seed 20261226 | 220 events (200 sales + 20 refunds) | 2 procs x (3W + 1R) = 8 threads\n op-delay 160 ms | timeout 120 s | clients exited 2/2 | evidence live_20261226_131855\n\n WRITE PROGRESS  [############################################]  220/220  100.0%\n   ok 220 | failed 0 | unknown 0 | retries 0 | rows logged 220 | not yet in logs 0\n\n WALLET / ORDER LEDGER (expected final truth, from expected_ledger.json)\n   events 220 | gross +1,502,070 | refunds -28,447 | net +1,473,623 | refund rows 20\n   SUM(event_id) 24,310 | SUM(order_id) 23,104  (amounts are integer cents)\n   DB probe COUNT(*), SUM(amount) -> 220 rows / net +1,473,623  (last ok 0.4s ago; ok 17, err 0)\n\n READERS (reads.jsonl as it grows; per-reader COUNT must be non-decreasing)\n   p0/r0 seq 38 final count 220 sum 1,473,623 | counts 0 > .. > 204 > 216 > 220\n   p1/r0 seq 38 final count 220 sum 1,473,623 | counts 0 > .. > 204 > 216 > 220\n   observed SUM range 16,800 .. 1,473,623 | SUM can FALL on refund rows; monotonic NOT asserted\n\n CLUSTER (/metrics live)   node  role      term  commit  applied  lag  log_last  sql_writes\n     0   FOLLOWER     2     222      222    0       222           0\n   * 1   LEADER       2     222      222    0       222         221\n     2   FOLLOWER     2     222      222    0       222           0\n   leader node 1 | terms [2,2,2] | commit==applied yes | apply_lag zero yes | /metrics 3/3\n\n================================================================================================\n STATUS  FINAL CHECK PASS: 61/61 checks | writes ok 220/220 failed 0 unknown 0\n         DB: COUNT 220 | SUM(amount) 1473623 | SUM(event_id) 24310 | SUM(order_id) 23104\n         DB full row set == plan: True | reader COUNT non-decreasing: True"
+      }
+    ],
+    "rawBytes": 62086,
+    "rawSha256": "900aec81a9f410cad4c940eaa9a72219b7186c8387039c38850a9b4713a28d91",
+    "ansiAudit": {
+      "alternateScreenEntered": true,
+      "cursorHidden": true,
+      "alternateScreenLeft": true,
+      "cursorShown": true,
+      "sgrResetSeen": true,
+      "screenClearSeen": true,
+      "frameHomeCount": 29,
+      "frameEndCount": 28,
+      "rawBytes": 62086,
+      "rawSha256": "900aec81a9f410cad4c940eaa9a72219b7186c8387039c38850a9b4713a28d91"
+    },
+    "artifacts": {
+      "manifestRelPath": "artifacts/ecommerce-showcase/recording_20261226_131855/recording_manifest.json",
+      "manifestSha256": "0f3a4c4dc57d59320e7e73b0ee4843d8b1dcbe6090fb1b03d1fb905cb406cbb8",
+      "framesRelPath": "artifacts/ecommerce-showcase/recording_20261226_131855/frames.json",
+      "framesSha256": "12fb2b614fde9fa6e4ccb00f23d17a6e56761137a9973ad33d2bfafa66bdbcea",
+      "rawAnsiRelPath": "artifacts/ecommerce-showcase/recording_20261226_131855/terminal_raw.ansi",
+      "terminalTextRelPath": "artifacts/ecommerce-showcase/recording_20261226_131855/terminal_text.txt",
+      "manifestLocalPath": "/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/ecommerce-showcase/recording_20261226_131855/recording_manifest.json",
+      "rawAnsiLocalPath": "/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/ecommerce-showcase/recording_20261226_131855/terminal_raw.ansi",
+      "terminalTextLocalPath": "/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/ecommerce-showcase/recording_20261226_131855/terminal_text.txt",
+      "liveSummaryLocalPath": "/mnt/c/Users/Administrator/Desktop/bustub-master/artifacts/ecommerce-showcase/live_20261226_131855/live_summary.json"
+    },
+    "notes": [
+      "真实 PTY 抓帧：终端看板由 scripts/demo/showcase_ecommerce_live.py 在全新的本地三节点集群上实时绘制。",
+      "frames.json 是真实整屏绘制的去控制码文本，最多保留 --max-frames 个等距采样帧；terminal_raw.ansi 保留全部原始字节，可重新解析。",
+      "页面回放是离散帧回放，不是实时数据流，也不是连续视频；本工具不生成 MP4。",
+      "单机 WSL2 功能演示，不是容量基准；最终通过与否以 live_summary.json 的真实检查与数据库对账为准。"
+    ]
+  },
+  "scale": {
+    "runId": "scale_20261226_130043",
+    "status": "PASS",
+    "checksPassed": 178,
+    "checksTotal": 178,
+    "durationMs": 16216.47,
+    "startedAt": "2026-12-26T13:00:43.176+08:00",
+    "finishedAt": "2026-12-26T13:00:59.392+08:00",
+    "topChecksPassed": 4,
+    "topChecksTotal": 4,
+    "tiers": [
+      {
+        "label": "tier_8",
+        "threads": 8,
+        "processes": 2,
+        "writersPerProcess": 3,
+        "readersPerProcess": 1,
+        "status": "PASS",
+        "checksPassed": 58,
+        "checksTotal": 58,
+        "durationMs": 1980.47,
+        "wallMs": 603.74,
+        "throughputEventsPerSec": 364.4,
+        "opDelayMs": 10,
+        "writes": {
+          "total": 220,
+          "ok": 220,
+          "failed": 0,
+          "unknown": 0,
+          "retries": 0,
+          "maxAttempts": 1
+        },
+        "readers": {
+          "observations": 76,
+          "ok": 76,
+          "failed": 0,
+          "expectedThreads": 2,
+          "actualThreads": 2,
+          "countNonDecreasing": true
+        },
+        "latencyMs": {
+          "p50": 3.5013,
+          "p95": 4.1203,
+          "p99": 12.9921,
+          "min": 3.1038,
+          "max": 16.5797,
+          "mean": 3.7553,
+          "sampleCount": 220,
+          "method": "nearest-rank"
+        },
+        "convergence": {
+          "commit": 222,
+          "applied": 222,
+          "lag": 0
+        },
+        "databaseAllQueriesOk": true
+      },
+      {
+        "label": "tier_32",
+        "threads": 32,
+        "processes": 4,
+        "writersPerProcess": 6,
+        "readersPerProcess": 2,
+        "status": "PASS",
+        "checksPassed": 58,
+        "checksTotal": 58,
+        "durationMs": 1584.63,
+        "wallMs": 313.9,
+        "throughputEventsPerSec": 700.86,
+        "opDelayMs": 10,
+        "writes": {
+          "total": 220,
+          "ok": 220,
+          "failed": 0,
+          "unknown": 0,
+          "retries": 0,
+          "maxAttempts": 1
+        },
+        "readers": {
+          "observations": 67,
+          "ok": 67,
+          "failed": 0,
+          "expectedThreads": 8,
+          "actualThreads": 8,
+          "countNonDecreasing": true
+        },
+        "latencyMs": {
+          "p50": 12.4246,
+          "p95": 16.3224,
+          "p99": 24.0875,
+          "min": 3.2005,
+          "max": 28.5336,
+          "mean": 12.4876,
+          "sampleCount": 220,
+          "method": "nearest-rank"
+        },
+        "convergence": {
+          "commit": 222,
+          "applied": 222,
+          "lag": 0
+        },
+        "databaseAllQueriesOk": true
+      },
+      {
+        "label": "tier_64",
+        "threads": 64,
+        "processes": 8,
+        "writersPerProcess": 6,
+        "readersPerProcess": 2,
+        "status": "PASS",
+        "checksPassed": 58,
+        "checksTotal": 58,
+        "durationMs": 6857.25,
+        "wallMs": 285.86,
+        "throughputEventsPerSec": 769.61,
+        "opDelayMs": 10,
+        "writes": {
+          "total": 220,
+          "ok": 220,
+          "failed": 0,
+          "unknown": 0,
+          "retries": 0,
+          "maxAttempts": 1
+        },
+        "readers": {
+          "observations": 79,
+          "ok": 79,
+          "failed": 0,
+          "expectedThreads": 16,
+          "actualThreads": 16,
+          "countNonDecreasing": true
+        },
+        "latencyMs": {
+          "p50": 22.3308,
+          "p95": 26.2296,
+          "p99": 31.6553,
+          "min": 4.1826,
+          "max": 41.7207,
+          "mean": 21.1928,
+          "sampleCount": 220,
+          "method": "nearest-rank"
+        },
+        "convergence": {
+          "commit": 222,
+          "applied": 222,
+          "lag": 0
+        },
+        "databaseAllQueriesOk": true
+      }
+    ],
+    "summaryRelPath": "artifacts/ecommerce-showcase/scale_20261226_130043/scale_summary.json",
+    "summarySha256": "6f86c760198c8e453f001764a1140937b4ee84f08518aeb747f186bec8ed8ec5"
+  },
+  "fault": {
+    "runId": "fault_20261226_130059",
+    "status": "PASS",
+    "checksPassed": 60,
+    "checksTotal": 60,
+    "attemptChecksPassed": 56,
+    "attemptChecksTotal": 56,
+    "topChecksPassed": 4,
+    "topChecksTotal": 4,
+    "attempts": 1,
+    "durationMs": 15029.48,
+    "startedAt": "2026-12-26T13:00:59.754+08:00",
+    "finishedAt": "2026-12-26T13:01:14.784+08:00",
+    "attemptDurationMs": 9262.05,
+    "workloadWallMs": 2232.73,
+    "layout": {
+      "processes": 8,
+      "writersPerProcess": 6,
+      "readersPerProcess": 2,
+      "threadsTotal": 64,
+      "opDelayMs": 250,
+      "sqlReplayPerProcess": 20
+    },
+    "fault": {
+      "triggerAcceptedWrites": 64,
+      "totalEvents": 220,
+      "acceptedAtKill": 67,
+      "oldLeader": 0,
+      "oldLeaderTermBefore": 2,
+      "killOffsetMs": 366.8,
+      "killSignal": "SIGKILL (kill -9)",
+      "killAt": "2026-12-26T13:01:07.211+08:00"
+    },
+    "election": {
+      "newLeader": 1,
+      "newTerm": 3,
+      "detectedAfterKillMs": 503.64,
+      "probes": 31,
+      "detected": true
+    },
+    "writes": {
+      "planRows": 220,
+      "historyRecords": 220,
+      "total": 220,
+      "ok": 220,
+      "failed": 0,
+      "unknown": 0,
+      "retries": 5,
+      "opsWithRetries": 5,
+      "maxAttempts": 2,
+      "termsOfOkWrites": {
+        "2": 67,
+        "3": 153
+      },
+      "retriedOps": [
+        {
+          "client": 3,
+          "requestId": 91,
+          "attempts": 2,
+          "status": "ok",
+          "node": 1,
+          "term": 3,
+          "durationMs": 519.46
+        },
+        {
+          "client": 3,
+          "requestId": 92,
+          "attempts": 2,
+          "status": "ok",
+          "node": 1,
+          "term": 3,
+          "durationMs": 522.64
+        },
+        {
+          "client": 3,
+          "requestId": 93,
+          "attempts": 2,
+          "status": "ok",
+          "node": 1,
+          "term": 3,
+          "durationMs": 525.23
+        },
+        {
+          "client": 3,
+          "requestId": 94,
+          "attempts": 2,
+          "status": "ok",
+          "node": 1,
+          "term": 3,
+          "durationMs": 527.58
+        },
+        {
+          "client": 5,
+          "requestId": 150,
+          "attempts": 2,
+          "status": "ok",
+          "node": 1,
+          "term": 3,
+          "durationMs": 456.9
+        }
+      ]
+    },
+    "replay": {
+      "perProcess": 20,
+      "processes": 8,
+      "requested": 160,
+      "successes": 160,
+      "uniqueRequestIds": 160,
+      "requestIdsInPlan": true,
+      "dbUnchanged": true
+    },
+    "readers": {
+      "observations": 104,
+      "ok": 104,
+      "failed": 0,
+      "liveOk": 72,
+      "finalOk": 32,
+      "retries": 32,
+      "maxAttempts": 4,
+      "readerProcessesWithObservations": 8,
+      "countNonDecreasing": true,
+      "countMin": 0,
+      "countMax": 220,
+      "sumMin": 356336,
+      "sumMax": 1473623,
+      "sumMonotonicAsserted": false
+    },
+    "database": {
+      "allQueriesOk": true,
+      "numericQueries": 24,
+      "numericQueriesOk": true,
+      "fullRowsMatched": true,
+      "fullRowsReturned": 220,
+      "fullRowsExpected": 220,
+      "totals": {
+        "count": 220,
+        "netAmount": 1473623,
+        "eventIdSum": 24310,
+        "orderIdSum": 23104
+      }
+    },
+    "convergence": {
+      "ok": true,
+      "leader": 1,
+      "term": 3,
+      "commit": 384,
+      "applied": 384,
+      "lag": 0,
+      "oldLeaderRoleAfterRestart": "FOLLOWER",
+      "nodes": [
+        {
+          "node": 0,
+          "role": "FOLLOWER",
+          "commit": 384,
+          "applied": 384,
+          "lag": 0
+        },
+        {
+          "node": 1,
+          "role": "LEADER",
+          "commit": 384,
+          "applied": 384,
+          "lag": 0
+        },
+        {
+          "node": 2,
+          "role": "FOLLOWER",
+          "commit": 384,
+          "applied": 384,
+          "lag": 0
+        }
+      ]
+    },
+    "logAccounting": {
+      "baselineAfterDdl": 2,
+      "logicalEvents": 220,
+      "noopEntries": 1,
+      "commitWithoutDuplicates": 223,
+      "replayRequests": 160,
+      "extraEntries": 161,
+      "finalCommit": 384
+    },
+    "restart": {
+      "converged": true,
+      "convergedMs": 106.83,
+      "offsetFromClientsExitMs": 19.08,
+      "role": "FOLLOWER"
+    },
+    "timings": {
+      "killToConvergedMs": 1991.84,
+      "launchToLastExitMs": 2232.73
+    },
+    "summaryRelPath": "artifacts/ecommerce-showcase/fault_20261226_130059/fault_summary.json",
+    "summarySha256": "da72164d70bbe6fb6ba971f42f6a4db80dae2471fa58cb420f7aebea644a2fdf"
+  },
+  "pitr": {
+    "runId": "pitr_20261226_130115",
+    "status": "PASS",
+    "checksPassed": 203,
+    "checksTotal": 203,
+    "durationMs": 21397.6,
+    "startedAt": "2026-12-26T13:01:15+08:00",
+    "finishedAt": "2026-12-26T13:01:36+08:00",
+    "design": {
+      "planRows": 220,
+      "restoreEvents": 160,
+      "snapshotPrefixEvents": 155,
+      "tailEvents": 5,
+      "targetIndex": 162,
+      "wrongBatchIndex": 167,
+      "subsetReason": "The PITR act uses the deterministic first 160 events of the 220-event smoke plan (event_id 1..160). This build's BusTub SQL snapshot restore / WAL tail apply throws 'Tuple ID out of range' or fences at ~188+ rows in order_events (one table-heap page); the full-plan attempt is kept under artifacts/ecommerce-showcase/pitr_20261226_114411 (98/99 checks, failing only at --archive-now on the 215-row snapshot). No core source was changed.",
+      "snapshotSplitReason": "bustub-pitr --target-index must be > snapshot index (exit 4 otherwise). The snapshot is taken after 155 subset events; the last 5 legitimate events are replayed from WAL to reach the target index, and the wrong batch after the target is truncated."
+    },
+    "indices": {
+      "snapshot": 157,
+      "baseline": 162,
+      "wrong": 167
+    },
+    "snapshot": {
+      "index": 157,
+      "term": 2,
+      "bytes": 148543,
+      "crc32": "70464bb3",
+      "archiveWaitMs": 3107.1
+    },
+    "restore": {
+      "returncode": 0,
+      "restoreMode": "snapshot+truncated_wal",
+      "snapshotIndex": 157,
+      "targetIndex": 162,
+      "recordsReplayed": 5,
+      "segmentsEmitted": 1,
+      "restoredNodeSnapshotIndex": 157,
+      "restoredNodeApplyLag": 0
+    },
+    "baseline": {
+      "count": 160,
+      "netAmount": 982345,
+      "refundCount": 14,
+      "refundAmount": -10326,
+      "eventIdSum": 12880,
+      "orderIdSum": 12154,
+      "queriesPassed": 27,
+      "queriesTotal": 27,
+      "rowsMatch": true,
+      "rowsSha256": "78763c1b256db716e9275a57bda725502d8f4c716ba8fa7d1aaf27d1564bcae3"
+    },
+    "wrong": {
+      "count": 165,
+      "netAmount": 1160121,
+      "refundCount": 15,
+      "refundAmount": -88103,
+      "eventIdSum": 57895,
+      "orderIdSum": 57669,
+      "queriesPassed": 27,
+      "queriesTotal": 27,
+      "rowsMatch": true,
+      "rowsSha256": "adcd6e525a66eb31d6654a3c417b1980b3dee22cc60fe9e7a15bc8a1e995c96a",
+      "deltaCount": 5,
+      "deltaNet": 177776,
+      "insertsOk": 5,
+      "idsPresentProbes": 7
+    },
+    "restored": {
+      "count": 160,
+      "netAmount": 982345,
+      "refundCount": 14,
+      "refundAmount": -10326,
+      "eventIdSum": 12880,
+      "orderIdSum": 12154,
+      "queriesPassed": 27,
+      "queriesTotal": 27,
+      "rowsMatch": true,
+      "rowsSha256": "78763c1b256db716e9275a57bda725502d8f4c716ba8fa7d1aaf27d1564bcae3",
+      "wrongIdsAbsent": true,
+      "wrongIdProbes": 6,
+      "fenceHits": 0,
+      "observedCount": 160
+    },
+    "originalAfterRestore": {
+      "count": 165,
+      "netAmount": 1160121,
+      "refundCount": 15,
+      "refundAmount": -88103,
+      "eventIdSum": 57895,
+      "orderIdSum": 57669,
+      "queriesPassed": 27,
+      "queriesTotal": 27,
+      "rowsMatch": true,
+      "rowsSha256": "adcd6e525a66eb31d6654a3c417b1980b3dee22cc60fe9e7a15bc8a1e995c96a",
+      "rollbackObserved": false,
+      "idsPresentProbes": 7
+    },
+    "hardLimit": {
+      "fullPlanEvents": 220,
+      "restoreEvents": 160,
+      "summary": "本构建无法对完整 220 事件计划做 PITR 恢复：两次独立全量尝试都在归档阶段因 Tuple ID out of range 失败（98/99）；PITR 幕只演示前 160 个事件（快照 155 行 + 5 条 WAL），不是 220 事件恢复成功。",
+      "approximateRowCeiling": 186,
+      "failsAtOrAboveRows": 188,
+      "requiresCoreChange": true,
+      "failures": [
+        {
+          "runId": "pitr_20261226_114411",
+          "status": "FAIL",
+          "checksPassed": 98,
+          "checksTotal": 99,
+          "startedAt": "2026-12-26T11:44:11+08:00",
+          "finishedAt": "2026-12-26T11:45:31+08:00",
+          "failedChecks": [
+            {
+              "name": "wal.archive_now_rc0",
+              "detail": "rc=-6 timed_out=False stdout='' stderr=\"terminate called after throwing an instance of 'bustub::Exception'\\n  what():  Tuple ID out of range\\n\""
+            }
+          ],
+          "summaryRelPath": "artifacts/ecommerce-showcase/pitr_20261226_114411/pitr_summary.json",
+          "summarySha256": "3db29fda166d319bcc754ddb9e80d16931487180833b50d887e33db73c68c1a3"
+        },
+        {
+          "runId": "pitr_20261226_115057",
+          "status": "FAIL",
+          "checksPassed": 98,
+          "checksTotal": 99,
+          "startedAt": "2026-12-26T11:50:57+08:00",
+          "finishedAt": "2026-12-26T11:52:22+08:00",
+          "failedChecks": [
+            {
+              "name": "wal.archive_now_rc0",
+              "detail": "rc=-6 timed_out=False stdout='' stderr=\"terminate called after throwing an instance of 'bustub::Exception'\\n  what():  Tuple ID out of range\\n\""
+            }
+          ],
+          "summaryRelPath": "artifacts/ecommerce-showcase/pitr_20261226_115057/pitr_summary.json",
+          "summarySha256": "2db30b74e3102b483c389e77c71424f802890bf361ed19756560baf172184afe"
+        }
+      ]
+    },
+    "summaryRelPath": "artifacts/ecommerce-showcase/pitr_20261226_130115/pitr_summary.json",
+    "summarySha256": "197b28fc8a8099729fd7191729381ca25a309ecd7cc8b9930a2ca2a27a18d2ed"
+  },
+  "ingress": {
+    "runId": "ingress_20261226_130136",
+    "status": "PASS",
+    "checksPassed": 273,
+    "checksTotal": 273,
+    "topChecksPassed": 7,
+    "topChecksTotal": 7,
+    "durationMs": 18952.59,
+    "startedAt": "2026-12-26T13:01:36.973+08:00",
+    "finishedAt": "2026-12-26T13:01:55.926+08:00",
+    "opDelayMs": 10,
+    "ingressWorkers": 4,
+    "arms": [
+      {
+        "tier": 64,
+        "main": {
+          "label": "ingress@64/main",
+          "tier": 64,
+          "arm": "main",
+          "status": "PASS",
+          "checksPassed": 66,
+          "checksTotal": 66,
+          "durationMs": 2203.89,
+          "wallMs": 358.0,
+          "throughputEventsPerSec": 614.53,
+          "writes": {
+            "total": 220,
+            "ok": 220,
+            "failed": 0,
+            "retries": 0,
+            "maxAttempts": 1
+          },
+          "readers": {
+            "observations": 75,
+            "ok": 75,
+            "failed": 0,
+            "expectedThreads": 16,
+            "actualThreads": 16,
+            "countNonDecreasing": true
+          },
+          "convergence": {
+            "commit": 222,
+            "applied": 222,
+            "lag": 0
+          },
+          "databaseAllQueriesOk": true,
+          "endpoint": {
+            "checkedOkRecords": 295,
+            "checkedWrites": 220,
+            "checkedReads": 75,
+            "allOnExpectedEndpoint": true,
+            "expectedPortCount": 3
+          }
+        },
+        "ingress": {
+          "label": "ingress@64/ingress",
+          "tier": 64,
+          "arm": "ingress",
+          "status": "PASS",
+          "checksPassed": 67,
+          "checksTotal": 67,
+          "durationMs": 6635.23,
+          "wallMs": 345.64,
+          "throughputEventsPerSec": 636.5,
+          "writes": {
+            "total": 220,
+            "ok": 220,
+            "failed": 0,
+            "retries": 0,
+            "maxAttempts": 1
+          },
+          "readers": {
+            "observations": 95,
+            "ok": 95,
+            "failed": 0,
+            "expectedThreads": 16,
+            "actualThreads": 16,
+            "countNonDecreasing": true
+          },
+          "convergence": {
+            "commit": 222,
+            "applied": 222,
+            "lag": 0
+          },
+          "databaseAllQueriesOk": true,
+          "endpoint": {
+            "checkedOkRecords": 315,
+            "checkedWrites": 220,
+            "checkedReads": 95,
+            "allOnExpectedEndpoint": true,
+            "expectedPortCount": 3
+          }
+        }
+      },
+      {
+        "tier": 128,
+        "main": {
+          "label": "ingress@128/main",
+          "tier": 128,
+          "arm": "main",
+          "status": "PASS",
+          "checksPassed": 66,
+          "checksTotal": 66,
+          "durationMs": 2037.99,
+          "wallMs": 382.52,
+          "throughputEventsPerSec": 575.13,
+          "writes": {
+            "total": 220,
+            "ok": 220,
+            "failed": 0,
+            "retries": 0,
+            "maxAttempts": 1
+          },
+          "readers": {
+            "observations": 130,
+            "ok": 130,
+            "failed": 0,
+            "expectedThreads": 32,
+            "actualThreads": 32,
+            "countNonDecreasing": true
+          },
+          "convergence": {
+            "commit": 222,
+            "applied": 222,
+            "lag": 0
+          },
+          "databaseAllQueriesOk": true,
+          "endpoint": {
+            "checkedOkRecords": 350,
+            "checkedWrites": 220,
+            "checkedReads": 130,
+            "allOnExpectedEndpoint": true,
+            "expectedPortCount": 3
+          }
+        },
+        "ingress": {
+          "label": "ingress@128/ingress",
+          "tier": 128,
+          "arm": "ingress",
+          "status": "PASS",
+          "checksPassed": 67,
+          "checksTotal": 67,
+          "durationMs": 2146.67,
+          "wallMs": 483.08,
+          "throughputEventsPerSec": 455.41,
+          "writes": {
+            "total": 220,
+            "ok": 220,
+            "failed": 0,
+            "retries": 0,
+            "maxAttempts": 1
+          },
+          "readers": {
+            "observations": 150,
+            "ok": 150,
+            "failed": 0,
+            "expectedThreads": 32,
+            "actualThreads": 32,
+            "countNonDecreasing": true
+          },
+          "convergence": {
+            "commit": 222,
+            "applied": 222,
+            "lag": 0
+          },
+          "databaseAllQueriesOk": true,
+          "endpoint": {
+            "checkedOkRecords": 370,
+            "checkedWrites": 220,
+            "checkedReads": 150,
+            "allOnExpectedEndpoint": true,
+            "expectedPortCount": 3
+          }
+        }
+      }
+    ],
+    "directions": [
+      {
+        "tier": 64,
+        "deltaMs": -12.36,
+        "faster": "ingress"
+      },
+      {
+        "tier": 128,
+        "deltaMs": 100.56,
+        "faster": "main"
+      }
+    ],
+    "directionStable": false,
+    "earlier": {
+      "runId": "ingress_20261226_123035",
+      "status": "PASS",
+      "checksPassed": 273,
+      "checksTotal": 273,
+      "durationMs": 39223.89,
+      "startedAt": "2026-12-26T12:30:35.075+08:00",
+      "finishedAt": "2026-12-26T12:31:14.299+08:00",
+      "arms": [
+        {
+          "tier": 64,
+          "main": {
+            "label": "earlierIngress@64/main",
+            "tier": 64,
+            "arm": "main",
+            "status": "PASS",
+            "checksPassed": 66,
+            "checksTotal": 66,
+            "durationMs": 3962.98,
+            "wallMs": 716.48,
+            "throughputEventsPerSec": 307.06,
+            "writes": {
+              "total": 220,
+              "ok": 220,
+              "failed": 0,
+              "retries": 0,
+              "maxAttempts": 1
+            },
+            "readers": {
+              "observations": 94,
+              "ok": 94,
+              "failed": 0,
+              "expectedThreads": 16,
+              "actualThreads": 16,
+              "countNonDecreasing": true
+            },
+            "convergence": {
+              "commit": 222,
+              "applied": 222,
+              "lag": 0
+            },
+            "databaseAllQueriesOk": true,
+            "endpoint": {
+              "checkedOkRecords": 314,
+              "checkedWrites": 220,
+              "checkedReads": 94,
+              "allOnExpectedEndpoint": true,
+              "expectedPortCount": 3
+            }
+          },
+          "ingress": {
+            "label": "earlierIngress@64/ingress",
+            "tier": 64,
+            "arm": "ingress",
+            "status": "PASS",
+            "checksPassed": 67,
+            "checksTotal": 67,
+            "durationMs": 9524.01,
+            "wallMs": 480.37,
+            "throughputEventsPerSec": 457.98,
+            "writes": {
+              "total": 220,
+              "ok": 220,
+              "failed": 0,
+              "retries": 0,
+              "maxAttempts": 1
+            },
+            "readers": {
+              "observations": 99,
+              "ok": 99,
+              "failed": 0,
+              "expectedThreads": 16,
+              "actualThreads": 16,
+              "countNonDecreasing": true
+            },
+            "convergence": {
+              "commit": 222,
+              "applied": 222,
+              "lag": 0
+            },
+            "databaseAllQueriesOk": true,
+            "endpoint": {
+              "checkedOkRecords": 319,
+              "checkedWrites": 220,
+              "checkedReads": 99,
+              "allOnExpectedEndpoint": true,
+              "expectedPortCount": 3
+            }
+          }
+        },
+        {
+          "tier": 128,
+          "main": {
+            "label": "earlierIngress@128/main",
+            "tier": 128,
+            "arm": "main",
+            "status": "PASS",
+            "checksPassed": 66,
+            "checksTotal": 66,
+            "durationMs": 4179.77,
+            "wallMs": 786.78,
+            "throughputEventsPerSec": 279.62,
+            "writes": {
+              "total": 220,
+              "ok": 220,
+              "failed": 0,
+              "retries": 0,
+              "maxAttempts": 1
+            },
+            "readers": {
+              "observations": 176,
+              "ok": 176,
+              "failed": 0,
+              "expectedThreads": 32,
+              "actualThreads": 32,
+              "countNonDecreasing": true
+            },
+            "convergence": {
+              "commit": 222,
+              "applied": 222,
+              "lag": 0
+            },
+            "databaseAllQueriesOk": true,
+            "endpoint": {
+              "checkedOkRecords": 396,
+              "checkedWrites": 220,
+              "checkedReads": 176,
+              "allOnExpectedEndpoint": true,
+              "expectedPortCount": 3
+            }
+          },
+          "ingress": {
+            "label": "earlierIngress@128/ingress",
+            "tier": 128,
+            "arm": "ingress",
+            "status": "PASS",
+            "checksPassed": 67,
+            "checksTotal": 67,
+            "durationMs": 9383.34,
+            "wallMs": 600.58,
+            "throughputEventsPerSec": 366.31,
+            "writes": {
+              "total": 220,
+              "ok": 220,
+              "failed": 0,
+              "retries": 0,
+              "maxAttempts": 1
+            },
+            "readers": {
+              "observations": 159,
+              "ok": 159,
+              "failed": 0,
+              "expectedThreads": 32,
+              "actualThreads": 32,
+              "countNonDecreasing": true
+            },
+            "convergence": {
+              "commit": 222,
+              "applied": 222,
+              "lag": 0
+            },
+            "databaseAllQueriesOk": true,
+            "endpoint": {
+              "checkedOkRecords": 379,
+              "checkedWrites": 220,
+              "checkedReads": 159,
+              "allOnExpectedEndpoint": true,
+              "expectedPortCount": 3
+            }
+          }
+        }
+      ],
+      "summaryRelPath": "artifacts/ecommerce-showcase/ingress_20261226_123035/ingress_summary.json",
+      "summarySha256": "d5acd13116d2ccff42877374d0025f1ac884ebea6f1dcc1084afebad9fb983a3"
+    },
+    "earlierDirections": [
+      {
+        "tier": 64,
+        "deltaMs": -236.11,
+        "faster": "ingress"
+      },
+      {
+        "tier": 128,
+        "deltaMs": -186.2,
+        "faster": "ingress"
+      }
+    ],
+    "summaryRelPath": "artifacts/ecommerce-showcase/ingress_20261226_130136/ingress_summary.json",
+    "summarySha256": "5541fcc469d48897c78e7a86c65afe81ebcf30e0c5eb7e91893cc03e0cdc4dd6"
+  },
+  "http": {
+    "runId": "http_20261226_130156",
+    "status": "PASS",
+    "checksPassed": 10,
+    "checksTotal": 10,
+    "durationMs": 40264.0,
+    "startedAt": null,
+    "finishedAt": "2026-12-26T05:02:36Z",
+    "durationSeconds": 40.264,
+    "generatedAtUtc": "2026-12-26T05:02:36Z",
+    "config": {
+      "trials": 3,
+      "probesPerTrial": 10,
+      "recoveryProbesPerTrial": 3,
+      "probeTimeoutSeconds": 1.0,
+      "readerProbesPerTrial": 20,
+      "readerTimeoutSeconds": 5.0,
+      "slowReadersPerTrial": 16,
+      "slowReaderBytes": 8388608,
+      "writeTimeoutMs": 200
+    },
+    "slowProbe": {
+      "blocking": {
+        "trialsValid": 3,
+        "holdTotal": 30,
+        "holdOk": 0,
+        "holdFailed": 30,
+        "recoveryTotal": 9,
+        "recoveryOk": 9,
+        "recoveryFailed": 0
+      },
+      "epoll": {
+        "trialsValid": 3,
+        "holdTotal": 30,
+        "holdOk": 30,
+        "holdFailed": 0,
+        "recoveryTotal": 9,
+        "recoveryOk": 9,
+        "recoveryFailed": 0
+      }
+    },
+    "slowReader": {
+      "epoll": {
+        "trialsValid": 3,
+        "holdTotal": 60,
+        "holdOk": 60,
+        "holdFailed": 0,
+        "recoveryTotal": 9,
+        "recoveryOk": 9,
+        "recoveryFailed": 0,
+        "trialsPassed": 3,
+        "readers": {
+          "attempted": 48,
+          "sent": 48,
+          "closedByPeer": 48,
+          "releasedAfterTimeout": 48,
+          "truncated": 48,
+          "blobBodyComplete": 0
+        },
+        "fdMedian": {
+          "idle": 6.0,
+          "during": 22.0,
+          "after": 6.0
+        }
+      }
+    },
+    "trialPortsChecked": 9,
+    "leftoverProcesses": 0,
+    "portsStillOpen": 0,
+    "harness": "http-experiment-server（独立 harness，不接 Raft / WAL / S3）",
+    "caveats": [
+      "HTTP experiment server is an isolated harness with its own I/O backend; this proves functional isolation of /healthz, not BusTub SQL query concurrency or production capacity.",
+      "Local WSL2 single-host loopback (127.0.0.1); latencies are client-side wall-clock measurements from a few functional trials, not a throughput ranking.",
+      "Co-resident workload: another agent's 128-client SQL benchmarks were running on the same WSL2 host during this run; absolute latencies are reported as-is.",
+      "slow-probe covers blocking and epoll; slow-reader is epoll-only by harness design (blocking is the Phase 0 pathology baseline and is not a valid slow-reader target).",
+      "Only fresh evidence from this run directory is aggregated; prior artifacts/http-experiment numbers are not merged."
+    ],
+    "summaryRelPath": "artifacts/ecommerce-showcase/http_20261226_130156/isolation_summary.json",
+    "summarySha256": "440a13c744fa0cb11527d5337515fff0d3cc63ba9555a5d28ee65a0d84aff881"
+  },
+  "sources": {
+    "artifactsRoot": "artifacts/ecommerce-showcase",
+    "primary": {
+      "master": {
+        "runId": "all_20261226_130028",
+        "summaryRelPath": "artifacts/ecommerce-showcase/all_20261226_130028/summary.json",
+        "summarySha256": "5117ff1f61ce520937cafafe4cbd4ad3a8f3a3760679a3c1b42ada8ae04a5382",
+        "status": "PASS",
+        "checksPassed": 785,
+        "checksTotal": 785,
+        "startedAt": "2026-12-26T13:00:28.804+08:00",
+        "finishedAt": "2026-12-26T13:02:36.731+08:00",
+        "durationMs": 127927.07
+      },
+      "live": {
+        "runId": "live_20261226_130034",
+        "summaryRelPath": "artifacts/ecommerce-showcase/live_20261226_130034/live_summary.json",
+        "summarySha256": "27edc9cebee7c389960f86328dfc93614743e3a6bbe60585a825bbf14f78fdb0",
+        "status": "PASS",
+        "checksPassed": 61,
+        "checksTotal": 61,
+        "startedAt": "2026-12-26T13:00:34.827+08:00",
+        "finishedAt": "2026-12-26T13:00:42.830+08:00",
+        "durationMs": 8003.08
+      },
+      "scale": {
+        "runId": "scale_20261226_130043",
+        "summaryRelPath": "artifacts/ecommerce-showcase/scale_20261226_130043/scale_summary.json",
+        "summarySha256": "6f86c760198c8e453f001764a1140937b4ee84f08518aeb747f186bec8ed8ec5",
+        "status": "PASS",
+        "checksPassed": 178,
+        "checksTotal": 178,
+        "startedAt": "2026-12-26T13:00:43.176+08:00",
+        "finishedAt": "2026-12-26T13:00:59.392+08:00",
+        "durationMs": 16216.47
+      },
+      "fault": {
+        "runId": "fault_20261226_130059",
+        "summaryRelPath": "artifacts/ecommerce-showcase/fault_20261226_130059/fault_summary.json",
+        "summarySha256": "da72164d70bbe6fb6ba971f42f6a4db80dae2471fa58cb420f7aebea644a2fdf",
+        "status": "PASS",
+        "checksPassed": 60,
+        "checksTotal": 60,
+        "startedAt": "2026-12-26T13:00:59.754+08:00",
+        "finishedAt": "2026-12-26T13:01:14.784+08:00",
+        "durationMs": 15029.48
+      },
+      "pitr": {
+        "runId": "pitr_20261226_130115",
+        "summaryRelPath": "artifacts/ecommerce-showcase/pitr_20261226_130115/pitr_summary.json",
+        "summarySha256": "197b28fc8a8099729fd7191729381ca25a309ecd7cc8b9930a2ca2a27a18d2ed",
+        "status": "PASS",
+        "checksPassed": 203,
+        "checksTotal": 203,
+        "startedAt": "2026-12-26T13:01:15+08:00",
+        "finishedAt": "2026-12-26T13:01:36+08:00",
+        "durationMs": 21397.6
+      },
+      "ingress": {
+        "runId": "ingress_20261226_130136",
+        "summaryRelPath": "artifacts/ecommerce-showcase/ingress_20261226_130136/ingress_summary.json",
+        "summarySha256": "5541fcc469d48897c78e7a86c65afe81ebcf30e0c5eb7e91893cc03e0cdc4dd6",
+        "status": "PASS",
+        "checksPassed": 273,
+        "checksTotal": 273,
+        "startedAt": "2026-12-26T13:01:36.973+08:00",
+        "finishedAt": "2026-12-26T13:01:55.926+08:00",
+        "durationMs": 18952.59
+      },
+      "http": {
+        "runId": "http_20261226_130156",
+        "summaryRelPath": "artifacts/ecommerce-showcase/http_20261226_130156/isolation_summary.json",
+        "summarySha256": "440a13c744fa0cb11527d5337515fff0d3cc63ba9555a5d28ee65a0d84aff881",
+        "status": "PASS",
+        "checksPassed": 10,
+        "checksTotal": 10,
+        "startedAt": null,
+        "finishedAt": "2026-12-26T05:02:36Z",
+        "durationMs": 40264.0
+      }
+    },
+    "repeatMaster": {
+      "runId": "all_20261226_125701",
+      "summaryRelPath": "artifacts/ecommerce-showcase/all_20261226_125701/summary.json",
+      "summarySha256": "0dbe00e9649ce11021b60909e008da50ecc5580c5fef42deb0d8fcc7fac2167a",
+      "status": "PASS",
+      "checksPassed": 785,
+      "checksTotal": 785,
+      "startedAt": "2026-12-26T12:57:01.281+08:00",
+      "finishedAt": "2026-12-26T12:58:59.560+08:00",
+      "durationMs": 118279.4
+    },
+    "earlierIngress": {
+      "runId": "ingress_20261226_123035",
+      "summaryRelPath": "artifacts/ecommerce-showcase/ingress_20261226_123035/ingress_summary.json",
+      "summarySha256": "d5acd13116d2ccff42877374d0025f1ac884ebea6f1dcc1084afebad9fb983a3",
+      "status": "PASS",
+      "checksPassed": 273,
+      "checksTotal": 273,
+      "startedAt": "2026-12-26T12:30:35.075+08:00",
+      "finishedAt": "2026-12-26T12:31:14.299+08:00",
+      "durationMs": 39223.89
+    },
+    "pitrFailures": [
+      {
+        "runId": "pitr_20261226_114411",
+        "summaryRelPath": "artifacts/ecommerce-showcase/pitr_20261226_114411/pitr_summary.json",
+        "summarySha256": "3db29fda166d319bcc754ddb9e80d16931487180833b50d887e33db73c68c1a3",
+        "status": "FAIL",
+        "checksPassed": 98,
+        "checksTotal": 99
+      },
+      {
+        "runId": "pitr_20261226_115057",
+        "summaryRelPath": "artifacts/ecommerce-showcase/pitr_20261226_115057/pitr_summary.json",
+        "summarySha256": "2db30b74e3102b483c389e77c71424f802890bf361ed19756560baf172184afe",
+        "status": "FAIL",
+        "checksPassed": 98,
+        "checksTotal": 99
+      }
+    ],
+    "recording": {
+      "recordingId": "recording_20261226_131855",
+      "recordedAt": "2026-12-26T13:18:55.274+08:00",
+      "liveRunId": "live_20261226_131855",
+      "liveSummaryRelPath": "artifacts/ecommerce-showcase/live_20261226_131855/live_summary.json",
+      "liveSummarySha256": "b3eb6cf7e891e79f66ab54d0d44d90dd2154646c94e61e96533356feb4c631e7",
+      "manifestRelPath": "artifacts/ecommerce-showcase/recording_20261226_131855/recording_manifest.json",
+      "manifestSha256": "0f3a4c4dc57d59320e7e73b0ee4843d8b1dcbe6090fb1b03d1fb905cb406cbb8",
+      "framesRelPath": "artifacts/ecommerce-showcase/recording_20261226_131855/frames.json",
+      "framesSha256": "12fb2b614fde9fa6e4ccb00f23d17a6e56761137a9973ad33d2bfafa66bdbcea",
+      "rawAnsiRelPath": "artifacts/ecommerce-showcase/recording_20261226_131855/terminal_raw.ansi",
+      "rawAnsiSha256": "900aec81a9f410cad4c940eaa9a72219b7186c8387039c38850a9b4713a28d91"
+    },
+    "docs": [
+      "docs/展示方案/00_预检与订单模型.md",
+      "docs/展示方案/01_并发阶梯与服务端指标.md",
+      "docs/展示方案/02_并发故障与退款重放.md",
+      "docs/展示方案/03_日终对账与PITR.md",
+      "docs/展示方案/04_实时看板与演示流程.md",
+      "docs/展示方案/05_128并发与SQL入口对比.md",
+      "docs/展示方案/06_HTTP监控并发与慢客户端隔离.md",
+      "docs/展示方案/07_录屏脚本与讲稿.md"
+    ]
+  }
+}

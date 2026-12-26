@@ -97,6 +97,7 @@
 //                [--mode kv|sql] [--sql-workload register|dedup|orders]
 //                [--order-plan FILE] [--sql-setup STMT]...
 //                [--sql-verify SQL] [--sql-replay N]
+//                [--sql-ingress-ports I0,I1,...]
 //
 // Exit code: 0 when every operation finished (unknown/failed included, see
 // stats), 2 on argument/fatal I/O errors.
@@ -114,6 +115,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <random>
 #include <sstream>
@@ -184,7 +186,12 @@ void Usage() {
                "                 one row = one logical INSERT, writer index = row_index %% writers,\n"
                "                 request_id = event_id\n"
                "  --sql-verify   read-only SQL query run after the workload; result written to verification.json\n"
-               "  --sql-replay   re-send the first N successful SQL writes with the same request_id (dedup check)\n");
+               "  --sql-replay   re-send the first N successful SQL writes with the same request_id (dedup check)\n"
+               "  --sql-ingress-ports  optional comma-separated SQL endpoint ports matching --ports (one per node,\n"
+               "                 each different from the node's --ports entry). Leader discovery/QueryStats stays\n"
+               "                 on --ports; SQL RPCs (--sql-setup, writes/readers, --sql-replay, --sql-verify)\n"
+               "                 use a second transport to these ports and result/observation \"port\" records\n"
+               "                 the SQL endpoint used. Requires --mode sql\n");
 }
 
 auto ParseInt64(const std::string &text, int64_t *out) -> bool {
@@ -203,6 +210,7 @@ auto ParseInt64(const std::string &text, int64_t *out) -> bool {
 
 struct Options {
   std::vector<int> ports;
+  std::vector<int> sql_ingress_ports;
   int writers{2};
   int readers{2};
   int ops{100};
@@ -252,6 +260,11 @@ auto ParseOptions(int argc, char **argv, Options *options) -> bool {
     if (arg == "--ports") {
       if (!ParsePorts(value, &options->ports)) {
         std::fprintf(stderr, "chaos-client: invalid --ports value: %s\n", value.c_str());
+        return false;
+      }
+    } else if (arg == "--sql-ingress-ports") {
+      if (!ParsePorts(value, &options->sql_ingress_ports)) {
+        std::fprintf(stderr, "chaos-client: invalid --sql-ingress-ports value: %s\n", value.c_str());
         return false;
       }
     } else if (arg == "--writers") {
@@ -382,6 +395,26 @@ auto ParseOptions(int argc, char **argv, Options *options) -> bool {
     std::fprintf(stderr, "chaos-client: --hosts needs one host per --ports entry (%zu hosts, %zu ports)\n",
                  options->hosts.size(), options->ports.size());
     return false;
+  }
+  if (!options->sql_ingress_ports.empty()) {
+    if (options->mode != "sql") {
+      std::fprintf(stderr, "chaos-client: --sql-ingress-ports requires --mode sql\n");
+      return false;
+    }
+    if (options->sql_ingress_ports.size() != options->ports.size()) {
+      std::fprintf(stderr,
+                   "chaos-client: --sql-ingress-ports needs exactly one port per --ports entry (%zu ingress, "
+                   "%zu main)\n",
+                   options->sql_ingress_ports.size(), options->ports.size());
+      return false;
+    }
+    for (std::size_t i = 0; i < options->ports.size(); i++) {
+      if (options->sql_ingress_ports[i] == options->ports[i]) {
+        std::fprintf(stderr, "chaos-client: --sql-ingress-ports entry %zu equals --ports (%d)\n", i,
+                     options->ports[i]);
+        return false;
+      }
+    }
   }
   if (options->mode == "kv") {
     if (!options->sql_setup.empty() || options->sql_workload != "register" || !options->order_plan.empty() ||
@@ -600,8 +633,10 @@ struct ReaderStats {
 
 struct RunContext {
   ClientTransport *client{nullptr};
+  ClientTransport *sql_client{nullptr};  // optional second transport for --sql-ingress-ports (null => client)
   int node_count{0};
   std::vector<int> ports;
+  std::vector<int> sql_ports;            // SQL endpoint per node for result/observation "port" (empty => ports)
   SharedState shared;
   std::string key;
   int timeout_ms{5000};
@@ -820,7 +855,8 @@ void ExecuteSqlRetrying(RunContext *ctx, const SqlRequest &request, int64_t dead
     }
     out->attempts++;
     SqlReply reply;
-    const bool transport_ok = ctx->client->SqlQuery(leader, request, &reply);
+    ClientTransport *sql_client = ctx->sql_client != nullptr ? ctx->sql_client : ctx->client;
+    const bool transport_ok = sql_client->SqlQuery(leader, request, &reply);
     if (transport_ok) {
       out->node = leader;
       out->term = reply.term;
@@ -874,7 +910,7 @@ auto ExecuteSqlOp(RunContext *ctx, const OpSpec &spec) -> OpResult {
   result.end_ns = NowNs();
   result.attempts = call.attempts;
   result.node = call.node;
-  result.port = call.node >= 0 ? ctx->ports[static_cast<std::size_t>(call.node)] : -1;
+  result.port = call.node >= 0 ? ctx->sql_ports[static_cast<std::size_t>(call.node)] : -1;
   result.term = call.term;
   result.ambiguous = call.ambiguous;
   result.error = call.error;
@@ -1132,7 +1168,7 @@ auto ExecuteOrdersRead(RunContext *ctx, int reader_index, int64_t seq, bool is_s
   obs.end_ns = NowNs();
   obs.attempts = call.attempts;
   obs.node = call.node;
-  obs.port = call.node >= 0 ? ctx->ports[static_cast<std::size_t>(call.node)] : -1;
+  obs.port = call.node >= 0 ? ctx->sql_ports[static_cast<std::size_t>(call.node)] : -1;
   obs.term = call.term;
   obs.read_index = static_cast<int64_t>(call.read_index);
   obs.sql_output = call.output;
@@ -1386,10 +1422,24 @@ auto main(int argc, char **argv) -> int {
     }
     TcpClientTransport client{&transport};
 
+    // Optional SQL ingress endpoint: only constructed when --sql-ingress-ports is
+    // given, so the default path keeps a single transport exactly as before.
+    std::unique_ptr<TcpTransport> ingress_transport;
+    std::unique_ptr<TcpClientTransport> ingress_client;
+    if (!options.sql_ingress_ports.empty()) {
+      ingress_transport = std::make_unique<TcpTransport>(options.sql_ingress_ports);
+      for (std::size_t i = 0; i < options.hosts.size(); i++) {
+        ingress_transport->SetPeerAddress(static_cast<int>(i), options.hosts[i], options.sql_ingress_ports[i]);
+      }
+      ingress_client = std::make_unique<TcpClientTransport>(ingress_transport.get());
+    }
+
     RunContext ctx;
     ctx.client = &client;
+    ctx.sql_client = ingress_client.get();
     ctx.node_count = node_count;
     ctx.ports = options.ports;
+    ctx.sql_ports = ingress_client ? options.sql_ingress_ports : options.ports;
     ctx.key = options.key;
     ctx.timeout_ms = options.timeout_ms;
     ctx.op_delay_ms = options.op_delay_ms;

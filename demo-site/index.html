@@ -16,7 +16,8 @@
           从单机 BusTub 出发，用真实进程和专项验证展示：SQL 命令复制、Raft、WAL/快照恢复、动态成员、B+ 树并发，以及它们各自的边界。
         </p>
         <div class="hero-actions">
-          <a class="btn primary" href="#demos">▶ 运行全功能演示</a>
+          <a class="btn primary" href="ecommerce.html">电商并发演示 · 6 幕 / 785 检查 →</a>
+          <a class="btn" href="#demos">▶ 运行全功能演示</a>
           <button class="btn" id="run-demo">▶ 运行数据流演示</button>
           <a class="btn" href="#visuals">看可视化讲解</a>
           <a class="btn" href="#evidence">查看证据</a>
@@ -45,6 +46,16 @@
   </header>
 
   <main>
+    <section id="ecommerce-showcase" class="section" aria-labelledby="ecommerce-showcase-title">
+      <div class="panel accent">
+        <div class="card-label">NEW · 电商并发与故障演示 / STEP 11</div>
+        <h2 id="ecommerce-showcase-title" style="margin: 0 0 8px; font-size: clamp(22px, 3vw, 32px); letter-spacing: -.02em;">电商订单事件：从 220 条并发写入到故障、对账与 PITR</h2>
+        <p style="color: var(--muted); margin: 0 0 14px; max-width: 840px;">独立证据页：真实终端看板帧回放、8 / 32 / 64 并发阶梯、kill -9 leader 与同请求重放、日终对账、SQL 入口 A/B、HTTP 慢客户端隔离。主运行 6/6 幕 PASS、785/785 检查；完整失败证据与硬边界一并展示，不做容量夸大。</p>
+        <a class="btn primary" href="ecommerce.html">▶ 进入电商并发演示 →</a>
+        <span class="demo-server-state" style="margin-left: 10px;">真实 PTY 抓帧回放 · 220 事件 · 单机 WSL2 功能演示</span>
+      </div>
+    </section>
+
     <section id="demos" class="section demo-section">
       <div class="section-head">
         <div>

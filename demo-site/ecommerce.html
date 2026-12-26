@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="BusTub + Raft 电商订单事件并发演示：220 条并发写入、SIGKILL 切主与同请求重放、日终对账与 PITR 硬边界、SQL 入口 A/B、HTTP 慢客户端隔离。所有数字与终端回放均来自真实运行的本地证据。" />
+  <title>电商订单事件 · 从 220 条并发写入到故障、对账与 PITR | BusTub 演示</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2345d6ff'/%3E%3Ctext%20x='32'%20y='43'%20font-family='monospace'%20font-size='28'%20font-weight='700'%20text-anchor='middle'%20fill='%23041018'%3EB%2B%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="ecommerce.css" />
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="index.html" aria-label="返回 BusTub 全功能演示主页">
+        <span class="brand-mark" aria-hidden="true">B+</span>
+        <span class="brand-text"><b>BusTub</b><small>电商并发演示</small></span>
+      </a>
+      <nav class="topnav" aria-label="本页章节">
+        <a href="#flow">数据流</a>
+        <a href="#replay">终端回放</a>
+        <a href="#scale">并发阶梯</a>
+        <a href="#fault">故障重放</a>
+        <a href="#pitr">对账与 PITR</a>
+        <a href="#ingress">入口 A/B</a>
+        <a href="#http">HTTP 隔离</a>
+        <a href="#run">复现</a>
+        <a href="#evidence">证据</a>
+      </nav>
+      <a class="topbar-back" href="index.html">← 主演示页</a>
+    </div>
+  </header>
+
+  <noscript>
+    <div class="wrap noscript-box" role="note">
+      <strong>本页的终端帧回放、图表与证据表需要 JavaScript。</strong>
+      核心结果：全量六幕 <b>6/6 PASS · 785/785 检查</b>（all_20261226_130028，127.93 s）；220 条订单事件，净额 +1,473,623（整数分）；真实终端回放录制于 recording_20261226_131855（独立交互运行 61/61 PASS）。完整数据见
+      <a href="data/ecommerce-showcase.json">data/ecommerce-showcase.json</a>，边界与口播稿见
+      <a href="../docs/展示方案/03_日终对账与PITR.md">方案 03</a>、
+      <a href="../docs/展示方案/07_录屏脚本与讲稿.md">方案 07</a>。
+    </div>
+  </noscript>
+
+  <div class="wrap data-error" id="data-error" role="alert" hidden>
+    <strong>本地数据载入失败。</strong>
+    <span id="data-error-text">请确认 data/ecommerce-showcase.js 与页面在同一目录结构下。</span>
+  </div>
+
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">E-COMMERCE CONCURRENCY · SYSTEM EVIDENCE / STEP 11</div>
+        <h1>电商订单事件<span class="h1-sub">从 220 条并发写入<br />到故障、对账与 PITR</span></h1>
+        <p class="hero-lead">
+          六幕真实脚本，一条可以逐项核对的证据链：并发阶梯、leader 故障与同请求重放、日终对账、SQL 入口 A/B，以及慢客户端下的监控端点隔离。
+        </p>
+        <div class="scope-note"><span class="scope-dot" aria-hidden="true"></span>单机 WSL2 功能演示，不是容量基准。失败与边界照实展示。</div>
+        <div class="hero-actions">
+          <a class="btn primary" href="#replay">▶ 播放真实终端回放</a>
+          <a class="btn" href="#evidence">查看证据链</a>
+          <a class="btn ghost" href="#pitr">先看 PITR 硬边界</a>
+        </div>
+        <div class="badge-row" id="hero-badges" aria-label="主运行摘要">
+          <span class="badge ok">6/6 幕 PASS</span>
+          <span class="badge ok">785/785 检查</span>
+          <span class="badge">220 订单事件</span>
+          <span class="badge mono">all_20261226_130028</span>
+        </div>
+      </div>
+
+      <aside class="hero-card" aria-labelledby="hero-card-title">
+        <div class="hero-card-top">
+          <span class="kicker" id="hero-card-title">PRIMARY RUN · 主证据</span>
+          <span class="status-pill pass">PASS</span>
+        </div>
+        <code class="run-id" id="hero-run-id">all_20261226_130028</code>
+        <div class="hero-stat-grid" id="hero-stat-grid" aria-label="主运行关键数字"></div>
+        <dl class="hero-detail" id="hero-detail"></dl>
+      </aside>
+    </div>
+    <div class="wrap hero-rail-wrap">
+      <div class="hero-rail-label"><span class="kicker">六幕一览</span><span class="rail-rule" aria-hidden="true"></span><span class="kicker">点击跳到对应章节</span></div>
+      <div class="act-rail" id="act-rail" aria-label="六幕结果"></div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+
+    <!-- 01 · 数据流与订单模型 -->
+    <section class="section" id="flow" aria-labelledby="flow-title">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">01 / ORDER EVENT PATH</div>
+          <h2 id="flow-title">一条订单事件，如何穿过系统</h2>
+        </div>
+        <p>先看全局：220 个确定性订单事件，经真实 SQL 客户端并发写入一套本地三节点 Raft 集群，最后必须用真实数据库对账。</p>
+      </div>
+
+      <div class="flow-card">
+        <div class="flow-track" role="list" aria-label="订单事件写入路径">
+          <article class="flow-node" role="listitem">
+            <span class="flow-num">01</span>
+            <span class="flow-icon" aria-hidden="true">SQL</span>
+            <h3>SQL 客户端</h3>
+            <p><code>chaos-client --mode sql</code> 的写 / 读线程，把 220 条订单事件当作普通 <code>INSERT</code> 并发发出。</p>
+            <div class="node-tags"><span>history.jsonl</span><span>reads.jsonl</span></div>
+          </article>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <article class="flow-node" role="listitem">
+            <span class="flow-num">02</span>
+            <span class="flow-icon" aria-hidden="true">RAFT</span>
+            <h3>Raft leader</h3>
+            <p>单组 Raft 接收写请求并复制到多数派。故障幕会 <code>kill -9</code> 当前 leader，由新 leader 接棒。</p>
+            <div class="node-tags"><span>Propose</span><span>多数派</span></div>
+          </article>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <article class="flow-node" role="listitem">
+            <span class="flow-num">03</span>
+            <span class="flow-icon" aria-hidden="true">WAL</span>
+            <h3>WAL / fsync / quorum</h3>
+            <p>日志条目先经复制与落盘再提交；日志字段与 apply 幂等键一起决定恢复后的库状态。</p>
+            <div class="node-tags"><span>WALR / WLS1</span><span>fsync</span></div>
+          </article>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <article class="flow-node" role="listitem">
+            <span class="flow-num">04</span>
+            <span class="flow-icon" aria-hidden="true">APPLY</span>
+            <h3>状态机 apply</h3>
+            <p><code>StateMachineHost</code> 把已提交命令应用到 SQL 状态机；按 <code>(client_id, request_id)</code> 跳过重复。</p>
+            <div class="node-tags"><span>幂等去重</span><span>新 leader no-op</span></div>
+          </article>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <article class="flow-node" role="listitem">
+            <span class="flow-num">05</span>
+            <span class="flow-icon" aria-hidden="true">DB</span>
+            <h3>order_events 真值</h3>
+            <p>最终由真实 <code>bustub-sql-client</code> 执行 24 项数值聚合 + 全表逐行比对，结果必须等于期望账本。</p>
+            <div class="node-tags"><span>COUNT / SUM</span><span>220 行</span></div>
+          </article>
+        </div>
+        <div class="observe-strip" role="note">
+          <span class="observe-tag">观察面</span>
+          <span>客户端 <code>history.jsonl</code> / <code>reads.jsonl</code></span><span class="sep" aria-hidden="true">→</span>
+          <span>每节点真实 <code>/metrics</code></span><span class="sep" aria-hidden="true">→</span>
+          <span>真实 SQL 对账</span><span class="sep" aria-hidden="true">→</span>
+          <b>最终真值 = 数据库对账 + 期望账本</b>
+        </div>
+      </div>
+
+      <div class="ledger-grid">
+        <article class="panel-card ledger-card" aria-labelledby="ledger-title">
+          <div class="chart-head">
+            <h3 id="ledger-title">账本构成 <span class="head-dim">order_events · 220 个事件</span></h3>
+            <span class="run-hint" id="ledger-totals-line">seed 20261226 · smoke</span>
+          </div>
+          <div class="kind-bars" id="kind-bars" aria-label="按订单类型的构成与金额"></div>
+          <p class="chart-note">金额为整数分。毛额 <b id="gross-inline">+1,502,070</b>，退款 <b class="neg" id="refund-inline">−28,447</b>，净额 <b id="net-inline">+1,473,623</b>。退款是交错插入的负金额普通行，不是最后统一追加。</p>
+          <div class="ledger-verified" aria-label="最终对账校验通过">
+            <span><i aria-hidden="true">✓</i>24 项数值聚合</span>
+            <span><i aria-hidden="true">✓</i>220 行全表逐行比对</span>
+            <span><i aria-hidden="true">✓</i>真实 SQL = 期望账本</span>
+          </div>
+        </article>
+
+        <aside class="panel-card ledger-side" aria-labelledby="ledger-side-title">
+          <h3 id="ledger-side-title">净额不是拍脑袋：逐项对到期望账本</h3>
+          <div class="formula" role="group" aria-label="净额公式">
+            <div class="formula-row"><span>毛额 gross</span><b class="pos" id="gross-amount">+1,502,070</b></div>
+            <div class="formula-row"><span>退款 refunds</span><b class="neg" id="refund-amount">−28,447</b></div>
+            <div class="formula-row total"><span>净额 net</span><b id="net-amount">+1,473,623</b></div>
+          </div>
+          <ul class="check-list" aria-label="对账校验项">
+            <li><span>COUNT(*)</span><code>220</code></li>
+            <li><span>SUM(amount)</span><code id="sum-amount">1,473,623</code></li>
+            <li><span>SUM(event_id)</span><code id="sum-event-id">24,310</code></li>
+            <li><span>SUM(order_id)</span><code id="sum-order-id">23,104</code></li>
+            <li><span>refund rows</span><code>20 笔 / −28,447</code></li>
+          </ul>
+          <div class="channel-block">
+            <div class="channel-title"><span class="kicker">渠道构成</span><span class="kicker">按行数</span></div>
+            <div class="channel-stack" id="channel-stack" role="img" aria-label="渠道构成"></div>
+            <div class="channel-legend" id="channel-legend"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 02 · 实时终端看板回放 -->
+    <section class="section" id="replay" aria-labelledby="replay-title">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">02 / LIVE DASHBOARD REPLAY</div>
+          <h2 id="replay-title">终端里的 220 次写入：真实抓帧回放</h2>
+        </div>
+        <p>不是动画模拟。下面每一帧都是一个真实 ASCII 看板整屏：由交互式终端脚本在 PTY 中实时绘出，再从原始 ANSI 字节里解析、去掉控制码得到。</p>
+      </div>
+
+      <div class="replay-grid">
+        <div class="terminal-card" id="terminal-card" data-phase="idle">
+          <div class="terminal-bar">
+            <div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="terminal-title">E-COMMERCE LEDGER · <span id="terminal-recording-id">terminal</span></div>
+            <span class="rec-chip">录制回放 · 非实时</span>
+          </div>
+          <div class="terminal-context" id="terminal-context">真实终端帧回放（加载中…，非实时）</div>
+          <div class="terminal-screen-wrap" tabindex="0" role="region" aria-label="真实终端帧回放画面，可横向滚动">
+            <pre class="terminal-screen" id="terminal-screen" aria-label="真实终端看板整屏帧">正在载入真实录制帧…</pre>
+          </div>
+          <div class="terminal-statusbar">
+            <span class="phase-pill" id="terminal-phase">—</span>
+            <span id="terminal-frame-status">等待数据</span>
+            <span class="spacer"></span>
+            <span class="mono-dim" id="terminal-t"></span>
+          </div>
+          <div class="terminal-progress">
+            <span>写入确认</span>
+            <div class="bar" aria-hidden="true"><span id="terminal-progress-fill"></span></div>
+            <span class="progress-label" id="terminal-progress-label">— / 220</span>
+          </div>
+          <div class="replay-controls" role="group" aria-label="终端帧回放控制">
+            <button class="btn primary" id="replay-toggle" type="button" aria-pressed="false">▶ 从头回放</button>
+            <button class="icon-btn" id="replay-prev" type="button" aria-label="上一帧" title="上一帧">⏮</button>
+            <button class="icon-btn" id="replay-next" type="button" aria-label="下一帧" title="下一帧">⏭</button>
+            <input type="range" id="replay-slider" min="0" max="0" step="1" value="0" aria-label="回放帧位置" />
+            <label class="speed-label" for="replay-speed">速度</label>
+            <select id="replay-speed" aria-label="回放速度">
+              <option value="0.5">0.5× 慢放</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+            <span class="speed-note" id="replay-speed-note">1× ≈ 0.9 s/帧</span>
+          </div>
+          <div class="terminal-caption">
+            真实终端帧回放（录制于 <span id="terminal-recorded-at">—</span>，非实时）。这是对 <code>frames.json</code> 中离散采样帧的回放，帧间并非连续时间；原始 ANSI 字节保留在 <code>terminal_raw.ansi</code>，可重新解析。
+          </div>
+        </div>
+
+        <aside class="replay-side">
+          <div class="panel-card side-card">
+            <div class="side-head">
+              <div>
+                <span class="kicker">主运行读数（独立于本次回放录制）</span>
+                <code class="side-run" id="replay-live-run-id">live</code>
+              </div>
+              <span class="status-pill pass" id="replay-live-status">PASS</span>
+            </div>
+            <div class="mini-stats" id="replay-stats"></div>
+            <p class="side-foot" id="replay-source-note"></p>
+          </div>
+
+          <div class="callout amber" id="replay-final-note"></div>
+          <div class="callout blue" id="replay-sum-note"></div>
+
+          <div class="panel-card recording-facts">
+            <div class="side-head">
+              <div><span class="kicker">本次回放录制</span><strong id="recording-facts-title">独立交互实跑</strong></div>
+              <span class="status-pill pass" id="recording-facts-status">VALID</span>
+            </div>
+            <dl class="fact-grid" id="recording-facts"></dl>
+            <div class="source-links" id="recording-links"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 03 · 并发阶梯 -->
+    <section class="section" id="scale" aria-labelledby="scale-title">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">03 / CONCURRENCY LADDER</div>
+          <h2 id="scale-title">8 → 32 → 64 线程：墙钟更短，单次写延迟却更高</h2>
+        </div>
+        <p>同一份 220 事件计划，三档并发的功能结果全部一致；数字只描述这次短负载，不拿来外推容量或 SLA。</p>
+      </div>
+
+      <div class="meta-row">
+        <span class="status-pill pass">3/3 档 PASS</span>
+        <span class="meta-text" id="scale-meta"></span>
+      </div>
+
+      <div class="chart-grid">
+        <article class="panel-card chart-card" aria-labelledby="scale-wall-title">
+          <div class="chart-head">
+            <h3 id="scale-wall-title">负载墙钟 <span class="head-dim">越低越短 · ms</span></h3>
+            <span class="run-hint">op-delay 10 ms · 220 events</span>
+          </div>
+          <div class="hbar-chart" id="scale-wall-bars" aria-label="三档负载墙钟"></div>
+          <p class="chart-note" id="scale-wall-note"></p>
+        </article>
+
+        <article class="panel-card chart-card" aria-labelledby="scale-lat-title">
+          <div class="chart-head">
+            <h3 id="scale-lat-title">写延迟分位 <span class="head-dim">每次成功写入 · ms</span></h3>
+            <span class="run-hint">nearest-rank · n=220 · 不插值</span>
+          </div>
+          <div class="latency-grid" id="scale-latency-grid" aria-label="三档写延迟 p50 p95 p99"></div>
+          <p class="chart-note" id="scale-latency-note"></p>
+        </article>
+      </div>
+
+      <div class="table-wrap" id="scale-table"></div>
+      <p class="section-footnote">
+        读法：三档都完成 220/220 写入、0 次写重试、读者观测全部 ok，三节点最终 <code>commit = applied = 222</code>、<code>apply_lag = 0</code>。
+        并发从 8 升到 64，墙钟变短，但 p50 / p99 变大——“排空更快”和“单次更慢”同时成立；这不是吞吐上限测量。
+      </p>
+    </section>
+
+    <!-- 04 · 并发故障与退款重放 -->
+    <section class="section" id="fault" aria-labelledby="fault-title">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">04 / FAULT &amp; SAME-REQUEST REPLAY</div>
+          <h2 id="fault-title">写到一半 kill -9 leader：220 行不能多，也不能少</h2>
+        </div>
+        <p>64 个客户端线程执行 220 个订单事件，在约三分之一进度时对当前 leader 注入 SIGKILL；随后验证重试、重放、重启收敛与全表对账。</p>
+      </div>
+
+      <div class="fault-facts" id="fault-facts" aria-label="故障幕关键数字"></div>
+
+      <div class="fault-grid">
+        <ol class="timeline" id="fault-timeline" aria-label="故障与恢复时间线"></ol>
+        <aside class="fault-side">
+          <div class="panel-card cluster-card">
+            <div class="chart-head">
+              <h3>最终集群状态 <span class="head-dim">真实 /metrics</span></h3>
+              <span class="status-pill pass">CONVERGED</span>
+            </div>
+            <div id="fault-cluster"></div>
+            <div class="cluster-meta" id="fault-cluster-meta"></div>
+          </div>
+          <div class="panel-card accounting-card">
+            <div class="chart-head">
+              <h3>日志条目 ≠ 数据库行</h3>
+              <span class="run-hint">log accounting</span>
+            </div>
+            <div id="fault-accounting"></div>
+            <p class="account-note" id="fault-readers-note"></p>
+          </div>
+        </aside>
+      </div>
+      <p class="section-footnote">
+        口径：重试与重放都复用同一个 <code>(client_id, request_id, sql)</code>，不是“新请求号 + 旧主键”；apply 端按 <code>(client_id, request_id)</code> 去重。日志条目多于 220 不代表重复行，最终真值由真实数据库聚合与全表逐行比对给出。
+      </p>
+    </section>
+
+    <!-- 05 · 日终对账与 PITR -->
+    <section class="section" id="pitr" aria-labelledby="pitr-title">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">05 / RECONCILIATION &amp; PITR</div>
+          <h2 id="pitr-title">日终发现 5 条脏数据：恢复到 index 162 之后呢？</h2>
+        </div>
+        <p>先用真实 SQL 注入 5 条错误订单把库“弄脏”，再用归档的 WAL + 快照把独立恢复节点拉回干净基线；原集群保持不变。</p>
+      </div>
+
+      <div class="hard-limit" role="note" aria-labelledby="hard-limit-title">
+        <div class="hard-limit-icon" aria-hidden="true">!</div>
+        <div class="hard-limit-body">
+          <div class="kicker">硬边界 / MUST READ</div>
+          <h3 id="hard-limit-title">完整 220 事件 PITR：本构建不支持，失败证据原样保留</h3>
+          <div id="pitr-hard-limit-copy">
+            <p>完整 220 事件计划在本构建归档阶段失败（两次独立尝试均为 FAIL 98/99，<code>Tuple ID out of range</code>）。PITR 幕只演示前 160 个事件，不是 220 事件恢复成功。</p>
+          </div>
+          <div class="failure-chips" id="pitr-failure-chips"></div>
+          <details class="failure-details">
+            <summary>查看两条失败运行的原始检查 detail 与证据链接</summary>
+            <div id="pitr-failure-details"></div>
+          </details>
+        </div>
+      </div>
+
+      <div class="pitr-band" id="pitr-band" aria-label="PITR 索引与事件流示意"></div>
+
+      <div class="stage-grid" id="pitr-stages" aria-label="对账与 PITR 四个状态"></div>
+
+      <div class="pitr-notes" id="pitr-notes"></div>
+    </section>
+
+    <!-- 06 · SQL 入口 A/B -->
+    <section class="section" id="ingress" aria-labelledby="ingress-title">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">06 / SQL INGRESS A/B</div>
+          <h2 id="ingress-title">64 / 128 并发：主入口 vs SQL ingress，不宣布赢家</h2>
+        </div>
+        <p>同一套客户端并发负载，分别把 SQL 流量发到主入口和 ingress 监听；功能结果全部一致，墙钟顺序却在两次运行之间翻转。</p>
+      </div>
+
+      <div class="verdict" id="ingress-verdict" role="note"></div>
+
+      <div class="ab-grid">
+        <article class="panel-card ab-card" id="ingress-primary-card" aria-label="本次主运行入口对比"></article>
+        <article class="panel-card ab-card earlier-card" id="ingress-earlier-card" aria-label="前次独立运行入口对比"></article>
+      </div>
+
+      <div class="panel-card" aria-labelledby="ingress-results-title">
+        <div class="chart-head">
+          <h3 id="ingress-results-title">功能结果：四组臂 × 档全部 PASS <span class="head-dim">数字仅描述本次</span></h3>
+          <span class="run-hint" id="ingress-results-hint"></span>
+        </div>
+        <div class="table-wrap flat" id="ingress-results"></div>
+      </div>
+
+      <div class="ab-notes" id="ingress-notes"></div>
+    </section>
+
+    <!-- 07 · HTTP 监控隔离附录 -->
+    <section class="section" id="http" aria-labelledby="http-title">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">07 / HTTP ISOLATION APPENDIX</div>
+          <h2 id="http-title">慢客户端占住连接时，/healthz 还活着吗？</h2>
+        </div>
+        <p>独立实验进程 <code>http-experiment-server</code> 上的功能隔离验证：慢请求头、慢读响应体，都不应拖住监控探针。</p>
+      </div>
+
+      <div class="http-boundary" role="note">
+        <span class="status-pill amber">独立 harness</span>
+        <span>不接 Raft / WAL / S3 · 不测 SQL 查询并发 · 不是容量或 SLA 结论</span>
+        <span class="http-meta" id="http-meta"></span>
+      </div>
+
+      <div class="http-grid">
+        <article class="panel-card http-card" aria-labelledby="http-probe-title">
+          <div class="chart-head">
+            <h3 id="http-probe-title">slow-probe <span class="head-dim">半截请求头占住慢连接时，/healthz 探针成功率</span></h3>
+          </div>
+          <p class="card-lead">blocking 对照与 epoll，各 3 个 trial × 每 trial 10 次探针，单次 1 s 超时；总 30 次持锁期探针 + 9 次恢复期探针。</p>
+          <div id="http-probe-compare"></div>
+          <p class="chart-note" id="http-probe-foot"></p>
+        </article>
+
+        <article class="panel-card http-card" aria-labelledby="http-reader-title">
+          <div class="chart-head">
+            <h3 id="http-reader-title">slow-reader <span class="head-dim">16 个只发请求、不读响应的 /blob 客户端</span></h3>
+          </div>
+          <div id="http-reader-body"></div>
+          <p class="chart-note" id="http-reader-foot"></p>
+        </article>
+      </div>
+
+      <div class="caveat-line">
+        <strong>边界：</strong>该幕是独立 <code>http-experiment-server</code>（自有 I/O 后端）的功能隔离实验，不证明电商 SQL 路径的容量；并且这次 HTTP 运行期间，同一 WSL2 主机上还有另一个 128 客户端 SQL 基准并发执行，绝对延迟按原样保留，不作排名。slow-reader 只测 epoll（blocking 是 Phase 0 病态基线）；slow-probe 的 blocking 0/30 是预期病态对照，不是整幕失败。
+      </div>
+      <details class="raw-caveats">
+        <summary>原始英文 caveats（来自 isolation_summary.json）</summary>
+        <ul id="http-caveats"></ul>
+      </details>
+    </section>
+
+    <!-- 08 · 自己跑 -->
+    <section class="section" id="run" aria-labelledby="run-title">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">08 / RUN IT YOURSELF</div>
+          <h2 id="run-title">复制一条命令，在自己机器上重跑</h2>
+        </div>
+        <p>以下命令都在仓库根目录的 WSL2 / Linux 终端执行。只需要 Python 3 标准库；集群二进制使用仓库已有 <code>build-linux/bin/</code>。</p>
+      </div>
+
+      <div class="run-grid">
+        <div class="cmd-list">
+          <div class="cmd-card">
+            <div class="cmd-top"><span class="cmd-title">全量六幕 · CI 模式（约 2 分钟）</span><button class="copy-btn" type="button" data-copy="python3 scripts/demo/showcase_ecommerce.py --ci">复制</button></div>
+            <div class="cmd-note">stdout 恰好一行紧凑 JSON；退出码 0 当且仅当六幕全部 PASS。本页主证据即来自它。</div>
+            <code class="cmd-code">python3 scripts/demo/showcase_ecommerce.py --ci</code>
+          </div>
+          <div class="cmd-card">
+            <div class="cmd-top"><span class="cmd-title">交互式逐幕演示 · 需要 TTY</span><button class="copy-btn" type="button" data-copy="python3 scripts/demo/showcase_ecommerce.py --pace">复制</button></div>
+            <div class="cmd-note">每幕结束后等待 Enter；适合现场讲。没有 TTY 时请改用 <code>--ci</code>。</div>
+            <code class="cmd-code">python3 scripts/demo/showcase_ecommerce.py --pace</code>
+          </div>
+          <div class="cmd-card">
+            <div class="cmd-top"><span class="cmd-title">只跑实时看板（CI 输出）</span><button class="copy-btn" type="button" data-copy="python3 scripts/demo/showcase_ecommerce.py --ci --acts live">复制</button></div>
+            <div class="cmd-note">单独跑第一幕；交互式终端看板本身可用 <code>scripts/demo/showcase_ecommerce_live.py --op-delay-ms 160</code>。</div>
+            <code class="cmd-code">python3 scripts/demo/showcase_ecommerce.py --ci --acts live</code>
+          </div>
+          <div class="cmd-card">
+            <div class="cmd-top"><span class="cmd-title">查看六幕清单（不运行）</span><button class="copy-btn" type="button" data-copy="python3 scripts/demo/showcase_ecommerce.py --list">复制</button></div>
+            <div class="cmd-note">列出六幕、别名与所需脚本；不创建任何运行目录。</div>
+            <code class="cmd-code">python3 scripts/demo/showcase_ecommerce.py --list</code>
+          </div>
+          <div class="cmd-card">
+            <div class="cmd-top"><span class="cmd-title">重新录制真实终端帧（PTY）</span><button class="copy-btn" type="button" data-copy="python3 scripts/demo/record_ecommerce_demo.py --op-delay-ms 160">复制</button></div>
+            <div class="cmd-note">在 <code>artifacts/ecommerce-showcase/</code> 下生成新的 <code>recording_&lt;时间戳&gt;/</code>；本页这次录制耗时约 20 秒。</div>
+            <code class="cmd-code">python3 scripts/demo/record_ecommerce_demo.py --op-delay-ms 160</code>
+          </div>
+          <div class="cmd-card">
+            <div class="cmd-top"><span class="cmd-title">校验真实证据并重新生成页面数据</span><button class="copy-btn" type="button" data-copy="python3 scripts/demo/build_ecommerce_site_data.py --require-recording">复制</button></div>
+            <div class="cmd-note">校验主运行、失败 PITR 证据与最新有效录制，写出 <code>data/ecommerce-showcase.json</code> 和 <code>.js</code>；任一项不通过则非零退出。</div>
+            <code class="cmd-code">python3 scripts/demo/build_ecommerce_site_data.py --require-recording</code>
+          </div>
+        </div>
+
+        <aside class="run-side">
+          <div class="panel-card prereq-card">
+            <span class="kicker">开始之前</span>
+            <h3>环境与前提</h3>
+            <ul class="bullet-list">
+              <li>Linux / WSL2，仓库根目录执行；脚本只依赖 Python 3 标准库。</li>
+              <li><code>build-linux/bin/</code> 下已有 <code>bustub-replica</code>、<code>bustub-sql-client</code>、<code>chaos-client</code>、<code>raftctl</code>、<code>bustub-pitr</code>；缺二进制的错误会明确报出，不会伪造结果。</li>
+              <li>演示会起临时三节点本地集群与空闲回环端口；录制与 <code>--pace</code> 需要终端；跑完检查没有残留进程和端口。</li>
+              <li>运行产物写到 <code>artifacts/ecommerce-showcase/</code>，默认不修改任何已有运行目录。</li>
+            </ul>
+          </div>
+          <div class="panel-card docs-card">
+            <span class="kicker">深入每一步</span>
+            <h3>展示方案 00–07</h3>
+            <ul class="doc-links">
+              <li><a href="../docs/展示方案/00_预检与订单模型.md">00 · 预检与订单模型</a><span>order_events 表结构、220 事件 smoke 档与期望账本</span></li>
+              <li><a href="../docs/展示方案/01_并发阶梯与服务端指标.md">01 · 并发阶梯与服务端指标</a><span>8 / 32 / 64 线程、延迟分位与 /metrics 增量</span></li>
+              <li><a href="../docs/展示方案/02_并发故障与退款重放.md">02 · 并发故障与退款重放</a><span>kill -9 leader、同请求重试与 160 次重放去重</span></li>
+              <li><a href="../docs/展示方案/03_日终对账与PITR.md">03 · 日终对账与 PITR</a><span>160 事件前缀恢复、错误批次与 220 事件完整恢复失败证据</span></li>
+              <li><a href="../docs/展示方案/04_实时看板与演示流程.md">04 · 实时看板与演示流程</a><span>终端看板数据来源、六幕总编排与 PTY 抓帧</span></li>
+              <li><a href="../docs/展示方案/05_128并发与SQL入口对比.md">05 · 128 并发与 SQL 入口对比</a><span>主入口 / ingress 的 A/B 矩阵与“为什么不下结论”</span></li>
+              <li><a href="../docs/展示方案/06_HTTP监控并发与慢客户端隔离.md">06 · HTTP 监控并发与慢客户端隔离</a><span>blocking vs epoll、slow-probe 与 slow-reader</span></li>
+              <li><a href="../docs/展示方案/07_录屏脚本与讲稿.md">07 · 录屏脚本与讲稿</a><span>录屏命令、3–6 分钟分镜口播稿、实测录制统计与录后清单</span></li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 09 · 证据与边界 -->
+    <section class="section" id="evidence" aria-labelledby="evidence-title">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">09 / EVIDENCE &amp; LIMITS</div>
+          <h2 id="evidence-title">证据链与必须保留的边界</h2>
+        </div>
+        <p>结果只从本工作树里真实运行写出的 summary JSON 读取、校验、聚合；失败运行同样是证据的一部分。</p>
+      </div>
+
+      <div class="evidence-grid">
+        <div class="table-wrap" id="evidence-table"></div>
+        <aside class="panel-card limits-card" aria-labelledby="limits-title">
+          <span class="kicker">读数前先看</span>
+          <h3 id="limits-title">六条边界，一条都不能省</h3>
+          <ul class="limits-list">
+            <li><strong>不是容量基准。</strong>单机 WSL2、220 个事件、亚秒到秒级短负载；墙钟、延迟、吞吐只描述本次，不能外推吞吐上限、RTO 上限或 SLA。</li>
+            <li><strong>最终真值 = 数据库 + 账本。</strong>每进程 final 只是本地最后一次观测：主运行 <code>live_20261226_130034</code> 中 <code>p1/r0</code> final COUNT = 219，而真实 SQL 对账为 220。</li>
+            <li><strong>SUM 不单调。</strong>退款是交错的负金额 INSERT，<code>SUM(amount)</code> 允许下降；只校验每位读者 COUNT 非降，以及最终数据库聚合与全表行集。</li>
+            <li><strong>PITR 只恢复 160 事件前缀。</strong>完整 220 事件在本构建归档阶段失败（两次 FAIL 98/99，<code>Tuple ID out of range</code>）；恢复需要改核心源码，本任务未改。</li>
+            <li><strong>入口 A/B 不判胜负。</strong>四组功能全 PASS，但单样本墙钟方向翻转：前次两档 ingress 更快，本次 128 档 main 更快；没有新增专用 ingress 计数器。</li>
+            <li><strong>HTTP 隔离是独立实验。</strong><code>http-experiment-server</code> 不接 Raft / WAL / S3；该次运行同机还有并发 SQL 负载。它证明 HTTP I/O 层的功能隔离，不证明 SQL 路径容量。</li>
+          </ul>
+        </aside>
+      </div>
+
+      <div class="panel-card provenance-card">
+        <div class="chart-head">
+          <h3>数据来源与生成方式</h3>
+          <span class="run-hint" id="provenance-meta"></span>
+        </div>
+        <div class="source-links" id="extra-evidence-links"></div>
+        <p class="provenance-note">
+          本页只读取本地静态文件 <code>data/ecommerce-showcase.js</code>（与 <code>data/ecommerce-showcase.json</code> 同内容），不访问网络、不依赖 CDN / 外部字体 / 第三方库。
+          所有数值由 <a href="../scripts/demo/build_ecommerce_site_data.py">build_ecommerce_site_data.py</a> 从真实 summary JSON 校验后写入；任意必填状态或关键字段不符，生成器直接失败且不写文件。
+        </p>
+        <p class="provenance-note local-note">
+          <strong>本地产物说明：</strong>交付时 <code>artifacts/ecommerce-showcase/</code> 与 <code>docs/展示方案/</code> 是当前工作树中的本地文件（未随既有提交入库）。若要分享或部署本页，请把 <code>demo-site/</code>、<code>docs/展示方案/</code> 与 <code>artifacts/ecommerce-showcase/</code> 中对应运行目录一并打包；只复制 <code>demo-site/</code> 时页面图表仍可离线渲染，但证据原文链接会失效。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <div class="footer-brand"><span class="brand-mark small" aria-hidden="true">B+</span><b>BusTub · 电商并发演示</b></div>
+        <p class="footer-note">只展示可以核对的数字，包括不通过的实验与不能越过的边界。</p>
+        <p class="footer-meta" id="footer-meta"></p>
+      </div>
+      <div class="footer-links">
+        <a href="#top" id="back-to-top">回到顶部 ↑</a>
+        <a href="index.html">← 返回全功能演示主页</a>
+        <a href="../docs/展示方案/07_录屏脚本与讲稿.md">录屏脚本与讲稿</a>
+        <a href="data/ecommerce-showcase.json">数据 JSON</a>
+        <a href="../scripts/demo/showcase_ecommerce.py">总编排脚本</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="data/ecommerce-showcase.js"></script>
+  <script src="ecommerce.js"></script>
+</body>
+</html>

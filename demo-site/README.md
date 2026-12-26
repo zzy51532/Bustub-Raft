@@ -2,6 +2,22 @@
 
 `demo-site/` 是仓库的浏览器展示页：前半部分保留数据流、证据指标、28 崩溃点矩阵、PITR 示意、故障语义与边界；新增 **00 / DEMO LAUNCHER** 区块，把 `scripts/demo/` 的七套演示脚本直接接进页面。
 
+## 电商并发演示页（ecommerce.html）
+
+`ecommerce.html` 是独立的电商并发证据页（`ecommerce.css`、`ecommerce.js`、`data/ecommerce-showcase.js` / `.json`），不依赖运行按钮或 `/api/*`：直接双击 `ecommerce.html`，或在仓库根目录 `python3 -m http.server 8080` 后打开 `http://127.0.0.1:8080/demo-site/ecommerce.html` 均可。首页 hero 与 `#ecommerce-showcase` 卡片提供入口。
+
+- 内容：订单事件数据流与 220 事件账本、真实 PTY 终端看板帧回放、8/32/64 并发阶梯、`kill -9` leader 与同请求重放、日终对账与 PITR 硬边界（完整 220 事件在本构建失败，仅演示 160 事件前缀，失败证据保留）、SQL 入口 A/B（功能全 PASS，性能不下结论）、HTTP 慢客户端隔离（独立 harness）。页面不访问网络，不依赖 CDN / 外部字体 / 第三方库。
+- 数据：`data/ecommerce-showcase.json` 与 `.js` 同内容，由 `scripts/demo/build_ecommerce_site_data.py` 从 `artifacts/ecommerce-showcase/` 真实 summary JSON 校验后生成；任一项状态或关键字段不符，生成器非零退出。
+- 重新录制真实终端帧并更新页面数据（WSL2，仓库根目录）：
+
+  ```bash
+  python3 scripts/demo/record_ecommerce_demo.py --op-delay-ms 160
+  python3 scripts/demo/build_ecommerce_site_data.py --require-recording
+  ```
+
+- 本次录制：`artifacts/ecommerce-showcase/recording_20261226_131855/`（真实交互运行 `live_20261226_131855`，PASS 61/61；会话 20.06 s，去重 28 个整屏，回放嵌入 14 帧；原始 ANSI、去控制码帧与 manifest 均已保存）。不生成 MP4：录屏交付物是 PTY 原始 ANSI + 页面可播放的真实帧回放。
+- 文件：`ecommerce.html`、`ecommerce.css`、`ecommerce.js`、`data/ecommerce-showcase.js`、`data/ecommerce-showcase.json`、`scripts/demo/build_ecommerce_site_data.py`、`scripts/demo/record_ecommerce_demo.py`、`docs/展示方案/07_录屏脚本与讲稿.md`。主证据来自 `all_20261226_130028`（6/6 幕、785/785 检查、127.93 s）。
+
 ## 七套演示
 
 | 套件 | 脚本 | 本次实测 | 性质 |
