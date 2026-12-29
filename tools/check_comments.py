@@ -36,6 +36,19 @@ RE_CTOR_START = re.compile(r"^  (?:explicit\s+)?[A-Z][A-Za-z0-9_]*\(")
 RE_DTOR = re.compile(r"^  ~[A-Z][A-Za-z0-9_]*\s*\([^;]*\)[^;]*[;{]\s*$")
 RE_PUBLIC = re.compile(r"^\s*public\s*:")
 RE_NONPUBLIC = re.compile(r"^\s*(private|protected)\s*:")
+RE_PROCESS_LABEL = re.compile(
+    r"(?<![A-Za-z0-9])(?:C15-[0-9A-Za-z]+|S5[a-e]|P1-S\d+|P0-\d+[a-z]?|P1-\d+[a-z]?|P2a|P3(?:-B)?|"
+    r"P4[abc]?|Phase\s+[0-9A-Z]+|方向一|docs/整合|doc\s?\d+|R-(?:INV|SNAP|TH)-\d+|"
+    r"W[1-4](?![0-9A-Za-z])|M[1-6](?![0-9A-Za-z])|B6|T0[56]|T18|C[2-7](?![0-9A-Za-z_]))")
+RE_STRING = re.compile(r'"(?:\\.|[^"\\])*"')
+SELF_DEV_PREFIXES = (
+    "src/replication/",
+    "src/include/replication/",
+    "src/bustub_replica/",
+    "src/include/bustub_replica/",
+    "test/replica/",
+    "test/recovery/",
+)
 RULES = {
     "R1": "trailing whitespace",
     "R2": "missing space after //",
@@ -46,6 +59,7 @@ RULES = {
     "R7": "`/////` separator (use `// ---- title ----`)",
     "R8": "missing space between CJK and latin",
     "R9": "missing file banner `//===`",
+    "R10": "internal process label in comment (rewrite semantically; keep crash point IDs)",
 }
 
 
@@ -65,6 +79,8 @@ def walk(paths):
 def check_file(path, text):
     issues = []
     lines = text.split("\n")
+    rel = os.path.relpath(path, ROOT).replace("\\", "/")
+    check_process_labels = rel.startswith(SELF_DEV_PREFIXES)
     if not any(RE_BANNER.match(l) for l in lines[:12]):
         issues.append((1, "R9", "缺文件头 banner"))
     in_public = False
@@ -88,6 +104,19 @@ def check_file(path, text):
         probe = RE_PATH_TOKEN.sub(" ", line) if stripped.startswith("//") else line
         if stripped.startswith("//") and RE_CJK_LATIN.search(probe):
             issues.append((i, "R8", ""))
+        if check_process_labels:
+            comment_part = ""
+            if stripped.startswith("//"):
+                comment_part = stripped
+            elif stripped.startswith("*") or stripped.startswith("/*"):
+                comment_part = stripped
+            else:
+                no_strings = RE_STRING.sub('""', line)
+                slash = no_strings.find("//")
+                if slash >= 0:
+                    comment_part = no_strings[slash:]
+            if comment_part and RE_PROCESS_LABEL.search(comment_part):
+                issues.append((i, "R10", ""))
         if path.endswith(".h"):
             if RE_PUBLIC.match(line):
                 in_public = True
