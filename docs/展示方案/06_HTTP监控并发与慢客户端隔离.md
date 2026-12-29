@@ -1,6 +1,8 @@
 # 06 HTTP 监控并发与慢客户端隔离
 
-> 本文记录极简电商演示 **Step 10（HTTP 监控并发与慢客户端隔离附录）** 的脚本口径、复现方式、实测结果与边界。
+> **生成器更新说明（2026-12-29）：** 下文“同机另有 128 客户端 SQL 基准并发执行”的一次性现场说明只对 2026-12-26 历史运行与既有静态站点快照有效。现行 `showcase_http_isolation.py` 已不再把该现场写进每次运行的永久 `CAVEATS`；新运行只保留实测的 `environment.loadavg_start/end` 环境字段。历史 `demo-site/data/` 快照不重写。
+
+> 本文记录极简电商演示 **Act 6/6（HTTP 监控并发与慢客户端隔离附录；早期开发阶段为 Step 10）** 的脚本口径、复现方式、实测结果与边界。
 > 结论先行：新增单命令脚本 [showcase_http_isolation.py](../../scripts/demo/showcase_http_isolation.py) 只调用既有已验证 harness [http_server_bench.py](../../scripts/linux/http_server_bench.py)，在一个新证据目录里完成两类**真实**隔离场景。主运行 **PASS 10/10**（退出码 0，总耗时 42.193 s）：`slow-probe` 的 `blocking` 对照复现了监控饥饿（持住慢客户端 A 时 `/healthz` 探针 **0/30** 成功、30 次均 1 s 客户端超时；A 关闭后恢复 9/9），`epoll` 在 A 持续打开期间 **30/30** 成功（成功延迟 p50 **0.115 ms**、p99/max **0.407 ms**），关闭后恢复 9/9；`slow-reader`（epoll）在 16 个不读取 `/blob` 的慢客户端被持住时 `/healthz` **60/60** 成功（p50 **0.104 ms**、p95 **0.384 ms**、p99/max **77.284 ms**），全部 3 次试验的探针都先于写超时开始，48/48 慢读连接被服务端截断并释放（0 个读完整 8 MiB），打开 fd 从 during 峰值 **22** 回落到 after **6**（idle=6），恢复探针 9/9 成功。独立 `--ci` 复跑 `http_20261226_122731` 同样 **PASS 10/10**。
 >
 > **必须如实说明的边界**：这里的服务端是独立实验进程 `http-experiment-server`（固定路由 `HttpServer`，不接 Raft/WAL/S3），**不是**电商三节点集群本身；因此它证明的是 HTTP I/O 层“慢客户端占住连接时 `/healthz` 仍可响应、慢读连接会被写超时截断并回收”的**功能隔离**，不是电商 SQL/业务接口的容量基准或吞吐排名。`blocking` 的 0/30 是 Phase 0 病态对照的预期结果，不是“产品通过”；整体 PASS 的含义是 **epoll 隔离成立 + blocking 对照有效 + slow-reader 回收完成**。本次运行期间同一台 WSL2 主机上还有另一路 128 客户端 SQL 基准在并发执行，下面的绝对延迟按原样记录、未做洁净机房外推。

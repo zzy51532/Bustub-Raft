@@ -1,6 +1,6 @@
 # 03 日终对账与 PITR
 
-> 本文记录极简电商演示 **Step 8（日终对账 + “错误批次 → PITR 恢复”收尾幕）** 的脚本口径、复现方式、实测结果与边界。
+> 本文记录极简电商演示 **Act 4/6（日终对账 + “错误批次 → PITR 恢复”收尾幕；早期开发阶段为 Step 8）** 的脚本口径、复现方式、实测结果与边界。
 > 结论先行：新增单命令脚本 [showcase_ecommerce_pitr.py](../../scripts/demo/showcase_ecommerce_pitr.py) 在真实本地 WSL2 三节点集群上完成 **错误批次前快照归档 → 快照后注入 5 条错误事件 → `bustub-pitr` 按目标 index 恢复 → 独立恢复节点 SQL 对账 → 原集群未被原地回滚** 的闭环；主运行 **PASS 203/203**（耗时 30.1 s），独立重复运行同为 **PASS 203/203**。160 条计划内子集事件经对账：基线 `COUNT=160 / SUM(amount)=982345 / SUM(event_id)=12880 / SUM(order_id)=12154 / 退款 14 条、-10326`；错误批次后 `COUNT=165 / SUM(amount)=1160121 / SUM(event_id)=57895 / SUM(order_id)=57669 / 退款 15 条、-88103`；恢复节点回到基线全部数值且逐行等于计划子集、5 个错误 event_id 全部不存在；原三节点集群从自身数据目录重启后仍为 165 条（PITR 产出一个**恢复节点/数据库**，不是对原集群的自动回滚）。
 >
 > **必须如实说明的边界**：**完整 220 事件方案在“恢复”环节不可行**。全量 220 事件尝试（保留于 [pitr_20261226_114411](../../artifacts/ecommerce-showcase/pitr_20261226_114411/pitr_summary.json) 与 [pitr_20261226_115057](../../artifacts/ecommerce-showcase/pitr_20261226_115057/pitr_summary.json)）在活集群上通过 98/99 项检查（220 条基线、225 条错误状态、各 27/27 对账查询全部正确），唯一失败是 `bustub-replica --archive-now` 重开 215 行快照世代时以 `rc=-6` 中止并报 `bustub::Exception: Tuple ID out of range`。单节点探针表明本构建的 SQL 快照恢复 / WAL 尾部回放在 `order_events` 约 186 行以上（一个 BusTub table-heap page 边界）必然失败，**不改核心源码就无法恢复 220 行数据库**。因此交付脚本保留完整 220 行模型与账本的生成/校验，但 PITR 幕使用 `plan.csv` 的**确定性前 160 事件**（`event_id 1..160`，快照 155 行、错误批次后 165 行、恢复目标 160 行），远离该边界。详见 §2.2 与 [DIAGNOSTIC_NOTES.md](../../artifacts/ecommerce-showcase/pitr_20261226_114411/DIAGNOSTIC_NOTES.md)。

@@ -51,8 +51,6 @@ CAVEATS = [
     "functional isolation of /healthz, not BusTub SQL query concurrency or production capacity.",
     "Local WSL2 single-host loopback (127.0.0.1); latencies are client-side wall-clock "
     "measurements from a few functional trials, not a throughput ranking.",
-    "Co-resident workload: another agent's 128-client SQL benchmarks were running on the "
-    "same WSL2 host during this run; absolute latencies are reported as-is.",
     "slow-probe covers blocking and epoll; slow-reader is epoll-only by harness design "
     "(blocking is the Phase 0 pathology baseline and is not a valid slow-reader target).",
     "Only fresh evidence from this run directory is aggregated; prior artifacts/http-experiment "
@@ -474,7 +472,7 @@ def main(argv: list[str]) -> int:
     rv = reader_view["epoll"]
     rr = rv["readers"]
     human = [
-        "=== E-commerce showcase Step 10: /healthz slow-client isolation ===",
+        "=== E-commerce showcase Act 6/6: /healthz slow-client isolation ===",
         f"overall: {'PASS' if passed else 'FAIL'} ({checks_passed}/{len(checks)} checks) exit_code={exit_code} duration={summary['tool']['duration_s']}s",
         f"run_dir: {rel(run_dir)}",
         f"slow-probe: harness_exit={runs['slow-probe']['returncode']} passed={probe_s_exit and probe_exit_ok and probe_ok.get('blocking', False) and probe_ok.get('epoll', False)}",

@@ -2606,7 +2606,7 @@ def build_report(result):
     tail_count = design.get("tail_events", (b_index - s_index) if isinstance(b_index, int) and isinstance(s_index, int) else 5)
 
     lines = []
-    lines.append("# E-commerce Daily Reconciliation and PITR Showcase (Step 8)")
+    lines.append("# E-commerce Daily Reconciliation and PITR Showcase (Act 4/6)")
     lines.append("")
     lines.append(f"- **Run directory:** `{result.get('run_dir')}`")
     lines.append(
@@ -2944,7 +2944,7 @@ def print_human_summary(result, args):
 def build_parser():
     parser = argparse.ArgumentParser(
         description=(
-            "E-commerce showcase Step 8: wrong batch -> PITR restore with real order_events data "
+            "E-commerce showcase Act 4/6: wrong batch -> PITR restore with real order_events data "
             "(snapshot + file:// WAL archive -> bustub-pitr restore --target-index -> restored node). "
             "Small functional recovery demonstration, not a benchmark."
         )
@@ -2978,7 +2978,7 @@ def main(argv=None):
         parser.error(f"--profile only supports {PROFILE!r} (the only profile defined by ecommerce_order_model.py)")
     if args.seed != DEFAULT_SEED:
         parser.error(
-            f"--seed {args.seed} is not the verified smoke ledger seed; this Step 8 scenario is pinned to {DEFAULT_SEED} "
+            f"--seed {args.seed} is not the verified smoke ledger seed; this Act 4/6 scenario is pinned to {DEFAULT_SEED} "
             "so the documented totals/checksums remain valid"
         )
     if not (args.timeout > 0):
@@ -3062,7 +3062,7 @@ def main(argv=None):
         import traceback
 
         report_text = (
-            "# E-commerce Daily Reconciliation and PITR Showcase (Step 8)\n\n"
+            "# E-commerce Daily Reconciliation and PITR Showcase (Act 4/6)\n\n"
             f"- **Overall result: {result['status']}** — {result['checks_passed']}/{result['checks_total']} checks passed\n"
             f"- **Run directory:** `{run_dir}`\n"
             f"- **Report generation error:** `{type(exc).__name__}: {exc}`\n\n"

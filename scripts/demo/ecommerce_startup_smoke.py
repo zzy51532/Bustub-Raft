@@ -2,7 +2,8 @@
 """Minimal multi-process startup ladder smoke for the e-commerce order-events demo.
 
 Python 3 standard library only.  This is the permanent minimal orchestration
-prototype for Step 3 (not the Step 4 formal script/UI).
+prototype for historical Step 3 (a preparation-stage startup smoke, not one
+of the current Acts 1–6; the formal scale script is Act 2).
 
 For each tier (8 / 32 / 64 client threads) this script:
   1. Starts a fresh local 3-node WSL ``bustub-replica`` cluster on dynamically
@@ -2396,7 +2397,7 @@ def build_report(summary):
     overall = summary.get("overall", "FAIL")
     env = summary.get("environment", {})
     options = summary.get("options", {})
-    lines.append("# 电商订单事件启动阶梯冒烟报告（Step 3）")
+    lines.append("# 电商订单事件启动阶梯冒烟报告（历史开发阶段 Step 3）")
     lines.append("")
     lines.append(f"- 结论：**{overall}**")
     lines.append(f"- 运行目录：`{summary['paths']['run_dir']}`")
@@ -2622,7 +2623,7 @@ def build_report(summary):
     lines.append("")
     lines.append("## 限制与口径")
     lines.append("")
-    lines.append("- 这是单机 WSL 三个真实副本进程的启动/并发冒烟，不是跨机部署或故障注入；Step 6 的故障场景未在这里覆盖。")
+    lines.append("- 这是单机 WSL 三个真实副本进程的启动/并发冒烟，不是跨机部署或故障注入；Act 3/6 的故障场景未在这里覆盖。")
     lines.append("- SQL 预检边界：重复 `event_id` 会 fence 节点，因此模型保证事件唯一；每档只建表一次，不重试 `CREATE TABLE`，不使用 `--sql-setup`。")
     lines.append("- 收敛判断只使用实测 `/metrics` 指标：`raft_apply_lag`、`raft_commit_index`、`raft_last_applied`、`raft_role`、`raft_leader_id`、`raft_term`；要求三节点 lag=0 且 commit/applied 一致。")
     lines.append("- 读者 COUNT 仅在无故障前提下逐读者按 seq 非降；SUM 因退款负值及写入交错允许波动，不要求单调；每进程 final 可能早于其他进程结束，故不按全局 220/净额断言，全局真值来自 SQL 查询与期望账本。")
@@ -2669,7 +2670,10 @@ def print_table(summary):
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="ecommerce_startup_smoke.py",
-        description="Step 3 minimal 8/32/64-thread local 3-node order-events startup smoke (stdlib only).",
+        description=(
+            "Historical Step 3 minimal 8/32/64-thread local 3-node order-events startup smoke "
+            "(preparation stage, not one of current Acts 1–6; stdlib only)."
+        ),
     )
     parser.add_argument(
         "--out-root",

@@ -2073,7 +2073,7 @@ def _tier_commit(tier):
 def build_report(summary):
     lines = []
     add = lines.append
-    add("# E-commerce Scale Ladder and Server Telemetry (Step 4 + Step 5)")
+    add("# E-commerce Scale Ladder and Server Telemetry (Act 2/6)")
     add("")
     add(f"- **Run directory:** `{summary['run_dir']}`")
     add(f"- **Run stamp:** `{summary['run_stamp']}`; started `{summary['started_at']}`, finished `{summary['finished_at']}`, duration {fmt(summary.get('duration_ms'))} ms")
@@ -2719,8 +2719,8 @@ def check_ledger_matches_plan(model_info, top_checks):
 def build_parser():
     parser = argparse.ArgumentParser(
         description=(
-            "Formal e-commerce concurrency ladder (Step 4) + server telemetry / derived "
-            "concurrency indicators (Step 5). Small functional run, not a capacity benchmark."
+            "Act 2/6: formal e-commerce concurrency ladder with server telemetry / derived "
+            "concurrency indicators. Small functional run, not a capacity benchmark."
         )
     )
     parser.add_argument(

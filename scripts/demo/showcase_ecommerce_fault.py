@@ -2473,7 +2473,7 @@ def build_report(summary):
     lines = []
     add = lines.append
 
-    add("# 电商演示 Step 6 实测报告：并发故障注入与退款/重放对账")
+    add("# 电商演示 Act 3/6 实测报告：并发故障注入与退款/重放对账")
     add("")
     add(f"- 生成时间：`{summary.get('finished_at')}`；运行目录：`{summary.get('run_dir')}`；总体结论：**{summary.get('status')}**")
     add(
@@ -3098,7 +3098,7 @@ def add_model_expected_shape_check(model_info, top_checks):
 def build_parser():
     parser = argparse.ArgumentParser(
         description=(
-            "Step 6 e-commerce showcase: 64-thread concurrent load, SIGKILL the leader mid-flight at ~1/3 respected "
+            "Act 3/6 e-commerce showcase: 64-thread concurrent load, SIGKILL the leader mid-flight at ~1/3 respected "
             "writes, verify retries/refunds/replay/dedup/convergence on a fresh 3-node WSL cluster."
         )
     )

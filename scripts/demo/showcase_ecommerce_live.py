@@ -1470,7 +1470,7 @@ def print_human_summary(summary):
 def build_parser():
     parser = argparse.ArgumentParser(
         description=(
-            "Step 7: real-time terminal dashboard on a fresh real local 3-node cluster. Drives the "
+            "Act 1/6: real-time terminal dashboard on a fresh real local 3-node cluster. Drives the "
             "deterministic 220-event e-commerce workload with real chaos-client processes and verifies "
             "the final database ledger. Short functional demo, not a capacity benchmark."
         )
