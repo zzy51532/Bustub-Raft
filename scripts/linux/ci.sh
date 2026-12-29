@@ -378,10 +378,10 @@ if [ "$QUICK" -eq 0 ]; then
   fi
 fi
 
-# ---------------------------------------------------------------- 2.79 legacy replication job（仅 full）
+# ---------------------------------------------------------------- 2.79 legacy replication job（仅 full 模式）
 # 默认构建 OFF 后，35 个 legacy 用例不再进默认 TARGETS；本阶段用独立 build-legacy 配置
-# （-DBUSTUB_ENABLE_LEGACY_REPLICATION=ON）构建 8 个 legacy target 并运行，保证它们仍有
-# CI 覆盖。quick 不跑（legacy job 作为 nightly/手动，不阻塞 quick）。
+# 以 -DBUSTUB_ENABLE_LEGACY_REPLICATION=ON 构建 8 个 legacy target 并运行，保证它们仍有
+# CI 覆盖。quick 模式不跑（legacy job 作为 nightly/手动任务，不阻塞 quick）。
 if [ "$QUICK" -eq 0 ]; then
   step "legacy replication job (ON)"
   if bash "$ROOT/scripts/linux/ci_legacy.sh" >/tmp/ci_legacy.log 2>&1; then

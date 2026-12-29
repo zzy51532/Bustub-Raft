@@ -52,7 +52,7 @@ struct Options {
   bool archive_now{false};                  ///< --archive-now（一次性归档后退出，0/1）
   bool check_config{false};                 ///< --check-config（新增：只校验配置/目录后退出）
   bool membership_enabled{false};           ///< --membership（默认关 = 静态 owned SQL runtime）
-  std::string join_endpoint;                ///< --join host:port（implies --membership）
+  std::string join_endpoint;                ///< --join host:port（隐含 --membership）
   std::string advertise_host{"127.0.0.1"};  ///< --advertise-host
   bool help{false};                         ///< --help / -h（新增：打印 usage 退出 0）
   bool version{false};                      ///< --version（新增：打印版本退出 0）

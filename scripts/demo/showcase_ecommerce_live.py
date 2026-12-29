@@ -53,7 +53,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # importing the smoke helper must not dirty scripts/demo
+sys.dont_write_bytecode = True  # 导入 smoke 辅助模块不得污染 scripts/demo
 
 SCRIPT_PATH = Path(__file__).resolve()
 ROOT = SCRIPT_PATH.parents[2]
@@ -98,7 +98,7 @@ def _load_smoke_module():
 s = _load_smoke_module()
 
 
-# ── Small utilities ─────────────────────────────────────────────────────────
+# ── 小型辅助函数 ────────────────────────────────────────────────────────────
 def now_iso():
     return datetime.now().astimezone().isoformat(timespec="milliseconds")
 
@@ -146,7 +146,7 @@ def strip_ansi(text):
     return re.sub(r"\x1b\[[0-9;?]*[ -/]*[@-~]", "", text)
 
 
-# ── Terminal control (interactive only) ─────────────────────────────────────
+# ── 终端控制（仅交互模式） ──────────────────────────────────────────────────
 class Terminal:
     """Alternate-screen terminal controller; leave() is idempotent and safe."""
 
@@ -214,7 +214,7 @@ def _paint(line, kind, phase, color):
     return f"\x1b[{code}m{line}\x1b[0m"
 
 
-# ── Real /metrics polling ───────────────────────────────────────────────────
+# ── 真实 /metrics 轮询 ──────────────────────────────────────────────────────
 def parse_extra_metrics(text):
     out = {}
     for line in (text or "").splitlines():
@@ -263,7 +263,7 @@ def save_metric_snapshots(snaps, tier_dir, prefix):
     return saved
 
 
-# ── Live progress from the real client JSONL files ──────────────────────────
+# ── 从真实客户端 JSONL 文件读取实时进度 ────────────────────────────────────
 def _read_new_lines(path, offset, partial):
     try:
         with open(path, "rb") as fh:
@@ -481,7 +481,7 @@ def compress_counts(values):
     return f"{values[0]} > .. > " + " > ".join(str(v) for v in values[-3:])
 
 
-# ── Best-effort live DB probe (real SQL client; display only) ────────────────
+# ── 尽力而为的实时数据库探测（真实 SQL 客户端；仅用于展示） ────────────────
 def parse_combined_aggregate(text):
     lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
     if not lines or lines[-1] != "OK":
@@ -591,7 +591,7 @@ class DbProbe(threading.Thread):
                     else:
                         hint = perr or s.clip((err or out or "sql-client failed").strip(), 180)
                         rec["error"] = f"rc={proc.returncode}: {hint}"
-            except Exception as exc:  # probe failures are shown, never fatal to the demo
+            except Exception as exc:  # 探测失败只做展示，绝不会导致演示失败
                 rec["error"] = f"{type(exc).__name__}: {exc}"
             rec["duration_ms"] = round((time.monotonic() - started) * 1000, 2)
             with self.lock:
@@ -653,7 +653,7 @@ class DbProbe(threading.Thread):
             }
 
 
-# ── Live view state and ASCII dashboard rendering ───────────────────────────
+# ── 实时视图状态与 ASCII 仪表盘渲染 ─────────────────────────────────────────
 class LiveView:
     def __init__(
         self,
@@ -726,7 +726,7 @@ def render_dashboard(view, color=False, width=92, max_rows=None):
     ledger = view.ledger
     totals = ledger["totals"]
     layout = view.layout
-    rows = []  # dicts: text, optional, blank, kind
+    rows = []  # 字典列表：text、optional、blank、kind
 
     def add(text="", optional=False, kind=None):
         blank = text == ""
@@ -860,7 +860,7 @@ def render_dashboard(view, color=False, width=92, max_rows=None):
     if view.phase == "running":
         add(" Ctrl-C aborts cleanly: client processes, 3 nodes and temp data are removed.", optional=True)
 
-    # Fit the terminal height: drop blank lines first, then optional lines.
+    # 适配终端高度：优先移除空行，其次移除可选行。
     limit = max_rows if isinstance(max_rows, int) and max_rows > 0 else None
     while limit is not None and len(rows) > limit:
         idx = next((i for i, item in enumerate(rows) if item["blank"]), None)
@@ -870,7 +870,7 @@ def render_dashboard(view, color=False, width=92, max_rows=None):
             break
         rows.pop(idx)
     if limit is not None and len(rows) > limit:
-        # Last resort for very small terminals: keep the title, progress, and status tail.
+        # 极小终端下的兜底方案：保留标题、进度与状态尾部。
         keep_head = rows[: max(1, limit // 2)]
         keep_tail = rows[-(limit - len(keep_head)) :] if limit - len(keep_head) > 0 else []
         rows = keep_head + keep_tail
@@ -971,7 +971,7 @@ def ci_progress_line(view):
     )
 
 
-# ── Client processes, DB validation and cleanup helpers ─────────────────────
+# ── 客户端进程、数据库校验与清理辅助函数 ────────────────────────────────────
 def launch_clients(tier_dir, cfg, raft_ports, op_delay_ms):
     entries = []
     handles = []
@@ -1278,7 +1278,7 @@ def validate_database(tier_dir, raft_ports, model_info, node_entries, checks):
     return database
 
 
-# ── Report / summaries ──────────────────────────────────────────────────────
+# ── 报告 / 摘要 ─────────────────────────────────────────────────────────────
 def compact_summary(summary):
     writes = summary.get("writes") or {}
     readers = summary.get("readers") or {}
@@ -1466,7 +1466,7 @@ def print_human_summary(summary):
         print(f"last dashboard frame: {summary.get('dashboard_frame_path')}")
 
 
-# ── CLI / main ──────────────────────────────────────────────────────────────
+# ── CLI / 主入口 ────────────────────────────────────────────────────────────
 def build_parser():
     parser = argparse.ArgumentParser(
         description=(
@@ -1960,7 +1960,7 @@ def main(argv=None):
                     last_render = now
                 time.sleep(0.02)
 
-        # Stop/reap clients (normal exit or abort) and settle the workload record.
+        # 停止/回收客户端（正常退出或中止），并确定负载记录。
         s.stop_process_set(entries, 3.0)
         finished_mono = time.monotonic()
         for entry in entries:
@@ -2010,7 +2010,7 @@ def main(argv=None):
             },
         }
         if aborted_reason is not None:
-            # Let the summary carry the partial workload record before aborting the happy path.
+            # 在中止正常流程前，让摘要带上部分负载记录。
             raise RuntimeError(f"workload aborted: {aborted_reason}")
         summary["workload"] = workload
         summary["workload_wall_ms"] = workload["wall_ms"]
@@ -2087,7 +2087,7 @@ def main(argv=None):
         summary["database"] = database
         if view is not None:
             view.status_override = "database checked; cleaning up nodes, ports, processes and temp data ..."
-        # Cleanup inside the dashboard lifetime so the final frame can already include cleanup checks.
+        # 在仪表盘存续期间完成清理，使最后一帧已包含清理检查结果。
         emit(args, "[live] cleanup: stopping nodes, verifying ports, removing temp data ...")
         do_cleanup(record_cleanup_checks=True)
         summary["cluster"]["final"] = final_state
@@ -2109,7 +2109,7 @@ def main(argv=None):
             _, full_plain = render_dashboard(view, color=False, width=96, max_rows=None)
             frame_path = tier_dir / "dashboard_frame.txt"
             if not args.ci:
-                # Draw the final frame (includes cleanup result), hold it briefly for recordings, then leave.
+                # 绘制最后一帧（含清理结果），为录制短暂停留，然后退出。
                 draw_dashboard(terminal, view)
             view.last_frame_plain = full_plain
             try:
@@ -2145,7 +2145,7 @@ def main(argv=None):
             entered = False
         print(f"[live] error: {fatal_error}", file=sys.stderr, flush=True)
     finally:
-        # Always restore the terminal first so cleanup messages and errors are visible.
+        # 始终先恢复终端，确保清理消息与错误信息可见。
         try:
             terminal.leave()
         except Exception:
@@ -2153,7 +2153,7 @@ def main(argv=None):
         entered = False
         try:
             do_cleanup(record_cleanup_checks=True)
-        except Exception as exc:  # do_cleanup already swallows most errors; keep finally safe
+        except Exception as exc:  # do_cleanup 已吞掉大部分错误；这里确保 finally 安全
             summary["cleanup"]["error"] = f"{type(exc).__name__}: {exc}"
         if old_sigterm is not None:
             try:

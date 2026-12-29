@@ -89,15 +89,15 @@ OPTIONS_PATTERN = re.compile(r"^OPTIONS\s+(.*?)\s*$", re.MULTILINE)
 BACKEND_VALUES = ("auto", "blocking", "epoll")
 SCENARIOS = ("normal", "slow-probe", "slow-reader")
 
-# Scenario-specific defaults for shared flags (resolved once in parse_args).
+# 共享参数按场景区分的默认值（在 parse_args 中统一解析一次）。
 DEFAULT_PROBES = {"normal": 10, "slow-probe": 10, "slow-reader": 20}
 DEFAULT_HOLD_MS = {"normal": 300.0, "slow-probe": 300.0, "slow-reader": 100.0}
 OPTIONS_WAIT_SECONDS = 1.0
 
-# Checks that gate slow-reader "passed" and exit_ok. ``all_readers_closed_by_peer`` is
-# recorded for every trial but is informational: the scenario's requirement allows a
-# server to stop writing without immediately closing, in which case
-# ``fds_returned_to_idle`` still has to hold for the trial to pass.
+# 决定 slow-reader 是否“passed”及 exit_ok 的门禁检查。``all_readers_closed_by_peer``
+# 每次试验都会记录，但仅作信息参考：该场景的要求允许服务端停止写入
+# 而不必立即关闭连接，此时仍须满足
+# ``fds_returned_to_idle`` 才能判定该次试验通过。
 SLOW_READER_REQUIRED_CHECKS = (
     "server_alive",
     "all_readers_sent",
@@ -175,7 +175,7 @@ class TrialInfraError(RuntimeError):
 
 
 # ---------------------------------------------------------------------------
-# Small utilities
+# 小型辅助函数
 # ---------------------------------------------------------------------------
 
 
@@ -391,7 +391,7 @@ def detect_phase0_artifacts(outdir: Path) -> Optional[str]:
 
 
 # ---------------------------------------------------------------------------
-# Raw HTTP client (asyncio, one connection per request, Connection: close)
+# 原始 HTTP 客户端（asyncio，每请求一条连接，Connection: close）
 # ---------------------------------------------------------------------------
 
 
@@ -521,7 +521,7 @@ async def do_http_get(port: int, path: str, timeout: float) -> dict[str, Any]:
         reference = sent_at if sent_at is not None else started
         return make_outcome(False, "os_error", f"{type(exc).__name__}: {exc}",
                             (ended - reference) * 1000.0, response_bytes=len(data))
-    except Exception as exc:  # defensive: keep one bad request from killing the trial
+    except Exception as exc:  # 防御性处理：避免单个坏请求导致整次试验终止
         ended = time.perf_counter()
         reference = sent_at if sent_at is not None else started
         return make_outcome(False, "unexpected_error", f"{type(exc).__name__}: {exc}",
@@ -564,7 +564,7 @@ async def run_normal_load(
 
 
 # ---------------------------------------------------------------------------
-# Outcome / raw CSV summaries
+# 结果 / 原始 CSV 摘要
 # ---------------------------------------------------------------------------
 
 
@@ -684,7 +684,7 @@ def read_raw_rows(path: Path) -> list[dict[str, str]]:
 
 
 # ---------------------------------------------------------------------------
-# Server process lifecycle
+# 服务端进程生命周期
 # ---------------------------------------------------------------------------
 
 
@@ -901,7 +901,7 @@ class ExperimentServer:
 
 
 # ---------------------------------------------------------------------------
-# /proc resource sampling
+# /proc 资源采样
 # ---------------------------------------------------------------------------
 
 
@@ -1191,7 +1191,7 @@ def run_normal_trial(
     except (ServerStartError, ServerDiedError, TrialInfraError) as exc:
         result["valid"] = False
         result["error"] = f"{type(exc).__name__}: {exc}"
-    except Exception as exc:  # keep the suite alive and record the harness failure
+    except Exception as exc:  # 保持套件继续运行，并记录 harness 失败
         result["valid"] = False
         result["error"] = f"Unhandled {type(exc).__name__}: {exc}"
     finally:
@@ -1292,7 +1292,7 @@ def run_slow_probe_trial(
             slow_a.connect((HOST, server.port))
             hold_sent_at = time.perf_counter()
             slow_a.sendall(PARTIAL_REQUEST)
-            # Let the single listener thread accept A and enter its blocking header read.
+            # 让唯一的监听线程 accept A 并进入阻塞的请求头读取。
             time.sleep(args.hold_ms / 1000.0)
             hold_before_probes_ms = (time.perf_counter() - hold_sent_at) * 1000.0
             sampler.sample_now(note="slow_client_A_holding")
@@ -1381,7 +1381,7 @@ def run_slow_probe_trial(
 
 
 # ---------------------------------------------------------------------------
-# Slow-reader helpers and trial
+# slow-reader 辅助函数与试验
 # ---------------------------------------------------------------------------
 
 
@@ -1518,7 +1518,7 @@ class SlowReaderConnection:
             now = time.monotonic()
             if now >= deadline:
                 if data and (now - last_data) < quiet_s:
-                    # Data was still arriving when the bounded drain ran out of time.
+                    # 有界排空超时时数据仍在到达。
                     end_reason = "still_open_active"
                 else:
                     end_reason = "still_open_after_quiet" if data else "still_open_no_data"
@@ -1812,18 +1812,18 @@ def run_slow_reader_trial(
         sampler.set_phase("during", note="slow readers opening")
         open_started_at = time.perf_counter()
         blob_request = build_request(BLOB_PATH)
-        # Connect every client while the server is idle. Doing all connects before
-        # any /blob request keeps the server's work on the first response from filling the
-        # listen backlog while later clients are still connecting (which would cost a 1 s
-        # SYN retry per dropped SYN on Linux).
+        # 在服务端空闲时连接所有客户端。先完成全部 connect，再发送
+        # 任何 /blob 请求，可避免服务端处理首个响应的工作填满监听 backlog、
+        # 导致后续客户端仍在连接时被丢弃（Linux 上每个被丢弃的 SYN 会带来 1 s
+        # 的 SYN 重试）。
         for reader_id in range(args.slow_readers):
             reader = SlowReaderConnection(reader_id, args.slow_reader_rcvbuf)
             reader.connect(server.port, args.timeout)
             readers.append(reader)
         connected_at = time.perf_counter()
-        # Ask every connected client for /blob in a tight loop. Only ~70 bytes per
-        # request are written, so all requests are sent even though the server is still
-        # building earlier responses; no client reads during the hold/probe window.
+        # 在紧凑循环中向每个已连接客户端请求 /blob。每个请求只写入约 70 字节，
+        # 因此即使服务端仍在构造先前的响应，所有请求也都能发出；
+        # 在 hold/probe 窗口期间没有客户端读取数据。
         for reader in readers:
             reader.send_request(blob_request, args.timeout)
         sent_readers = [reader for reader in readers if reader.request_sent]
@@ -1989,7 +1989,7 @@ def run_slow_reader_trial(
 
 
 # ---------------------------------------------------------------------------
-# Aggregation and printing
+# 聚合与打印
 # ---------------------------------------------------------------------------
 
 
@@ -2099,7 +2099,7 @@ def build_base_summary(
 
 
 # ---------------------------------------------------------------------------
-# normal scenario
+# normal 场景
 # ---------------------------------------------------------------------------
 
 
@@ -2192,7 +2192,7 @@ def run_normal_scenario(
 
 
 # ---------------------------------------------------------------------------
-# slow-probe scenario
+# slow-probe 场景
 # ---------------------------------------------------------------------------
 
 
@@ -2306,7 +2306,7 @@ def run_slow_probe_scenario(
 
 
 # ---------------------------------------------------------------------------
-# slow-reader scenario
+# slow-reader 场景
 # ---------------------------------------------------------------------------
 
 

@@ -4,8 +4,8 @@
 //
 // http_server_io_test.cpp
 //
-// Baseline tests for replication::HttpServer I/O isolation and Stop(). The broader I/O matrix lives in
-// http_server_io_{functional,concurrency,limits,lifecycle}_test.cpp.
+// replication::HttpServer I/O 隔离与 Stop() 的基线测试。更完整的 I/O 测试矩阵位于
+// http_server_io_{functional,concurrency,limits,lifecycle}_test.cpp。
 //
 //===----------------------------------------------------------------------===//
 
@@ -65,14 +65,14 @@ TEST(HttpServerIoTest, SlowClientDoesNotBlockHealthProbe) {
   std::string error;
   ASSERT_TRUE(server.Start(&error)) << error;
 
-  // Client A: send only a partial request header and keep the connection open.
+  // 客户端 A：只发送不完整的请求头，并保持连接不关闭。
   ConnectResult slow_a = ConnectLoopback(port, kProbeTimeoutMs);
   ASSERT_TRUE(slow_a.fd) << "slow client connect failed: " << std::strerror(slow_a.error);
   ASSERT_TRUE(SendAll(slow_a.fd.Get(), kPartialRequest)) << "failed to send partial header: " << std::strerror(errno);
-  // Longer than two 100 ms listener poll periods: the server has accepted A and is blocked reading it.
+  // 超过两个 100 ms 的监听轮询周期：服务端已 accept A，并阻塞在读它的请求头上。
   std::this_thread::sleep_for(std::chrono::milliseconds(kSettleMs));
 
-  // Client B: complete /healthz request while A is still held (1000 ms receive budget).
+  // 客户端 B：在 A 仍被挂起时发送完整的 /healthz 请求（接收预算 1000 ms）。
   const ProbeOutcome probe_b = RunProbe(port, "/healthz", kProbeTimeoutMs);
   RecordProperty("bProbeElapsedMs", std::to_string(probe_b.elapsed_ms));
   RecordProperty("bProbeOk", probe_b.ok ? "true" : "false");
@@ -90,7 +90,7 @@ TEST(HttpServerIoTest, SlowClientDoesNotBlockHealthProbe) {
   EXPECT_EQ(probe_b.response.status, 200);
   EXPECT_EQ(probe_b.response.body, "ok\n");
 
-  // Always close A before asking the server for recovery or calling Stop().
+  // 在请求服务端恢复或调用 Stop() 之前，务必先关闭 A。
   slow_a.fd.Reset();
 
   bool recovered = false;
@@ -122,7 +122,7 @@ TEST(HttpServerIoTest, StopReturnsWithinBoundWithSlowClient) {
   std::string error;
   ASSERT_TRUE(server.Start(&error)) << error;
 
-  // Hold a partial request open so the baseline listener thread is blocked inside HandleOne().
+  // 保持一个不完整请求不关闭，使基线监听线程阻塞在 HandleOne() 内。
   ConnectResult slow_a = ConnectLoopback(port, kProbeTimeoutMs);
   ASSERT_TRUE(slow_a.fd) << "slow client connect failed: " << std::strerror(slow_a.error);
   ASSERT_TRUE(SendAll(slow_a.fd.Get(), kPartialRequest)) << "failed to send partial header: " << std::strerror(errno);
@@ -146,7 +146,7 @@ TEST(HttpServerIoTest, StopReturnsWithinBoundWithSlowClient) {
   const bool returned_with_slow_client = stop_returned.load(std::memory_order_acquire);
   const double waited_ms = SteadyMsSince(wait_start);
 
-  // Cleanup before asserting: close A (unblocks the baseline server), then join the stopper thread.
+  // 断言前先清理：关闭 A（解除阻塞基线服务端），然后 join stopper 线程。
   slow_a.fd.Reset();
   if (stopper.joinable()) {
     stopper.join();
@@ -205,7 +205,7 @@ TEST(HttpServerIoTest, StopWithoutActiveConnectionsIsBounded) {
   EXPECT_LE(stop_ms, static_cast<double>(kStopBoundMs));
   EXPECT_FALSE(stopper.joinable()) << "Stop() thread is still joinable after cleanup";
 
-  // Repeated Stop() must be safe; the destructor below calls it once more.
+  // 重复 Stop() 必须安全；下面的析构函数还会再调用一次。
   const auto second_start = Clock::now();
   server.Stop();
   const double second_ms = SteadyMsSince(second_start);

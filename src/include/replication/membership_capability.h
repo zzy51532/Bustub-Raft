@@ -6,27 +6,28 @@
 //
 // Identification: src/include/replication/membership_capability.h
 //
-// Membership capability negotiation / gate (pure functions + constants).
+// 成员能力协商 / 门禁（纯函数 + 常量）。
 //
-// The capability announcement is an append-only trailing block on the
-// membership admin messages (JoinRequest / JoinReply / MembershipStatusReply).
-// It is NOT part of the frozen Raft/SQL wire protocol: existing MsgTypes, frame
-// headers, ReplicaServer public APIs and the SQL SQP6 protocol are untouched.
+// 能力通告是追加在
+// 成员管理消息（JoinRequest / JoinReply / MembershipStatusReply）末尾的
+// 只追加（append-only）尾部块。
+// 它不属于冻结的 Raft/SQL wire 协议：既有 MsgTypes、帧
+// 头、ReplicaServer 公开 API 与 SQL SQP6 协议均未改动。
 //
-// Compatibility rules:
-//   - a new decoder accepts replies without the block (protocol_version == 0)
-//     as a legacy peer; the capability gate then fails closed with
-//     membership_capability_unavailable;
-//   - a legacy decoder rejects the trailing block (its decoder requires
-//     end-of-body), so an old node probing a new voter sees an RPC/decode
-//     failure and ALSO fails closed (it cannot append a config entry).
+// 兼容规则：
+//   - 新解码器接受不带该块的回复（protocol_version == 0），
+//     并将其视为 legacy peer；能力门禁随后以
+//     membership_capability_unavailable 失败关闭（fail-closed）；
+//   - legacy 解码器拒绝尾部块（其解码器要求
+//     body 结束），因此旧节点探测新 voter 时会遇到 RPC/解码
+//     失败，并且同样失败关闭（它无法追加配置条目）。
 //
-// Rolling upgrade order:
-//   1. replace every current voter binary with the new one (no membership change);
-//   2. confirm every voter reports the new protocol/capabilities via raftctl;
-//   3. only then add learners / promote / remove / replace / join.
-// Once a config entry / BSC2 snapshot exists the cluster cannot roll back to a
-// legacy binary: old nodes neither apply config entries nor understand CONFIG.
+// 滚动升级顺序：
+//   1. 把当前每个 voter 的二进制替换为新版本（不做成员变更）；
+//   2. 通过 raftctl 确认每个 voter 都报告新协议/能力；
+//   3. 只有此后才能 add learners / promote / remove / replace / join。
+// 一旦存在配置条目 / BSC2 snapshot，集群就无法回滚到
+// legacy 二进制：旧节点既不应用配置条目，也不理解 CONFIG。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -39,62 +40,62 @@
 
 namespace bustub::replication {
 
-/** Membership admin protocol version announced by this binary. */
+/** 本二进制通告的成员管理协议版本。 */
 inline constexpr std::uint32_t kMembershipProtocolVersion = 1;
 inline constexpr std::uint32_t kMembershipProtocolVersionMin = 1;
 inline constexpr std::uint32_t kMembershipProtocolVersionMax = 1;
 
-/** Feature bits carried by the capability block (must be understood to be a peer). */
+/** 能力块携带的特性位（对端必须全部理解才能成为 peer）。 */
 enum : std::uint32_t {
-  /** Understands reserved config log entries (BMC1 v1 simple / v2 joint). */
+  /** 理解保留的配置日志条目（BMC1 v1 simple / v2 joint）。 */
   kMembershipCapConfig = 1U << 0U,
-  /** Understands joint consensus quorum, commit and automatic C_new. */
+  /** 理解 joint consensus 的 quorum、commit 与自动 C_new。 */
   kMembershipCapJoint = 1U << 1U,
-  /** Understands remove / replace and leader self-removal retirement. */
+  /** 理解 remove / replace 与 leader 自移除后的 retirement。 */
   kMembershipCapRemoveReplace = 1U << 2U,
-  /** Understands config-carrying snapshots (BSC2 envelope + CONFIG file). */
+  /** 理解携带配置的 snapshot（BSC2 信封 + CONFIG 文件）。 */
   kMembershipCapSnapshotConfig = 1U << 3U,
-  /** Retired isolation: no campaign, vote, replication, read or write after removal. */
+  /** retired 隔离：移除后不再 campaign、vote、复制、read 或 write。 */
   kMembershipCapRetired = 1U << 4U,
 };
 
-/** Everything the current binary advertises. */
+/** 当前二进制通告的全部能力。 */
 inline constexpr std::uint32_t kMembershipCapabilitiesCurrent = kMembershipCapConfig | kMembershipCapJoint |
                                                                 kMembershipCapRemoveReplace |
                                                                 kMembershipCapSnapshotConfig | kMembershipCapRetired;
 
-/** Snapshot envelope version this binary writes/accepts (BSC2 = 1). */
+/** 本二进制写入/接受的 snapshot 信封版本（BSC2 = 1）。 */
 inline constexpr std::uint32_t kMembershipSnapshotEnvelopeVersion = kSnapshotEnvelopeVersion;
 
-/** Required feature bits of every current voter for an admin change of `op`. */
+/** 对 `op` 的管理变更，每个当前 voter 必须具备的特性位。 */
 auto RequiredCapabilitiesForOp(int op) -> std::uint32_t;
 
-/** Required feature bits of a joining learner (its JoinRequest announcement). */
+/** 加入 learner 必须具备的特性位（其 JoinRequest 通告）。 */
 auto RequiredJoinerCapabilities() -> std::uint32_t;
 
-/** Comma separated names of the set bits (for error messages). */
+/** 以逗号分隔的置位名称（用于错误消息）。 */
 auto DescribeMembershipCapabilities(std::uint32_t capabilities) -> std::string;
 
 /**
- * Evaluate one peer's announced capability values against `required`.
+ * 将单个 peer 通告的能力值与 `required` 进行比对。
  *
- * `who` is a short label such as "voter 1" / "learner 100" / "joiner 100".
- * Returns false and fills `error` (fail-closed) when:
- *   - protocol_version == 0: legacy binary without capability announcement;
- *   - protocol version outside [min, max] / this binary's supported range;
- *   - a required capability bit is missing;
- *   - snapshot envelope version is older than kMembershipSnapshotEnvelopeVersion.
+ * `who` 是短标签，例如 "voter 1" / "learner 100" / "joiner 100"。
+ * 在以下情况返回 false 并填充 `error`（fail-closed）：
+ *   - protocol_version == 0：没有能力通告的 legacy 二进制；
+ *   - 协议版本超出 [min, max] / 本二进制支持的范围；
+ *   - 缺少某个必需的能力位；
+ *   - snapshot 信封版本旧于 kMembershipSnapshotEnvelopeVersion。
  */
 auto EvaluatePeerCapability(std::uint32_t protocol_version, std::uint32_t min_protocol_version,
                             std::uint32_t max_protocol_version, std::uint32_t capabilities,
                             std::uint32_t snapshot_envelope_version, const std::string &who, std::uint32_t required,
                             std::string *error) -> bool;
 
-/** Same evaluation for a MembershipStatusReply (uses its announced fields). */
+/** 对 MembershipStatusReply 做同样的评估（使用其通告的字段）。 */
 auto EvaluateStatusCapability(const MembershipStatusReply &status, const std::string &who, std::uint32_t required,
                               std::string *error) -> bool;
 
-/** Validate a JoinRequest's announcement (legacy requests have protocol_version 0). */
+/** 校验 JoinRequest 的通告（legacy 请求的 protocol_version 为 0）。 */
 auto EvaluateJoinRequestCapability(const JoinRequest &request, const std::string &who, std::string *error) -> bool;
 
 }  // namespace bustub::replication

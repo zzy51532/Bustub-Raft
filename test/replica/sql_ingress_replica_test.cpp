@@ -207,7 +207,7 @@ TEST(SqlIngressReplicaTest, ReplicaServerServesIngressAndMainPort) {
   auto &server = env->Server();
   ASSERT_TRUE(server.Start());
 
-  // Ingress port: real SQL client protocol (hello → v2) reaches ReplicaServer::HandleSql → handler.
+  // 入口端口：真实 SQL 客户端协议（hello → v2）到达 ReplicaServer::HandleSql → handler。
   TcpTransport ingress_client{std::vector<int>{ingress_port}};
   SqlReply ingress_reply;
   ASSERT_TRUE(ingress_client.SqlQuery(0, MakeSqlRequest("SELECT ingress;"), &ingress_reply)) << ingress_reply.error;
@@ -217,7 +217,7 @@ TEST(SqlIngressReplicaTest, ReplicaServerServesIngressAndMainPort) {
   EXPECT_EQ(ingress_reply.protocol_version, kSqlRpcProtocolVersionV2);
   EXPECT_EQ(calls.load(), 1);
 
-  // The existing main listener/Raft port keeps serving SQL with unchanged behavior/encoding.
+  // 现有主监听 / Raft 端口继续以不变的行为和编码提供 SQL 服务。
   TcpTransport main_client{std::vector<int>{main_port}};
   SqlReply main_reply;
   ASSERT_TRUE(main_client.SqlQuery(0, MakeSqlRequest("SELECT main;"), &main_reply)) << main_reply.error;
@@ -227,12 +227,12 @@ TEST(SqlIngressReplicaTest, ReplicaServerServesIngressAndMainPort) {
   EXPECT_EQ(main_reply.protocol_version, kSqlRpcProtocolVersionV2);
   EXPECT_EQ(calls.load(), 2);
 
-  // Shutdown stops both listeners (the ingress reactor/pool are joined by ReplicaServer::Stop).
+  // Shutdown 停止两个监听器（入口 reactor / pool 由 ReplicaServer::Stop 汇合回收）。
   server.Shutdown();
   EXPECT_EQ(calls.load(), 2);
   EXPECT_LT(ConnectTo(ingress_port, 200), 0) << "SQL ingress listener must be closed after Shutdown";
   EXPECT_LT(ConnectTo(main_port, 200), 0) << "main listener must be closed after Shutdown";
-  // Idempotent teardown (env destructor calls Shutdown again).
+  // 幂等清理（env 析构时会再次调用 Shutdown）。
   server.Shutdown();
   EXPECT_EQ(calls.load(), 2);
 }
@@ -251,13 +251,13 @@ TEST(SqlIngressReplicaTest, ReplicaServerPropagatesAuthTokenToIngress) {
   auto &server = env->Server();
   ASSERT_TRUE(server.Start());
 
-  // No token on the ingress port: rejected before reaching the handler.
+  // 入口端口未携带 token：在到达 handler 前被拒绝。
   TcpTransport denied{std::vector<int>{ingress_port}};
   SqlReply denied_reply;
   EXPECT_FALSE(denied.SqlQuery(0, MakeSqlRequest("SELECT denied;"), &denied_reply));
   EXPECT_EQ(calls.load(), 0);
 
-  // Correct token via TcpTransport (sends kAuth first) works on the ingress port.
+  // 通过 TcpTransport 携带正确 token（先发送 kAuth）在入口端口可用。
   TcpTransport ingress_client{std::vector<int>{ingress_port}};
   ingress_client.SetAuthToken("ingress-secret");
   SqlReply ingress_reply;
@@ -268,7 +268,7 @@ TEST(SqlIngressReplicaTest, ReplicaServerPropagatesAuthTokenToIngress) {
   EXPECT_EQ(ingress_reply.protocol_version, kSqlRpcProtocolVersionV2);
   EXPECT_EQ(calls.load(), 1);
 
-  // Main port uses the same token (unchanged main-path auth).
+  // 主端口使用同一 token（主路径鉴权未变）。
   TcpTransport main_client{std::vector<int>{main_port}};
   main_client.SetAuthToken("ingress-secret");
   SqlReply main_reply;
@@ -295,11 +295,11 @@ TEST(SqlIngressReplicaTest, IngressStartFailureRollsBackMainListenerAndRetrySucc
   ASSERT_TRUE(env->Build()) << env->Error();
   auto &server = env->Server();
 
-  // Ingress bind fails (port occupied) → Start returns false and must roll back the main listener.
+  // 入口绑定失败（端口被占用）→ Start 返回 false，且必须回滚主监听。
   EXPECT_FALSE(server.Start());
   EXPECT_LT(ConnectTo(main_port, 200), 0) << "main listener must not remain bound after ingress Start failure";
 
-  // Existing lifecycle contract: failed Start returns to kStopped and may be retried with the same server.
+  // 既有生命周期约定：失败的 Start 回到 kStopped，并可用同一 server 重试。
   CloseFd(blocker);
   ASSERT_TRUE(server.Start());
   TcpTransport ingress_client{std::vector<int>{ingress_port}};
@@ -338,7 +338,7 @@ TEST(SqlIngressReplicaTest, DefaultConfigStartsOnlyTheMainListener) {
   const std::size_t threads_before_start = CountThreads();
   auto &server = env.Server();
   ASSERT_TRUE(server.Start());
-  // Without sql_ingress_port only the original accept/serve thread is created (no reactor/worker pool).
+  // 未配置 sql_ingress_port 时只创建原有的 accept / serve 线程（无 reactor / worker pool）。
   EXPECT_EQ(CountThreads(), threads_before_start + 1U);
 
   TcpTransport main_client{std::vector<int>{main_port}};
@@ -349,7 +349,7 @@ TEST(SqlIngressReplicaTest, DefaultConfigStartsOnlyTheMainListener) {
   EXPECT_EQ(calls.load(), 1);
 
   server.Shutdown();
-  // Shutdown also joins the WAL writer thread started by recovery during Build, so only the test main remains.
+  // Shutdown 还会汇合 Build 期间由 recovery 启动的 WAL writer 线程，因此只留下测试主线程。
   EXPECT_EQ(CountThreads(), threads_before_env);
   EXPECT_LT(ConnectTo(main_port, 200), 0);
 }

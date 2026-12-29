@@ -4,7 +4,7 @@
 //
 // http_server_io_limits_test.cpp
 //
-// Tests cover header-size boundary, header/write timeouts, pending-output cap and connection limit.
+// 覆盖请求头大小边界、请求头/写超时、待写输出上限以及连接数限制。
 //
 //===----------------------------------------------------------------------===//
 
@@ -46,7 +46,7 @@ TEST(HttpServerIoTest, HeaderSizeBoundaryIsInclusiveForEpollBackend) {
     EXPECT_EQ(probe.raw.size(), WireSizeForOkBody(3));
   }
 
-  // 8192 buffered bytes with no terminator: deterministic oversized 503, then close.
+  // 缓冲 8192 字节但始终没有终止符：确定返回超限 503，然后关闭连接。
   {
     const std::string oversized = MakeSizedHealthzHeader(8193);
     ASSERT_EQ(oversized.size(), 8193u);
@@ -67,9 +67,9 @@ TEST(HttpServerIoTest, HeaderSizeBoundaryIsInclusiveForEpollBackend) {
     EXPECT_EQ(received.data.rfind("HTTP/1.1 503 Service Unavailable\r\n", 0), 0u);
   }
 
-  // 8193 complete bytes sent in one call: rejected. If the 503 survives the close() RST it
-  // must carry the exact too-large body; otherwise the connection must close without ever
-  // producing a normal 200 response (close() with the trailing unread byte can send RST).
+  // 一次调用发送完整的 8193 字节：请求必须被拒绝。如果 503 没有因 close() 的 RST 丢失，
+  // 响应体必须与超限提示完全一致；否则连接必须直接关闭，且绝不能
+  // 返回正常的 200 响应（还有未读尾部字节时 close() 可能发出 RST）。
   {
     const ProbeOutcome probe = RunRawRequest(port, MakeSizedHealthzHeader(8193), 2000);
     if (probe.ok) {
@@ -83,7 +83,7 @@ TEST(HttpServerIoTest, HeaderSizeBoundaryIsInclusiveForEpollBackend) {
     }
   }
 
-  // Still fully usable after both oversized rejections.
+  // 两次超限拒绝之后服务仍完全可用。
   const ProbeOutcome health = RunProbe(port, "/healthz", 2000);
   ASSERT_TRUE(health.ok) << health.error << "\nraw response:\n" << health.raw;
   EXPECT_EQ(health.response.status, 200);
@@ -102,7 +102,7 @@ TEST(HttpServerIoTest, HeaderTimeoutClosesSilentPartialAndTricklingConnections) 
   std::string error;
   ASSERT_TRUE(server.Start(&error)) << error;
 
-  // Silent connection: deadline starts at accept; closed without sending anything.
+  // 静默连接：截止时间从 accept 时开始计算；不发送任何数据即关闭。
   {
     ConnectResult connection = ConnectLoopback(port, kBoundMs);
     ASSERT_TRUE(connection.fd) << std::strerror(connection.error);
@@ -116,7 +116,7 @@ TEST(HttpServerIoTest, HeaderTimeoutClosesSilentPartialAndTricklingConnections) 
     EXPECT_TRUE(received.data.empty()) << "unexpected data: " << received.data;
     EXPECT_LE(elapsed_ms, static_cast<double>(kBoundMs));
   }
-  // Partial header: same fixed deadline; no response, just close.
+  // 不完整的请求头：仍是同一个固定截止时间；不返回响应，直接关闭。
   {
     ConnectResult connection = ConnectLoopback(port, kBoundMs);
     ASSERT_TRUE(connection.fd) << std::strerror(connection.error);
@@ -131,8 +131,8 @@ TEST(HttpServerIoTest, HeaderTimeoutClosesSilentPartialAndTricklingConnections) 
     EXPECT_TRUE(received.data.empty()) << "unexpected data: " << received.data;
     EXPECT_LE(elapsed_ms, static_cast<double>(kBoundMs));
   }
-  // Trickling bytes must not extend the deadline: 12 bytes at 35 ms intervals span 420 ms,
-  // more than twice the 200 ms budget, so the connection has to be closed when trickling ends.
+  // 逐字节滴流发送不能延长截止时间：12 个字节按 35 ms 间隔发送共耗时 420 ms，
+  // 超过 200 ms 预算的两倍，因此滴流结束时连接必须已被关闭。
   {
     ConnectResult connection = ConnectLoopback(port, kBoundMs);
     ASSERT_TRUE(connection.fd) << std::strerror(connection.error);
@@ -180,14 +180,14 @@ TEST(HttpServerIoTest, WriteTimeoutClosesSlowReaderWithoutBlockingProbes) {
   const auto request_sent = Clock::now();
 
   SleepMs(60);
-  // While the slow reader is stalled, a normal probe must still complete promptly.
+  // 慢读取方卡住期间，正常探测仍必须及时完成。
   const ProbeOutcome during = RunProbe(port, "/healthz", kProbeTimeoutMs);
   ASSERT_TRUE(during.ok) << during.error << "\nraw response:\n" << during.raw;
   EXPECT_EQ(during.response.status, 200);
   EXPECT_EQ(during.response.body, "ok\n");
   EXPECT_LE(during.elapsed_ms, static_cast<double>(kProbeTimeoutMs));
 
-  // Wait past the write deadline plus margin, still without reading.
+  // 等待超过写截止时间并留出余量，期间仍然不读取数据。
   const auto target = request_sent + std::chrono::milliseconds{kWriteTimeoutMs + 300};
   while (Clock::now() < target) {
     SleepMs(10);
@@ -237,14 +237,14 @@ TEST(HttpServerIoTest, PendingOutputLimitReplacesOversizedResponseAndAllowsExact
     std::string error;
     ASSERT_TRUE(server.Start(&error)) << error;
 
-    // header + body == limit is allowed.
+    // 响应头 + 响应体恰好等于上限时允许通过。
     const ProbeOutcome fits = RunProbe(port, "/fits", 2000);
     ASSERT_TRUE(fits.ok) << fits.error << "\nraw response:\n" << fits.raw;
     EXPECT_EQ(fits.response.status, 200);
     EXPECT_EQ(fits.response.body, fits_body);
     EXPECT_EQ(fits.raw.size(), limit);
 
-    // One byte over the limit: the whole response is replaced by the fixed small 503.
+    // 超出上限 1 个字节：整个响应会被替换为固定的小体积 503。
     const ProbeOutcome over = RunProbe(port, "/over", 2000);
     ASSERT_TRUE(over.ok) << over.error << "\nraw response:\n" << over.raw;
     EXPECT_EQ(over.response.status, 503);
@@ -260,7 +260,7 @@ TEST(HttpServerIoTest, PendingOutputLimitReplacesOversizedResponseAndAllowsExact
     server.Stop();
   }
   {
-    // limit 0 is legal: even "ok\n" is replaced by the exempt fixed 503.
+    // limit 为 0 也是合法的：连 "ok\n" 也会被替换为不受上限约束的固定 503。
     const int port = PickFreeLoopbackPort();
     ASSERT_GT(port, 0);
     HttpServer server{port, MakeEpollOptions(std::chrono::milliseconds{5000}, std::chrono::milliseconds{2000}, 128, 0)};
@@ -332,31 +332,31 @@ TEST(HttpServerIoTest, ConnectionLimitRejectsExcessAndReclaimsSlots) {
   std::string error;
   ASSERT_TRUE(server.Start(&error)) << error;
 
-  // Two slow holders occupy both slots.
+  // 两个慢速占用连接占满两个槽位。
   ConnectResult holder_a = OpenSlowHolder(port, kProbeTimeoutMs);
   ASSERT_TRUE(holder_a.fd) << std::strerror(holder_a.error);
   ConnectResult holder_b = OpenSlowHolder(port, kProbeTimeoutMs);
   ASSERT_TRUE(holder_b.fd) << std::strerror(holder_b.error);
   SleepMs(100);
 
-  // An idle third connection gets a short 503; one that also sends a request is rejected too.
+  // 空闲的第三个连接会收到简短 503；发送请求的连接同样会被拒绝。
   CheckIdleExcessConnectionRejected(port, kProbeTimeoutMs);
   CheckRequestingExcessConnectionRejected(port, kProbeTimeoutMs);
 
-  // Free one holder; a new /healthz request must eventually take the freed slot.
+  // 释放一个占用连接；新的 /healthz 请求最终必须能拿到空出的槽位。
   holder_a.fd.Reset();
   const RetryOutcome recovery = RunHealthProbeWithRetry(port, kProbeTimeoutMs, 100);
   RecordProperty("recoveryAttempts", std::to_string(recovery.attempts));
   EXPECT_TRUE(recovery.ok) << "no /healthz success after freeing one slot (attempts=" << recovery.attempts << ")";
 
-  // No slot leak: B still holds one slot; one fresh holder fills the other, and a new idle
-  // connection must again be rejected with "too many connections".
+  // 不能泄漏槽位：B 仍占一个槽位，再新开一个占用连接填满另一个槽位后，
+  // 新的空闲连接必须再次以 "too many connections" 被拒绝。
   ConnectResult holder_c = OpenSlowHolder(port, kProbeTimeoutMs);
   ASSERT_TRUE(holder_c.fd) << std::strerror(holder_c.error);
   SleepMs(80);
   CheckIdleExcessConnectionRejected(port, kProbeTimeoutMs);
 
-  // Both slots must be reclaimed after closing the holders.
+  // 关闭两个占用连接后，两个槽位都必须被回收。
   holder_b.fd.Reset();
   holder_c.fd.Reset();
   const RetryOutcome drained = RunHealthProbeWithRetry(port, kProbeTimeoutMs, 100);
@@ -364,7 +364,7 @@ TEST(HttpServerIoTest, ConnectionLimitRejectsExcessAndReclaimsSlots) {
                           << ")";
   SleepMs(20);
 
-  // Two simultaneous normal requests both succeed with the limit of 2.
+  // 上限为 2 时，两个同时发出的正常请求都能成功。
   CheckTwoSimultaneousHealthProbes(port, kProbeTimeoutMs);
   server.Stop();
 }

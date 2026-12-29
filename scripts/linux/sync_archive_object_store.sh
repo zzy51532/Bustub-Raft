@@ -23,6 +23,6 @@ fi
 if [[ "$TARGET" == s3://* ]] && command -v aws >/dev/null 2>&1; then
   exec aws s3 sync "$SRC" "$TARGET" --delete
 fi
-# local fallback: deterministic mirror, used by tests without cloud credentials
+# 本地回退：确定性镜像，供没有云凭据的测试使用
 mkdir -p "$TARGET"
 exec rsync -a --delete "$SRC"/ "$TARGET"/

@@ -433,11 +433,11 @@ TEST(SqlStateMachineTest, LegacySqp3SnapshotRestores) {
   put_u32(&legacy, 3);
   put_u32(&legacy, static_cast<std::uint32_t>(catalog.size()));
   legacy.insert(legacy.end(), catalog.begin(), catalog.end());
-  put_u32(&legacy, 0);  // index DDL count
+  put_u32(&legacy, 0);  // 索引 DDL 数量
   put_u64(&legacy, static_cast<std::uint64_t>(db_bytes.size()));
   legacy.insert(legacy.end(), db_bytes.begin(), db_bytes.end());
-  put_u32(&legacy, 0);  // request count
-  put_u32(&legacy, 0);  // completed count
+  put_u32(&legacy, 0);  // 请求计数
+  put_u32(&legacy, 0);  // 完成计数
 
   const auto restored_path = MakeTempDb("bustub_sql_legacy_sqp3_test2");
   SqlCommandStateMachine restored(restored_path.string(), 0);

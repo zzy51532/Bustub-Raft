@@ -87,7 +87,7 @@ def clean_comment(lines: list[str]) -> str:
             s = s[2:].strip()
         elif s.startswith("/*"):
             s = s[2:].strip()
-        # Strip block-comment and bullet prefixes left after `// * ...`.
+        # 去除 `// * ...` 之后残留的块注释与列表项目符号前缀。
         while s.startswith("*"):
             s = s[1:].strip()
         if s.endswith("*/"):
@@ -97,7 +97,7 @@ def clean_comment(lines: list[str]) -> str:
         out.append(s)
     text = " ".join(out)
     text = re.sub(r"\s+", " ", text).strip()
-    # Drop separator-only comments and list bullets that survived.
+    # 丢弃残留的纯分隔符注释与列表项目符号。
     if re.fullmatch(r"[-=*_/ ]+", text):
         return ""
     text = re.sub(r"^[-+*]\s*", "", text)
@@ -107,7 +107,7 @@ def clean_comment(lines: list[str]) -> str:
 def first_sentence(text: str, limit: int = 180) -> str:
     if not text:
         return ""
-    # Drop common comment labels, but keep their payload.
+    # 丢弃常见注释标签，但保留其后的内容。
     text = re.sub(r"^(WHY|CONTRACT|INVARIANT|NOTE|TODO|FIXME|TEST HOOK|R-[A-Z0-9-]+)\s*[:：]\s*", "", text)
     m = re.search(r"[。.!?](?:\s|$)", text)
     if m:
@@ -146,7 +146,7 @@ def infer_description(name: str, cls: str, signature: str) -> str:
             obj = m.group(2)
             obj = re.sub(r"(?<!^)(?=[A-Z])", " ", obj).strip().lower()
             return template.format(obj=obj or name)
-    # Use return type as a weak hint.
+    # 将返回类型作为弱提示。
     if "->" in signature:
         ret = signature.split("->")[-1].strip().split("{")[0].strip()
         if ret and ret != "void":
@@ -157,7 +157,7 @@ def infer_description(name: str, cls: str, signature: str) -> str:
 def previous_comment(lines: list[str], start: int) -> tuple[str, int]:
     """Return comment immediately above start (no blank line), and its first line."""
     i = start - 1
-    # Skip template line(s) between comment and signature.
+    # 跳过注释与签名之间的模板行。
     while i >= 0 and lines[i].strip().startswith("template"):
         i -= 1
     end = i
@@ -196,7 +196,7 @@ def parse_candidate(lines: list[str], i: int) -> Function | None:
         return None
     if "(" not in s:
         return None
-    # Signature may span lines; stop at first '{' or ';'.
+    # 签名可能跨多行；遇到第一个 '{' 或 ';' 即停止。
     sig_lines = []
     depth = 0
     brace_line = -1
@@ -221,16 +221,16 @@ def parse_candidate(lines: list[str], i: int) -> Function | None:
     sig = " ".join(sig_lines)
     sig = sig.split("{", 1)[0].strip()
     sig = re.sub(r"\s+", " ", sig)
-    # Reject obvious control/lambda/initializer lines.
+    # 排除明显的控制语句/lambda/初始化行。
     head = sig.split("(", 1)[0]
     if not re.search(r"[A-Za-z_~]\w*(?:::\w+)*$", head):
         return None
     if any(k in head.split() for k in CONTROL):
         return None
-    # Function name: last identifier before first '(' (handles Class::Func).
+    # 函数名：第一个 '(' 之前的最后一个标识符（可处理 Class::Func）。
     m = re.search(r"([A-Za-z_~]\w*)\s*\($", sig[: sig.find("(") + 1])
     if not m:
-        # find last identifier before the first '('
+        # 查找第一个 '(' 之前的最后一个标识符
         before = sig[: sig.find("(")]
         m = re.search(r"([A-Za-z_~]\w*)\s*$", before)
     if not m:
@@ -238,14 +238,14 @@ def parse_candidate(lines: list[str], i: int) -> Function | None:
     name = m.group(1)
     if name in CONTROL or name in ("sizeof", "alignof", "decltype", "static_assert", "if", "for", "while", "switch"):
         return None
-    # Reject macro-like all-caps calls and obvious casts.
+    # 排除类宏的全大写调用与明显的类型转换。
     if name.isupper() and len(name) > 1:
         return None
     cls = ""
     cm = re.search(r"([A-Za-z_]\w*)::" + re.escape(name) + r"\s*\(", sig)
     if cm:
         cls = cm.group(1)
-    # Skip function declarations without a body.
+    # 跳过没有函数体的函数声明。
     if "{" not in lines[brace_line]:
         return None
     end = find_body_end(lines, i, brace_line, brace_col)
@@ -278,8 +278,8 @@ def extract_file(path: Path) -> list[Function]:
                 desc = infer_description(fn.name, fn.cls, fn.signature)
             fn.description = desc
             out.append(fn)
-            # Skip body to avoid treating local control blocks as functions.
-            # Recompute brace position cheaply: find first '{' in the collected range.
+            # 跳过函数体，避免把局部控制块当作函数。
+            # 以低成本重算花括号位置：在已收集范围内查找第一个 '{'。
             brace_line = i
             for j in range(i, min(i + 12, len(lines))):
                 if "{" in lines[j]:

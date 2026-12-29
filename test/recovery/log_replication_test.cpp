@@ -193,7 +193,7 @@ TEST(LogReplicationTest, RestartedFollowerCatchesUp) {
     last_lsn = log_manager.AppendLogRecord(record.get());
     ASSERT_NE(last_lsn, INVALID_LSN);
   }
-  EXPECT_EQ(wal.LogSize(victim), 5);  // it missed everything after the 5th entry
+  EXPECT_EQ(wal.LogSize(victim), 5);  // 第 5 条之后的条目全部缺失
   EXPECT_EQ(wal.LogSize(leader), 20);
 
   Step("reconnect the follower; one more append should pull it back in sync");

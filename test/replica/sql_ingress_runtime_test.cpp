@@ -227,12 +227,12 @@ TEST(SqlIngressRuntimeTest, ClientDisconnectWhileHandlerRunsIsCleanedUp) {
   ASSERT_TRUE(SendFrameRaw(fd, kMsgSqlQuery, EncodeSqlRequestBody(MakeSqlRequest("SLOW-DISCONNECT;"), 1, false)));
   ASSERT_TRUE(WaitUntil([&] { return started.load(); })) << "slow handler did not start";
   ASSERT_EQ(server.ConnectionCount(), 1U);
-  // Client goes away while the handler is still blocked in the worker pool.
+  // client 在 handler 仍阻塞于 worker pool 时断开连接。
   CloseFd(fd);
   ASSERT_TRUE(WaitUntil([&] { return server.ConnectionCount() == 0U; })) << "disconnect was not detected in flight";
   EXPECT_FALSE(finished.load());
 
-  // Let the handler finish and post for the now-closed token: the late result must be ignored.
+  // 让 handler 完成并向已关闭的 token 投递：迟到的结果必须被忽略。
   gate.Open();
   ASSERT_TRUE(WaitUntil([&] { return finished.load(); }));
   TcpTransport next_client{std::vector<int>{port}};
@@ -277,7 +277,7 @@ TEST(SqlIngressRuntimeTest, MaxConnectionsRejectsExcessWithBusyFrame) {
   EXPECT_EQ(server.RejectedCount(), 1U);
   EXPECT_EQ(server.ConnectionCount(), 1U);
 
-  // Release the single slot: the next connection is served normally.
+  // 释放唯一的槽位：下一个连接能正常得到服务。
   CloseFd(idle);
   ASSERT_TRUE(WaitUntil([&] { return server.ConnectionCount() == 0U; }));
   TcpTransport client{std::vector<int>{port}};
@@ -330,7 +330,7 @@ TEST(SqlIngressRuntimeTest, ReadAndPartialFrameTimeoutsCloseIdleConnections) {
   EXPECT_TRUE(WaitUntil([&] { return server.ConnectionCount() == 0U; }));
   EXPECT_EQ(calls.load(), 0);
 
-  // Server still accepts and serves a normal client after idle/partial timeouts.
+  // idle / partial 超时后，server 仍能接受并服务正常 client。
   TcpTransport client{std::vector<int>{port}};
   SqlReply reply;
   ASSERT_TRUE(client.SqlQuery(0, MakeSqlRequest("SELECT fine;"), &reply)) << reply.error;
@@ -374,7 +374,7 @@ TEST(SqlIngressRuntimeTest, StopIsBoundedWithSlowHandlerAndRestartWorks) {
     ASSERT_TRUE(SendFrameRaw(fd, kMsgSqlQuery, EncodeSqlRequestBody(MakeSqlRequest("SLOW;"), 1, false)));
     ASSERT_TRUE(WaitUntil([&] { return started.load(); })) << "slow handler did not start";
 
-    // Stop() waits for the running handler (≈200ms), not for any read/write timeout (default 3000ms).
+    // Stop() 等待运行中的 handler（≈200ms），而不是等待读 / 写超时（默认 3000ms）。
     const auto begin = std::chrono::steady_clock::now();
     server.Stop();
     const auto stop_ms =
@@ -385,15 +385,15 @@ TEST(SqlIngressRuntimeTest, StopIsBoundedWithSlowHandlerAndRestartWorks) {
     EXPECT_EQ(server.ConnectionCount(), 0U);
     EXPECT_EQ(server.RunningHandlers(), 0U);
     EXPECT_EQ(server.QueuedHandlerTasks(), 0U);
-    // In-flight client connection is closed by Stop().
+    // 在途的 client 连接会被 Stop() 关闭。
     std::uint8_t type = 0;
     std::vector<char> body;
     EXPECT_FALSE(RecvFrameRaw(fd, &type, &body));
     CloseFd(fd);
-    server.Stop();  // idempotent
+    server.Stop();  // 幂等
     EXPECT_FALSE(server.Running());
 
-    // The same component can be started again after Stop(); queued/completed state is clean.
+    // Stop() 之后同一组件可以再次启动；排队 / 已完成状态是干净的。
     ASSERT_TRUE(server.Start(&error)) << error;
     EXPECT_TRUE(server.Running());
     TcpTransport client{std::vector<int>{port}};
@@ -432,10 +432,10 @@ TEST(SqlIngressRuntimeTest, StartFailuresLeaveNoThreadsOrFdsAndCanRetry) {
     EXPECT_EQ(server.ConnectionCount(), 0U);
     EXPECT_EQ(CountOpenFds(), fds_baseline + 1U) << "failed Start leaked descriptors";
     EXPECT_EQ(CountThreads(), threads_baseline) << "failed Start leaked threads";
-    server.Stop();  // safe after failed Start
+    server.Stop();  // Start 失败后仍安全
     EXPECT_FALSE(server.Running());
 
-    // Free the port and retry the same component: Start() must now succeed.
+    // 释放端口后重试同一组件：Start() 现在必须成功。
     CloseFd(blocker);
     ASSERT_TRUE(server.Start(&error)) << error;
     EXPECT_TRUE(server.Running());
@@ -448,7 +448,7 @@ TEST(SqlIngressRuntimeTest, StartFailuresLeaveNoThreadsOrFdsAndCanRetry) {
   }
   EXPECT_EQ(CountOpenFds(), fds_baseline);
 
-  // Invalid bind address and invalid port are rejected before any thread/fd is created.
+  // 非法绑定地址和非法端口在任何线程 / fd 创建前即被拒绝。
   SqlIngressOptions bad_options;
   bad_options.bind_address = "not-an-ip";
   SqlIngressServer bad_bind(PickFreePort(), EchoHandler(&calls), "", bad_options);
@@ -497,7 +497,7 @@ TEST(SqlIngressRuntimeTest, HandlerExceptionBecomesErrorReplyAndWorkerSurvives) 
   EXPECT_EQ(thrown_reply.error, "sql ingress handler error\n");
   EXPECT_EQ(thrown_reply.protocol_version, kSqlRpcProtocolVersionV2);
 
-  // The single worker survived the exception and the same connection is still usable.
+  // 唯一的 worker 从异常中存活，且同一连接仍然可用。
   SqlReply ok_reply;
   ASSERT_TRUE(client.SqlQuery(0, MakeSqlRequest("SELECT after-throw;"), &ok_reply)) << ok_reply.error;
   EXPECT_TRUE(ok_reply.success);

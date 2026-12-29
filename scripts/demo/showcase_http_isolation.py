@@ -138,8 +138,8 @@ def validate_slow_probe(summary: dict | None, trials: int, probes: int, recovery
             errs.append(f"trials valid={block.get('trials_valid')}/{block.get('trials_total')} expected {trials}/{trials}")
         if block.get("trials_with_all_recovery_probes_ok") != trials:
             errs.append(f"trials with all recovery probes ok={block.get('trials_with_all_recovery_probes_ok')}/{trials}")
-        # The blocking backend is the baseline control: its hold probes are expected
-        # to stall behind slow client A. Only epoll must keep answering during the hold.
+        # 阻塞式后端是对照基线：其 hold 探针预期会
+        # 被慢客户端 A 阻塞。只有 epoll 在 hold 期间必须持续应答。
         if backend == "epoll" and block.get("trials_with_all_hold_probes_ok") != trials:
             errs.append(f"trials with all hold probes ok={block.get('trials_with_all_hold_probes_ok')}/{trials}")
         rows = block.get("trials") or []
@@ -326,7 +326,7 @@ def main(argv: list[str]) -> int:
         summaries[scenario] = load_json(outdir / f"summary_{scenario}.json")
         print(f"[isolation] {scenario} harness exit={runs[scenario]['returncode']} duration={runs[scenario]['duration_s']}s", file=sys.stderr, flush=True)
 
-    # ---- compact scenario views ----
+    # ---- 紧凑的场景视图 ----
     probe_summary, reader_summary = summaries["slow-probe"], summaries["slow-reader"]
     probe_view = {}
     probe_by = ((probe_summary or {}).get("slow_probe") or {}).get("by_backend") or {}
@@ -374,7 +374,7 @@ def main(argv: list[str]) -> int:
         "resources": compact_resources(rblock),
     }
 
-    # ---- gates ----
+    # ---- 门禁检查 ----
     checks: list[dict] = []
     def add(name: str, ok: bool, detail: str = "") -> None:
         checks.append({"name": name, "ok": bool(ok), "detail": detail})
@@ -457,7 +457,7 @@ def main(argv: list[str]) -> int:
     summary_path = run_dir / "isolation_summary.json"
     summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # ---- human / CI output ----
+    # ---- 人类可读 / CI 输出 ----
     probe_txt = []
     for backend in PROBE_BACKENDS:
         v = probe_view[backend]

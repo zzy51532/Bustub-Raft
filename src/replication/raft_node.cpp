@@ -254,9 +254,9 @@ auto RaftNode::LeaseValidLocked() const -> bool {
     return false;
   }
   if (membership_enabled_) {
-    // Reads/lease are only served in a stable simple configuration; a config
-    // append/truncate or term change invalidates the lease (revision check +
-    // explicit InvalidateLeaseLocked on every latest-config change).
+    // 读请求 / lease 只在稳定的 simple 配置下提供；配置追加 / 截断或任期变化都会
+    // 使 lease 失效（revision 检查 + 每次最新配置变化时显式调用
+    // InvalidateLeaseLocked）。
     if (latest_config_.joint || committed_config_.joint || HasPendingConfigLocked() ||
         latest_config_.revision != lease_config_revision_ || !current_term_committed_ ||
         !latest_config_.IsVoter(node_id_)) {

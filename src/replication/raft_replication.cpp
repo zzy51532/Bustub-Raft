@@ -78,12 +78,12 @@ void RaftNode::AdvanceCommitLocked() {
   }
   if (membership_enabled_ && raft_state_.RoleValue() == Role::LEADER && !committed_config_.Empty() &&
       !committed_config_.IsVoter(node_id_) && !latest_config_.IsVoter(node_id_)) {
-    // A learner promoted by an uncommitted joint config may legally win
-    // a joint-quorum election.  Its committed config is still the pre-promotion
-    // simple config (where it is only a learner), so checking committed alone
-    // made it step down on the first replication tick, before joint/C_new could
-    // commit (election livelock).  Self-removal only applies once neither the
-    // committed nor the latest configuration lists this node as a voter.
+    // 被未提交的 joint 配置提升的 learner 可以合法赢得 joint-quorum 选举。
+    // 它的 committed 配置仍是提升前的 simple 配置（其中它只是 learner），
+    // 因此仅检查 committed 会让它在 joint/C_new 尚不能提交时，在第一个
+    // 复制 tick 就 step down（选举活锁）。只有当 committed 与最新配置都
+    // 不再把本节点列为 voter 时，
+    // 才适用自我移除。
     // M-6：C_new 已提交且 committed config 不再包含自己，退位/retired 之前的崩溃点。
     InvokeTestHook(deps_.test_hooks.leader_c_new_committed_before_retire, committed_config_.index);
     // 自移除的前置保障：new voters 不含自己时，只在 C_new 已提交（committed
@@ -99,27 +99,27 @@ void RaftNode::AdvanceCommitLocked() {
 //===----------------------------------------------------------------------===//
 
 /**
- * Apply one AppendEntries request to the local log (paper Figure 2, follower side).
+ * 将一条 AppendEntries 请求应用到本地日志（论文 Figure 2，follower 侧）。
  *
- * The whole follower append + WAL persist is serialized with leader-side
- * appends (Propose / StartElection no-op / config append) via log_append_latch_.
- * Without this, a node that just won an election and queued its no-op in WAL but has
- * not yet advanced persisted_index_ can also process an AppendEntries from another
- * leader. The follower path then starts to_persist at persisted_index_+1 and writes
- * the already-queued no-op a SECOND time; every later log entry is shifted by one in
- * the WAL, so recovery rejects config entries with "config index/term does not match
- * its log entry". Lock order: log_append_latch_ -> apply_latch_ -> latch_ (no path
- * holding apply_latch_ ever waits for log_append_latch_).
+ * follower 侧的整段追加 + WAL 持久化，通过 log_append_latch_ 与 leader 侧的追加
+ * （Propose / StartElection no-op / 配置追加）串行化。若没有这把锁，一个刚赢得
+ * 选举、已把 no-op 排入 WAL 但尚未推进 persisted_index_ 的节点，还可能处理来自
+ * 另一个 leader 的 AppendEntries。follower 路径随后从 persisted_index_+1 开始
+ * to_persist，把已排队的 no-op 第二次写入；此后 WAL 中每条后续日志条目都会
+ * 错位一位，导致恢复时以 "config index/term does not match its log entry"
+ * 拒绝配置条目。
+ * 锁序：log_append_latch_ -> apply_latch_ -> latch_（不存在持有
+ * apply_latch_ 的路径等待 log_append_latch_）。
  *
- * `RewindTo(records)` takes a count of records after the snapshot base, never
- * an absolute index; truncating a conflicting tail with base>0 must subtract
- * `log_.BaseIndex()` or the follow-up persist fails forever.  ACK visibility:
- * `after_apply_before_reply` (A-3) and `after_apply_before_ack` (A-4) fire after
- * ApplyCommitted, before reply returns; WAL success alone gates replication ACK
- * for ordinary state-machine apply exceptions (they are counted internally and
- * never turn an ACK into a lie). Membership-config fatal failures are different:
- * they fence the node and force reply.success=false (both while scanning config
- * entries and after ApplyCommitted).
+ * `RewindTo(records)` 的参数是快照 base 之后的记录数，绝非绝对下标；
+ * 当 base>0 时截断冲突尾部必须减去 `log_.BaseIndex()`，否则后续持久化会
+ * 永久失败。ACK 可见性：`after_apply_before_reply`（A-3）与
+ * `after_apply_before_ack`（A-4）在 ApplyCommitted 之后、reply 返回之前触发；
+ * 对普通状态机 apply 异常，复制 ACK 仅以 WAL 成功为准（异常在内部计数，
+ * 绝不会让 ACK 说谎）。
+ * 成员配置致命失败则不同：
+ * 它们会 fence 节点并强制 reply.success=false
+ * （扫描配置条目期间与 ApplyCommitted 之后均如此）。
  */
 auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntriesReply {
   if (install_fenced_.load(std::memory_order_acquire) || membership_fenced_.load(std::memory_order_acquire)) {
@@ -158,7 +158,7 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
       reply.success = false;
       return reply;
     }
-    // Retired nodes ignore replication and never bump their term for it.
+    // 已 retired 的节点忽略复制请求，也不会因此提升任期。
     if (IsRetiredLocked() || request.term < raft_state_.CurrentTerm()) {
       reply.term = raft_state_.CurrentTerm();
       return reply;

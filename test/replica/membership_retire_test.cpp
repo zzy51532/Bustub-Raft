@@ -6,10 +6,10 @@
 //
 // Identification: test/replica/membership_retire_test.cpp
 //
-// Tests: remove learner/voter, replace (single + batch), joint quorum on
-// remove/replace, leader self-removal step-down after C_new commits, retired
-// node isolation (no campaign/vote/term bump/read/write/admin), pending gates,
-// idempotence/error codes, truncation rollback, and config-entry filtering.
+// 测试：remove learner/voter、replace（单个 + 批量）、remove/replace 上的
+// joint quorum、C_new 提交后 leader 自移除退位、retired
+// 节点隔离（不竞选 / 不投票 / 不提 term / 不可读写 / 不响应管理）、pending 门禁、
+// 幂等性 / 错误码、截断回滚，以及 config 条目过滤。
 //===----------------------------------------------------------------------===//
 
 #include "membership_test_support.h"
@@ -92,7 +92,7 @@ auto MakeReplaceRequest(const std::vector<int> &old_ids, const std::vector<int> 
 
 TEST(MembershipRetireTest, RemoveLearnerSimpleAndIdempotent) {
   InMemoryCluster cluster;
-  const auto members = FiveMemberBootstrap(31000);  // voters {0,1,2}, learners {100,101}
+  const auto members = FiveMemberBootstrap(31000);  // voters {0,1,2}，learners {100,101}
   for (const int id : {0, 1, 2, 100, 101}) {
     cluster.AddWithMembers(id, members);
   }
@@ -115,8 +115,8 @@ TEST(MembershipRetireTest, RemoveLearnerSimpleAndIdempotent) {
   const std::vector<int> voters{0, 1, 2};
   const std::vector<int> learners{101};
   ASSERT_TRUE(WaitUntil([&] { return AllNodesStable(cluster, {0, 1, 2, 101}, 2, voters, learners); }, 8000));
-  // Removed learner 100 is no longer a replication target; it stays on its old
-  // config (learner of rev1) and can never campaign or count for quorum.
+  // 被移除的 learner 100 不再是复制目标；它停留在旧
+  // config（rev1 的 learner）上，永远不能竞选或计入 quorum。
   leader = cluster.Leader();
   ASSERT_NE(leader, nullptr);
   const auto status = leader->HandleMembershipStatus();
@@ -128,17 +128,17 @@ TEST(MembershipRetireTest, RemoveLearnerSimpleAndIdempotent) {
   }
   EXPECT_FALSE(lists_100);
   EXPECT_EQ(cluster.Node(100)->GetRole(), Role::FOLLOWER);
-  EXPECT_FALSE(cluster.Node(100)->IsRetired());  // stale old config still lists it as learner
+  EXPECT_FALSE(cluster.Node(100)->IsRetired());  // 过时的旧 config 仍把它列为 learner
   EXPECT_TRUE(cluster.Node(100)->HandleMembershipChange(MakeRemoveRequest({101})).not_leader);
 
-  // Repeated remove is idempotent: success with no new log entry/revision.
+  // 重复 remove 是幂等的：成功且不产生新的日志条目 / revision。
   const auto before = leader->HandleMembershipStatus();
   const auto repeated = leader->HandleMembershipChange(MakeRemoveRequest({100}));
   EXPECT_TRUE(repeated.success) << repeated.error;
   EXPECT_TRUE(repeated.already_member);
   EXPECT_EQ(repeated.revision, 2);
   EXPECT_EQ(leader->HandleMembershipStatus().log_last_index, before.log_last_index);
-  // Unknown ids in a remove batch are ignored; all-absent is idempotent success.
+  // remove 批次中的未知 id 被忽略；全部不存在时是幂等成功。
   const auto unknown = leader->HandleMembershipChange(MakeRemoveRequest({999, 100}));
   EXPECT_TRUE(unknown.success) << unknown.error;
   EXPECT_TRUE(unknown.already_member);
@@ -172,7 +172,7 @@ TEST(MembershipRetireTest, RemoveVotersFiveToThreeAutoCompletesAndRemovedCannotW
   RaftNode *leader = ApplyChangeWithRetry(cluster, MakeRemoveRequest({3, 4}), &reply);
   ASSERT_NE(leader, nullptr);
   ASSERT_TRUE(reply.success) << reply.error;
-  EXPECT_EQ(reply.revision, 2);  // one joint for both removals
+  EXPECT_EQ(reply.revision, 2);  // 两次移除共用同一个 joint
   const std::vector<int> voters{0, 1, 2};
   const std::vector<int> none;
   ASSERT_TRUE(WaitUntil([&] { return AllNodesStable(cluster, {0, 1, 2}, 3, voters, none); }, 10000));
@@ -182,11 +182,11 @@ TEST(MembershipRetireTest, RemoveVotersFiveToThreeAutoCompletesAndRemovedCannotW
   ASSERT_TRUE(leader_id >= 0 && leader_id <= 2);
   const int term_after_remove = leader->Term();
   const auto status = leader->HandleMembershipStatus();
-  EXPECT_EQ(status.peers.size(), 3U);  // replication targets are exactly latest voters {0,1,2}
+  EXPECT_EQ(status.peers.size(), 3U);  // 复制目标恰好是 latest voters {0,1,2}
 
-  // Removed nodes 3 and 4 keep the joint config (or are ignored): they must not
-  // become leader and current members reject their higher-term vote attempts
-  // without bumping the cluster term.
+  // 被移除的节点 3 和 4 保留 joint config（或被视为无关）：它们绝不能
+  // 成为 leader，且当前成员会拒绝它们更高 term 的投票尝试
+  // 而不提升集群 term。
   std::this_thread::sleep_for(std::chrono::milliseconds(600));
   EXPECT_EQ(leader->GetRole(), Role::LEADER);
   EXPECT_EQ(leader->Term(), term_after_remove);
@@ -207,7 +207,7 @@ TEST(MembershipRetireTest, RemoveVotersFiveToThreeAutoCompletesAndRemovedCannotW
   const auto query_reply = leader->Query(query);
   EXPECT_TRUE(query_reply.success);
   EXPECT_EQ(query_reply.value, "1");
-  // Removing the last voters is rejected; repeating the remove is idempotent.
+  // 移除最后一批 voter 会被拒绝；重复 remove 是幂等的。
   const auto last = leader->HandleMembershipChange(MakeRemoveRequest({0, 1, 2}));
   EXPECT_FALSE(last.success);
   EXPECT_EQ(last.error, "last_voter");
@@ -220,7 +220,7 @@ TEST(MembershipRetireTest, RemoveVotersFiveToThreeAutoCompletesAndRemovedCannotW
 
 TEST(MembershipRetireTest, ReplaceVoterWithCaughtUpLearnerThreeToThree) {
   InMemoryCluster cluster;
-  const auto members = FiveMemberBootstrap(31000);  // voters {0,1,2}, learners {100,101}
+  const auto members = FiveMemberBootstrap(31000);  // voters {0,1,2}，learners {100,101}
   for (const int id : {0, 1, 2, 100, 101}) {
     cluster.AddWithMembers(id, members);
   }
@@ -235,11 +235,11 @@ TEST(MembershipRetireTest, ReplaceVoterWithCaughtUpLearnerThreeToThree) {
   ASSERT_TRUE(WaitUntil([&] { return LearnersCaughtUp(cluster.Leader(), {100, 101}); }, 8000));
   RaftNode *leader = cluster.Leader();
   const int leader_id = leader->NodeId();
-  const int old_voter = leader_id == 1 ? 2 : 1;  // keep the old leader in the new core
+  const int old_voter = leader_id == 1 ? 2 : 1;  // 在新 core 中保留旧 leader
   MembershipChangeReply reply;
   ASSERT_NE(ApplyChangeWithRetry(cluster, MakeReplaceRequest({old_voter}, {100}), &reply), nullptr);
   ASSERT_TRUE(reply.success) << reply.error;
-  EXPECT_EQ(reply.revision, 2);  // one joint, never remove-then-add
+  EXPECT_EQ(reply.revision, 2);  // 只用一个 joint，绝不先 remove 再 add
   std::vector<int> expected_voters;
   for (const int id : {0, 1, 2}) {
     if (id != old_voter) {
@@ -255,7 +255,7 @@ TEST(MembershipRetireTest, ReplaceVoterWithCaughtUpLearnerThreeToThree) {
   leader = cluster.Leader();
   ASSERT_NE(leader, nullptr);
   EXPECT_NE(leader->NodeId(), old_voter);
-  // Removed old voter keeps the joint config; it cannot win and does not disturb writes.
+  // 被移除的旧 voter 保留 joint config；它无法当选，也不干扰写入。
   std::this_thread::sleep_for(std::chrono::milliseconds(400));
   EXPECT_NE(cluster.Node(old_voter)->GetRole(), Role::LEADER);
   EXPECT_EQ(cluster.Node(100)->HandleMembershipStatus().peers.size(), 4U);
@@ -267,7 +267,7 @@ TEST(MembershipRetireTest, ReplaceVoterWithCaughtUpLearnerThreeToThree) {
 
 TEST(MembershipRetireTest, BatchReplaceTwoVotersInOneJoint) {
   InMemoryCluster cluster;
-  const auto members = FiveMemberBootstrap(31000);  // voters {0,1,2}, learners {100,101}
+  const auto members = FiveMemberBootstrap(31000);  // voters {0,1,2}，learners {100,101}
   for (const int id : {0, 1, 2, 100, 101}) {
     cluster.AddWithMembers(id, members);
   }
@@ -291,7 +291,7 @@ TEST(MembershipRetireTest, BatchReplaceTwoVotersInOneJoint) {
   MembershipChangeReply reply;
   ASSERT_NE(ApplyChangeWithRetry(cluster, MakeReplaceRequest(old_ids, {100, 101}), &reply), nullptr);
   ASSERT_TRUE(reply.success) << reply.error;
-  EXPECT_EQ(reply.revision, 2);  // both replacements in a single joint revision
+  EXPECT_EQ(reply.revision, 2);  // 两次替换合并在同一个 joint revision 中
   std::vector<int> expected_voters{leader_id, 100, 101};
   std::sort(expected_voters.begin(), expected_voters.end());
   ASSERT_TRUE(WaitUntil([&] { return AllNodesStable(cluster, expected_voters, 3, expected_voters, {}); }, 10000));
@@ -304,15 +304,15 @@ TEST(MembershipRetireTest, BatchReplaceTwoVotersInOneJoint) {
 }
 
 TEST(MembershipRetireTest, LeaderSelfReplaceStepsDownAfterCNewCommits) {
-  const auto stable = StableSimpleConfig(31000);  // voters {0,1,2}, learners {100,101}
+  const auto stable = StableSimpleConfig(31000);  // voters {0,1,2}，learners {100,101}
   MembershipConfig joint;
   std::string error;
   ASSERT_TRUE(MakeReplaceJointConfig(stable, {0}, {100}, 1, 1, &joint, &error)) << error;
   FakeRaftNode fake(stable, 0, 300, 20);
   ASSERT_TRUE(fake.FeedConfigEntry(1, 1, joint, 0));
-  fake.SetPreVotePeers({1, 100});  // old majority self 0 + 1; new majority 1 + 100
+  fake.SetPreVotePeers({1, 100});  // 旧侧多数派 self 0 + 1；新侧多数派 1 + 100
   fake.SetVotePeers({1, 100});
-  fake.SetAckPeers({1});  // old side only: new {1,2,100} has just 1
+  fake.SetAckPeers({1});  // 仅旧侧：新侧 {1,2,100} 只拿到 1 票
   fake.Start();
   ASSERT_TRUE(WaitForRole(fake.Node(), Role::LEADER, 3000));
   for (int i = 0; i < 4; i++) {
@@ -323,7 +323,7 @@ TEST(MembershipRetireTest, LeaderSelfReplaceStepsDownAfterCNewCommits) {
     const auto latest = DecodeStatusConfig(fake.Status().latest_config);
     EXPECT_TRUE(latest.joint);
     EXPECT_EQ(latest.revision, 2);
-    EXPECT_TRUE(latest.IsVoter(0));  // old side identity is kept until C_new commits
+    EXPECT_TRUE(latest.IsVoter(0));  // 旧侧身份保留到 C_new 提交
   }
   EXPECT_FALSE(fake.Node()->LeaseValid());
   QueryRequest query;
@@ -332,9 +332,9 @@ TEST(MembershipRetireTest, LeaderSelfReplaceStepsDownAfterCNewCommits) {
   EXPECT_FALSE(query_reply.success);
   EXPECT_EQ(query_reply.read_index, -1);
 
-  // Both majorities (old self 0 + 1; new 1 + 100): the joint commits, C_new is
-  // appended automatically and committed under the new voters {1,2,100}, then
-  // the old leader steps down/retires.
+  // 两侧多数派（旧 self 0 + 1；新 1 + 100）：joint 提交，C_new
+  // 被自动追加并在新 voters {1,2,100} 下提交，随后
+  // 旧 leader 退位 / 进入 retired。
   fake.SetAckPeers({1, 100});
   ASSERT_TRUE(WaitUntil([&] { return StatusIsStableSimpleWithMembers(fake.Status(), 3, {1, 2, 100}, {101}); }, 4000));
   ASSERT_TRUE(WaitUntil([&] { return fake.Node()->GetRole() != Role::LEADER; }, 2000));
@@ -370,7 +370,7 @@ TEST(MembershipRetireTest, LeaderSelfReplaceStepsDownAfterCNewCommits) {
 }
 
 TEST(MembershipRetireTest, LeaderSelfRemoveByRemoveOpStepsDownAfterCNewCommits) {
-  const auto stable = StableSimpleConfig(31000);  // voters {0,1,2}, learners {100,101}
+  const auto stable = StableSimpleConfig(31000);  // voters {0,1,2}，learners {100,101}
   MembershipConfig joint;
   std::string error;
   ASSERT_TRUE(MakeRemoveConfig(stable, {0}, 1, 1, &joint, &error)) << error;
@@ -378,7 +378,7 @@ TEST(MembershipRetireTest, LeaderSelfRemoveByRemoveOpStepsDownAfterCNewCommits) 
   ASSERT_TRUE(fake.FeedConfigEntry(1, 1, joint, 0));
   fake.SetPreVotePeers({1, 2});
   fake.SetVotePeers({1, 2});
-  fake.SetAckPeers({1});  // old majority self 0 + 1; new voters {1,2} only have 1 of 2
+  fake.SetAckPeers({1});  // 旧侧多数派 self 0 + 1；新 voters {1,2} 只有 2 个中的 1 个
   fake.Start();
   ASSERT_TRUE(WaitForRole(fake.Node(), Role::LEADER, 3000));
   for (int i = 0; i < 4; i++) {
@@ -387,7 +387,7 @@ TEST(MembershipRetireTest, LeaderSelfRemoveByRemoveOpStepsDownAfterCNewCommits) 
   }
   const auto pending_latest = DecodeStatusConfig(fake.Status().latest_config);
   EXPECT_TRUE(pending_latest.joint);
-  EXPECT_TRUE(pending_latest.IsVoter(0));  // old-side identity survives until C_new commits
+  EXPECT_TRUE(pending_latest.IsVoter(0));  // 旧侧身份保留到 C_new 提交
   EXPECT_EQ(pending_latest.next_voters, (std::vector<int>{1, 2}));
   EXPECT_EQ(pending_latest.next_learners, (std::vector<int>{100, 101}));
   fake.SetAckPeers({1, 2});
@@ -404,7 +404,7 @@ TEST(MembershipRetireTest, LeaderSelfRemoveByRemoveOpStepsDownAfterCNewCommits) 
   const auto query_reply = fake.Node()->Query(query);
   EXPECT_FALSE(query_reply.success);
   EXPECT_EQ(query_reply.read_index, -1);
-  EXPECT_EQ(fake.Node()->Term(), retired_term);  // client higher term does not wake a retired node
+  EXPECT_EQ(fake.Node()->Term(), retired_term);  // client 携带更高 term 不会唤醒 retired 节点
   fake.Stop();
 }
 
@@ -435,8 +435,8 @@ TEST(MembershipRetireTest, RetiredNodeIsolationRejectsHigherTermAndAdmin) {
   bootstrap.members = stable.members;
   node.EnableMembership(bootstrap, nullptr);
 
-  // One AppendEntries carries the complete replace joint + C_new as committed;
-  // node 0 (the old leader) is no longer a member of C_new.
+  // 一条 AppendEntries 携带完整的 replace joint + C_new 并将其标记为已提交；
+  // 节点 0（旧 leader）已不再是 C_new 的成员。
   AppendEntriesRequest request;
   request.term = 1;
   request.leader_id = 1;
@@ -468,7 +468,7 @@ TEST(MembershipRetireTest, RetiredNodeIsolationRejectsHigherTermAndAdmin) {
   }
   EXPECT_FALSE(lists_self);
 
-  // Retired node with the Raft loop running: never campaigns, terms stay put.
+  // retired 节点在 Raft 循环运行期间：从不竞选，term 保持不变。
   node.StartRaft();
   std::this_thread::sleep_for(std::chrono::milliseconds(300));
   EXPECT_EQ(node.GetRole(), Role::FOLLOWER);
@@ -574,15 +574,15 @@ TEST(MembershipRetireTest, RemoveReplaceRequestValidationErrors) {
   request = MembershipChangeRequest{};
   request.op = 99;
   expect_error(request, "not_implemented");
-  // The rejected requests appended nothing.
+  // 被拒绝的请求没有追加任何内容。
   EXPECT_EQ(DecodeStatusConfig(fake.Status().latest_config).revision, 1);
   fake.Stop();
 
-  // A lagging learner is rejected for promote/replace but may still be removed.
+  // 落后的 learner 在 promote/replace 时被拒绝，但仍可被 remove。
   FakeRaftNode lag(StableSimpleConfig(31000), 0, 200, 20);
   lag.SetPreVotePeers({1});
   lag.SetVotePeers({1});
-  lag.SetAckPeers({1});  // voters ack; learners 100/101 never catch up
+  lag.SetAckPeers({1});  // voter 会 ack；learner 100/101 永远追不上
   lag.Start();
   ASSERT_TRUE(WaitForRole(lag.Node(), Role::LEADER, 3000));
   ASSERT_TRUE(WaitUntil([&] { return lag.Node()->CurrentTermCommitted(); }, 2000));
@@ -684,7 +684,7 @@ TEST(MembershipRetireTest, UncommittedRemoveConfigTruncatesAndConfigEntriesFilte
   RecordingStateMachine state_machine;
   StateMachineHost host(&state_machine);
   node.Deps().state_machine_host = &host;
-  const auto stable = StableSimpleConfig(31000);  // voters {0,1,2}, learners {100,101}
+  const auto stable = StableSimpleConfig(31000);  // voters {0,1,2}，learners {100,101}
   RaftNode::MembershipBootstrap bootstrap;
   bootstrap.members = stable.members;
   node.EnableMembership(bootstrap, nullptr);
@@ -719,7 +719,7 @@ TEST(MembershipRetireTest, UncommittedRemoveConfigTruncatesAndConfigEntriesFilte
     ASSERT_EQ(state_machine.applied.size(), 1U);
     EXPECT_EQ(state_machine.applied[0].payload, "a=1");
   }
-  // Higher-term leader overwrites the uncommitted joint: latest rolls back.
+  // 更高 term 的 leader 覆盖未提交的 joint：latest 回滚。
   AppendEntriesRequest overwrite;
   overwrite.term = 2;
   overwrite.leader_id = 2;
@@ -741,7 +741,7 @@ TEST(MembershipRetireTest, UncommittedRemoveConfigTruncatesAndConfigEntriesFilte
     EXPECT_FALSE(status.has_pending_config);
     ASSERT_EQ(state_machine.applied.size(), 1U);
   }
-  // Committed joint + uncommitted C_new (term 3); C_new then gets overwritten.
+  // 已提交 joint + 未提交 C_new（term 3）；随后 C_new 被覆盖。
   ASSERT_TRUE(MakeRemoveConfig(stable, {1}, 2, 3, &joint, &error)) << error;
   ASSERT_TRUE(MakeNewConfigFromJoint(joint, 3, 3, &c_new, &error)) << error;
   AppendEntriesRequest commit_joint;
@@ -817,7 +817,7 @@ TEST(MembershipRetireTest, UncommittedReplaceConfigTruncatesAndRollsBack) {
   request.leader_id = 2;
   request.prev_log_index = 0;
   request.prev_log_term = 0;
-  request.leader_commit = 2;  // joint committed; C_new uncommitted
+  request.leader_commit = 2;  // joint 已提交；C_new 未提交
   request.entries = {WalEntry{1, 1, 0, "seed=1"}, WalEntry{1, 2, 1, EncodeMembershipEntry(joint)},
                      WalEntry{1, 3, 2, EncodeMembershipEntry(c_new)}};
   ASSERT_TRUE(node.AppendEntries(request).success);
@@ -834,7 +834,7 @@ TEST(MembershipRetireTest, UncommittedReplaceConfigTruncatesAndRollsBack) {
     EXPECT_TRUE(applied.joint);
     EXPECT_EQ(applied.revision, 2);
     EXPECT_TRUE(status.has_pending_config);
-    ASSERT_EQ(state_machine.applied.size(), 1U);  // config entries never reach the state machine
+    ASSERT_EQ(state_machine.applied.size(), 1U);  // config 条目永远不会到达 state machine
     EXPECT_EQ(state_machine.applied[0].payload, "seed=1");
   }
   AppendEntriesRequest overwrite;
@@ -856,7 +856,7 @@ TEST(MembershipRetireTest, UncommittedReplaceConfigTruncatesAndRollsBack) {
     EXPECT_EQ(committed.revision, 2);
     EXPECT_TRUE(applied.joint);
     EXPECT_EQ(applied.revision, 2);
-    EXPECT_TRUE(status.has_pending_config);  // committed joint waiting for its C_new again
+    EXPECT_TRUE(status.has_pending_config);  // 已提交 joint 再次等待其 C_new
     EXPECT_EQ(node.LogSize(), 3);
     ASSERT_EQ(state_machine.applied.size(), 1U);
   }

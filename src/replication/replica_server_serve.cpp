@@ -114,7 +114,7 @@ void ReplicaServer::ServeLoop() {
     // 背压：连接数超过上限时明确回 busy 再关闭，而不是无限 accept 之后把线程数撑爆。
     if (ConnectionCount() >= max_connections_.load()) {
       ByteWriter busy;
-      busy.PutU8(1);  // reason: too many connections
+      busy.PutU8(1);  // 原因：连接数过多
       WriteFrame(connection, MsgType::kBusy, busy);
       rejected_++;
       rejected_total_.Inc();

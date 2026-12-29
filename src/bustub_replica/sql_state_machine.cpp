@@ -1,5 +1,5 @@
 //===----------------------------------------------------------------------===//
-//                         BusTub replication: SQL command state machine
+//                         BusTub 复制层：SQL 命令状态机
 //===----------------------------------------------------------------------===//
 // SQL 命令状态机：Raft apply 侧的确定性回放（decode → request_id 去重 → 事务/执行 → 失败 FENCE）。
 //
@@ -456,7 +456,7 @@ auto SqlCommandStateMachine::ExecuteLeaderSql(const SqlCommand &command) -> SqlE
 //           幂等：去重窗口命中（含 watermark 收口）即跳过；失败（decode/执行）不回滚已提交日志，只 FENCE。
 void SqlCommandStateMachine::Apply(const replication::WalEntry &entry) {
   if (entry.payload.empty()) {
-    return;  // leader no-op
+    return;  // leader 空操作
   }
   auto command = SqlCommand::Decode(entry.payload);
   if (!command.has_value()) {

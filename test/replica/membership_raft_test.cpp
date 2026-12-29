@@ -4,9 +4,9 @@
 //
 // membership_raft_test.cpp
 //
-// In-memory Raft membership tests: learner join via config log entry, learner
-// read-only/no-vote, learner not counted in quorum, reserved prefix rejection,
-// config three states, config log recovery from WAL.
+// 内存版 Raft membership 测试：通过 config 日志条目加入 learner、learner
+// 只读 / 不投票、learner 不计入 quorum、保留前缀被拒绝、
+// config 三态、从 WAL 恢复 config 日志。
 //===----------------------------------------------------------------------===//
 
 #include "membership_test_support.h"

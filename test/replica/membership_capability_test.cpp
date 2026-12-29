@@ -4,13 +4,13 @@
 //
 // membership_capability_test.cpp
 //
-// Capability negotiation / gate tests:
-//   - append-only capability block round-trip + legacy (block-less) decode;
-//   - pure evaluation: legacy binary, unsupported protocol, missing feature bits,
-//     snapshot envelope version;
-//   - node-level fail-closed gate: a legacy JoinRequest and an unreachable /
-//     membership-disabled promote target are rejected BEFORE any config entry is
-//     appended (latest/committed/applied revision and log stay unchanged).
+// 能力协商 / 门禁测试：
+//   - 仅追加的能力块往返编解码 + 旧版（无能力块）解码；
+//   - 纯评估：旧版二进制、不支持的协议、缺失的 feature 位、
+//     snapshot envelope 版本；
+//   - 节点级 fail-closed 门禁：旧版 JoinRequest 与不可达 /
+//     未启用 membership 的 promote 目标在任何 config entry 追加之前即被拒绝
+//     （latest/committed/applied revision 与日志保持不变）。
 //===----------------------------------------------------------------------===//
 
 #include <chrono>  // NOLINT
@@ -100,7 +100,7 @@ auto DecodeConfigBlob(const std::vector<char> &blob, MembershipConfig *config) -
   return DecodeMembershipConfig(std::string(blob.begin(), blob.end()), config, &error);
 }
 
-/** Minimal single-node membership RaftNode that elects itself leader (no peers, real DynamicTcpTransport). */
+/** 最小单节点 membership RaftNode：自选为 leader（无 peer，使用真实 DynamicTcpTransport）。 */
 class SingleVoterLeader {
  public:
   SingleVoterLeader(int port, std::unique_ptr<DynamicTcpTransport> transport) : transport_(std::move(transport)) {
@@ -188,14 +188,14 @@ TEST(MembershipCapabilityTest, MessagesRoundTripAndLegacyDecode) {
   EXPECT_EQ(decoded.pending_index, 9);
   EXPECT_EQ(decoded.snapshot_unavailable_total, 3U);
 
-  // Legacy status reply: protocol_version == 0 => encoder omits the capability block.
+  // 旧版 status reply：protocol_version == 0 => 编码器省略 capability block。
   MembershipStatusReply legacy_status;
   legacy_status.term = 3;
   legacy_status.success = true;
   legacy_status.node_id = 1;
   legacy_status.membership_enabled = true;
   MembershipStatusReply legacy_decoded;
-  legacy_decoded.protocol_version = 99;  // must be overwritten by decode defaults
+  legacy_decoded.protocol_version = 99;  // 必须被解码默认值覆盖
   ASSERT_TRUE(DecodeStatusBytes(EncodeStatusBytes(legacy_status), &legacy_decoded));
   EXPECT_EQ(legacy_decoded.protocol_version, 0U);
   EXPECT_EQ(legacy_decoded.capabilities, 0U);
@@ -211,7 +211,7 @@ TEST(MembershipCapabilityTest, MessagesRoundTripAndLegacyDecode) {
 
 TEST(MembershipCapabilityTest, JoinMessagesRoundTripAndLegacyAnnouncement) {
   std::string error;
-  // JoinRequest: legacy (no announcement) vs new announcement.
+  // JoinRequest：旧版（无能力声明）与新版声明对比。
   JoinRequest join;
   join.term = 2;
   join.node_id = 101;
@@ -237,7 +237,7 @@ TEST(MembershipCapabilityTest, JoinMessagesRoundTripAndLegacyAnnouncement) {
   EXPECT_EQ(join_decoded.snapshot_envelope_version, kMembershipSnapshotEnvelopeVersion);
   EXPECT_TRUE(EvaluateJoinRequestCapability(join_decoded, "joiner 101", &error)) << error;
 
-  // JoinReply: new reply carries the block; legacy reply omits it.
+  // JoinReply：新回复携带 capability block；旧版回复省略该块。
   JoinReply reply;
   reply.term = 2;
   reply.success = true;
@@ -293,8 +293,8 @@ TEST(MembershipCapabilityTest, EvaluationRejectsLegacyVersionBitsAndSnapshot) {
                                       kMembershipCapabilitiesCurrent, &error));
   EXPECT_NE(error.find("snapshot_envelope_version"), std::string::npos) << error;
 
-  // Per-operation required feature masks (fail-closed: anything that can create a
-  // joint config or retire a node requires the full feature set).
+  // 每个操作要求的 feature 掩码（fail-closed：任何可能创建
+  // joint config 或使节点退役的操作都要求完整 feature 集）。
   const std::uint32_t add_mask = RequiredCapabilitiesForOp(kMembershipOpAddLearner);
   EXPECT_NE(add_mask & kMembershipCapConfig, 0U);
   EXPECT_NE(add_mask & kMembershipCapSnapshotConfig, 0U);
@@ -306,7 +306,7 @@ TEST(MembershipCapabilityTest, EvaluationRejectsLegacyVersionBitsAndSnapshot) {
   EXPECT_EQ(RequiredJoinerCapabilities(), kMembershipCapabilitiesCurrent);
   EXPECT_NE(DescribeMembershipCapabilities(kMembershipCapabilitiesCurrent).find("retired"), std::string::npos);
 
-  // A joiner missing one bit or announcing an old envelope version is rejected.
+  // 缺少任一 feature 位或声明旧 envelope 版本的 joiner 会被拒绝。
   JoinRequest join;
   join.node_id = 100;
   join.protocol_version = kMembershipProtocolVersion;
@@ -340,7 +340,7 @@ TEST(MembershipCapabilityTest, LegacyJoinAndUnreachablePromoteAppendNoConfigEntr
   RaftNode *node = leader.Node();
 
   const int log_before = node->LogSize();
-  // 1) A legacy JoinRequest (no capability announcement) must be rejected with no config entry.
+  // 1) 旧版 JoinRequest（无能力声明）必须被拒绝，且不产生 config entry。
   JoinRequest legacy_join;
   legacy_join.node_id = 1;
   legacy_join.host = "127.0.0.1";
@@ -357,7 +357,7 @@ TEST(MembershipCapabilityTest, LegacyJoinAndUnreachablePromoteAppendNoConfigEntr
   EXPECT_GE(status.protocol_version, kMembershipProtocolVersion);
   EXPECT_EQ(status.snapshot_envelope_version, kMembershipSnapshotEnvelopeVersion);
 
-  // 2) A capable JoinRequest is accepted as a learner (single-voter quorum commits it).
+  // 2) 携带能力的 JoinRequest 作为 learner 被接受（单 voter 多数派即可提交）。
   JoinRequest good_join = legacy_join;
   good_join.protocol_version = kMembershipProtocolVersion;
   good_join.capabilities = kMembershipCapabilitiesCurrent;
@@ -373,8 +373,8 @@ TEST(MembershipCapabilityTest, LegacyJoinAndUnreachablePromoteAppendNoConfigEntr
   const int rev2_index = latest.index;
   const int log_rev2 = node->LogSize();
 
-  // 3) Promoting the unreachable learner fails the capability gate BEFORE the catch-up
-  //    gate and appends nothing: error is capability, revision/index/log are unchanged.
+  // 3) promote 不可达的 learner 会先触发 capability 门禁失败（在 catch-up 门禁之前），
+  //    且不追加任何内容：error 为 capability，revision/index/log 均不变。
   MembershipChangeRequest promote;
   promote.op = kMembershipOpPromote;
   promote.node_ids = {1};
@@ -391,8 +391,8 @@ TEST(MembershipCapabilityTest, LegacyJoinAndUnreachablePromoteAppendNoConfigEntr
   EXPECT_FALSE(after_promote.joint);
   EXPECT_EQ(node->LogSize(), log_rev2);
 
-  // 4) A running static-mode ReplicaServer answers MembershipStatus but reports
-  //    membership disabled: it cannot be promoted as a voter either (real socket RPC).
+  // 4) 运行中的静态模式 ReplicaServer 会应答 MembershipStatus，但报告
+  //    membership 未启用：它同样不能被 promote 为 voter（真实 socket RPC）。
   ReplicaServer static_peer{2, static_peer_port};
   ASSERT_TRUE(static_peer.Start());
   MembershipChangeRequest add_static;

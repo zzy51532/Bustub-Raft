@@ -28,31 +28,30 @@ struct HttpResponse {
   std::string body;
 };
 
-/** I/O backend used by HttpServer. */
+/** HttpServer 使用的 I/O 后端。 */
 enum class HttpIoBackend : std::uint8_t {
-  kAuto,      ///< Linux: epoll; Windows/non-Linux: original blocking backend.
-  kBlocking,  ///< Original accept-one-connection-at-a-time blocking loop (A/B baseline).
-  kEpoll,     ///< Linux non-blocking epoll backend; Start() fails cleanly on other platforms.
+  kAuto,      ///< Linux：epoll；Windows/非 Linux：原阻塞后端。
+  kBlocking,  ///< 原阻塞循环，一次只 accept 一个连接（A/B 基线）。
+  kEpoll,     ///< Linux 非阻塞 epoll 后端；其它平台 Start() 干净失败。
 };
 
 /**
- * Optional knobs, copied and sanitized when the server is constructed.
+ * 可选参数，构造服务器时拷贝并夹取到安全范围。
  *
- * The limits/timeouts and handler offload are enforced by the Linux epoll backend only;
- * the blocking backend deliberately ignores them so it stays a faithful A/B baseline of
- * the original blocking code (its handlers always run inline). Values are clamped to safe ranges:
- * timeouts to [1 ms, 24 h], max_connections to >= 1. max_pending_output_bytes may be 0
- * (then every application response is replaced by the fixed 503).
+ * 各项上限/超时与 handler 卸载仅由 Linux epoll 后端强制执行；
+ * 阻塞后端有意忽略它们，以作为原阻塞代码的忠实 A/B 基线
+ * （其 handler 始终内联执行）。取值会夹取到安全范围：
+ * 超时夹到 [1 ms, 24 h]，max_connections 夹到 >= 1。max_pending_output_bytes 可为 0
+ * （此时每个应用层应答都被替换为固定的 503）。
  *
- * handler_threads: 0 keeps the legacy inline handler on the event-loop thread. Values > 0
- * start a fixed worker pool when Start() launches the epoll loop (worker count is clamped
- * to [1, 64]) and use max_pending_handler_tasks as the bounded pending queue (clamped to
- * >= 1; ignored when handler_threads == 0). The event loop retains exclusive ownership of
- * sockets, buffers, routes and deadlines; workers only run the copied handler, serialize
- * the response and post it back. One write_timeout budget, measured from submission,
- * covers both waiting for the handler and writing the response. A full queue yields an
- * immediate 503 "server busy\n"; a throwing handler yields 503 "handler error\n"; the
- * max_pending_output_bytes replacement stays 503 "response too large\n".
+ * handler_threads：0 保持原有行为，handler 在事件循环线程上内联执行。取值 > 0
+ * 时，Start() 启动 epoll 循环的同时启动固定 worker 线程池（worker 数夹取到
+ * [1, 64]），并使用 max_pending_handler_tasks 作为有界待执行队列（夹取到
+ * >= 1；handler_threads == 0 时忽略）。事件循环独占 socket、缓冲区、路由与
+ * 截止时间的所有权；worker 只运行复制的 handler、序列化应答并投递回来。
+ * 单份 write_timeout 预算从提交时刻开始计时，同时覆盖等待 handler 与写应答。
+ * 队列满时立即返回 503 "server busy\n"；handler 抛出异常时返回 503 "handler error\n"；
+ * max_pending_output_bytes 替换仍为 503 "response too large\n"。
  */
 struct HttpServerOptions {
   HttpIoBackend backend{HttpIoBackend::kAuto};
@@ -60,8 +59,8 @@ struct HttpServerOptions {
   std::chrono::milliseconds write_timeout{5000};
   std::size_t max_connections{128};
   std::size_t max_pending_output_bytes{256 * 1024};
-  std::size_t handler_threads{0};             // 0 = legacy inline handler on the event-loop thread
-  std::size_t max_pending_handler_tasks{64};  // bounded pending handler queue when handler_threads > 0
+  std::size_t handler_threads{0};             // 0 = legacy 内联：handler 在事件循环线程执行
+  std::size_t max_pending_handler_tasks{64};  // handler_threads > 0 时的有界待执行 handler 队列
 };
 
 /**
@@ -84,7 +83,7 @@ class HttpServer {
 
   /** 只记下端口，不建 socket；真正 bind/listen 在 Start() 里。 */
   explicit HttpServer(int port);
-  /** Same as above with explicit options (backend, timeouts and resource limits). */
+  /** 同上，但显式指定选项（后端、超时与资源上限）。 */
   HttpServer(int port, HttpServerOptions options);
   /** 停止事件循环线程并 join、关闭监听 socket 与所有连接；可重复调用。 */
   ~HttpServer();

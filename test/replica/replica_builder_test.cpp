@@ -363,11 +363,11 @@ TEST(ReplicaBuilderTest, BuildFailsWhenConfigInvalid) {
   };
 
   auto bad_port = MakeValidConfig();
-  bad_port.port = 0;  // port must be in 1..65535
+  bad_port.port = 0;  // port 必须在 1..65535 内
   expect_invalid(bad_port);
 
   auto bad_node_id = MakeValidConfig();
-  bad_node_id.node_id = -1;  // node_id must be >= 0
+  bad_node_id.node_id = -1;  // node_id 必须 >= 0
   expect_invalid(bad_node_id);
 
   auto bad_bind = MakeValidConfig();

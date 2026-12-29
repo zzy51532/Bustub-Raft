@@ -6,8 +6,8 @@
 //
 // Identification: tools/replicationd/replicationd.cpp
 //
-// One Raft replica per process: owns its log and serves AppendEntries over TCP.
-// Three of these (plus a BusTub leader) form the multi-process replicated WAL.
+// 每个进程一个 Raft 副本：拥有自己的日志，并通过 TCP 提供 AppendEntries。
+// 三个这样的进程（外加一个 BusTub leader）组成多进程复制的 WAL。
 //
 // 装配迁到 `ReplicaBuilder` + `ReplicaApp` 工具路径。
 // 本文件不再手写 `ReplicaServer` 构造/12 个 setter，也不再有"server 构造之后
@@ -677,7 +677,7 @@ auto main(int argc, char **argv) -> int {
     return shutdown("signal");
   }
 
-  // Idle-exit mode (used by automated demos/tests): stop when nothing changes.
+  // Idle-exit 模式（供自动化 demo/测试使用）：没有任何变化时退出。
   int last_log = -1;
   int last_commit = -1;
   auto last_change = std::chrono::steady_clock::now();

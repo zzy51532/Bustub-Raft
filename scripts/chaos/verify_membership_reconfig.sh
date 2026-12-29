@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 #
-# Run the real-process membership-reconfig chaos scenario over one or more seeds.
+# 使用一个或多个种子运行真实进程的成员重配置 chaos 场景。
 #
 # Usage:
 #   bash scripts/chaos/verify_membership_reconfig.sh [--seeds 7,11,23] \
 #       [--build-dir build-linux] [--work-root /var/tmp] [--out DIR] \
 #       [--ops 900] [--op-delay-ms 150] [--keep-work]
 #
-# Each seed runs `scripts/chaos/run_chaos.py --scenario membership-reconfig` in its
-# own output directory (<out>/membership-reconfig-s<seed>/{report.md,report.json,
-# history.jsonl,logs/}).  No retries are attempted: a seed either passes all checks
-# or fails.  Exit codes: 0 all PASS, 1 any FAIL/ERROR, 2 usage error.
+# 每个种子在独立输出目录中运行 `scripts/chaos/run_chaos.py --scenario membership-reconfig`
+# （<out>/membership-reconfig-s<seed>/{report.md,report.json,
+# history.jsonl,logs/}）。不进行重试：每个种子要么通过全部检查，
+# 要么失败。退出码：0 全部 PASS，1 存在 FAIL/ERROR，2 用法错误。
 #
 set -uo pipefail
 

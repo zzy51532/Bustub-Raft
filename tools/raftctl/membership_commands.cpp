@@ -6,10 +6,10 @@
 //
 // Identification: tools/raftctl/membership_commands.cpp
 //
-// `raftctl` membership commands. The remove/replace commands use an
-// idempotent retry loop: if the RPC response is lost (e.g. the leader removed
-// itself and stepped down), the client re-resolves the new leader or confirms
-// the terminal membership state through --membership status.
+// `raftctl` membership 命令。remove/replace 命令使用
+// 幂等重试循环：如果 RPC 响应丢失（例如 leader 移除了
+// 自己并退位），客户端重新解析新 leader，或通过 --membership status
+// 确认最终 membership 状态。
 //===----------------------------------------------------------------------===//
 
 #include "membership_commands.h"
@@ -243,7 +243,7 @@ auto ResolveLeaderOnce(DynamicTcpTransport *rpc, const std::vector<Endpoint> &en
       return true;
     }
   }
-  // If only followers were given, use the leader endpoint advertised by their status.
+  // 如果只给了 follower，则使用其状态中公布的 leader endpoint。
   for (const auto &endpoint : endpoints) {
     MembershipStatusReply status;
     if (rpc->MembershipStatusAt(endpoint.host, endpoint.port, &status) && status.success && status.leader_id >= 0 &&
@@ -340,7 +340,7 @@ auto WaitChangeStable(DynamicTcpTransport *rpc, const std::vector<Endpoint> &end
       bool all_ok = true;
       for (const auto &item : observed) {
         if (!item.configs_ok || !reference->committed.IsMember(item.reply.node_id)) {
-          continue;  // removed / retired / unreachable endpoints are not required to converge
+          continue;  // removed / retired / unreachable 的 endpoint 不要求收敛
         }
         if (!item.stable || item.committed.revision != reference->committed.revision ||
             item.committed.index != reference->committed.index) {
@@ -376,12 +376,12 @@ auto ConfirmTerminalState(DynamicTcpTransport *rpc, const std::vector<Endpoint> 
 }
 
 /**
- * Send one admin change with idempotent retries and status confirmation.
+ * 发送一次 admin 变更，带幂等重试和状态确认。
  *
- * Used by add-learner / promote / remove / replace. On transport failure or
- * not_leader/not_member (e.g. the target leader removed itself and stepped down
- * before replying), it re-resolves the leader, resends the idempotent request,
- * or confirms the terminal committed config via --membership status.
+ * 供 add-learner / promote / remove / replace 使用。遇到传输失败或
+ * not_leader/not_member（例如目标 leader 在回复前移除了
+ * 自己并退位）时，会重新解析 leader、重发幂等请求，
+ * 或通过 --membership status 确认已提交的最终配置。
  */
 auto ExecuteChange(DynamicTcpTransport *rpc, const std::vector<Endpoint> &endpoints,
                    const MembershipChangeRequest &request, const char *op_name, const std::vector<int> &removed_ids,
@@ -420,7 +420,7 @@ auto ExecuteChange(DynamicTcpTransport *rpc, const std::vector<Endpoint> &endpoi
         return true;
       } else if (reply.error == "change_in_progress") {
         last_error = "change_in_progress";
-        uncertain = true;  // a retry of our own lost request may be the pending change
+        uncertain = true;  // 我们自己的丢失请求重试后可能正是那个待定变更
       } else if (reply.error == "not_member") {
         last_error = "not_member";
         have_target = false;

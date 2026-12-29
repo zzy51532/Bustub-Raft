@@ -54,8 +54,8 @@ DEFAULT_MAX_FRAMES = 20
 CLEANUP_GRACE_SECONDS = 10.0
 DEFAULT_SEED = 20261226
 
-# ECMA-48 selectors used by the dashboard: CSI (SGR, home, erase line/screen,
-# cursor show/hide, alt-screen), OSC, and two-byte ESC sequences.
+# 仪表盘使用的 ECMA-48 选择子：CSI（SGR、光标归位、擦除行/屏、
+# 光标显示/隐藏、备用屏幕）、OSC 以及两字节 ESC 序列。
 CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
 OTHER_ESC_RE = re.compile(r"\x1b[@-Z\\-_]")
@@ -274,7 +274,7 @@ def run_pty(cmd, *, cols, rows, record_timeout):
         import fcntl
         import pty
         import termios
-    except ImportError as exc:  # pragma: no cover - Windows only
+    except ImportError as exc:  # pragma: no cover - 仅 Windows 路径
         raise RecorderError(f"POSIX PTY modules are unavailable here ({exc}); run inside WSL2/Linux") from None
 
     env = os.environ.copy()
@@ -283,7 +283,7 @@ def run_pty(cmd, *, cols, rows, record_timeout):
     env["LINES"] = str(rows)
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    env.pop("NO_COLOR", None)  # capture the colored interactive dashboard
+    env.pop("NO_COLOR", None)  # 录制带颜色的交互式仪表盘
 
     master_fd, slave_fd = pty.openpty()
     try:
@@ -480,7 +480,7 @@ def run(args):
     try:
         pty_run = run_pty(cmd, cols=args.cols, rows=args.rows, record_timeout=args.record_timeout)
     except RecorderError:
-        # Directory was already created; leave a manifest explaining the environment failure.
+        # 目录已创建；留下 manifest 说明环境失败原因。
         raise
     except Exception as exc:
         manifest = {
@@ -559,7 +559,7 @@ def run(args):
             if not checks[key]:
                 errors.append(f"{key} failed")
 
-    # Frame-level validation.
+    # 帧级校验。
     checks["minimumFrames"] = len(frames) >= 2
     checks["finalFramePass"] = bool(frames) and frames[-1]["phase"] == "pass"
     checks["finalProgress220"] = bool(frames) and frames[-1]["progress"] is not None and frames[-1]["progress"]["ok"] == 220

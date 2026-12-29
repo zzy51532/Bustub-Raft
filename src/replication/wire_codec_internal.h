@@ -155,7 +155,7 @@ auto EncodeRequestVote(const RequestVoteRequest &request, ByteWriter *body) -> v
 auto DecodeRequestVote(const std::vector<char> &body, RequestVoteRequest *request) -> bool;
 auto EncodeRequestVoteReply(const RequestVoteReply &reply, ByteWriter *body) -> void;
 auto DecodeRequestVoteReply(const std::vector<char> &body, RequestVoteReply *reply) -> bool;
-// Membership admin messages (implementation lives in membership_wire.cpp).
+// 成员管理消息（实现位于 membership_wire.cpp）。
 auto EncodeJoinRequest(const JoinRequest &request, ByteWriter *body) -> void;
 auto DecodeJoinRequest(const std::vector<char> &body, JoinRequest *request) -> bool;
 auto EncodeJoinReply(const JoinReply &reply, ByteWriter *body) -> void;

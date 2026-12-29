@@ -19,7 +19,7 @@
 
 namespace bustub::replication {
 
-/** Wire format of one AppendEntries request. */
+/** 单条 AppendEntries 请求的 wire 格式。 */
 struct AppendEntriesRequest {
   int term{0};
   int leader_id{0};
@@ -29,7 +29,7 @@ struct AppendEntriesRequest {
   std::vector<WalEntry> entries;
 };
 
-/** Wire format of one AppendEntries reply. */
+/** 单条 AppendEntries 响应的 wire 格式。 */
 struct AppendEntriesReply {
   int term{0};
   bool success{false};

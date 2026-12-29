@@ -1,5 +1,5 @@
 //===----------------------------------------------------------------------===//
-//                         BusTub replication: BusTub storage adapter
+//                         BusTub 复制层：BusTub 存储适配器
 //===----------------------------------------------------------------------===//
 
 #include "bustub_replica/bus_tub_storage_engine.h"

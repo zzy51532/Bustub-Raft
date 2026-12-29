@@ -136,7 +136,7 @@ auto ParseEndpoint(const std::string &raw, ParsedEndpoint *parsed, std::string *
     }
   }
 
-  // host / IPv6 / port
+  // host / IPv6 / 端口
   std::string host;
   std::string port_text;
   if (!authority.empty() && authority.front() == '[') {
@@ -407,7 +407,7 @@ auto LoadConfig(const ObjectStoreUri &parsed, S3Config *config, std::string *err
   return true;
 }
 
-// ───────────────────────────── key / prefix ─────────────────────────────
+// ───────────────────────────── key / 前缀 ─────────────────────────────
 
 auto FullObjectKey(const S3Config &config, const std::string &relative_key) -> std::string {
   if (config.root_prefix.empty()) {

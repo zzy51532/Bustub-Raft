@@ -6,9 +6,9 @@
 //
 // Identification: tools/raftctl/membership_commands.h
 //
-// `raftctl` membership commands: --membership status, --add-learner,
-// --promote, --remove and --replace. Kept in their own translation unit so the
-// main CLI file stays compact; shared only by tools/raftctl.
+// `raftctl` membership 命令：--membership status、--add-learner、
+// --promote、--remove 和 --replace。放在独立编译单元中，
+// 以保持主 CLI 文件紧凑；仅由 tools/raftctl 共享。
 //===----------------------------------------------------------------------===//
 
 #pragma once

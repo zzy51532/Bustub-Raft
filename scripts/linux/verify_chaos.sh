@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# verify_chaos.sh — run chaos scenarios over one or more seeds.
+# verify_chaos.sh — 使用一个或多个种子运行 chaos 场景。
 #
 # Usage:
 #   bash scripts/linux/verify_chaos.sh \
@@ -8,31 +8,31 @@
 #       [--seeds 1,2,3] [--build-dir build-linux] [--out DIR] [--work-root DIR] \
 #       [--backend kv|sql] [--network proxy|netns] [--ops N] [--keep-work] [--fail-fast]
 #
-# Each (scenario, seed) runs scripts/chaos/run_chaos.py once -- no retries -- with
-# its own output dir <out>/<scenario>-s<seed> (report.md, report.json, history.*,
-# logs/ and run.log). The script prints a per-run summary table and exits:
-#   0  all runs PASS
-#   1  at least one run FAIL/ERROR
-#   3  no failures but at least one run SKIP (environment unsupported, e.g. no
-#      root for --network netns) -- SKIP is never counted as PASS
-#   2  usage/argument errors
+# 每个 (scenario, seed) 组合只运行一次 scripts/chaos/run_chaos.py —— 不重试 —— 使用
+# 独立输出目录 <out>/<scenario>-s<seed>（report.md、report.json、history.*、
+# logs/ 与 run.log）。脚本打印逐次运行的汇总表，退出码为：
+#   0  全部运行 PASS
+#   1  至少一次运行 FAIL/ERROR
+#   3  无失败但至少一次运行 SKIP（环境不支持，例如 --network netns
+#      缺少 root）—— SKIP 绝不计为 PASS
+#   2  用法/参数错误
 #
 # Backends / networks:
-#   --backend kv (default)   three replicationd (KV state machine) processes
-#   --backend sql            three bustub-replica (SQL) processes; proxy network only
-#   --network proxy (default) per-directed-link net_proxy.py TCP fault proxies
-#   --network netns          kernel network namespaces + tc netem (root required; KV only)
+#   --backend kv（默认）     三个 replicationd（KV 状态机）进程
+#   --backend sql            三个 bustub-replica（SQL）进程；仅支持 proxy 网络
+#   --network proxy（默认）  按有向链路划分的 net_proxy.py TCP 故障代理
+#   --network netns          内核网络命名空间 + tc netem（需要 root；仅 KV）
 #
-# Scenario sets:
-#   kv/proxy  (default): the seven baseline scenarios
-#   kv/proxy optional: membership-reconfig (defaults --ops 900 --op-delay-ms 150;
-#                        not part of the default seven-scenario matrix)
-#   kv/netns  (default): healthy,delay-jitter,loss-reorder-dup,isolate-leader
+# 场景集合：
+#   kv/proxy（默认）：七个基线场景
+#   kv/proxy 可选：membership-reconfig（默认 --ops 900 --op-delay-ms 150；
+#                        不属于默认的七场景矩阵）
+#   kv/netns（默认）：healthy,delay-jitter,loss-reorder-dup,isolate-leader
 #                        (+ kill-leader,kill-follower,partition-follower,split-brain-1-vs-2 allowed)
-#   sql/proxy (default): healthy,kill-leader,isolate-leader,dedup (+ kill-follower,delay-jitter allowed)
+#   sql/proxy（默认）：healthy,kill-leader,isolate-leader,dedup（另允许 kill-follower,delay-jitter）
 #
-# Nothing is written under the repository artifacts/ directory; the default --out
-# is a fresh directory under /var/tmp.
+# 不会写入仓库的 artifacts/ 目录；默认的 --out
+# 是 /var/tmp 下新建的目录。
 #
 set -uo pipefail
 
@@ -167,7 +167,7 @@ for scenario in "${scenario_list[@]}"; do
          --backend "$BACKEND" --network "$NETWORK"
          --build-dir "$BUILD_DIR" --work-root "$WORK_ROOT" --out "$run_out")
     if [ "$scenario" = "membership-reconfig" ]; then
-      # membership-reconfig optional scenario: needs a longer concurrent workload (defaults 900 ops / 150 ms).
+      # membership-reconfig 可选场景：需要更长的并发负载（默认 900 ops / 150 ms）。
       cmd+=(--ops "${OPS:-900}" --op-delay-ms 150)
     else
       [ -n "$OPS" ] && cmd+=(--ops "$OPS")

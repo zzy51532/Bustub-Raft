@@ -89,7 +89,7 @@ INT_RE = re.compile(r"-?[0-9]+")
 _HTTP_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-# ── Small utilities ─────────────────────────────────────────────────────────
+# ── 小型辅助函数 ────────────────────────────────────────────────────────────
 def now_iso():
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -216,7 +216,7 @@ def run_logged_command(cmd, stdout_path, stderr_path, timeout=60.0, cwd=ROOT):
     }
 
 
-# ── Deterministic model / plan helpers ──────────────────────────────────────
+# ── 确定性模型 / plan 辅助函数 ───────────────────────────────────────────────
 def parse_plan_csv(path):
     path = Path(path)
     rows = {}
@@ -365,7 +365,7 @@ def prepare_model(args, run_dir, top_checks):
     }
 
 
-# ── Environment / run directory ─────────────────────────────────────────────
+# ── 环境 / 运行目录 ─────────────────────────────────────────────────────────
 def resolve_out_root(raw):
     if raw is None:
         return DEFAULT_OUT_ROOT.resolve()
@@ -457,7 +457,7 @@ def collect_environment():
     }
 
 
-# ── Ports, HTTP and Raft metrics ────────────────────────────────────────────
+# ── 端口、HTTP 与 Raft 指标 ─────────────────────────────────────────────────
 def allocate_free_ports(count=6):
     sockets = []
     ports = []
@@ -654,7 +654,7 @@ def wait_for_cluster_state(mports, timeout_seconds, min_common_commit, procs=Non
             break
         time.sleep(0.1)
 
-    # One last snapshot attempt for diagnostics even if startup never got ready.
+    # 即使启动始终未就绪，也再做最后一次快照尝试用于诊断。
     if not last_snaps:
         last_snaps = [fetch_node_metrics(node_id, mport) for node_id, mport in enumerate(mports)]
         _, last_state, reason = evaluate_cluster_state(last_snaps, min_common_commit)
@@ -685,7 +685,7 @@ def save_metric_snapshots(snaps, tier_dir, prefix):
     return saved
 
 
-# ── Process lifecycle helpers ───────────────────────────────────────────────
+# ── 进程生命周期辅助函数 ─────────────────────────────────────────────────────
 def stop_process_set(entries, grace_seconds):
     """Send SIGTERM to alive entries, wait, SIGKILL survivors, reap all."""
     for entry in entries:
@@ -830,21 +830,21 @@ def cleanup_tier(node_entries, node_handles, raft_ports, metrics_ports, runtime_
         before_pids = find_own_replica_pids(marker)
         if node_entries:
             stop_process_set(node_entries, SHUTDOWN_GRACE_SECONDS)
-        # Close node log handles after children are reaped.
+        # 子进程回收后关闭节点日志句柄。
         for handle in node_handles:
             try:
                 handle.close()
             except Exception:
                 pass
 
-        # Scoped verification: only processes whose cmdline contains this run's
-        # unique runtime directory are considered ours.
+        # 限定范围的校验：只有 cmdline 包含本次运行唯一运行时目录的进程
+        # 才被视为本脚本的进程。
         leftover = find_own_replica_pids(marker)
         leftover_killed = []
         if leftover:
             for pid in leftover:
                 try:
-                    # Re-check immediately before SIGKILL to avoid signalling a reused PID.
+                    # 在 SIGKILL 之前立即复查，避免误杀被复用的 PID。
                     if pid in find_own_replica_pids(marker):
                         os.kill(pid, signal.SIGKILL)
                         leftover_killed.append(pid)
@@ -981,7 +981,7 @@ def cleanup_temp_root(temp_root, keep):
     }
 
 
-# ── SQL execution / parsing ─────────────────────────────────────────────────
+# ── SQL 执行 / 解析 ─────────────────────────────────────────────────────────
 def sql_output_ok(rec):
     lines = [line.rstrip("\r\n") for line in (rec.get("stdout") or "").splitlines() if line.strip()]
     return (
@@ -1035,7 +1035,7 @@ def execute_sql(ports, sql, slug, sql_dir):
     return rec
 
 
-# ── Per-tier sharding ───────────────────────────────────────────────────────
+# ── 按档位分片 ──────────────────────────────────────────────────────────────
 def prepare_shards(tier_dir, plan_rows, plan_path, processes, checks):
     shard_dir = tier_dir / "shards"
     shard_dir.mkdir(parents=True, exist_ok=True)
@@ -1143,7 +1143,7 @@ def prepare_shards(tier_dir, plan_rows, plan_path, processes, checks):
     }
 
 
-# ── Workload launch / wait ──────────────────────────────────────────────────
+# ── 负载启动 / 等待 ─────────────────────────────────────────────────────────
 def run_workload(tier_dir, cfg, ports, timeout_seconds):
     entries = []
     handles = []
@@ -1303,7 +1303,7 @@ def run_workload(tier_dir, cfg, ports, timeout_seconds):
     }
 
 
-# ── Workload result analysis ────────────────────────────────────────────────
+# ── 负载结果分析 ────────────────────────────────────────────────────────────
 def analyze_writes(result, tier_dir, cfg, model_info, checks):
     expected_plan = model_info["plan_rows"]
     expected_count = len(expected_plan)
@@ -1609,7 +1609,7 @@ def analyze_readers(result, tier_dir, cfg, model_info, checks):
             }
         )
 
-    # Group by (client, reader), keeping malformed values visible rather than crashing.
+    # 按 (client, reader) 分组，保留格式异常的值以便暴露问题，而非直接崩溃。
     groups = {}
     unexpected_pairs = set()
     for client_idx, rec in all_records:
@@ -1638,7 +1638,7 @@ def analyze_readers(result, tier_dir, cfg, model_info, checks):
     for key in sorted(expected_pairs | set(groups.keys()), key=lambda pair: (str(pair[0]), str(pair[1]))):
         client_idx, reader_idx = key
         records = list(groups.get(key, []))
-        # Preserve file order for equal seq values while primarily sorting by seq.
+        # 主要按 seq 排序，seq 相同时保持文件顺序。
         indexed = list(enumerate(records))
         indexed.sort(key=lambda item: (_int_or_none(item[1].get("seq")) if _int_or_none(item[1].get("seq")) is not None else 10**18, item[0]))
         ordered = [rec for _, rec in indexed]
@@ -1911,7 +1911,7 @@ def analyze_readers(result, tier_dir, cfg, model_info, checks):
     )
 
 
-# ── Tier orchestration ──────────────────────────────────────────────────────
+# ── 档位编排 ────────────────────────────────────────────────────────────────
 def new_tier_result(cfg, runtime_dir):
     return {
         "label": f"tier_{cfg['threads']}",
@@ -2208,7 +2208,7 @@ def run_tier(cfg, args, run_dir, temp_root, model_info):
         analyze_writes(result, tier_dir, cfg, model_info, checks)
         analyze_readers(result, tier_dir, cfg, model_info, checks)
 
-        # Wait for post-workload convergence, capture metric snapshots, then do DB checks.
+        # 等待负载后的收敛，采集指标快照，然后做数据库检查。
         final_ok, final_snaps, final_state, _ = wait_for_cluster_state(
             metrics_ports,
             CONVERGE_TIMEOUT_SECONDS,
@@ -2374,7 +2374,7 @@ def run_tier(cfg, args, run_dir, temp_root, model_info):
         write_json(tier_dir / "tier_result.json", result)
 
 
-# ── Report and stdout table ─────────────────────────────────────────────────
+# ── 报告与 stdout 表格 ──────────────────────────────────────────────────────
 def _fmt(value):
     return "—" if value is None else str(value)
 
@@ -2666,7 +2666,7 @@ def print_table(summary):
         print(f"runtime data kept at: {cleanup.get('temp_root')}")
 
 
-# ── Main ────────────────────────────────────────────────────────────────────
+# ── 主入口 ──────────────────────────────────────────────────────────────────
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="ecommerce_startup_smoke.py",

@@ -172,13 +172,13 @@ class Connection:
                 if mode == "reset":
                     break
                 if direction == "c2s" and mode == "blackhole":
-                    # Drop the bytes, keep the socket open, never forward them.
+                    # 丢弃这些字节，保持 socket 打开，绝不转发。
                     with state.lock:
                         state.dropped_bytes += len(data)
                     continue
                 delay_ms = self._sample_delay()
                 if delay_ms > 0 and self.closed_event.wait(delay_ms / 1000.0):
-                    break  # reset/closed while sleeping
+                    break  # 休眠期间已被 reset/关闭
                 if self.closed:
                     break
                 with state.lock:
@@ -308,8 +308,8 @@ class ProxyServer:
             if mode == "reset":
                 state.connections_rejected += 1
         if mode == "reset":
-            # Accept-then-reset: refuses to carry traffic while keeping the
-            # listener alive for the recovery to pass mode.
+            # 先 accept 再 reset：拒绝承载流量，同时保持监听器存活，
+            # 以便恢复时切回 pass 模式。
             try:
                 client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
             except OSError:
@@ -340,7 +340,7 @@ class ProxyServer:
         conn = Connection(state, client, upstream, f"{addr[0]}:{addr[1]}")
         with state.lock:
             if state.mode == "reset":
-                # A reset raced with the upstream connect.
+                # reset 与上游连接发生了竞争。
                 state.connections_rejected += 1
                 rejected = True
             else:
@@ -382,7 +382,7 @@ class ProxyServer:
             conn.close()
         try:
             self.httpd.shutdown()
-        except Exception:  # noqa: BLE001 - best effort on shutdown
+        except Exception:  # noqa: BLE001 - 关闭阶段尽力而为
             pass
         try:
             self.httpd.server_close()
@@ -398,9 +398,9 @@ class _ControlHTTPServer(ThreadingHTTPServer):
 class ControlHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "net-proxy/1"
-    proxy: ProxyServer  # set per-instance via the dynamic subclass
+    proxy: ProxyServer  # 由动态子类按实例设置
 
-    def log_message(self, fmt: str, *args) -> None:  # silence default stderr access log
+    def log_message(self, fmt: str, *args) -> None:  # 关闭默认的 stderr 访问日志
         return
 
     def _send_json(self, status: int, payload: dict) -> None:

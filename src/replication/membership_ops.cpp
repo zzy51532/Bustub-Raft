@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/membership_ops.cpp
 //
-// Configuration builders for remove / replace (pure functions, no IO).
+// remove / replace 的配置构建器（纯函数，无 IO）。
 //===----------------------------------------------------------------------===//
 
 #include "replication/membership.h"
@@ -79,7 +79,7 @@ auto MakeRemoveConfig(const MembershipConfig &stable, const std::vector<int> &re
   MembershipConfig result;
   InitChildConfig(parent, index, term, &result);
   if (!removes_voter) {
-    // Learner-only removal: simple configuration, voter set unchanged.
+    // 仅移除 learner：简单配置，voter 集合不变。
     result.members.erase(
         std::remove_if(result.members.begin(), result.members.end(),
                        [&targets](const MembershipMember &member) { return Contains(targets, member.id); }),
@@ -99,7 +99,7 @@ auto MakeRemoveConfig(const MembershipConfig &stable, const std::vector<int> &re
       std::all_of(old_voters.begin(), old_voters.end(), [&targets](int id) { return Contains(targets, id); })) {
     return SetError(error, "last_voter");
   }
-  // Voter removal (optionally together with learners) is one joint transition.
+  // 移除 voter（可选同时移除 learners）是一次 joint 转换。
   result.joint = true;
   result.next_voters = old_voters;
   result.next_learners = parent.LearnerIds();

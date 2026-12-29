@@ -4,7 +4,7 @@
 //
 // http_server_worker_pool_test.cpp
 //
-// Bounded ThreadPool and optional HttpServer handler offload tests.
+// 有界 ThreadPool 与 HttpServer 可选 handler 卸载测试。
 //
 //===----------------------------------------------------------------------===//
 
@@ -35,7 +35,7 @@ namespace {
 
 using std::chrono::milliseconds;
 
-/** One-shot gate with RAII unlock so a failing assertion cannot strand its waiters forever. */
+/** 一次性门闸，配合 RAII 自动解锁，避免断言失败让等待者永远得不到释放。 */
 class ManualGate {
  public:
   ManualGate() = default;
@@ -60,7 +60,7 @@ class ManualGate {
   bool open_{false};
 };
 
-/** Opens a gate when leaving scope; declare after the objects whose cleanup waits on the gate. */
+/** 离开作用域时打开门闸；应在依赖该门闸完成清理的对象之后声明。 */
 class GateOpener {
  public:
   explicit GateOpener(ManualGate *gate) : gate_(gate) {}
@@ -72,7 +72,7 @@ class GateOpener {
   ManualGate *gate_;
 };
 
-/** Joins a thread on scope exit so ASSERT/early returns never destroy a joinable std::thread. */
+/** 离开作用域时 join 线程，避免 ASSERT 或提前返回销毁可 join 的 std::thread。 */
 class ThreadJoiner {
  public:
   explicit ThreadJoiner(std::thread thread) : thread_(std::move(thread)) {}
@@ -90,7 +90,7 @@ class ThreadJoiner {
   std::thread thread_;
 };
 
-/** A barrier for proving that two tasks really run on different worker threads. */
+/** 用于证明两个任务确实运行在不同 worker 线程上的屏障。 */
 class StartBarrier {
  public:
   explicit StartBarrier(int participants) : participants_(participants) {}
@@ -186,7 +186,7 @@ TEST(HttpServerWorkerPoolTest, ThreadPoolReturnsResultsAndReusesWorkers) {
     EXPECT_EQ(futures[static_cast<std::size_t>(i)].get(), i * i);
   }
 
-  // A two-party barrier can only pass when at least two tasks execute at the same time.
+  // 两方屏障只有在至少两个任务同时执行时才能通过。
   StartBarrier barrier{2};
   auto first = pool.TrySubmit([&barrier]() { return barrier.ArriveAndWait(3000); });
   auto second = pool.TrySubmit([&barrier]() { return barrier.ArriveAndWait(3000); });
@@ -245,7 +245,7 @@ TEST(HttpServerWorkerPoolTest, ThreadPoolPropagatesExceptionsAndKeepsWorker) {
   ASSERT_TRUE(non_std.has_value());
   EXPECT_THROW(non_std->get(), int);
 
-  // The single worker must still be alive and serving after both exceptions.
+  // 两次异常之后，唯一的 worker 仍必须存活并能继续处理任务。
   auto healthy = pool.TrySubmit([]() { return 7; });
   ASSERT_TRUE(healthy.has_value());
   EXPECT_EQ(healthy->get(), 7);
@@ -280,7 +280,7 @@ TEST(HttpServerWorkerPoolTest, ThreadPoolSanitizesZeroSizes) {
   ASSERT_TRUE(running.has_value());
   ASSERT_TRUE(WaitUntil(started, 1500));
 
-  // Queue capacity 0 was clamped to 1: one pending task fits, a second is rejected.
+  // 队列容量 0 被钳制为 1：可以容纳一个待执行任务，第二个会被拒绝。
   auto queued = pool.TrySubmit([]() { return 2; });
   ASSERT_TRUE(queued.has_value());
   EXPECT_FALSE(pool.TrySubmit([]() { return 3; }).has_value());
@@ -336,7 +336,7 @@ TEST(HttpServerWorkerPoolTest, ThreadPoolStopDropsQueuedTasksAndJoinsWorkers) {
     EXPECT_TRUE(running_returned.load(std::memory_order_acquire));
 
     const auto second_start = Clock::now();
-    pool.Stop();  // idempotent
+    pool.Stop();  // 幂等
     EXPECT_LE(SteadyMsSince(second_start), 1000.0);
     EXPECT_FALSE(pool.TrySubmit([]() { return 44; }).has_value());
   }
@@ -349,7 +349,7 @@ TEST(HttpServerWorkerPoolTest, ThreadPoolStopDropsQueuedTasksAndJoinsWorkers) {
 
 namespace {
 
-/** Launch `concurrency` simultaneous probes of one path, each on a fresh thread and connection. */
+/** 并发启动 `concurrency` 个针对同一路径的探测，每个探测使用独立线程和连接。 */
 auto RunConcurrentProbes(int port, const std::string &path, int concurrency, int timeout_ms)
     -> std::vector<ProbeOutcome> {
   std::vector<ProbeOutcome> outcomes(static_cast<std::size_t>(concurrency));
@@ -503,7 +503,7 @@ TEST(HttpServerWorkerPoolTest, HandlerQueueFullReturnsBusyAndRecovers) {
   std::string error;
   ASSERT_TRUE(server.Start(&error)) << error;
 
-  // First request occupies the single worker; second request fills the single queue slot.
+  // 第一个请求占住唯一的 worker；第二个请求填满唯一的队列槽位。
   ConnectResult first = ConnectLoopback(port, 3000);
   ASSERT_TRUE(first.fd) << std::strerror(first.error);
   ASSERT_TRUE(SendAll(first.fd.Get(), RawGet("/hold")));
@@ -511,7 +511,7 @@ TEST(HttpServerWorkerPoolTest, HandlerQueueFullReturnsBusyAndRecovers) {
   ConnectResult second = ConnectLoopback(port, 3000);
   ASSERT_TRUE(second.fd) << std::strerror(second.error);
   ASSERT_TRUE(SendAll(second.fd.Get(), RawGet("/hold")));
-  SleepMs(150);  // the event loop has read the second header and queued it behind the running handler
+  SleepMs(150);  // 此时事件循环已读完第二个请求头，并将其排在正在运行的 handler 后面
 
   const ProbeOutcome busy = RunProbe(port, "/healthz", 1500);
   const ProbeOutcome busy_again = RunProbe(port, "/healthz", 1500);
@@ -594,9 +594,9 @@ TEST(HttpServerWorkerPoolTest, HandlerFailuresAndAbandonedClientsKeepServerAlive
   ASSERT_TRUE(SendAll(abandoned.fd.Get(), RawGet("/delayed")));
   ASSERT_TRUE(WaitUntil(delayed_started, 1500));
   EXPECT_TRUE(SetLingerReset(abandoned.fd.Get()));
-  abandoned.fd.Reset();  // RST while the handler is still running; its completion must be ignored
+  abandoned.fd.Reset();  // handler 仍在运行时触发 RST；它的完成结果必须被忽略
   ASSERT_TRUE(WaitUntil(delayed_finished, 1500));
-  SleepMs(80);  // let the worker post its late completion and the loop drain it
+  SleepMs(80);  // 让 worker 投递迟到的完成结果，并让事件循环将其排空
 
   const ProbeOutcome health = RunProbe(port, "/healthz", kProbeTimeoutMs);
   ASSERT_TRUE(health.ok) << health.error;
@@ -629,7 +629,7 @@ TEST(HttpServerWorkerPoolTest, StopWithActiveHandlerIsBoundedAndRestartable) {
   ProbeOutcome slow_probe;
   ThreadJoiner slow_request(std::thread([&slow_probe, port]() { slow_probe = RunProbe(port, "/slow", 3000); }));
   ASSERT_TRUE(WaitUntil(started, 1500)) << "slow handler did not start";
-  SleepMs(20);  // ensure the partial-header client is accepted as well
+  SleepMs(20);  // 确保不完整请求头的客户端也已被 accept
 
   const auto stop_start = Clock::now();
   server.Stop();
@@ -646,10 +646,10 @@ TEST(HttpServerWorkerPoolTest, StopWithActiveHandlerIsBoundedAndRestartable) {
   EXPECT_LE(stop_ms, static_cast<double>(kStopBoundMs));
 
   const auto second_start = Clock::now();
-  server.Stop();  // idempotent
+  server.Stop();  // 幂等
   EXPECT_LE(SteadyMsSince(second_start), static_cast<double>(kStopBoundMs));
 
-  // Start after Stop must create a fresh pool and serve normally.
+  // Stop 之后再次 Start 必须创建新的线程池并正常提供服务。
   error.clear();
   ASSERT_TRUE(server.Start(&error)) << error;
   const ProbeOutcome health = RunProbe(port, "/healthz", kProbeTimeoutMs);
@@ -674,7 +674,7 @@ TEST(HttpServerWorkerPoolTest, FailedStartWithHandlerThreadsLeavesNoPoolThreads)
   EXPECT_FALSE(server.Start(&error)) << "Start unexpectedly succeeded while the port was occupied";
   EXPECT_EQ(CountThreads(), threads_before) << "failed Start must not leave handler workers behind";
 
-  // Releasing the port lets the same server object start with a fresh pool.
+  // 释放端口后，同一个服务端对象可以用新的线程池启动。
   occupier.Reset();
   error.clear();
   ASSERT_TRUE(server.Start(&error)) << error;

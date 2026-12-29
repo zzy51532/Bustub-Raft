@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 #
-# Minimal B+ tree verification runner (WSL/Linux).
+# 精简的 B+ 树验证运行器（WSL/Linux）。
 #
-# Runs the five legacy B+ tree tests, the six concurrent/soak tests, and the
-# opt-in OLC point-read prototype tests for each seed.  It does not modify
-# ci.sh or its existing replication TARGETS.
+# 对每个种子运行 5 个 legacy B+ 树测试、6 个并发/浸泡测试，以及
+# 需显式启用的 OLC 点查原型测试。它不会修改
+# ci.sh 或其现有的 replication TARGETS。
 #
-# Exit codes:
-#   0 = all runs passed
-#   1 = configure/build failed, or at least one target/seed failed/timed out
-#   2 = usage/configuration error (unsupported sanitizer, missing binary, ...)
+# 退出码：
+#   0 = 全部运行通过
+#   1 = configure/build 失败，或至少一个 target/seed 失败/超时
+#   2 = 用法/配置错误（不支持的 sanitizer、缺少二进制等）
 #
-# Sanitizer notes:
-#   * tsan: runs data-race detection with lock-order detection disabled
-#     (halt_on_error=0:detect_deadlocks=0).  Frame reuse makes TSan's
-#     lock-order graph noisy; watchdog and static lock-order reasoning cover
-#     deadlock checks.  Override TSAN_OPTIONS to inspect lock-order reports.
-#   * ubsan: the B+ harness currently trips the pre-existing misaligned load at
-#     src/type/bigint_type.cpp:275 (BigintType::DeserializeFrom, GenericKey<8>
-#     comparison path).  Full UBSan passing requires fixing/filtering that
-#     unrelated issue first; do not treat UBSan as currently passing.
+# Sanitizer 说明：
+#   * tsan：运行数据竞争检测，并关闭锁序检测
+#     （halt_on_error=0:detect_deadlocks=0）。帧复用使 TSan 的锁序图
+#     噪声很大；死锁检查由 watchdog 和静态锁序分析覆盖。
+#     如需查看锁序报告，可覆盖 TSAN_OPTIONS。
+#   * ubsan：B+ harness 目前会触发既有的非对齐加载问题，位于
+#     src/type/bigint_type.cpp:275（BigintType::DeserializeFrom，GenericKey<8>
+#     比较路径）。要让 UBSan 完全通过，需先修复/过滤该无关问题；
+#     目前不要认为 UBSan 已通过。
 #
 set -uo pipefail
 
@@ -281,7 +281,7 @@ case "$SANITIZER" in
   none)
     ;;
   asan)
-    # Same RelWithDebInfo sanitizer convention as scripts/linux/ci.sh.
+    # 与 scripts/linux/ci.sh 相同的 RelWithDebInfo sanitizer 约定。
     CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer -g -O1"
     LINK_FLAGS="-fsanitize=address"
     ;;
@@ -369,11 +369,11 @@ for seed in "${SEED_LIST[@]}"; do
         extra_desc=" ASAN_OPTIONS=$asan_opts"
         ;;
       tsan)
-        # Data-race-only mode: FrameHeader::rwlatch_ is keyed by frame address;
-        # small-pool frame reuse and cross-time parent/child lock orders make
-        # TSan's lock-order graph noisy without a real cross-thread ABBA.
-        # Deadlocks are covered by watchdog/static lock-order reasoning.
-        # Existing user TSAN_OPTIONS are appended after our defaults.
+        # 仅数据竞争模式：FrameHeader::rwlatch_ 以帧地址为键；
+        # 小内存池的帧复用与跨时间的父子锁序会让
+        # TSan 的锁序图噪声很大，即使并不存在真正的跨线程 ABBA。
+        # 死锁由 watchdog/静态锁序分析覆盖。
+        # 用户已有的 TSAN_OPTIONS 会追加在我们的默认值之后。
         tsan_opts="halt_on_error=0:detect_deadlocks=0${TSAN_OPTIONS:+:$TSAN_OPTIONS}"
         run_env+=("TSAN_OPTIONS=$tsan_opts")
         extra_desc=" TSAN_OPTIONS=$tsan_opts"
@@ -408,8 +408,8 @@ for seed in "${SEED_LIST[@]}"; do
         if grep -aEq 'ERROR: (AddressSanitizer|LeakSanitizer)' "$log"; then marker_hit=1; fi
         ;;
       tsan)
-        # detect_deadlocks=0 removes lock-order-inversion noise; this broad
-        # marker still matches every real TSan data-race report.
+        # detect_deadlocks=0 去除了锁序反转噪声；这个宽泛的
+        # 标记仍能匹配所有真正的 TSan 数据竞争报告。
         if grep -aq 'WARNING: ThreadSanitizer' "$log"; then marker_hit=1; fi
         ;;
       ubsan)

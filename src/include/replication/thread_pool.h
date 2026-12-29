@@ -30,19 +30,19 @@
 namespace bustub::replication {
 
 /**
- * Reusable bounded FIFO thread pool (C++17).
+ * 可复用的有界 FIFO 线程池（C++17）。
  *
- * - worker_count and max_pending_tasks are clamped to at least 1.
- * - TrySubmit() never blocks: it returns std::nullopt when the pool is stopped or the
- *   pending queue is full (running tasks do not count against max_pending_tasks).
- * - A submitted task's result or exception is delivered through the returned std::future.
- *   Exceptions never escape into the worker loop, so a failed task cannot kill a worker.
- * - Stop() is idempotent: it wakes all workers, drops queued tasks (their futures become
- *   std::future_error/broken_promise), waits for running tasks and joins every worker.
- *   After Stop(), TrySubmit() always returns std::nullopt.
- * - Calling Stop() from one of the pool's own tasks is self-join-unsafe; it only requests
- *   shutdown and returns, and a later Stop()/destructor from an external thread performs
- *   the joins. Destroying the pool from one of its own worker threads is not supported.
+ * - worker_count 与 max_pending_tasks 夹取到至少 1。
+ * - TrySubmit() 从不阻塞：线程池已停止或待执行队列已满时返回 std::nullopt
+ *   （正在运行的任务不计入 max_pending_tasks）。
+ * - 已提交任务的结果或异常通过返回的 std::future 交付。
+ *   异常绝不会逃逸到 worker 循环，因此失败的任务不会杀死 worker。
+ * - Stop() 幂等：唤醒全部 worker、丢弃排队任务（其 future 变为
+ *   std::future_error/broken_promise）、等待正在运行的任务并 join 所有 worker。
+ *   Stop() 之后 TrySubmit() 始终返回 std::nullopt。
+ * - 在线程池自己的任务中调用 Stop() 是自 join 不安全的：只登记停止请求并返回，
+ *   由之后外部线程的 Stop()/析构函数执行 join。不支持在池自身的 worker 线程中
+ *   销毁线程池。
  */
 class ThreadPool {
  public:
@@ -68,9 +68,9 @@ class ThreadPool {
   auto operator=(ThreadPool &&) -> ThreadPool & = delete;
 
   /**
-   * Enqueue f(args...) without blocking. The callable and arguments are decay-copied or
-   * moved into shared state, so move-only callables/arguments are supported. Returns the
-   * future for the result, or std::nullopt when stopped or the pending queue is full.
+   * 在不阻塞的情况下入队 f(args...)。可调用对象与参数会被 decay 拷贝或
+   * 移动进共享状态，因此支持 move-only 的可调用对象/参数。返回结果对应的
+   * future；在线程池已停止或待执行队列已满时返回 std::nullopt。
    */
   template <typename F, typename... Args>
   auto TrySubmit(F &&f, Args &&...args) -> std::optional<std::future<std::invoke_result_t<F, Args...>>> {
@@ -97,19 +97,19 @@ class ThreadPool {
     return future;
   }
 
-  /** Number of queued tasks that have not started yet. */
+  /** 尚未开始的排队任务数。 */
   auto Pending() const -> std::size_t {
     std::scoped_lock lock(mutex_);
     return tasks_.size();
   }
 
-  /** Configured worker count after clamping (never zero). */
+  /** 夹取后的配置 worker 数（永不为零）。 */
   auto WorkerCount() const -> std::size_t { return worker_count_; }
 
-  /** True when the calling thread is running a task for this pool. */
+  /** 调用线程正在为本线程池执行任务时为 true。 */
   auto IsWorkerThread() const -> bool { return current_worker_pool_ == this; }
 
-  /** Idempotent shutdown: drop queued tasks, wait for running tasks, join all workers. */
+  /** 幂等停机：丢弃排队任务、等待运行中任务、join 全部 worker。 */
   void Stop() {
     std::unique_lock<std::mutex> lock(mutex_);
     if (IsWorkerThread()) {
@@ -140,7 +140,7 @@ class ThreadPool {
     join_done_.notify_all();
   }
 
-  /** True when the calling thread is a worker of any ThreadPool. */
+  /** 调用线程是任意 ThreadPool 的 worker 时为 true。 */
   static auto OnWorkerThread() -> bool { return current_worker_pool_ != nullptr; }
 
  private:
@@ -160,7 +160,7 @@ class ThreadPool {
       try {
         task();
       } catch (...) {
-        // packaged_task already stored any task exception in its future; never kill the worker.
+        // packaged_task 已把任务异常存入其 future；绝不能让 worker 因此退出。
       }
     }
     current_worker_pool_ = nullptr;

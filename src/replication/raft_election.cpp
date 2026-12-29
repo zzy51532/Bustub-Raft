@@ -139,10 +139,10 @@ auto RaftNode::Vote(const RequestVoteRequest &request) -> RequestVoteReply {
   }
   // learner / 空盘 join 节点不投票；成员模式下候选人必须是配置里的 voter。
   if (!EligibleVoterForRequestLocked(request.candidate_id)) {
-    // A departing leader (appended C_new that drops itself, still driving it to
-    // commit) is no longer a voter in the latest config, so it must not vote.
-    // It must still step down on a higher-term formal vote request so the new
-    // configuration can elect a leader without waiting for this term to expire.
+    // 正在退场的 leader（已追加移除自己的 C_new、但仍在推动其提交）在最新配置中已不是
+    // voter，因此不得投票。
+    // 它收到任期更高的正式投票请求时仍必须 step down，这样新配置才能选出 leader，
+    // 不必等本任期超时。
     if (!request.pre_vote && membership_enabled_ && raft_state_.RoleValue() == Role::LEADER &&
         !latest_config_.Empty() && !latest_config_.IsVoter(node_id_) && request.term > raft_state_.CurrentTerm()) {
       (void)StepDownLocked(request.term, -1);
@@ -546,7 +546,7 @@ auto RaftNode::StartElection() -> bool {
         return false;
       }
       if (raft_state_.CurrentTerm() != term || raft_state_.RoleValue() != Role::CANDIDATE) {
-        return false;  // a higher term arrived while waiting for log_append_latch_
+        return false;  // 等待 log_append_latch_ 期间出现了更高任期
       }
       leader_changes_total_.Inc();
       raft_state_.SetRole(Role::LEADER);
@@ -598,7 +598,7 @@ auto RaftNode::StartElection() -> bool {
     std::scoped_lock lock(latch_);
     if (membership_fenced_.load(std::memory_order_acquire) || raft_state_.CurrentTerm() != term ||
         raft_state_.RoleValue() != Role::LEADER) {
-      return false;  // stepped down during the no-op fsync; never announce/replicate as leader
+      return false;  // no-op fsync 期间已 step down；绝不作为 leader 宣告或复制
     }
   }
   Logger::Event(LogLevel::kInfo, "election_win",

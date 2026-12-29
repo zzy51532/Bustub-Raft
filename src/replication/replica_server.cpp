@@ -455,9 +455,9 @@ auto ReplicaServer::InstallSnapshot(const SnapshotRequest &request) -> SnapshotR
 namespace {
 
 /**
- * Membership observability: change outcome counters + gauges derived from
- * MembershipMetricSnapshot (disabled/static nodes report enabled=0 and zeros).
- * Kept out of SetMetrics so the long-standing registration function stays compact.
+ * 成员观测：变更结果计数器 + 由 MembershipMetricSnapshot 派生的 gauge
+ * （禁用/静态节点上报 enabled=0 与全零值）。
+ * 不放进 SetMetrics，使长期存在的注册函数保持紧凑。
  */
 void RegisterMembershipMetrics(MetricsRegistry *metrics, const std::string &node_label, RaftNode *raft_node,
                                const RaftMetricRefs &raft_metrics) {

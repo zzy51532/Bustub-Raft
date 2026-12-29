@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/snapshot_envelope.cpp
 //
-// Snapshot chunk-stream envelope codec (see snapshot_envelope.h).
+// 快照分块流封装编解码器（见 snapshot_envelope.h）。
 //===----------------------------------------------------------------------===//
 
 #include "replication/snapshot_envelope.h"

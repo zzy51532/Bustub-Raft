@@ -478,7 +478,7 @@ TEST(SqlIngressTest, InvalidHeadersAndUnexpectedFrameTypesCloseSilently) {
     EXPECT_FALSE(RecvFrameRaw(fd, &type, &body)) << "server must close without a reply";
     CloseFd(fd);
   }
-  // A well-formed AppendEntries body must still be rejected: Raft peer RPCs never route to this ingress.
+  // 合法格式的 AppendEntries 消息体仍必须被拒绝：Raft peer RPC 从不路由到该入口。
   std::vector<char> append_body;
   for (int index = 0; index < 5; ++index) {
     PutI32(&append_body, 0);
@@ -495,7 +495,7 @@ TEST(SqlIngressTest, InvalidHeadersAndUnexpectedFrameTypesCloseSilently) {
   }
   EXPECT_EQ(calls.load(), 0);
   EXPECT_TRUE(WaitUntil([&] { return server.ConnectionCount() == 0U; }));
-  // Server stays healthy after malformed/rejected frames.
+  // 在畸形 / 被拒绝的帧之后 server 仍保持健康。
   TcpTransport client{std::vector<int>{port}};
   SqlReply reply;
   ASSERT_TRUE(client.SqlQuery(0, MakeSqlRequest("SELECT healthy;"), &reply)) << reply.error;
@@ -588,7 +588,7 @@ TEST(SqlIngressTest, OversizedHandlerReplyBecomesExplicitErrorAndKeepsConnection
     SqlReply reply;
     reply.success = true;
     if (request.sql == "SELECT huge;") {
-      reply.output.assign(9U * 1024U * 1024U, 'x');  // > 8 MiB frame-body cap
+      reply.output.assign(9U * 1024U * 1024U, 'x');  // 超过 8 MiB 的帧体上限
     } else {
       reply.output = "small:" + request.sql;
     }
@@ -604,7 +604,7 @@ TEST(SqlIngressTest, OversizedHandlerReplyBecomesExplicitErrorAndKeepsConnection
   EXPECT_EQ(huge_reply.error, "sql reply too large\n");
   EXPECT_EQ(huge_reply.protocol_version, kSqlRpcProtocolVersionV2);
   EXPECT_TRUE(huge_reply.output.empty());
-  // The oversized reply was replaced (not streamed partially): the same connection is still aligned and usable.
+  // 超大响应已被替换（未部分流式发送）：同一连接仍然保持对齐且可用。
   SqlReply small_reply;
   ASSERT_TRUE(client.SqlQuery(0, MakeSqlRequest("SELECT small;"), &small_reply)) << small_reply.error;
   EXPECT_TRUE(small_reply.success);

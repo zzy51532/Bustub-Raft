@@ -48,7 +48,7 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
     if (IsRetiredLocked()) {
-      reply.success = false;  // Retired nodes ignore snapshot installs and higher terms
+      reply.success = false;  // 已 retired 的节点忽略快照安装与更高任期
       return reply;
     }
     if (request.last_index <= 0 || request.entries.size() != static_cast<std::size_t>(request.last_index)) {
@@ -161,7 +161,7 @@ void RaftNode::OnSnapshotSent(int peer, int index) {
 auto RaftNode::AdoptLeader(int term, int leader_id) -> bool {
   std::scoped_lock lock(latch_);
   if (IsRetiredLocked()) {
-    return false;  // Retired nodes ignore snapshot chunks/terms (no term bump, no install)
+    return false;  // 已 retired 的节点忽略快照分块与任期（不提升任期，也不安装）
   }
   if (term < raft_state_.CurrentTerm()) {
     return false;

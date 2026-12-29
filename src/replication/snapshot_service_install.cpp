@@ -6,8 +6,8 @@
 //
 // Identification: src/replication/snapshot_service_install.cpp
 //
-// InstallChunk finalization (restore -> publish -> install_base) with
-// config-carrying snapshot support. Static behavior stays identical.
+// InstallChunk 收尾流程（restore -> publish -> install_base），支持携带 CONFIG 的
+// 快照。静态路径行为保持不变。
 //===----------------------------------------------------------------------===//
 
 #include <chrono>

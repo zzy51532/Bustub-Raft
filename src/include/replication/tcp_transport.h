@@ -112,14 +112,13 @@ class SocketHandle {
 //===----------------------------------------------------------------------===//
 
 /**
- * A replica that owns its log and serves AppendEntries over TCP.
+ * 拥有自己日志并通过 TCP 提供 AppendEntries 的副本。
  *
- * Each instance listens on its own loopback port and runs a server thread, so
- * replication traffic really goes through the socket stack (serialization +
- * syscalls + latency) instead of touching another object's memory.
+ * 每个实例监听各自的回环端口并运行一个服务线程，因此复制流量真正经过
+ * socket 协议栈（序列化 + 系统调用 + 延迟），而不是直接访问另一个对象的内存。
  *
- * To run replicas as separate processes, this class only needs to be moved into
- * its own executable: the protocol is already byte-oriented.
+ * 若要把副本作为独立进程运行，本类只需移入单独的可执行文件：
+ * 协议本身就是面向字节的。
  */
 class ReplicaServer {
  public:
@@ -132,7 +131,7 @@ class ReplicaServer {
   auto operator=(const ReplicaServer &) -> ReplicaServer & = delete;
 
   /**
-   * Bind + listen + start the serve thread. Returns false if the port cannot be bound.
+   * 绑定 + 监听 + 启动服务线程。端口无法绑定时返回 false。
    *
    * 生命周期契约：只允许成功调用一次。
    *   - 重复 Start（kStarting/kRunning）返回 false + 告警，不会 terminate（旧实现靠
@@ -526,7 +525,7 @@ class ReplicaServer {
   Histogram snapshot_send_latency_;
 };
 
-/** Client side: sends AppendEntries to remote replicas over TCP. */
+/** 客户端侧：通过 TCP 向远端副本发送 AppendEntries。 */
 class TcpTransport : public RaftTransport, public RpcMetricsPort {
  public:
   /** 按 ports 预分配 per-peer 槽位（host 默认 127.0.0.1）；不建连，首个 RPC 才连。 */
@@ -536,10 +535,10 @@ class TcpTransport : public RaftTransport, public RpcMetricsPort {
   TcpTransport(const TcpTransport &) = delete;
   auto operator=(const TcpTransport &) -> TcpTransport & = delete;
 
-  /** Returns false on connection/send/receive failure (treated like a dropped RPC). */
+  /** 连接/发送/接收失败时返回 false（视同丢弃的 RPC）。 */
   auto SendAppendEntries(int follower, const AppendEntriesRequest &request, AppendEntriesReply *reply) -> bool override;
 
-  /** Ask a remote replica for its log size / commit index (used by demos and diagnostics). */
+  /** 向远端副本询问日志大小 / 提交下标（演示与诊断用）。 */
   auto QueryStatus(int follower, int *log_size, int *commit_index) -> bool;
 
   /** 取完整状态（QueryStatus 的老三样 + 连接/请求/拒绝/uptime）。 */
@@ -580,10 +579,10 @@ class TcpTransport : public RaftTransport, public RpcMetricsPort {
   /** 让节点 `node` 修改它发往 `request.peer` 方向的故障注入（演示/测试用）。 */
   auto SetPeerFaults(int node, const PeerFaultsRequest &request, PeerFaultsReply *reply) -> bool;
 
-  /** Pre-establish connections so that timing measurements exclude connect cost. */
+  /** 预先建立连接，使计时测量不含连接建立开销。 */
   void Warmup();
 
-  /** Try to connect to 127.0.0.1:port until it accepts or the timeout expires. */
+  /** 反复尝试连接 127.0.0.1:port，直到对端接受或超时。 */
   static auto Probe(int port, int timeout_ms) -> bool;
 
   /**

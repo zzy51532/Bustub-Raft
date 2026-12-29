@@ -6,9 +6,9 @@
 //
 // Identification: src/replication/snapshot_store_config.cpp
 //
-// Config-carrying snapshot generations (MANIFEST version=3 + CONFIG file).
-// Legacy Save/SaveFromFile/SaveFromFile remain in snapshot_store.cpp and keep
-// writing MANIFEST version=2 bytes unchanged.
+// 携带 CONFIG 的快照代（MANIFEST version=3 + CONFIG 文件）。
+// 旧版 Save/SaveFromFile/SaveFromFile 仍留在 snapshot_store.cpp，继续按原样写入
+// MANIFEST version=2 字节。
 //===----------------------------------------------------------------------===//
 
 #include <algorithm>
@@ -47,7 +47,7 @@ void RemoveTree(const std::string &path) {
   std::filesystem::remove_all(path, ignored);
 }
 
-/** Stream-copy `source` to `destination`, fsync it and return its size + CRC32. */
+/** 把 `source` 流式复制到 `destination`，fsync 后返回其大小与 CRC32。 */
 auto CopyFileSynced(const std::string &source, const std::string &destination, std::uint64_t *size, std::uint32_t *crc,
                     std::string *error) -> bool {
   std::ifstream input(source, std::ios::binary | std::ios::ate);

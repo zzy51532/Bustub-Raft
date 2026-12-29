@@ -4,9 +4,9 @@
 //
 // membership_snapshot_test.cpp
 //
-// Snapshot tests: config-carrying snapshot envelope, chunked install with
-// retransmit/resume, CONFIG semantic install, rejection of raw streams in
-// membership mode, legacy static snapshot path unchanged, CONFIG recovery.
+// snapshot 测试：携带 config 的 snapshot envelope、带重传 / 续传的分块安装、
+// CONFIG 语义安装、membership 模式下拒绝原始流、
+// 旧版静态 snapshot 路径不变、CONFIG 恢复。
 //===----------------------------------------------------------------------===//
 
 #include <cstdint>
@@ -320,7 +320,7 @@ TEST(MembershipSnapshotTest, ConfigRecoveredFromSnapshotAfterRestart) {
 
 namespace {
 
-/** WalStorage double that returns a fixed tail after the snapshot base (index 50). */
+/** WalStorage 测试替身：在 snapshot base（index 50）之后返回固定尾部。 */
 class TailWalStorage final : public WalStorage {
  public:
   explicit TailWalStorage(std::vector<WalEntry> tail) : tail_(std::move(tail)) {}
@@ -375,12 +375,12 @@ TEST(MembershipSnapshotTest, JointConfigSnapshotRecoveryRecognizesPendingCNew) {
   ASSERT_TRUE(joint.joint);
   ASSERT_EQ(joint.next_voters, (std::vector<int>{0, 1, 2, 100}));
   ASSERT_EQ(joint.next_learners, (std::vector<int>{101}));
-  // C_new is the next log entry after the snapshot base (50) and references joint(rev2/index5).
+  // C_new 是 snapshot base（50）之后的下一个日志条目，并引用 joint(rev2/index5)。
   ASSERT_TRUE(MakeNewConfigFromJoint(joint, 51, 4, &c_new, &error)) << error;
   const std::string joint_bytes = EncodeMembershipConfig(joint);
   const std::string c_new_bytes = EncodeMembershipConfig(c_new);
 
-  // Save a snapshot carrying the JOINT config (revision 2, index 5) at base 50.
+  // 在 base 50 保存一个携带 JOINT config（revision 2，index 5）的 snapshot。
   KvStateMachine source_kv;
   source_kv.Apply(WalEntry{4, 0, 7, "persist=joint_snapshot"});
   std::vector<char> state;
@@ -405,7 +405,7 @@ TEST(MembershipSnapshotTest, JointConfigSnapshotRecoveryRecognizesPendingCNew) {
     EXPECT_EQ(decoded.next_learners, joint.next_learners);
   }
 
-  // WAL tail has the uncommitted C_new entry at index 51 (term 4).
+  // WAL 尾部在 index 51（term 4）处有未提交的 C_new 条目。
   WalEntry tail_entry;
   tail_entry.index = 51;
   tail_entry.term = 4;
@@ -451,8 +451,8 @@ TEST(MembershipSnapshotTest, JointSnapshotRecoveryFencesMismatchedCNew) {
   std::string error;
   ASSERT_TRUE(MakeJointConfig(stable, {100}, 5, 3, &joint, &error)) << error;
   ASSERT_TRUE(MakeJointConfig(stable, {100, 101}, 5, 3, &full_joint, &error)) << error;
-  // Same revision/parent fields as the correct C_new, but completes a different
-  // joint new core -> must be rejected as a parent/core mismatch (FENCE).
+  // revision/parent 字段与正确的 C_new 相同，但补全的是不同的
+  // joint 新核心 -> 必须作为 parent/core 不匹配被拒绝（FENCE）。
   ASSERT_TRUE(MakeNewConfigFromJoint(full_joint, 51, 4, &wrong_c_new, &error)) << error;
   KvStateMachine source_kv;
   source_kv.Apply(WalEntry{4, 0, 7, "persist=joint_snapshot"});

@@ -6,9 +6,9 @@
 //
 // Identification: src/replication/replica_server_membership.cpp
 //
-// Private membership wiring for ReplicaServer (friend ReplicaBuilder) and the
-// inbound dispatch of the membership admin RPCs (kMembershipStatus / kMembershipChange /
-// kJoin). Existing RPC branches in ServeConnection are untouched.
+// ReplicaServer 的私有成员管理装配（friend ReplicaBuilder），以及
+// 成员管理 admin RPC（kMembershipStatus / kMembershipChange / kJoin）的入站分发。
+// ServeConnection 中已有的 RPC 分支保持不变。
 //===----------------------------------------------------------------------===//
 
 #include "replication/tcp_transport.h"

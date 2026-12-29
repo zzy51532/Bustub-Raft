@@ -6,17 +6,16 @@
 //
 // Identification: src/include/replication/snapshot_envelope.h
 //
-// Versioned chunk stream envelope for config-carrying snapshots.
+// 携带 CONFIG 的快照使用的版本化分块流封装。
 //
-// The existing SnapshotChunkRequest layout (64 KiB chunks, offset, chunk_crc,
-// resume) is NOT changed. In membership mode the chunk payload is a stream:
+// 现有 SnapshotChunkRequest 布局（64 KiB 分块、offset、chunk_crc、resume）
+// 保持不变。成员模式下分块 payload 是一个流：
 //   BSC2 | u16 version | u16 flags | i32 last_index | i32 last_term
 //        | u32 config_bytes | u32 config_crc | u64 state_bytes
 //        | CONFIG bytes | state.bin bytes
-// Legacy (static) snapshots keep sending raw state.bin bytes, so old followers
-// and old tests see byte-identical traffic. A membership-enabled follower rejects
-// a stream without the envelope; an old follower fails the state machine restore
-// on an envelope it cannot understand (never installs a half-configured snapshot).
+// 旧版（静态）快照仍发送原始 state.bin 字节，因此旧 follower 与旧测试看到的
+// 流量逐字节一致。启用成员模式的 follower 会拒绝不带封装的流；旧 follower 遇到
+// 无法理解的封装时状态机恢复失败（绝不会安装半配置的快照）。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -40,21 +39,21 @@ struct SnapshotEnvelopeHeader {
   std::uint64_t state_bytes{0};
 };
 
-/** Serialize the 32-byte envelope header. */
+/** 序列化 32 字节的封装头。 */
 auto EncodeSnapshotEnvelopeHeader(const SnapshotEnvelopeHeader &header) -> std::string;
-/** Decode + validate magic/version/flags and bounded sizes. */
+/** 解码并校验 magic/version/flags 与大小上限。 */
 auto DecodeSnapshotEnvelopeHeader(const char *data, std::size_t size, SnapshotEnvelopeHeader *header,
                                   std::string *error) -> bool;
-/** Validate config CRC/decode/index <= last_index against the header. */
+/** 对照头部校验 CONFIG 的 CRC、解码结果及 index <= last_index。 */
 auto ValidateSnapshotEnvelope(const SnapshotEnvelopeHeader &header, const std::string &config, std::string *error)
     -> bool;
-/** Whole-envelope parser (unit tests / small buffers): split config and state bytes. */
+/** 整份封装解析器（单元测试 / 小缓冲）：拆分 CONFIG 与 state 字节。 */
 auto ParseSnapshotEnvelope(const std::string &envelope, SnapshotEnvelopeHeader *header, std::string *config,
                            std::string *state, std::string *error) -> bool;
 
 /**
- * Streaming extraction of a staged `incoming-<N>.part` envelope: writes the state
- * suffix to `state_path` and returns the CONFIG bytes; validates everything.
+ * 流式提取暂存的 `incoming-<N>.part` 封装：把 state 后缀写入 `state_path`
+ * 并返回 CONFIG 字节；全程校验。
  */
 auto ExtractSnapshotEnvelopeFile(const std::string &envelope_path, const std::string &state_path, std::string *config,
                                  std::string *error) -> bool;

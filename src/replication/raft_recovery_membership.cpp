@@ -6,9 +6,9 @@
 //
 // Identification: src/replication/raft_recovery_membership.cpp
 //
-// Membership recovery helpers for RecoverFromWal: restore v2 state + CONFIG
-// (applied=committed=latest) or v1 log-prefix snapshot (config entries filtered
-// out of the state machine and replayed into the config state).
+// RecoverFromWal 的成员恢复辅助函数：恢复 v2 状态 + CONFIG
+// （applied=committed=latest）或 v1 日志前缀 snapshot（把配置条目从
+// 状态机中过滤掉，并重放进配置状态）。
 //===----------------------------------------------------------------------===//
 
 #include "replication/raft_node.h"

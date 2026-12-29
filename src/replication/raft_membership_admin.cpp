@@ -6,9 +6,9 @@
 //
 // Identification: src/replication/raft_membership_admin.cpp
 //
-// Membership admin RPCs (status / add learner / promote / join) and leader
-// configuration-entry persistence helpers. Split out of raft_membership.cpp to
-// keep each translation unit focused and within the readability file-size gate.
+// 成员管理 RPC（status / add learner / promote / join）与 leader
+// 配置条目持久化辅助函数。从 raft_membership.cpp 拆出，
+// 使每个翻译单元职责集中，并满足可读性文件大小门禁。
 //===----------------------------------------------------------------------===//
 
 #include "replication/raft_node.h"
@@ -34,7 +34,7 @@
 #include "replication/wal_writer.h"
 
 namespace bustub::replication {
-using raft_internal::InvokeTestHook;  // Membership crash-point probes
+using raft_internal::InvokeTestHook;  // 成员变更崩溃点探针
 namespace {
 
 auto BytesOf(const std::string &text) -> std::vector<char> { return std::vector<char>(text.begin(), text.end()); }
@@ -70,7 +70,7 @@ auto AppendProbeMember(std::vector<MembershipMember> *probes, const MembershipMe
   probes->push_back(member);
 }
 
-/** Collect every effective voter of `config` (old ∪ new for joint) except self. */
+/** 收集 `config` 的每个生效 voter（joint 时为 old ∪ new），排除自身。 */
 void AppendVoterProbes(const MembershipConfig &config, int self_id, std::vector<MembershipMember> *probes) {
   for (const auto &member : config.members) {
     if (member.id == self_id || !config.IsVoter(member.id)) {
@@ -82,7 +82,7 @@ void AppendVoterProbes(const MembershipConfig &config, int self_id, std::vector<
   }
 }
 
-/** Collect learner targets a promote/replace request would turn into voters. */
+/** 收集 promote/replace 请求会转为 voters 的 learner 目标。 */
 void AppendLearnerProbes(const MembershipChangeRequest &request, const MembershipConfig &config,
                          std::vector<MembershipMember> *probes) {
   std::vector<int> ids;
@@ -107,10 +107,10 @@ void AppendLearnerProbes(const MembershipChangeRequest &request, const Membershi
 }
 
 /**
- * Capability gate (fail-closed, before any config entry is appended): every
- * probed voter (and promote/replace learner target) must be reachable, report
- * membership enabled and announce the required protocol / feature bits /
- * snapshot envelope version. On any failure no config entry is written.
+ * 能力门禁（fail-closed，在追加任何配置条目之前）：每个被探测的
+ * voter（以及 promote/replace 的 learner 目标）必须可达、
+ * 报告 membership 已启用，并通告必需的协议 / 特性位 /
+ * snapshot 信封版本。任何失败都不会写入配置条目。
  */
 auto ProbeVoterCapabilities(DynamicTcpTransport *transport, int self_id, const std::vector<MembershipMember> &probes,
                             std::uint32_t required, std::string *error) -> bool {
@@ -139,14 +139,14 @@ auto ProbeVoterCapabilities(DynamicTcpTransport *transport, int self_id, const s
   return true;
 }
 
-/** Validate promote / remove / replace requests (the add-learner preflight lives in RaftNode). */
+/** 校验 promote / remove / replace 请求（add-learner 前置检查位于 RaftNode）。 */
 auto ValidateNonAddMembershipRequest(const MembershipChangeRequest &request, bool has_pending,
                                      MembershipChangeReply *reply) -> bool {
   if (request.op != kMembershipOpPromote && request.op != kMembershipOpRemove && request.op != kMembershipOpReplace) {
     reply->error = "not_implemented";
     return false;
   }
-  // Exactly one uncommitted configuration change at a time (promote/remove/replace).
+  // 同一时刻只允许一个未提交的配置变更（promote/remove/replace）。
   if (has_pending) {
     reply->error = "change_in_progress";
     return false;
@@ -183,11 +183,11 @@ auto IsCapabilityRejection(const std::string &error) -> bool {
   return error.rfind("membership_capability_unavailable", 0) == 0 || error.rfind("unsupported_version", 0) == 0;
 }
 
-/** Log the outcome of a JoinReply whose `success` is true (new leader accepted the learner). */
+/** 记录 `success` 为 true 的 JoinReply 结果（新 leader 已接受该 learner）。 */
 void LogAcceptedJoin(int node_id, const std::string &seed, const JoinReply &reply) {
   if (reply.protocol_version == 0) {
-    // The seed accepted us but did not announce membership capabilities: per the
-    // rolling-upgrade rule a new binary must not join a legacy cluster.
+    // seed 接受了我们，但没有通告成员能力：按滚动升级规则，
+    // 新二进制不得加入 legacy 集群。
     Logger::Event(LogLevel::kWarn, "membership_join_reply_legacy",
                   {{"node_id", std::to_string(node_id)}, {"seed", seed}});
     return;
@@ -309,8 +309,8 @@ auto RaftNode::BuildPromoteConfigLocked(const std::vector<int> &promote_ids, Mem
   if (promote_ids.empty()) {
     return SetError(error, "empty_promote_ids");
   }
-  // Exactly one uncommitted configuration change at a time; a committed joint
-  // waiting for its C_new is also pending.
+  // 同一时刻只允许一个未提交的配置变更；等待其 C_new 的已提交
+  // joint 同样视为 pending。
   if (HasPendingConfigLocked()) {
     return SetError(error, "change_in_progress");
   }
@@ -331,16 +331,16 @@ auto RaftNode::BuildPromoteConfigLocked(const std::vector<int> &promote_ids, Mem
     }
   }
   if (learners.empty()) {
-    // Promoting committed voters again is an idempotent success.
+    // 再次提升已提交的 voters 是幂等的成功。
     if (already_voter != nullptr) {
       *already_voter = true;
     }
     return true;
   }
-  // Catch-up gate: every learner being promoted must have replicated the
-  // leader's current log end. A learner that is still catching up (or whose
-  // endpoint is unreachable) must not be promoted; snapshot-in-flight learners
-  // are by definition behind the log end and are rejected by the same gate.
+  // 追平门禁：每个待提升的 learner 必须已经复制了
+  // leader 当前日志末尾。仍在追赶（或 endpoint 不可达）的
+  // learner 不得被提升；snapshot 在途的 learner 按定义
+  // 落后于日志末尾，会被同一门禁拒绝。
   for (const int id : learners) {
     if (id == node_id_ || !PeerCaughtUpLocked(id)) {
       return SetError(error, "not_caught_up");
@@ -378,8 +378,8 @@ auto RaftNode::BuildRemoveConfigLocked(const std::vector<int> &remove_ids, Membe
     }
   }
   if (targets.empty()) {
-    // Idempotent success: none of the requested ids is a member anymore (retries
-    // after a lost response must not append another config entry).
+    // 幂等成功：请求的 id 都已不再是成员（响应丢失后的重试
+    // 不得再追加配置条目）。
     reply->success = true;
     reply->already_member = true;
     reply->revision = committed_config_.revision;
@@ -445,7 +445,7 @@ auto RaftNode::BuildReplaceConfigLocked(const std::vector<int> &old_ids, const s
       continue;
     }
     if (old_member == nullptr && new_voter) {
-      continue;  // this pair was already applied (old gone, new is a voter)
+      continue;  // 这对组合已经应用（old 已消失，new 是 voter）
     }
     reply->error = "old_not_voter";
     return false;
@@ -475,21 +475,21 @@ auto RaftNode::BuildReplaceConfigLocked(const std::vector<int> &old_ids, const s
 }
 
 auto RaftNode::AppendConfigEntryLocked(WalEntry *entry, const char *reason) -> bool {
-  // The caller holds latch_ AND log_append_latch_. The payload was
-  // encoded from a candidate built under this same latch hold, so the embedded
-  // config index/term equal the (term, index) assigned here. Previously the
-  // candidate was built under one latch_ acquisition, then latch_ was released
-  // and re-acquired for the append: a concurrent Propose or election no-op could
-  // take LastIndex()+1 in between, leaving a config payload whose index/term did
-  // not match its log position (recovery then failed with "config index/term
-  // does not match its log entry"). Holding both locks across build + append
-  // makes that interleaving impossible (lock order log_append_latch_ -> latch_,
-  // identical to Propose).
+  // 调用方同时持有 latch_ 与 log_append_latch_。payload 是
+  // 在同一个 latch 持有期内构建的 candidate 编码而来，因此内嵌的
+  // config index/term 与此处分配的 (term, index) 相等。此前
+  // candidate 在一次 latch_ 获取下构建，随后释放 latch_
+  // 再为追加重新获取：并发的 Propose 或选举 no-op 可能
+  // 在此期间占用 LastIndex()+1，留下 index/term 与日志位置
+  // 不匹配的 config payload（恢复时便会以 "config index/term
+  // does not match its log entry" 失败）。在 build + append 全程持有两把锁
+  // 使这种交错不可能发生（加锁顺序 log_append_latch_ -> latch_，
+  // 与 Propose 一致）。
   //
-  // Holding the Raft latch across the WAL append/fsync for configuration entries
-  // also mirrors the hard-state fsync exception: no other thread may observe the
-  // new config entry before it is durable, so a failed WAL append can never leave
-  // an unpersisted config entry visible to ReplicateOnce/AdvanceCommit.
+  // 配置条目在 WAL append/fsync 期间持有 Raft latch，
+  // 也对应 hard-state fsync 例外：在条目持久化之前，
+  // 其他线程不得观察到新配置条目，因此 WAL append 失败绝不会
+  // 留下对 ReplicateOnce/AdvanceCommit 可见的未持久化配置条目。
   if (raft_state_.RoleValue() != Role::LEADER || membership_fenced_.load(std::memory_order_acquire)) {
     return false;
   }
@@ -498,8 +498,8 @@ auto RaftNode::AppendConfigEntryLocked(WalEntry *entry, const char *reason) -> b
   entry->lsn = last <= log_.BaseIndex() ? 0 : log_.EntryAt(last).lsn + 1;
   log_.Append(*entry);
   entry->index = log_.LastIndex();
-  // A configuration entry is now part of the log: an existing leader lease is
-  // stale from this moment on.
+  // 配置条目现在已成为日志的一部分：从这一刻起，已有的 leader lease
+  // 即已过期。
   InvalidateLeaseLocked();
   InvokeTestHook(deps_.test_hooks.before_config_wal_append, entry->index);  // M-1
   const bool ok = deps_.wal_writer == nullptr || deps_.wal_writer->Append(*entry, nullptr);
@@ -548,8 +548,8 @@ auto RaftNode::MaybeAppendCNew() -> bool {
     if (committed_config_.Empty() || !committed_config_.joint) {
       return false;
     }
-    // Only when the committed joint config is still the latest config (no C_new
-    // appended yet). If latest already carries an uncommitted C_new, nothing to do.
+    // 仅当已提交的 joint 配置仍是 latest 配置（尚未追加 C_new）时。
+    // 若 latest 已带有未提交的 C_new，则无事可做。
     if (!latest_config_.joint || latest_config_.index != committed_config_.index ||
         latest_config_.revision != committed_config_.revision) {
       return false;
@@ -584,11 +584,11 @@ auto RaftNode::WaitForCommitIndex(int index, int term, int timeout_ms) -> bool {
       if (membership_fenced_.load(std::memory_order_acquire)) {
         return false;
       }
-      // Leader self-removal: commit is final even if this node has already
-      // stepped down after C_new committed. Check commit_index BEFORE role/term: an
-      // admin change whose entry is committed must report success (previously the
-      // auto-appended C_new could commit and retire the removed leader between two
-      // polls, turning a successful remove/replace into membership_commit_timeout).
+      // leader 自移除：即使本节点在 C_new 提交后已退位，提交也是最终结果。
+      // 在检查 role/term 之前先检查 commit_index：已提交条目的
+      // 管理变更必须报告成功（此前自动追加的 C_new 可能在两次
+      // 轮询之间提交并使被移除的 leader retired，
+      // 把成功的 remove/replace 变成 membership_commit_timeout）。
       if (commit_index_ >= index) {
         return true;
       }
@@ -664,8 +664,8 @@ auto RaftNode::PrepareMembershipChangeLocked(const MembershipChangeRequest &requ
   } else if (!ValidateNonAddMembershipRequest(request, HasPendingConfigLocked(), reply)) {
     return false;
   }
-  // Probe every current voter of BOTH latest and committed configs (for a joint
-  // config that is old ∪ new voters) plus any learner this request promotes.
+  // 探测 latest 与 committed 两个配置的全部当前 voter（joint 配置
+  // 即 old ∪ new voters），以及本请求提升的任何 learner。
   AppendVoterProbes(latest_config_, node_id_, probe_members);
   AppendVoterProbes(committed_config_, node_id_, probe_members);
   AppendLearnerProbes(request, latest_config_, probe_members);
@@ -740,9 +740,9 @@ auto RaftNode::HandleMembershipChangeInternal(const MembershipChangeRequest &req
   }
   WalEntry entry;
   {
-    // Candidate build, payload encoding and log append happen under one
-    // latch hold (with log_append_latch_ serializing against Propose/C_new appends),
-    // so candidate.index/term always equal the actual log position/term.
+    // candidate 构建、payload 编码与日志追加在同一次 latch 持有期内完成
+    // （log_append_latch_ 与 Propose/C_new 追加串行化），
+    // 因此 candidate.index/term 始终等于实际的日志位置/term。
     std::scoped_lock log_append_lock(log_append_latch_);
     std::scoped_lock lock(latch_);
     MembershipConfig candidate;
@@ -830,7 +830,7 @@ auto RaftNode::HandleJoin(const JoinRequest &request) -> JoinReply {
       return reply;
     }
   }
-  // Require the joiner to announce a capable binary before any config entry.
+  // 在任何配置条目之前，要求 joiner 通告自己具备能力的二进制。
   std::string capability_error;
   if (!EvaluateJoinRequestCapability(request, "joiner " + std::to_string(request.node_id), &capability_error)) {
     reply.success = false;
@@ -874,7 +874,7 @@ auto RaftNode::AttemptJoinIfNeeded() -> bool {
       return false;
     }
     if (IsRetiredLocked()) {
-      return false;  // retired nodes never re-join; they stay out of the cluster
+      return false;  // retired 节点永不重新加入；它们留在集群之外
     }
     if (IsMemberLocked(node_id_)) {
       return false;

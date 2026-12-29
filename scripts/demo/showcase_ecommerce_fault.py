@@ -123,7 +123,7 @@ def _load_smoke_module():
 s = _load_smoke_module()
 
 
-# ── Small utilities ─────────────────────────────────────────────────────────
+# ── 小型辅助函数 ────────────────────────────────────────────────────────────
 def now_iso():
     return datetime.now().astimezone().isoformat(timespec="milliseconds")
 
@@ -183,7 +183,7 @@ def find_marked_pids(marker, tokens=("chaos-client",)):
     return sorted(pids)
 
 
-# ── /metrics parsing and snapshots ──────────────────────────────────────────
+# ── /metrics 解析与快照 ─────────────────────────────────────────────────────
 def parse_prometheus(text):
     """Aggregate sample lines by metric name (sum across label sets)."""
     sums = {}
@@ -355,7 +355,7 @@ def run_timeline_sampler(metrics_ports, timeline, stop_event, interval_s, load_s
             for node_id, mport in enumerate(metrics_ports):
                 try:
                     snap, _ = fetch_snapshot(node_id, mport, timeout=0.4)
-                except Exception as exc:  # pragma: no cover - defensive
+                except Exception as exc:  # pragma: no cover - 防御性处理
                     snap = {"node": node_id, "http_status": None, "role": "UNREACHABLE", "error": str(exc)}
                     errors.append(f"node {node_id}: {type(exc).__name__}: {exc}")
                 nodes.append({key: snap.get(key) for key in keys})
@@ -364,7 +364,7 @@ def run_timeline_sampler(metrics_ports, timeline, stop_event, interval_s, load_s
                 break
             if stop_event.wait(interval_s):
                 break
-    except Exception as exc:  # pragma: no cover - defensive
+    except Exception as exc:  # pragma: no cover - 防御性处理
         errors.append(f"sampler: {type(exc).__name__}: {exc}")
 
 
@@ -403,7 +403,7 @@ def summarize_timeline(timeline):
     }
 
 
-# ── Plan / SQL helpers ──────────────────────────────────────────────────────
+# ── Plan / SQL 辅助函数 ─────────────────────────────────────────────────────
 def read_ordered_plan(path):
     rows = []
     with open(path, "r", encoding="utf-8-sig", newline="") as fh:
@@ -465,7 +465,7 @@ def parse_full_rows(rec):
     return rows, ""
 
 
-# ── Client launch / progress ────────────────────────────────────────────────
+# ── 客户端启动 / 进度 ───────────────────────────────────────────────────────
 def launch_clients(attempt_dir, cfg, raft_ports, args, entries, handles):
     launch_errors = []
     ports_csv = ",".join(str(port) for port in raft_ports)
@@ -657,7 +657,7 @@ def wait_for_new_leader(mports, old_leader, old_term, timeout_seconds, client_en
         time.sleep(0.015)
 
 
-# ── Validation: database ────────────────────────────────────────────────────
+# ── 校验：数据库 ────────────────────────────────────────────────────────────
 def validate_database(attempt_dir, raft_ports, ledger, plan_rows, refunds, checks):
     sql_dir = attempt_dir / "sql"
     totals = ledger["totals"]
@@ -877,7 +877,7 @@ def validate_database(attempt_dir, raft_ports, ledger, plan_rows, refunds, check
     return database
 
 
-# ── Validation: writes / replay / readers ───────────────────────────────────
+# ── 校验：写入 / 回放 / 读取方 ───────────────────────────────────────────────
 def load_client_summaries(attempt_dir, processes):
     summaries = []
     errors = []
@@ -1498,7 +1498,7 @@ def analyze_readers(attempt_dir, client_summaries, cfg, checks, warnings):
     }
 
 
-# ── One fault attempt ───────────────────────────────────────────────────────
+# ── 单次故障尝试 ────────────────────────────────────────────────────────────
 def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
     attempt_dir = run_dir / f"attempt_{attempt_idx}"
     runtime_root = temp_root / f"attempt_{attempt_idx}"
@@ -1660,7 +1660,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
         result["ports"] = {"raft": raft_ports, "metrics": metrics_ports}
         s.write_json(attempt_dir / "attempt_config.json", {"attempt": attempt_idx, "config": cfg, "ports": result["ports"], "seed": args.seed, "started_at": started_at})
 
-        # 1) shard the plan and check the shard union equals the plan
+        # 1) 对 plan 分片，并检查各分片的并集等于原 plan
         shard_result = s.prepare_shards(attempt_dir, plan_rows, model_info["plan_path"], cfg["processes"], checks)
         result["shards"] = shard_result
         if not (shard_result["command_ok"] and shard_result["files_valid"] and shard_result["union_ok"]):
@@ -1670,7 +1670,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
         if sorted(row[0] for rows in shard_rows for row in rows) != sorted(plan_rows):
             raise RuntimeError("shard rows do not cover the plan exactly")
 
-        # 2) fresh 3-node cluster
+        # 2) 全新的 3 节点集群
         cluster_started = time.monotonic()
         node_entries, node_handles, launch_errors_nodes = s.start_cluster(attempt_dir, runtime_dir, raft_ports, metrics_ports)
         result["cluster"]["node_commands"] = [entry["command"] for entry in node_entries]
@@ -1707,7 +1707,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
             raise RuntimeError("cluster did not converge after startup")
         startup_ms = round((time.monotonic() - cluster_started) * 1000, 2)
 
-        # 3) DDL once, then wait for it to apply on all three nodes
+        # 3) 执行一次 DDL，然后等待它在全部三个节点上生效
         ddl_rec = s.execute_sql(raft_ports, s.DDL, "00_create_table", attempt_dir / "sql")
         result["database"]["ddl"] = compact_sql_record(ddl_rec)
         ddl_rc_ok = ddl_rec["returncode"] == 0 and not ddl_rec["timed_out"]
@@ -1748,12 +1748,12 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
         )
         post_create_ms = round((time.monotonic() - cluster_started) * 1000, 2)
 
-        # "before" telemetry snapshot (after DDL, before load)
+        # “before” 遥测快照（DDL 之后、负载之前）
         snapshots = {}
         snapshots["before"] = save_cluster_snapshot(metrics_ports, metrics_dir, "before")
         resources = {"before": collect_resources(node_entries, metrics_dir, "before")}
 
-        # 4) launch all clients staggered, then poll progress
+        # 4) 错峰启动全部客户端，然后轮询进度
         client_entries, launch_errors, load_start = launch_clients(attempt_dir, cfg, raft_ports, args, client_entries, client_handles)
         load_started_at = now_iso()
         result["workload"]["launched_at"] = load_started_at
@@ -1787,8 +1787,8 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
             reached = accepted >= args.fault_at_progress and all_touched
             if reached:
                 if accepted >= total_events or alive == 0:
-                    # Too late for a mid-flight kill: let clients that are only finishing their
-                    # replays/final reads exit normally so this attempt is classified RETRY, not FAIL.
+                    # 已来不及在运行中途 kill：让仅在完成收尾的客户端
+                    # （回放/最终读取）正常退出，使本次尝试归类为 RETRY 而非 FAIL。
                     load_finished = await_client_exit(client_entries, min(kill_deadline, time.monotonic() + 15.0))
                     retry_reason = (
                         f"workload finished before fault injection (accepted={accepted}/{total_events}, "
@@ -1857,7 +1857,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
                 resources["at_kill"] = collect_resources(node_entries, metrics_dir, "at_kill")
                 break
             if alive == 0:
-                # clients exited before the threshold without the workload being complete: a real failure
+                # 客户端在达到阈值前退出且负载未完成：属于真正的失败
                 fault["retry_reason"] = None
                 break
             if time.monotonic() >= kill_deadline:
@@ -1865,7 +1865,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
                 break
             time.sleep(POLL_INTERVAL_SECONDS)
 
-        # 5) wait for a new leader among the two survivors (clients keep retrying meanwhile)
+        # 5) 等待两个幸存节点中选出新 leader（期间客户端持续重试）
         if fault_killed:
             election_ok, election_info = wait_for_new_leader(metrics_ports, fault["old_leader"], fault["old_leader_term_before"], ELECTION_TIMEOUT_SECONDS, client_entries)
             fault["new_leader"] = election_info.get("leader")
@@ -1955,7 +1955,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
             actual={"leader": fault["new_leader"], "term": fault["new_term"]},
         )
 
-        # 6) wait for all client processes to exit
+        # 6) 等待全部客户端进程退出
         deadline = load_start + float(args.timeout)
         while True:
             alive = update_client_exits(client_entries)
@@ -1973,7 +1973,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
         if sampler_thread is not None and sampler_thread.is_alive():
             sampler_thread.join(timeout=8.0)
 
-        # snapshot after clients finished, before restarting the old leader
+        # 在客户端结束后、重启旧 leader 之前取快照
         after_clients = save_cluster_snapshot(metrics_ports, metrics_dir, "after_clients")
         snapshots["after_clients"] = after_clients
         resources["after_clients"] = collect_resources(node_entries, metrics_dir, "after_clients")
@@ -1987,7 +1987,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
             after_clients_commit_max = max(survivor_commits) if survivor_commits else None
             after_clients_commit_common = survivor_commits[0] if len(survivor_commits) == 2 and survivor_commits[0] == survivor_commits[1] else None
 
-        # 7) restart the killed old leader from its existing data/log dirs and ports
+        # 7) 用原有的数据/日志目录和端口重启被 kill 的旧 leader
         old_leader = fault.get("old_leader")
         if fault_killed and isinstance(old_leader, int):
             restart_entry = node_entries[old_leader]
@@ -2068,7 +2068,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
             },
         }
 
-        # 8) final convergence checks
+        # 8) 最终收敛检查
         cluster_state = final_state if isinstance(final_state, dict) else {}
         final_nodes = {entry.get("node"): entry for entry in cluster_state.get("nodes", []) if isinstance(entry, dict)}
         old_role_final = None
@@ -2076,7 +2076,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
             old_role_final = final_snapshot["nodes"][str(old_leader)].get("role")
         elif old_leader is not None and str(old_leader) in final_nodes:
             old_role_final = final_nodes[str(old_leader)].get("role")
-        noop_entry = 1  # the elected leader appends one no-op entry when it takes office
+        noop_entry = 1  # 新当选的 leader 就职时会追加一条 no-op 日志
         final_commit = cluster_state.get("common_commit_index") if cluster_state.get("ok") else None
         log_accounting = None
         if isinstance(final_commit, int) and isinstance(baseline_commit, int):
@@ -2170,11 +2170,11 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
             "final_readyz": final_readyz,
         }
 
-        # 9) database aggregates + full row-by-row comparison against the expected ledger
+        # 9) 数据库聚合值 + 与期望 ledger 的完整逐行对比
         database = validate_database(attempt_dir, raft_ports, ledger, plan_rows, refunds, checks)
         result["database"].update(database)
 
-        # 10) client summaries / writes / replay / readers
+        # 10) 客户端 summary / 写入 / 回放 / 读取方
         client_summaries, summary_errors = load_client_summaries(attempt_dir, cfg["processes"])
         writes = analyze_writes(attempt_dir, client_summaries, shard_rows, plan_rows, cfg, checks, warnings)
         result["writes"] = writes
@@ -2183,7 +2183,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
         readers = analyze_readers(attempt_dir, client_summaries, cfg, checks, warnings)
         result["readers"] = readers
 
-        # 11) telemetry deltas (surviving nodes only; restarted node counters reset)
+        # 11) 遥测增量（仅幸存节点；重启节点的计数器已归零）
         before_snap = snapshots.get("before", {})
         final_snap = snapshots.get("after_converged")
         deltas = {}
@@ -2290,7 +2290,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
             cleanup = {"error": f"{type(exc).__name__}: {exc}", "nodes_stopped": False, "ports_closed": False, "runtime_ok": False}
             result["cleanup"] = cleanup
 
-    # timeline raw dump
+    # 原始时间线转储
     try:
         s.write_json(
             metrics_dir / "timeline.json",
@@ -2302,10 +2302,10 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
                 "errors": timeline_errors,
             },
         )
-    except Exception as exc:  # pragma: no cover - defensive
+    except Exception as exc:  # pragma: no cover - 防御性处理
         result["telemetry"].setdefault("timeline", {})["write_error"] = f"{type(exc).__name__}: {exc}"
 
-    # final cleanup + client checks (evaluated after the finally block so they cover every path)
+    # 最终清理 + 客户端检查（在 finally 块之后求值，以覆盖所有路径）
     s.add_check(
         checks,
         "cleanup.clients_stopped",
@@ -2344,7 +2344,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
             ),
         )
 
-    # workload summary from the (now reaped) client entries
+    # 基于（现已回收的）客户端条目生成负载摘要
     clients = []
     for entry in client_entries:
         end_mono = entry.get("end_mono") or time.monotonic()
@@ -2439,7 +2439,7 @@ def run_attempt(attempt_idx, args, run_dir, temp_root, model_info):
     return result
 
 
-# ── Reporting ───────────────────────────────────────────────────────────────
+# ── 报告生成 ────────────────────────────────────────────────────────────────
 def _g(value, *keys, default=None):
     current = value
     for key in keys:
@@ -3042,7 +3042,7 @@ def print_human_summary(summary):
     print(f"[fault] report: {summary.get('run_dir')}/fault_report.md")
 
 
-# ── Main ────────────────────────────────────────────────────────────────────
+# ── 主入口 ──────────────────────────────────────────────────────────────────
 def add_model_expected_shape_check(model_info, top_checks):
     ledger = model_info["expected"]
     rows = model_info["plan_rows"]

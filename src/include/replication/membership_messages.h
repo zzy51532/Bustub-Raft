@@ -6,8 +6,8 @@
 //
 // Identification: src/include/replication/membership_messages.h
 //
-// Membership admin messages (new MsgType values 25..30 appended only).
-// Existing RPC structs, wire constants and ReplicaServer public APIs are untouched.
+// 成员管理消息（仅追加新的 MsgType 值 25..30）。
+// 既有 RPC 结构体、wire 常量与 ReplicaServer 公开 API 均未改动。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -18,22 +18,22 @@
 
 namespace bustub::replication {
 
-/** MembershipChange operations: kAddLearner/kPromote, kRemove/kReplace. */
+/** MembershipChange 操作：kAddLearner/kPromote、kRemove/kReplace。 */
 inline constexpr int kMembershipOpAddLearner = 1;
 inline constexpr int kMembershipOpPromote = 2;
 inline constexpr int kMembershipOpRemove = 3;
 inline constexpr int kMembershipOpReplace = 4;
 
-/** Joining replica -> seed/leader: "register ReplicaId + Endpoint as a learner". */
+/** 加入的副本 -> seed/leader："将 ReplicaId + Endpoint 注册为 learner"。 */
 struct JoinRequest {
   int term{0};
   int node_id{-1};
   std::string host;
   int port{0};
   /**
-   * Append-only capability announcement (see membership_capability.h).
-   * A legacy joiner sends none of these (all zero on the wire = legacy) and is
-   * rejected by a new leader with `membership_capability_unavailable`.
+   * 只追加的能力通告（见 membership_capability.h）。
+   * legacy joiner 不会发送这些字段（wire 上全零 = legacy），
+   * 新 leader 会以 `membership_capability_unavailable` 拒绝它。
    */
   std::uint32_t protocol_version{0};
   std::uint32_t capabilities{0};
@@ -51,7 +51,7 @@ struct JoinReply {
   int revision{0};
   int config_index{0};
   std::string error;
-  /** Capability block (append-only; all zero = legacy reply without the block). */
+  /** 能力块（只追加；全零 = 不带该块的 legacy 回复）。 */
   std::uint32_t protocol_version{0};
   std::uint32_t min_protocol_version{0};
   std::uint32_t max_protocol_version{0};
@@ -59,7 +59,7 @@ struct JoinReply {
   std::uint32_t snapshot_envelope_version{0};
 };
 
-/** raftctl --add-learner / admin request; always answered by the leader. */
+/** raftctl --add-learner / 管理请求；始终由 leader 应答。 */
 struct MembershipChangeRequest {
   int term{0};
   int op{0};
@@ -67,20 +67,20 @@ struct MembershipChangeRequest {
   std::string host;
   int port{0};
   /**
-   * List of learners to promote as one joint change. Appended after `port`
-   * on the wire only when non-empty (legacy messages without it still decode).
-   * When empty, handlers fall back to the single `node_id`.
+   * 作为一次 joint 变更提升的 learner 列表。仅在非空时才在 wire 上
+   * 追加到 `port` 之后（不带该字段的 legacy 消息仍可解码）。
+   * 为空时，处理函数回退到单个 `node_id`。
    *
-   * For kRemove this carries the ids to remove (after port on the wire);
-   * for kReplace it carries the old voter ids (paired by index with
-   * `replace_ids`). The single `node_id` is a fallback for one-element remove
-   * requests, mirroring promote.
+   * 对 kRemove，这里携带要移除的 id（在 wire 上位于 port 之后）；
+   * 对 kReplace，这里携带旧 voter id（按下标与
+   * `replace_ids` 配对）。单个 `node_id` 是单元素 remove
+   * 请求的回退，与 promote 一致。
    */
   std::vector<int> node_ids;
   /**
-   * Replacement target ids (new learners, paired with `node_ids` old
-   * voters). Appended after the node_ids block on the wire and only emitted
-   * when non-empty, so legacy messages remain byte-identical and decode unchanged.
+   * 替换目标 id（新 learner，与 `node_ids` 中的旧
+   * voter 配对）。在 wire 上追加到 node_ids 块之后，且仅在
+   * 非空时发出，因此 legacy 消息保持逐字节一致并可原样解码。
    */
   std::vector<int> replace_ids;
 };
@@ -98,7 +98,7 @@ struct MembershipChangeReply {
   std::string error;
 };
 
-/** Per-replica progress shown by --membership (leader's match/next/lag etc.). */
+/** --membership 显示的每个副本进度（leader 的 match/next/lag 等）。 */
 struct PeerProgress {
   int id{-1};
   int role{0};  // 0 = voter, 1 = learner
@@ -111,11 +111,11 @@ struct PeerProgress {
 };
 
 /**
- * Full membership status snapshot.
+ * 完整成员状态快照。
  *
- * `latest_config` / `committed_config` / `applied_config` are canonical
- * EncodeMembershipConfig() blobs (empty when unknown, e.g. a joining node before
- * it received its first config). Clients decode them with the same codec.
+ * `latest_config` / `committed_config` / `applied_config` 是规范的
+ * EncodeMembershipConfig() 数据块（未知时为空，例如加入中的节点
+ * 在收到首个配置之前）。客户端用同一个 codec 解码。
  */
 struct MembershipStatusReply {
   int term{0};
@@ -140,8 +140,8 @@ struct MembershipStatusReply {
   std::uint64_t snapshot_unavailable_total{0};
   std::string snapshot_unavailable_reason;
   /**
-   * Append-only capability / observability block. Decoders of legacy replies
-   * end up with all-zero protocol fields (legacy peer -> gate fails closed).
+   * 只追加的能力 / 可观测性块。解码 legacy 回复时，
+   * 所有协议字段得到全零值（legacy peer -> 门禁失败关闭）。
    */
   std::uint32_t protocol_version{0};
   std::uint32_t min_protocol_version{0};

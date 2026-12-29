@@ -27,8 +27,8 @@ const REPO_ROOT = path.resolve(HERE, '..', '..');
 const DEFAULT_PAGE = path.join(REPO_ROOT, 'demo-site', 'ecommerce-motion.html');
 const DEFAULT_OUT_ROOT = path.join(REPO_ROOT, 'artifacts', 'ecommerce-showcase');
 const DEFAULT_EDGE = process.env.EDGE_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-// Defaults preserve the 18 s engineering cut. The CLI can override fps/durationMs
-// (and therefore the expected frame count) for other fixed-spec motion pages.
+// 默认值保持 18 s 的工程剪辑。CLI 可覆盖 fps/durationMs
+// （从而改变期望帧数），以适配其他固定规格的动态页面。
 const SPEC = { width: 960, height: 540, fps: 12, durationMs: 18000, expectFrames: 216 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -219,7 +219,7 @@ class CdpClient {
     }
     if (message.method) {
       const list = this.handlers.get(message.method);
-      if (list) for (const fn of [...list]) { try { fn(message.params || {}, message.sessionId); } catch { /* keep CDP dispatch alive */ } }
+      if (list) for (const fn of [...list]) { try { fn(message.params || {}, message.sessionId); } catch { /* 保持 CDP 分发不中断 */ } }
     }
   }
 
@@ -255,7 +255,7 @@ class CdpClient {
 
   close() {
     this.closed = true;
-    try { if (this.ws) this.ws.close(); } catch { /* ignore */ }
+    try { if (this.ws) this.ws.close(); } catch { /* 忽略 */ }
   }
 }
 
@@ -276,7 +276,7 @@ async function waitForDevTools(profileDir, child, timeoutMs = 25000) {
             const wsUrl = version.webSocketDebuggerUrl || `ws://127.0.0.1:${port}${wsPath}`;
             return { port, wsUrl, version };
           }
-        } catch { /* endpoint not ready yet; retry */ }
+        } catch { /* 端点尚未就绪；重试 */ }
       }
     }
     await sleep(100);
@@ -382,7 +382,7 @@ async function main() {
       if (cdp && targetId) {
         await Promise.race([cdp.send('Target.closeTarget', { targetId }, sessionId || undefined, 3000).catch(() => {}), sleep(1200)]);
       }
-    } catch { /* ignore */ }
+    } catch { /* 忽略 */ }
     try {
       if (child && child.exitCode === null) {
         if (cdp && !cdp.closed) {
@@ -392,7 +392,7 @@ async function main() {
         let exited = await waitForExit(child, 3500);
         if (!exited) {
           cleanupInfo.forcedKill = true;
-          try { spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }); } catch { /* ignore */ }
+          try { spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }); } catch { /* 忽略 */ }
           exited = await waitForExit(child, 2500);
         }
         cleanupInfo.childExited = exited || child.exitCode !== null;
@@ -407,7 +407,7 @@ async function main() {
       try {
         await fs.rm(profileDir, { recursive: true, force: true });
         if (!fsSync.existsSync(profileDir)) { cleanupInfo.profileRemoved = true; break; }
-      } catch { /* Edge may still be releasing files */ }
+      } catch { /* Edge 可能尚未释放完文件 */ }
       await sleep(250);
     }
     cleanupInfo.browserClosed = cleanupInfo.childExited;
@@ -451,11 +451,11 @@ async function main() {
     const send = (method, params = {}, timeoutMs = 30000) => cdp.send(method, params, sessionId, timeoutMs);
     await send('Page.enable');
     await send('Runtime.enable');
-    try { await send('Log.enable'); } catch { /* Log domain is optional on older builds */ }
+    try { await send('Log.enable'); } catch { /* 旧版本中 Log 域为可选 */ }
     await send('Emulation.setDeviceMetricsOverride', {
       width: SPEC.width, height: SPEC.height, deviceScaleFactor: 1, mobile: false, screenWidth: SPEC.width, screenHeight: SPEC.height
     });
-    try { await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }); } catch { /* non-fatal */ }
+    try { await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }); } catch { /* 非致命错误 */ }
 
     const evaluate = async (expression, { awaitPromise = false, returnByValue = true } = {}) => {
       const result = await send('Runtime.evaluate', { expression, awaitPromise, returnByValue, userGesture: false });
@@ -549,13 +549,13 @@ async function main() {
     }
     const captureSeconds = (performance.now() - captureStart) / 1000;
 
-    // Collect fact assertions + screen text proof for the verification trail.
+    // 收集事实断言与屏幕文本证据，用于验证留痕。
     const factChecksResult = await evaluate(`window.__factChecks || []`);
     const factsOk = Array.isArray(factChecksResult) && factChecksResult.length > 0 && factChecksResult.every((f) => f && f.ok === true);
     if (!factsOk) throw new Error(`In-page fact checks failed or were missing (${Array.isArray(factChecksResult) ? factChecksResult.length : 0} checks)`);
 
-    // Read the rendered text at a held summary moment (17.0 s for the 18 s cut,
-    // ~23.6 s for the 25 s cut) for manifest provenance.
+    // 在停留的汇总时刻读取渲染后的文本（18 s 剪辑为 17.0 s，
+    // 25 s 剪辑约 23.6 s），用于 manifest 溯源。
     await evaluate(`(() => { window.__renderAt(${summaryProbeAtMs}); return true; })()`);
     await evaluate(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`, { awaitPromise: true });
     const summaryText = await evaluate(`(() => { const s = document.getElementById('scene-5'); return s ? s.innerText.replace(/\\s+/g, ' ').trim() : ''; })()`);
@@ -653,7 +653,7 @@ async function main() {
     }) + '\n');
   } catch (error) {
     captureError = error;
-    // Best-effort diagnostic manifest so partial failures are inspectable.
+    // 尽力写出诊断用 manifest，使部分失败也可排查。
     try {
       const manifest = {
         schema: 'bustub-ecommerce-motion-capture/1', generatedAt: new Date().toISOString(), failed: true,
@@ -662,7 +662,7 @@ async function main() {
         consoleErrors, warnings, frames, edgeStderrTail: stderrTail.slice(-4000)
       };
       await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-    } catch { /* ignore diagnostic write error */ }
+    } catch { /* 忽略诊断信息写入错误 */ }
   } finally {
     await cleanup();
   }

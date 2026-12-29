@@ -108,7 +108,7 @@ sc = _load_module("showcase_ecommerce_scale_for_ingress", "showcase_ecommerce_sc
 s = sc.s
 
 
-# ── Small utilities ─────────────────────────────────────────────────────────
+# ── 小型辅助函数 ────────────────────────────────────────────────────────────
 def now_iso():
     return datetime.now().astimezone().isoformat(timespec="milliseconds")
 
@@ -156,7 +156,7 @@ def make_run_dir(out_root):
             suffix += 1
 
 
-# ── Cluster startup with optional ingress listener ──────────────────────────
+# ── 集群启动（可选 ingress 监听器） ──────────────────────────────────────────
 def start_cluster(tier_dir, runtime_dir, raft_ports, metrics_ports, ingress_ports, ingress_workers):
     entries = []
     handles = []
@@ -229,7 +229,7 @@ def start_cluster(tier_dir, runtime_dir, raft_ports, metrics_ports, ingress_port
     return entries, handles, errors
 
 
-# ── Concurrent workload launch with telemetry sampler ───────────────────────
+# ── 并发负载启动与遥测采样器 ────────────────────────────────────────────────
 def run_workload(tier_dir, cfg, arm, raft_ports, ingress_ports, args, targets):
     entries = []
     handles = []
@@ -323,7 +323,7 @@ def run_workload(tier_dir, cfg, arm, raft_ports, ingress_ports, args, targets):
                 seq += 1
                 if stop_event.wait(interval_s):
                     break
-        except Exception as exc:  # pragma: no cover - defensive
+        except Exception as exc:  # pragma: no cover - 防御性处理
             sampler_errors.append(f"{type(exc).__name__}: {exc}")
 
     sampler_thread = threading.Thread(target=sampler, name="metrics-sampler", daemon=True)
@@ -470,7 +470,7 @@ def run_workload(tier_dir, cfg, arm, raft_ports, ingress_ports, args, targets):
     return workload, during_samples, during_raws
 
 
-# ── Validation helpers ──────────────────────────────────────────────────────
+# ── 校验辅助函数 ────────────────────────────────────────────────────────────
 def analyze_endpoint_evidence(tier_dir, cfg, arm, raft_ports, ingress_ports, checks):
     """Check that every ok SQL RPC recorded the endpoint the arm is supposed to use."""
     expected_ports = ingress_ports if arm == "ingress" else raft_ports
@@ -608,7 +608,7 @@ def validate_full_rows(tier_dir, raft_ports, model_info, node_entries, checks):
     return row_detail
 
 
-# ── One (tier, arm) run ─────────────────────────────────────────────────────
+# ── 单次 (tier, arm) 运行 ───────────────────────────────────────────────────
 def run_arm_tier(arm, cfg, args, run_dir, temp_root, model_info):
     threads = cfg["threads"]
     label = f"tier_{threads}/{arm}"
@@ -762,7 +762,7 @@ def run_arm_tier(arm, cfg, args, run_dir, temp_root, model_info):
             return result
         baseline_commit = startup_state["common_commit_index"]
 
-        # Ingress listener must actually be accepting connections in the ingress arm.
+        # 在 ingress 组中，Ingress 监听器必须确实在接受连接。
         if arm == "ingress":
             listening = {str(i): s.port_open(port) for i, port in enumerate(ingress_ports)}
             ingress_command_ok = all(
@@ -1096,7 +1096,7 @@ def run_arm_tier(arm, cfg, args, run_dir, temp_root, model_info):
         s.write_json(tier_dir / "tier_result.json", result)
 
 
-# ── Summary extraction / compact output / report ────────────────────────────
+# ── 摘要提取 / 紧凑输出 / 报告 ──────────────────────────────────────────────
 def run_metrics(result):
     telemetry = result.get("telemetry") or {}
     workload = result.get("workload") or {}
@@ -1432,7 +1432,7 @@ def print_human_summary(summary):
     print(f"[ingress] summary: {run_dir / 'ingress_summary.json'}")
 
 
-# ── CLI ─────────────────────────────────────────────────────────────────────
+# ── CLI ────────────────────────────────────────────────────────────────────
 def build_parser():
     parser = argparse.ArgumentParser(
         description=(

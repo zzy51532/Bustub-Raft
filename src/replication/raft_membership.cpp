@@ -6,14 +6,14 @@
 //
 // Identification: src/replication/raft_membership.cpp
 //
-// Learner-only simple membership inside RaftNode:
-//   - three config states: latest (on log append) / committed (commit_index) /
-//     applied (last_applied); configuration truth lives only in the Raft log
-//     (reserved payload prefix) and in the CONFIG file of v2 snapshots;
-//   - quorum/elections use voters only; learners receive replication/snapshots
-//     but never vote and never count toward a quorum;
-//   - admin RPCs: Join (empty-disk learner), MembershipChange (add learner only),
-//     MembershipStatus.
+// RaftNode 内部仅含 learner 的简单成员机制：
+//   - 三种配置状态：latest（日志追加时）/ committed（commit_index）/
+//     applied（last_applied）；配置事实只存在于 Raft 日志
+//     （保留的 payload 前缀）与 v2 snapshot 的 CONFIG 文件中；
+//   - quorum/选举只使用 voters；learners 接收复制/snapshot，
+//     但永不投票，也不计入 quorum；
+//   - 管理 RPC：Join（空盘 learner）、MembershipChange（仅 add learner）、
+//     MembershipStatus。
 //===----------------------------------------------------------------------===//
 
 #include "replication/raft_node.h"
@@ -72,7 +72,7 @@ auto SetError(std::string *error, const std::string &message) -> bool {
   return false;
 }
 
-/** An explicit --peers bootstrap must not contradict a config restored from CONFIG. */
+/** 显式的 --peers bootstrap 不得与从 CONFIG 恢复的配置冲突。 */
 auto ValidateBootstrapCompatibility(const MembershipConfig &bootstrap, const MembershipConfig &recovered,
                                     std::string *error) -> bool {
   for (const auto &member : bootstrap.members) {
@@ -185,8 +185,8 @@ auto RaftNode::MembershipMetricSnapshot() -> MembershipMetrics {
         static_cast<std::size_t>(learner) < match_index_.size() ? match_index_[static_cast<std::size_t>(learner)] : 0;
     metrics.learner_lag_max = std::max(metrics.learner_lag_max, std::max(0, last_index - matched));
   }
-  // Mirrors PeerCaughtUpLocked's snapshot-in-flight heuristic: a member whose next
-  // index fell into the compacted prefix must be caught up by a snapshot stream.
+  // 与 PeerCaughtUpLocked 的 snapshot 在途启发式保持一致：next
+  // index 落入已压缩前缀的成员必须通过 snapshot 流追平。
   for (const auto &member : latest_config_.members) {
     if (member.id == node_id_ || member.id < 0) {
       continue;
@@ -288,12 +288,12 @@ auto RaftNode::RecentlyAckedIdsLocked(std::chrono::steady_clock::time_point now)
   std::vector<int> acked;
   const auto window = std::chrono::milliseconds(election_timeout_ms_);
   if (membership_enabled_) {
-    // CheckQuorum counts only latest-config voters; the leader counts itself
-    // only when it belongs to the side being counted (HasVoterMajority intersects
-    // with the old/new voter sets separately).
+    // CheckQuorum 只统计最新配置的 voters；leader 仅在它属于
+    // 正在计数的这一侧时才计入自己（HasVoterMajority 分别与
+    // 旧/新 voter 集合求交集）。
     if (!latest_config_.IsVoter(node_id_)) {
-      // leader is not an effective voter (e.g. after a C_new that removes it):
-      // do not count self on either side.
+      // leader 不是生效 voter（例如在移除它的 C_new 之后）：
+      // 两侧都不计入自己。
     } else {
       acked.push_back(node_id_);
     }
@@ -348,14 +348,14 @@ auto RaftNode::IsRetiredLocked() const -> bool {
   if (!membership_enabled_ || latest_config_.Empty() || latest_config_.IsMember(node_id_)) {
     return false;
   }
-  // A fresh joining learner may legitimately hold a base config/snapshot that
-  // does not contain itself yet while its add-learner entry is being replicated.
-  // Only nodes that were members before (or are not join-mode nodes at all) are retired.
+  // 新加入的 learner 合法地持有不含自身的 base config/snapshot，
+  // 同时它的 add-learner 条目仍在复制中。
+  // 只有此前曾是成员的节点（或根本不是 join-mode 节点）才算 retired。
   if (!ever_member_ && !join_host_.empty()) {
     return false;
   }
-  // A leader that appended a C_new dropping itself stays active until C_new commits:
-  // it still has to replicate/commit that entry and steps down in AdvanceCommitLocked.
+  // 追加了移除自身的 C_new 的 leader 在 C_new 提交前保持活跃：
+  // 它仍需复制/提交该条目，并在 AdvanceCommitLocked 中退位。
   return raft_state_.RoleValue() != Role::LEADER;
 }
 
@@ -366,8 +366,8 @@ auto RaftNode::PeerCaughtUpLocked(int id) const -> bool {
   if (match_index_[static_cast<std::size_t>(id)] < log_.LastIndex()) {
     return false;
   }
-  // A peer whose next index fell into a compacted prefix is waiting for a snapshot
-  // send (snapshot in-flight): it is not caught up even if a stale match looks high.
+  // next index 落入已压缩前缀的 peer 正在等待 snapshot
+  // 发送（snapshot 在途）：即使旧的 match 看起来很高，也不算追平。
   if (log_.BaseIndex() > 0) {
     if (static_cast<std::size_t>(id) >= next_index_.size() ||
         next_index_[static_cast<std::size_t>(id)] <= log_.BaseIndex()) {
@@ -525,9 +525,9 @@ auto RaftNode::RebuildLatestConfigLocked() -> bool {
     cursor = std::move(next);
   }
   latest_config_ = std::move(cursor);
-  // Any latest-config change (append, truncation, conflict rollback, snapshot
-  // base move, remove/replace) invalidates an active leader lease immediately and
-  // refreshes the dynamic outbound endpoint table (drops removed ids/connections).
+  // 任何 latest-config 变更（追加、截断、冲突回滚、snapshot
+  // 基座移动、remove/replace）都会立即使活跃的 leader lease 失效，并
+  // 刷新动态出站 endpoint 表（丢弃被移除的 id/连接）。
   const bool changed = latest_config_.revision != previous.revision || latest_config_.index != previous.index ||
                        latest_config_.joint != previous.joint || latest_config_.term != previous.term ||
                        latest_config_.next_voters != previous.next_voters ||
@@ -580,8 +580,8 @@ auto RaftNode::SyncCommittedConfigLocked() -> bool {
   committed_scanned_ = std::max(committed_scanned_, target);
   if (committed_config_.revision != previous.revision || committed_config_.index != previous.index ||
       committed_config_.joint != previous.joint) {
-    // Committed config changed (joint committed, C_new committed, ...): a leader
-    // lease taken under the old configuration is no longer valid.
+    // 已提交配置发生变化（joint 已提交、C_new 已提交等）：在旧配置下
+    // 获取的 leader lease 不再有效。
     InvalidateLeaseLocked();
     Logger::Event(LogLevel::kInfo, "membership_config_commit",
                   {{"revision", std::to_string(committed_config_.revision)},
@@ -695,12 +695,12 @@ auto RaftNode::ValidateIncomingConfigEntriesLocked(const AppendEntriesRequest &r
   MembershipConfig cursor = committed_config_;
   int pending_index = 0;
   bool pending_joint = false;
-  // A node that recovered its config purely from the WAL (no bootstrap config,
-  // commit_index still 0 as Raft does not persist commit) already holds a
-  // multi-step config chain in its log.  Those recovered entries are history,
-  // not a second pending change introduced by this AppendEntries; re-counting
-  // them here rejected every replication round until leader_commit advanced,
-  // which could never happen because the same followers rejected the no-op.
+  // 仅从 WAL 恢复配置的节点（没有 bootstrap 配置，
+  // commit_index 仍为 0，因为 Raft 不持久化 commit）日志中已经持有
+  // 多步配置链。这些恢复出的条目是历史，
+  // 而不是本次 AppendEntries 引入的第二个 pending 变更；在这里
+  // 重新计数会拒绝每一轮复制，直到 leader_commit 推进，
+  // 而后者永远无法发生，因为同一批 followers 也拒绝了 no-op。
   const bool recovered_without_committed_base = committed_config_.Empty() && commit_index_ == 0;
   const int scan_end = std::min(prev, log_.LastIndex());
   for (int index = commit_index_ + 1; index <= scan_end; ++index) {
@@ -720,8 +720,8 @@ auto RaftNode::ValidateIncomingConfigEntriesLocked(const AppendEntriesRequest &r
     }
     cursor = std::move(next);
     if (!recovered_without_committed_base && index > effective_commit) {
-      // One pending change may span a joint entry followed by its matching
-      // simple C_new entry (a retired leader can persist C_new before it commits).
+      // 一个 pending 变更可以包含 joint 条目及其对应的
+      // 简单 C_new 条目（retired leader 可能在 C_new 提交前就将其持久化）。
       if (pending_index != 0 && !(pending_joint && !candidate.joint)) {
         return false;
       }
@@ -747,8 +747,8 @@ auto RaftNode::ValidateIncomingConfigEntriesLocked(const AppendEntriesRequest &r
     }
     cursor = std::move(next);
     if (index > effective_commit) {
-      // Allow the uncommitted joint→C_new pair in one AppendEntries batch;
-      // any second distinct pending change is still rejected.
+      // 允许一个 AppendEntries 批次中出现未提交的 joint→C_new 对；
+      // 任何第二个不同的 pending 变更仍会被拒绝。
       if (pending_index != 0 && pending_index != index && !(pending_joint && !candidate.joint)) {
         return false;
       }
@@ -849,9 +849,9 @@ auto RaftNode::AdvanceImplicitRecoveryMembershipLocked(const std::vector<WalEntr
   if (candidate.IsMember(node_id_)) {
     ever_member_ = true;
   }
-  // The first replayed config (parent_index==0) is self-contained and becomes the
-  // recovery base cursor for the committed config; applied stays empty until the
-  // entries are actually applied (SyncAppliedConfigLocked re-adopts the chain).
+  // 首个回放的配置（parent_index==0）是自包含的，并成为已提交配置的
+  // 恢复基础游标；applied 保持为空，直到
+  // 条目真正应用（SyncAppliedConfigLocked 会重新采用该链）。
   const MembershipConfig base_config = cursor;
   committed_config_ = base_config;
   committed_scanned_ = first_index;

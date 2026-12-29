@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/membership.cpp
 //
-// Membership configuration codec + validation. Pure functions (no IO, no lock).
+// 成员配置编解码 + 校验。纯函数（无 IO、无锁）。
 //===----------------------------------------------------------------------===//
 
 #include "replication/membership.h"
@@ -32,7 +32,7 @@ auto SetError(std::string *error, const std::string &message) -> bool {
   return false;
 }
 
-/** Little-endian writer for the canonical config bytes. */
+/** 规范配置字节的小端写入器。 */
 class ConfigWriter {
  public:
   void PutU8(std::uint8_t value) { out_.push_back(static_cast<char>(value)); }
@@ -53,7 +53,7 @@ class ConfigWriter {
   std::string out_;
 };
 
-/** Bounds-checked little-endian reader; every failure leaves the output untouched. */
+/** 带边界检查的小端读取器；任何失败都不会改动输出。 */
 class ConfigReader {
  public:
   explicit ConfigReader(const std::string &bytes) : bytes_(bytes) {}
@@ -377,13 +377,13 @@ auto ValidateMembershipConfig(const MembershipConfig &config, std::string *error
       return SetError(error, "next_voters and next_learners must be disjoint");
     }
   }
-  // Joint invariants:
-  //   - a voter is never demoted to learner (old voter in next_learners);
-  //   - old voters may leave the new core (remove/replace); old learners may be
-  //     promoted, stay learners or be removed;
-  //   - an id in the new core must exist in the old core (`members`), so any new
-  //     voter necessarily comes from an old learner (VoterIds/disjoint checks);
-  //   - retained ids keep their old endpoints (ids resolve to members).
+  // joint 不变量：
+  //   - voter 永不降级为 learner（旧 voter 出现在 next_learners 中）；
+  //   - 旧 voters 可以离开新核心（remove/replace）；旧 learners 可以
+  //     被提升、保持 learner 或被移除；
+  //   - 新核心中的 id 必须存在于旧核心（`members`），因此任何新
+  //     voter 必然来自旧 learner（VoterIds/disjoint 检查）；
+  //   - 保留的 id 保持其旧 endpoint（id 解析到 members）。
   for (const auto &member : config.members) {
     const bool in_new_voters =
         std::find(config.next_voters.begin(), config.next_voters.end(), member.id) != config.next_voters.end();
@@ -494,9 +494,9 @@ auto ValidateJointChange(const MembershipConfig &parent, const MembershipConfig 
   if (joint.NewVoterIds().empty()) {
     return SetError(error, "joint config requires at least one new voter");
   }
-  // The new core must be derivable from the old core: retained old voters stay
-  // voters, newly added voters were old learners, new learners were old learners
-  // (voter -> learner demotion is rejected by ValidateMembershipConfig).
+  // 新核心必须可从旧核心推导：保留的旧 voters 仍是
+  // voters，新加入的 voters 曾是旧 learners，新 learners 曾是旧 learners
+  // （voter -> learner 降级会被 ValidateMembershipConfig 拒绝）。
   const auto old_voters = parent.VoterIds();
   const auto old_learners = parent.LearnerIds();
   for (const int id : joint.next_voters) {
@@ -654,8 +654,8 @@ auto MakeNewConfigFromJoint(const MembershipConfig &joint, int index, int term, 
 
 auto EncodeMembershipConfig(const MembershipConfig &config) -> std::string {
   const auto normalized = NormalizeMembershipConfig(config);
-  // Simple configs keep the version-1 layout byte-for-byte; joint configs use
-  // version 2 which appends the new-core learner list after next_voters.
+  // 简单配置逐字节保持 version 1 布局；joint 配置使用
+  // version 2，在 next_voters 之后追加新核心的 learner 列表。
   const bool version2 = normalized.joint || !normalized.next_learners.empty();
   const std::uint16_t version = version2 ? kMembershipConfigVersionJoint : kMembershipConfigVersionSimple;
   ConfigWriter writer;

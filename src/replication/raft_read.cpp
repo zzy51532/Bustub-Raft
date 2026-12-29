@@ -75,7 +75,7 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
       return reply;
     }
     if (IsRetiredLocked()) {
-      // Retired nodes serve no reads and do not bump their term for clients.
+      // 已 retired 的节点不提供读服务，也不会因客户端请求而提升任期。
       return reply;
     }
     if (request.term > raft_state_.CurrentTerm()) {
@@ -90,7 +90,7 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
     if (!current_term_committed_) {
       return reply;  // no-op 还没提交：commit_index 可能不含上一任期已提交的条目
     }
-    // Reads are only served in a stable simple config; joint / pending changes are rejected.
+    // 只在稳定的 simple 配置下提供读服务；joint / pending 的配置变更一律拒绝。
     if (membership_enabled_ && (!HasStableSimpleConfigLocked() || !latest_config_.IsVoter(node_id_))) {
       return reply;
     }
@@ -197,7 +197,7 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
       LastApplied() < read_index) {
     return reply;  // 超时/停机：宁可失败也不返回可能过期的值
   }
-  // The config must still be the same stable simple config and the read point applied by this leader.
+  // 配置必须仍是同一个稳定的 simple 配置，且读点已由本 leader apply。
   if (membership_mode && !MembershipReadPathValid(term, read_index, config_revision)) {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();

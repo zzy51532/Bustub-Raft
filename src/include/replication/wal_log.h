@@ -91,7 +91,7 @@ class WalLog : public WalStorage {
    */
   auto TruncateBefore(int index, std::string *error) -> bool;
 
-  /** PITR: before GC, copy reclaimed segments to this immutable archive directory. */
+  /** PITR：GC 之前先把被回收的段复制到这个不可变的归档目录。 */
   void SetArchiveDir(std::string dir) { archive_dir_ = std::move(dir); }
 
   /** TEST HOOK: WAL 重置/回收中途探针（默认 nullptr；生产装配方永不设置）。 */

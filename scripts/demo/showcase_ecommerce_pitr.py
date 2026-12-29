@@ -87,7 +87,7 @@ import zlib
 from datetime import datetime
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # importing the smoke helper must not dirty scripts/demo
+sys.dont_write_bytecode = True  # 导入 smoke 辅助模块不得污染 scripts/demo
 
 SCRIPT_PATH = Path(__file__).resolve()
 ROOT = SCRIPT_PATH.parents[2]
@@ -101,11 +101,11 @@ PROFILE = "smoke"
 DEFAULT_SEED = 20261226
 DEFAULT_TIMEOUT_SECONDS = 180.0
 ARCHIVE_PREFIX = "ecommerce-pitr"
-TAIL_EVENTS = 5  # legitimate events loaded AFTER the snapshot, replayed from WAL
-RESTORE_EVENT_COUNT = 160  # deterministic prefix of the 220-event plan used for the PITR act
-SNAPSHOT_PREFIX_EVENTS = RESTORE_EVENT_COUNT - TAIL_EVENTS  # 155 rows in the snapshot
+TAIL_EVENTS = 5  # 快照之后加载的合法事件数，需从 WAL 回放
+RESTORE_EVENT_COUNT = 160  # PITR 段落使用的 220 事件 plan 的确定性前缀长度
+SNAPSHOT_PREFIX_EVENTS = RESTORE_EVENT_COUNT - TAIL_EVENTS  # 快照包含 155 行
 
-# Verified smoke-profile ledger for seed 20261226 (checked against model output).
+# 已验证的 smoke profile ledger，种子 20261226（已与模型输出核对）。
 VERIFIED_ROW_COUNT = 220
 VERIFIED_REFUND_COUNT = 20
 VERIFIED_TOTALS = {
@@ -117,8 +117,8 @@ VERIFIED_TOTALS = {
     "order_id_sum": 23104,
 }
 
-# Verified expected aggregates for the first 160 plan rows (seed 20261226),
-# recomputed from plan.csv by expected_from_rows() and checked at startup.
+# 已验证的前 160 条 plan 记录的期望聚合值（种子 20261226），
+# 由 expected_from_rows() 从 plan.csv 重新计算，并在启动时校验。
 VERIFIED_SUBSET = {
     "count": 160,
     "gross_amount": 992671,
@@ -142,11 +142,11 @@ VERIFIED_SUBSET = {
     },
 }
 
-# Erroneous batch: unique event_ids/order_ids outside the plan, valid integer
-# columns, one negative refund-like row.  Deliberately violates the model's
-# referential rule (refunds must point at an earlier order) -- the DB table has
-# no foreign keys, so SQL accepts it and the damage is only visible against the
-# expected ledger.  PKs are unique, so no duplicate-PK fence is triggered.
+# 错误批次：event_id/order_id 在 plan 之外且唯一，各整数列
+# 取值合法，包含一条负数退款样式的行。故意违反模型的
+# 引用规则（退款必须指向更早的订单）——数据库表没有外键，
+# 因此 SQL 会接受它，只有对照期望 ledger 才能看到
+# 这种破坏。主键唯一，因此不会触发重复主键防护。
 WRONG_EVENTS = (
     (9001, 9101, 1, 1, 99999),
     (9002, 9102, 1, 2, 88888),
@@ -184,7 +184,7 @@ class ScenarioAbort(RuntimeError):
     """Raised when a critical step fails; evidence is still written."""
 
 
-# ── Small utilities ─────────────────────────────────────────────────────────
+# ── 小型辅助函数 ────────────────────────────────────────────────────────────
 def now_iso():
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -266,7 +266,7 @@ def make_run_dir(out_root):
     raise RuntimeError(f"could not allocate a unique pitr_<timestamp> directory under {out_root}")
 
 
-# ── Process / SQL helpers ───────────────────────────────────────────────────
+# ── 进程 / SQL 辅助函数 ─────────────────────────────────────────────────────
 def run_sql_raw(ports, sql, timeout):
     """Run one statement through the real bustub-sql-client; never retried."""
     cmd = [
@@ -375,7 +375,7 @@ def insert_rows(raft_ports, rows, timeout, phase, start_ordinal):
         records.append(record)
         if not ok:
             failure = record
-            break  # never retry a write whose outcome is unknown / failed
+            break  # 不重试结果未知/失败的写入
     return records, failure
 
 
@@ -392,7 +392,7 @@ def wrong_batch_sql(rows):
     return "\n".join(lines) + "\n"
 
 
-# ── Expected ledger helpers ─────────────────────────────────────────────────
+# ── 期望 ledger 辅助函数 ────────────────────────────────────────────────────
 def expected_from_rows(rows):
     """Recompute the reconciliation ledger for an ordered list of plan rows."""
     expected = {
@@ -448,7 +448,7 @@ def expected_with_wrong(base, wrong_rows):
     return expected
 
 
-# ── Query suites / probes ───────────────────────────────────────────────────
+# ── 查询套件 / 探针 ─────────────────────────────────────────────────────────
 def _setter(observed, *path):
     def apply(value):
         target = observed
@@ -593,7 +593,7 @@ def run_query_suite(phase, ports, sql_root, query_root, expected, checks, timeou
         else:
             failed.append(f"{phase}.{slug}")
 
-    # GROUP BY checks (output order is not guaranteed; compare as maps).
+    # GROUP BY 检查（输出顺序不保证；按映射比较）。
     for group_key, column, check_slug in (
         ("by_kind", "order_kind", "group_by_kind"),
         ("by_channel", "channel", "group_by_channel"),
@@ -650,7 +650,7 @@ def run_query_suite(phase, ports, sql_root, query_root, expected, checks, timeou
         else:
             failed.append(f"{phase}.{slug}")
 
-    # Full ordered row-set comparison.
+    # 有序行集合的完整比较。
     qnum += 1
     slug = "rows_exact_match"
     label = f"{qnum:02d}_select_all_rows"
@@ -761,7 +761,7 @@ def run_scalar_probes(tag, ports, probes, sql_root, query_root, checks, timeout,
     return records
 
 
-# ── Cluster / node lifecycle ────────────────────────────────────────────────
+# ── 集群 / 节点生命周期 ─────────────────────────────────────────────────────
 def start_archive_cluster(run_dir, runtime_dir, raft_ports, metrics_ports, store_uri, prefix, state, log_prefix="node_"):
     """Start 3 archive-enabled nodes; modeled on smoke.start_cluster + lib_demo.start_node."""
     entries = []
@@ -926,7 +926,7 @@ def stop_and_verify(entries, handles, ports, runtime_dir, label, timeout=5.0):
     }
 
 
-# ── Snapshot / archive helpers (ported from lib_demo.sh) ────────────────────
+# ── 快照 / 归档辅助函数（移植自 lib_demo.sh） ────────────────────────────────
 def read_hst1(path):
     data = Path(path).read_bytes()
     if len(data) != 20:
@@ -1004,13 +1004,13 @@ def kv_int_check(checks, bucket, name, info, key, expected=None, min_value=None)
     return value
 
 
-# ── Main scenario ───────────────────────────────────────────────────────────
+# ── 主场景 ──────────────────────────────────────────────────────────────────
 def run_scenario(args, run_dir, runtime_dir, checks, result, state):
     run_dir = Path(run_dir)
     runtime_dir = Path(runtime_dir)
     timings = result["timings"]
 
-    # ---- 0) Environment ----------------------------------------------------
+    # ---- 0) 环境准备 --------------------------------------------------------
     emit(args, f"[pitr] run dir: {run_dir}")
     emit(args, f"[pitr] runtime dir: {runtime_dir}")
     started_at, t0 = now_iso(), time.monotonic()
@@ -1042,7 +1042,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
     )
     record_phase(timings, "setup", started_at, t0)
 
-    # ---- 1) Model / plan ---------------------------------------------------
+    # ---- 1) 模型 / plan -----------------------------------------------------
     started_at, t0 = now_iso(), time.monotonic()
     model = s.prepare_model(args, run_dir, checks)
     if model is None:
@@ -1214,7 +1214,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
     )
     record_phase(timings, "model", started_at, t0)
 
-    # ---- 2) Ports + cluster with archive enabled ---------------------------
+    # ---- 2) 端口分配 + 启动启用归档的集群 -----------------------------------
     store_dir = runtime_dir / "objects"
     store_dir.mkdir(parents=True, exist_ok=True)
     store_uri = f"file://{store_dir}"
@@ -1297,7 +1297,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
     )
     record_phase(timings, "cluster_start", started_at, t0)
 
-    # ---- 3) CREATE TABLE once ---------------------------------------------
+    # ---- 3) 建表一次（CREATE TABLE） ----------------------------------------
     started_at, t0 = now_iso(), time.monotonic()
     ddl_rec = s.execute_sql(raft_ports, s.DDL, "00_create_table", sql_root / "ddl")
     result["ddl"] = ddl_rec
@@ -1339,7 +1339,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
     emit(args, f"[pitr] CREATE TABLE ok (commit={ddl_commit})")
     record_phase(timings, "ddl", started_at, t0)
 
-    # ---- 4) Load prefix of subset events (155) ----------------------------
+    # ---- 4) 加载子集事件的前缀部分（155 条） --------------------------------
     started_at, t0 = now_iso(), time.monotonic()
     inserts_log = sql_root / "baseline_inserts.jsonl"
     prefix_records, prefix_failure = insert_rows(
@@ -1388,7 +1388,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
     result["cluster"]["snapshot_leader_node"] = leader_node
     record_phase(timings, "prefix_converge", started_at, t0)
 
-    # ---- 5) Snapshot + wait for archive upload ----------------------------
+    # ---- 5) 生成快照 + 等待归档上传 ----------------------------------------
     started_at, t0 = now_iso(), time.monotonic()
     snap_cmd = [str(RAFTCTL_BIN)]
     for port in raft_ports:
@@ -1521,7 +1521,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
         f"manifest/archive_meta/state.bin consistent (bytes={meta['bytes']} crc={meta['crc32']})",
     )
 
-    # ---- 6) Load the remaining subset events -> baseline (160) ------------
+    # ---- 6) 加载子集其余事件 -> 基线（160 条） ------------------------------
     started_at, t0 = now_iso(), time.monotonic()
     tail_records, tail_failure = insert_rows(
         raft_ports, tail_rows, args.timeout, "tail", start_ordinal=len(prefix_rows) + 1
@@ -1624,7 +1624,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
         f"({baseline_suite['queries_passed']}/{baseline_suite['queries_total']} query checks)",
     )
 
-    # ---- 7) Erroneous batch after snapshot --------------------------------
+    # ---- 7) 快照之后写入错误批次 --------------------------------------------
     started_at, t0 = now_iso(), time.monotonic()
     s.write_text(run_dir / "wrong_batch.sql", wrong_batch_sql(wrong_rows))
     wrong_insert_log = sql_root / "wrong_inserts.jsonl"
@@ -1695,7 +1695,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
     emit(args, f"[pitr] wrong batch converged at index {wrong_index}")
 
     started_at, t0 = now_iso(), time.monotonic()
-    wrong_plan_rows = plan_rows + wrong_rows  # both sorted by event_id (1..row_count, 9001..9005)
+    wrong_plan_rows = plan_rows + wrong_rows  # 两者均按 event_id 排序（1..row_count, 9001..9005）
     wrong_suite = run_query_suite(
         "wrong",
         raft_ports,
@@ -1772,7 +1772,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
         f"({wrong_suite['queries_passed']}/{wrong_suite['queries_total']} query checks; wrong ids present)",
     )
 
-    # ---- 8) Stop writes + stop cluster ------------------------------------
+    # ---- 8) 停止写入 + 停止集群 --------------------------------------------
     started_at, t0 = now_iso(), time.monotonic()
     stop_result = stop_and_verify(entries, handles, raft_ports + metrics_ports, runtime_dir, "original_before_archive")
     result["cluster"]["stop_before_archive"] = stop_result
@@ -1790,7 +1790,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
     record_phase(timings, "stop_cluster", started_at, t0)
     emit(args, "[pitr] original 3-node cluster stopped; no marker processes or open ports")
 
-    # ---- 9) WAL seed + --archive-now --------------------------------------
+    # ---- 9) WAL 种子数据 + --archive-now -----------------------------------
     started_at, t0 = now_iso(), time.monotonic()
     leader_dir = runtime_dir / f"node_{leader_node}"
     raft_dir = leader_dir / "raft"
@@ -2041,7 +2041,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
     if not all(info_ok):
         raise ScenarioAbort("PITR_INFO checks failed")
 
-    # Layout sanity of the restored directory.
+    # 还原后目录的布局合理性检查。
     restored_gen = restore_dir / "snap" / f"snap-{snap_index}"
     layout = {
         "snapshot_manifest": (restored_gen / "MANIFEST").is_file(),
@@ -2070,7 +2070,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
         actual=layout,
     )
 
-    # Pre-start HST1 audit (copy before the restored node starts and rewrites it).
+    # 启动前 HST1 审计（在还原节点启动并改写它之前先复制）。
     hst_audit = {}
     hst_ok = []
     for rel, src in (
@@ -2137,7 +2137,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
         f"hard_state_term={info.get('hard_state_term')} voted_for={info.get('voted_for')}",
     )
 
-    # ---- 11) Start restored node and query with real SQL client -----------
+    # ---- 11) 启动还原节点并用真实 SQL 客户端查询 ----------------------------
     started_at, t0 = now_iso(), time.monotonic()
     restored_entry = start_restored_node(run_dir, restore_dir, extra_port, extra_mport, state)
     ready_resp, early_rc = wait_for_ready(extra_mport, args.timeout, restored_entry["proc"])
@@ -2203,7 +2203,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
             "raft_apply_lag",
         )
     }
-    # raft_snapshot_index / raft_snapshot_bytes are not in smoke.METRIC_NAMES, so read them from the raw text.
+    # raft_snapshot_index / raft_snapshot_bytes 不在 smoke.METRIC_NAMES 中，直接从原始文本读取。
     restored_metrics["raft_snapshot_index"] = parse_raw_gauge(raw_metrics_text, "raft_snapshot_index")
     restored_metrics["raft_snapshot_bytes"] = parse_raw_gauge(raw_metrics_text, "raft_snapshot_bytes")
     metrics_snap_ok = metrics_snap.get("http_status") == 200 and metrics_snap.get("raft_term") is not None
@@ -2337,7 +2337,7 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
         f"({restored_suite['queries_passed']}/{restored_suite['queries_total']} query checks; wrong ids absent)",
     )
 
-    # ---- 12) Stop restored node; restart ORIGINAL cluster to show no rollback
+    # ---- 12) 停止还原节点；重启原始集群以展示原集群未被回滚 ----------------
     started_at, t0 = now_iso(), time.monotonic()
     restored_stop = stop_and_verify(
         [restored_entry],
@@ -2496,13 +2496,13 @@ def run_scenario(args, run_dir, runtime_dir, checks, result, state):
     record_phase(timings, "stop_original_restarted", started_at, t0)
 
 
-# ── Cleanup ─────────────────────────────────────────────────────────────────
+# ── 清理 ────────────────────────────────────────────────────────────────────
 def finalize_cleanup(state, checks, runtime_dir, keep):
     entries = state.get("entries", [])
     handles = state.get("handles", [])
     raft_ports = state.get("raft_ports", [])
     metrics_ports = state.get("metrics_ports", [])
-    # Defensive stop in case the scenario aborted while some process was alive.
+    # 防御性停止：防止场景中止时仍有进程存活。
     try:
         s.stop_process_set(entries, s.SHUTDOWN_GRACE_SECONDS)
     except Exception:
@@ -2556,7 +2556,7 @@ def finalize_cleanup(state, checks, runtime_dir, keep):
     return {"runtime_dir": str(runtime_dir), "keep": bool(keep), "cleanup_tier": cleanup_tier, "cleanup_temp_root": cleanup_temp}
 
 
-# ── Report writing ──────────────────────────────────────────────────────────
+# ── 报告写入 ────────────────────────────────────────────────────────────────
 def _fmt(value):
     if value is None:
         return "n/a"
@@ -3035,7 +3035,7 @@ def main(argv=None):
         run_scenario(args, run_dir, runtime_dir, checks, result, state)
     except ScenarioAbort as exc:
         error = str(exc)
-    except Exception as exc:  # unexpected: keep traceback in evidence, still clean up
+    except Exception as exc:  # 意外异常：在证据中保留 traceback，并仍然执行清理
         import traceback
 
         error = f"{type(exc).__name__}: {exc}"
@@ -3058,7 +3058,7 @@ def main(argv=None):
     s.write_json(run_dir / "pitr_summary.json", result)
     try:
         report_text = build_report(result)
-    except Exception as exc:  # report generation must never hide the actual result
+    except Exception as exc:  # 报告生成绝不能掩盖实际结果
         import traceback
 
         report_text = (

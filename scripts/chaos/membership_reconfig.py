@@ -123,10 +123,10 @@ class MembershipScenario:
         self.report = orch.report
         self.work_dir = orch.work_dir
         self.out_dir = orch.out_dir
-        # Slot 5 is allocated and proxied from the start (though its process is
-        # only spawned at the replace step) so chaos-client's --ports list, fixed
-        # at workload start, can address member 5 if it wins the post-replace
-        # election (node ids are indexed by position in that list).
+        # 槽位 5 从一开始就分配并配置代理（尽管其进程要到 replace 阶段才启动），
+        # 这样在负载开始时固定的 chaos-client --ports 列表，
+        # 就能在成员 5 赢得替换后的选举时访问到它
+        # （节点 id 按其在列表中的位置索引）。
         self.ports = [orch.alloc_port(f"m-node{i}") for i in ALL_SLOTS]
         self.metrics = [orch.alloc_port(f"m-metrics{i}") for i in ALL_SLOTS]
         self.controls = [orch.alloc_port(f"m-proxy-member{i}") for i in ALL_SLOTS]
@@ -170,7 +170,7 @@ class MembershipScenario:
         }
         orch.ports = self.report["ports"]
 
-    # ---- small helpers ---------------------------------------------------------
+    # ---- 小型辅助函数 ----------------------------------------------------------
     def require(self, condition: bool, stage: str, message: str) -> None:
         if not condition:
             raise self.failure(stage, message)
@@ -356,7 +356,7 @@ class MembershipScenario:
         try:
             with urllib.request.urlopen(urllib.request.Request(url), timeout=2.0) as response:
                 text = response.read().decode("utf-8", errors="replace")
-        except Exception:  # noqa: BLE001 - process may be down/restarting
+        except Exception:  # noqa: BLE001 - 进程可能已退出或正在重启
             return {}
         values: dict[str, float] = {}
         for line in text.splitlines():
@@ -488,7 +488,7 @@ class MembershipScenario:
         self.phases.append(entry)
         return entry
 
-    # ---- preparation -----------------------------------------------------------
+    # ---- 准备阶段 --------------------------------------------------------------
     def prepare(self) -> None:
         args = self.args
         self.report["limitations"] = self._limitations()
@@ -612,7 +612,7 @@ class MembershipScenario:
             "e2e).",
         ]
 
-    # ---- scenario phases -------------------------------------------------------
+    # ---- 场景各阶段 ------------------------------------------------------------
     def _phase_initial_and_snapshot(self) -> tuple[int, int, dict]:
         orch = self.orch
         args = self.args
@@ -976,8 +976,8 @@ class MembershipScenario:
         self.require(result["rc"] == 0, "remove", f"raftctl --remove 3,4 failed: {result}")
         retained_statuses, final_cfg = self.wait_simple(
             list(INITIAL_VOTERS), RETAINED_VOTERS, [], timeout=25.0, desc="5->3 remove")
-        # Non-leader removed voters keep their last joint config by design: they must
-        # not become leader and must not serve proposes/reads; retained nodes ignore them.
+        # 被移除的非 leader 投票者按设计保留其最后的联合配置：它们不得
+        # 成为 leader，也不得处理 propose/读请求；保留节点会忽略它们。
         removed_statuses: dict[int, dict | None] = {}
         probes: dict = {}
         deadline = time.monotonic() + 1.5
@@ -995,10 +995,10 @@ class MembershipScenario:
             propose = self.run_ctl(node_id, "--propose", f"removed={self.orch.run_id}",
                                    "--timeout-ms", "1000", timeout=6.0)
             query = self.run_ctl(node_id, "--query", QUERY_KEY, "--timeout-ms", "1000", timeout=6.0)
-            # raftctl follows a follower's advertised leader hint, so a probe sent to a live
-            # removed node may be transparently forwarded to the retained leader.  This is a
-            # client-side property, not the removed node serving; direct local rejection is
-            # covered by membership_retire_test.  Record the raw result as informational.
+            # raftctl 会跟随 follower 广播的 leader 提示，因此发往存活的
+            # 已移除节点的探测可能被透明转发给保留的 leader。这是
+            # 客户端侧的行为，而非已移除节点在提供服务；直接的本地拒绝
+            # 由 membership_retire_test 覆盖。原始结果仅作信息记录。
             probes[str(node_id)] = {
                 "propose": propose, "query": query,
                 "note": "raftctl --endpoint resolves follower-advertised leader; may be forwarded to retained leader",
@@ -1210,7 +1210,7 @@ class MembershipScenario:
         def poll() -> None:
             tick["n"] += 1
             if tick["n"] % 10 == 0 and 0 in self.active:
-                self.poll_nodes([i for i in sorted(self.active)])  # observe leader terms/commit
+                self.poll_nodes([i for i in sorted(self.active)])  # 观察 leader 任期/commit
 
         client_rc = orch._finish_workload(wait_s, poll=poll)
         orch.client_rc = client_rc

@@ -311,17 +311,17 @@ class RaftNode {
     int join_port{0};
     std::string advertise_host;
     int advertise_port{0};
-    /** false = fabricated single-voter fallback (replicationd without --peers/--join). */
+    /** false = replicationd 未提供 --peers/--join 时合成的单 voter 兜底配置。 */
     bool explicit_bootstrap{true};
   };
   /** 开启成员模式并写入 bootstrap；必须在 RecoverFromWal/StartRaft 之前调用。 */
   void EnableMembership(const MembershipBootstrap &bootstrap, DynamicTcpTransport *dynamic_transport);
   auto MembershipEnabled() -> bool;
-  /** true when membership is enabled and latest config no longer contains self (retired). */
+  /** membership 已启用且最新配置不再包含本节点时为 true（retired）。 */
   auto IsRetired() -> bool;
-  /** true when membership is enabled and self is a member (voter or learner) of the latest config. */
+  /** membership 已启用且本节点是最新配置的成员（voter 或 learner）时为 true。 */
   auto IsMember() -> bool;
-  /** true when started with a join seed, not retired, and not yet a member of the latest config. */
+  /** 以 join seed 启动、尚未 retired、且还不是最新配置成员时为 true。 */
   auto IsJoining() -> bool;
   /** applied_config 的规范化字节（成员模式且已知配置时非空；供快照 CONFIG 使用）。 */
   auto AppliedConfigBytes() -> std::vector<char>;
@@ -602,7 +602,7 @@ class RaftNode {
   auto LeaseFallbacks() const -> std::uint64_t;
   /** 指标对象借用视图（地址稳定；SetMetrics / SnapshotMetrics 注册用）。 */
   auto MetricRefs() -> RaftMetricRefs;
-  /** Membership gauges snapshot (locks latch_; do not call while holding it). */
+  /** 成员指标 gauges 快照（会锁 latch_；持有它时不得调用）。 */
   auto MembershipMetricSnapshot() -> MembershipMetrics;
   /** 集群端口表副本（锁内拷贝 cluster_ports_ 后返回）。 */
   auto ClusterPorts() -> std::vector<int>;
@@ -648,16 +648,16 @@ class RaftNode {
   auto CanCampaignLocked() const -> bool;
   auto EligibleVoterForRequestLocked(int candidate_id) const -> bool;
   auto RecentlyAckedIdsLocked(std::chrono::steady_clock::time_point now) const -> std::vector<int>;
-  /** Majority check for the effective latest config (static mode: cluster ids). Caller holds latch_. */
+  /** 对生效的最新配置做多数派检查（静态模式：cluster ids）；调用方必须持有 latch_。 */
   auto ElectionQuorumLocked(const std::vector<int> &granted_ids) const -> bool;
-  /** Stable simple = latest == committed, non-joint, non-empty. Caller holds latch_. */
+  /** 稳定 simple 配置 = latest == committed、非 joint、非空；调用方必须持有 latch_。 */
   auto HasStableSimpleConfigLocked() const -> bool;
-  /** Final read-path gate for membership mode (stable simple, same revision, still leader/applied). */
+  /** 成员模式下读路径的最终门禁（稳定 simple 配置、revision 相同、仍是 leader 且读点已 apply）。 */
   auto MembershipReadPathValid(int term, int read_index, int config_revision) -> bool;
   auto HasPendingConfigLocked() const -> bool;
-  /** Self is retired (latest config known, self neither voter nor learner, not departing leader). */
+  /** 本节点已 retired（已知最新配置、本节点既非 voter 也非 learner、且不是正在退场的 leader）。 */
   auto IsRetiredLocked() const -> bool;
-  /** Catch-up gate for promote/replace: match reaches leader log end and no snapshot is pending. */
+  /** promote/replace 的追赶门禁：match 追平 leader 日志末尾，且没有待处理的 snapshot。 */
   auto PeerCaughtUpLocked(int id) const -> bool;
   auto LeaderEndpointLocked(std::string *host, int *port) const -> bool;
   auto AttemptJoinIfNeeded() -> bool;
@@ -698,7 +698,7 @@ class RaftNode {
                                MembershipChangeReply *reply) const -> bool;
   auto BuildReplaceConfigLocked(const std::vector<int> &old_ids, const std::vector<int> &new_ids,
                                 MembershipConfig *candidate, MembershipChangeReply *reply) const -> bool;
-  /** Admin RPC preparation helpers (caller holds latch_); split to keep handlers short. */
+  /** 成员管理 RPC 的准备辅助函数（调用方持有 latch_）；拆分以保持处理函数简短。 */
   auto PrepareMembershipChangeLocked(const MembershipChangeRequest &request,
                                      std::vector<MembershipMember> *probe_members, MembershipChangeReply *reply) const
       -> bool;
@@ -706,11 +706,11 @@ class RaftNode {
       -> bool;
   auto BuildMembershipCandidateLocked(const MembershipChangeRequest &request, MembershipConfig *candidate,
                                       MembershipChangeReply *reply) const -> bool;
-  /** Admin handler body (capability gate + atomic config append); use HandleMembershipChange for metrics. */
+  /** 成员管理处理函数主体（能力门禁 + 原子配置追加）；需要指标统计请用 HandleMembershipChange。 */
   auto HandleMembershipChangeInternal(const MembershipChangeRequest &request) -> MembershipChangeReply;
-  /** Append a CONFIG entry with WAL persistence; caller holds latch_ and log_append_latch_ (see cpp). */
+  /** 追加一条 CONFIG 条目并持久化到 WAL；调用方必须持有 latch_ 与 log_append_latch_（见 cpp）。 */
   auto AppendConfigEntryLocked(WalEntry *entry, const char *reason) -> bool;
-  /** Leader only: if a committed joint config has no C_new appended yet, append it (one attempt). */
+  /** 仅限 leader：若已提交的 joint 配置尚未追加 C_new，则尝试追加一次。 */
   auto MaybeAppendCNew() -> bool;
   auto WaitForCommitIndex(int index, int term, int timeout_ms) -> bool;
   auto QueueSnapshotLocked(int peer, std::vector<int> *need_snapshot) -> bool;
@@ -725,12 +725,12 @@ class RaftNode {
 
   /** Raft 定时器线程主体：10ms 轮询 / CheckQuorum / 心跳节奏固定。 */
   void RaftLoop();
-  /** Leader tick helper (CheckQuorum + heartbeat + auto C_new flag); caller holds latch_. */
+  /** leader tick 辅助函数（CheckQuorum + 心跳 + 自动补全 C_new 标志）；调用方必须持有 latch_。 */
   void LeaderLoopTickLocked(std::chrono::steady_clock::time_point now, bool *replicate, bool *auto_complete_c_new);
-  /** Send RequestVote (or PreVote) to all peers in voter_ids; false = abort election on higher term. */
+  /** 向 voter_ids 中所有 peer 发送 RequestVote（或 PreVote）；返回 false = 因更高任期中止选举。 */
   auto RequestVotesFromPeers(int term, int last_index, int last_term, bool pre_vote, const std::vector<int> &voter_ids,
                              std::vector<int> *granted) -> bool;
-  /** Abort an election after a peer answered a vote/pre-vote with a higher term. */
+  /** 某个 peer 对 vote/pre-vote 回复了更高任期后中止选举。 */
   auto AbortElectionOnHigherVoteTerm(bool pre_vote, int term, int reply_term) -> void;
   /** 两阶段选举：PreVote → 正式选举 → no-op 提交。 */
   auto StartElection() -> bool;
@@ -815,7 +815,7 @@ class RaftNode {
    * 旧 reply（term 更小）和失败 reply 都不能当作"承认本任期领导权"，更不能推进 commit。
    */
   auto QuorumAckedInCurrentTermLocked(int term, const std::vector<int> &acked_ids) -> bool;
-  /** Renew the leader lease only in a stable simple config with a voter-majority ack set. */
+  /** 仅在稳定 simple 配置且 ack 集合构成 voter 多数派时续约 leader lease。 */
   void RenewLeaseIfQuorumLocked(int round_term, const std::vector<int> &round_acked);
 
   /**
@@ -967,7 +967,7 @@ class RaftNode {
   int max_clock_drift_ms_{20};
   std::chrono::steady_clock::time_point lease_expiry_{};
   int lease_term_{-1};
-  /** Config revision at which the current lease was renewed (membership mode lease gate). */
+  /** 当前 lease 续约时的配置 revision（成员模式下的 lease 门禁）。 */
   int lease_config_revision_{-1};
   Counter lease_renewals_total_;
   Counter lease_reads_total_;
@@ -981,7 +981,7 @@ class RaftNode {
   Counter elections_total_;
   Counter leader_changes_total_;
   Counter propose_failures_total_;
-  /** Membership change outcome counters (registered by ReplicaServer::SetMetrics). */
+  /** 成员变更结果计数器（由 ReplicaServer::SetMetrics 注册）。 */
   Counter membership_changes_total_;
   Counter membership_change_failures_total_;
   Counter membership_capability_rejects_total_;

@@ -4,9 +4,9 @@
 //
 // http_experiment_server.cpp
 //
-// Experiment-only process: a fixed-route bustub::replication::HttpServer
-// with no Raft/WAL/S3 wiring, so client-side benchmarking and /proc sampling can
-// observe the HTTP I/O layer (blocking vs epoll) in isolation.
+// 仅用于实验的进程：固定路由的 bustub::replication::HttpServer，
+// 不接 Raft/WAL/S3，便于客户端性能测试与 /proc 采样
+// 在隔离环境中观察 HTTP I/O 层（blocking vs epoll）。
 //
 //===----------------------------------------------------------------------===//
 
@@ -35,7 +35,7 @@ using bustub::replication::HttpServer;
 using bustub::replication::HttpServerOptions;
 
 constexpr long long kMinTimeoutMs = 1;
-constexpr long long kMaxTimeoutMs = 24LL * 60 * 60 * 1000;  // same clamp as HttpServerOptions
+constexpr long long kMaxTimeoutMs = 24LL * 60 * 60 * 1000;  // 与 HttpServerOptions 相同的钳制范围
 
 auto CurrentProcessId() -> long {
 #if defined(_WIN32)
@@ -97,7 +97,7 @@ auto BackendName(HttpIoBackend backend) -> const char * {
   return "auto";
 }
 
-// Parse argv into outputs. Returns 0 on success, 1 after printing help, 2 on bad input.
+// 把 argv 解析到输出参数。成功返回 0，打印帮助后返回 1，输入非法返回 2。
 auto ParseArguments(int argc, char **argv, int *port_out, std::size_t *blob_bytes_out, HttpServerOptions *options_out)
     -> int {
   int port = -1;
@@ -209,7 +209,7 @@ int main(int argc, char **argv) {
     return parse_result == 1 ? 0 : parse_result;
   }
 
-  // Fixed placeholder text only: intentionally no MetricsRegistry call (I/O isolation).
+  // 仅固定占位文本：刻意不调用 MetricsRegistry（I/O 隔离）。
   const std::string metrics_text =
       "# HELP http_experiment_up Fixed experiment-server liveness marker.\n"
       "# TYPE http_experiment_up gauge\n"
@@ -231,7 +231,7 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  // First stdout line stays "READY <port> <pid>" for scripts/linux/http_server_bench.py.
+  // 首行 stdout 保持 "READY <port> <pid>"，供 scripts/linux/http_server_bench.py 解析。
   std::cout << "READY " << port << " " << CurrentProcessId() << std::endl;
   std::cout << "OPTIONS backend=" << BackendName(options.backend)
             << " header_timeout_ms=" << options.header_timeout.count()
@@ -240,7 +240,7 @@ int main(int argc, char **argv) {
             << " handler_threads=" << options.handler_threads
             << " max_pending_handler_tasks=" << options.max_pending_handler_tasks << std::endl;
 
-  // No Raft/WAL or other background work beyond the optional handler pool: wait to be terminated.
+  // 除可选的 handler 线程池外没有 Raft/WAL 或其他后台工作：等待被终止。
   for (;;) {
     std::this_thread::sleep_for(std::chrono::hours(1));
   }

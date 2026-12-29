@@ -6,10 +6,10 @@
 //
 // Identification: test/replica/membership_config_fence_test.cpp
 //
-// Fail-closed tests for membership config advancement: invalid committed/applied/
-// latest config entries must fence the node, must not advance config scan
-// watermarks past the bad entry, and must block later writes/reads/votes/
-// elections/membership admin RPCs.
+// membership config 推进的 fail-closed 测试：无效的 committed/applied/
+// latest config entry 必须 fence 节点，且不得把 config 扫描水位
+// 推进越过坏条目，并必须阻断后续的写 / 读 / 投票 /
+// 选举 / membership 管理 RPC。
 //
 //===----------------------------------------------------------------------===//
 
@@ -47,7 +47,7 @@ auto BootstrapConfigFrom(const RaftNode::MembershipBootstrap &bootstrap) -> Memb
   return NormalizeMembershipConfig(std::move(config));
 }
 
-/** Valid learner-only successor config; `index` is caller-controlled to build bad chains. */
+/** 合法的仅含 learner 的后继 config；`index` 由调用方控制以构造坏链。 */
 auto AddLearnerConfigFrom(const RaftNode::MembershipBootstrap &bootstrap, int index, int term) -> MembershipConfig {
   MembershipConfig config = BootstrapConfigFrom(bootstrap);
   config.revision = 2;
@@ -106,7 +106,7 @@ TEST(MembershipConfigFenceTest, NormalConfigCommitAndApplyDoNotFence) {
     EXPECT_EQ(config->index, 1);
     EXPECT_TRUE(config->IsLearner(100));
   }
-  EXPECT_TRUE(fixture.state_machine.applied.empty());  // config entries never reach the state machine
+  EXPECT_TRUE(fixture.state_machine.applied.empty());  // config entry 永远不会到达 state machine
 }
 
 TEST(MembershipConfigFenceTest, ApplyFencesBeforeApplyingEntriesPastInvalidConfig) {
@@ -133,7 +133,7 @@ TEST(MembershipConfigFenceTest, ApplyFencesBeforeApplyingEntriesPastInvalidConfi
   EXPECT_EQ(fixture.node.AppliedConfigScanned(), 0);
   EXPECT_EQ(fixture.node.CommittedConfigScanned(), 0);
   EXPECT_EQ(fixture.node.LastApplied(), 0);
-  EXPECT_TRUE(fixture.state_machine.applied.empty());  // index 3 must not be applied past the bad config
+  EXPECT_TRUE(fixture.state_machine.applied.empty());  // 坏 config 之后的 index 3 不得被应用
 
   const auto status = fixture.node.HandleMembershipStatus();
   EXPECT_FALSE(status.success);
@@ -217,7 +217,7 @@ TEST(MembershipConfigFenceTest, FencedNodeDoesNotCampaignInRaftLoop) {
 TEST(MembershipConfigFenceTest, ApplyFencesOnNonAdvancingConfigChain) {
   const auto bootstrap = BootstrapMembers();
   FenceFixture fixture(bootstrap);
-  // A structurally valid encoded config that claims index 2 while sitting at log index 1.
+  // 结构上合法的编码 config：声称 index 为 2，实际位于日志 index 1。
   const auto non_advancing = AddLearnerConfigFrom(bootstrap, 2, 1);
   fixture.node.Log().Append(MakeEntry(1, 1, 1, EncodeMembershipEntry(non_advancing)));
   fixture.node.SetCommitIndex(1);
@@ -241,8 +241,8 @@ TEST(MembershipConfigFenceTest, ApplyValidatesExactTargetOnEachCall) {
   fixture.node.Log().Append(MakeEntry(1, 2, 2, MalformedConfigEntry()));
   fixture.node.Log().Append(MakeEntry(1, 3, 3, "later-business-entry"));
 
-  // First call is pinned to target=1: the uncommitted malformed config at index 2 must not
-  // affect it, and it must not apply anything beyond target 1.
+  // 第一次调用固定 target=1：index 2 处未提交的畸形 config 不得影响它，
+  // 且它不得应用 target 1 之后的任何条目。
   fixture.node.SetCommitIndex(1);
   fixture.node.SetLastApplied(0);
   EXPECT_TRUE(fixture.node.ApplyCommitted());
@@ -251,8 +251,8 @@ TEST(MembershipConfigFenceTest, ApplyValidatesExactTargetOnEachCall) {
   EXPECT_EQ(fixture.node.LastApplied(), 1);
   EXPECT_TRUE(fixture.state_machine.applied.empty());
 
-  // Next call captures target=3 and validates the exact target before applying the business
-  // entry at index 3: the newly committed malformed config at index 2 must fence it.
+  // 下一次调用捕获 target=3，并在应用 index 3 的业务条目之前校验准确的目标：
+  // index 2 处新提交的畸形 config 必须将其 fence。
   fixture.node.SetCommitIndex(3);
   EXPECT_FALSE(fixture.node.ApplyCommitted());
   EXPECT_TRUE(fixture.node.MembershipFenced());
@@ -270,7 +270,7 @@ TEST(MembershipConfigFenceTest, CommitSyncFencesAndDoesNotAdvanceScanned) {
   fixture.node.Log().Append(MakeEntry(1, 1, 1, EncodeMembershipEntry(valid)));
   fixture.node.Log().Append(MakeEntry(1, 2, 2, MalformedConfigEntry()));
   fixture.node.Log().Append(MakeEntry(1, 3, 3, "plain-entry"));
-  // Commit index is already past the valid prefix while the config scanner is still at 0.
+  // commit index 已越过合法前缀，而 config 扫描器仍停在 0。
   fixture.node.SetCommitIndex(2);
 
   AppendEntriesRequest heartbeat;
@@ -396,7 +396,7 @@ TEST(MembershipConfigFenceTest, V1InstallSnapshotInvalidConfigFailsWithoutSucces
   EXPECT_EQ(fixture.node.LastApplied(), 0);
   EXPECT_TRUE(fixture.state_machine.applied.empty());
 
-  // A fenced node rejects any subsequent snapshot/apply/propose attempt.
+  // 已 fence 的节点拒绝后续任何 snapshot/apply/propose 尝试。
   EXPECT_FALSE(fixture.node.InstallSnapshot(request).success);
   EXPECT_FALSE(fixture.node.ApplyCommitted());
   EXPECT_FALSE(fixture.node.Propose("blocked", 2).success);

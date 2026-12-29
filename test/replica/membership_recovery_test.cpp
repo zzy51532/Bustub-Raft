@@ -4,9 +4,9 @@
 //
 // membership_recovery_test.cpp
 //
-// WAL/snapshot crash-restart tests: persistent promote + leader failover,
-// recovery auto-completion of a committed joint without C_new, pending C_new
-// recovery, safe overwrite of an uncommitted joint, and WAL append failure rollback.
+// WAL / snapshot 崩溃重启测试：持久化 promote + leader 故障切换、
+// 恢复时自动补全缺少 C_new 的已提交 joint、pending C_new
+// 恢复、安全覆盖未提交的 joint，以及 WAL 追加失败回滚。
 //===----------------------------------------------------------------------===//
 
 #include "membership_test_support.h"
@@ -124,7 +124,7 @@ auto RecoveryWithBootstrap(SnapshotStore &store, int node_id, const RaftNode::Me
   return true;
 }
 
-/** Race test helpers: all nodes stable at one revision with the expected core. */
+/** 竞态测试辅助：所有节点稳定在同一 revision 且核心成员符合预期。 */
 auto PersistentRaceStableAt(PersistentCluster &cluster, const std::vector<int> &ids, const std::vector<int> &voters,
                             const std::vector<int> &learners, int *revision_out) -> bool {
   const MembershipConfig committed = DecodeConfigBlob(cluster.Status(ids.front()).committed_config);
@@ -140,7 +140,7 @@ auto PersistentRaceStableAt(PersistentCluster &cluster, const std::vector<int> &
   return true;
 }
 
-/** Crash every node, restart from disk only, and verify recovery + a final proposal. */
+/** 崩溃所有节点、仅从磁盘重启，并验证恢复与最后一次 proposal。 */
 auto PersistentRaceRestartAndVerify(PersistentCluster &cluster, const std::vector<int> &ids,
                                     const std::vector<int> &voters, const std::vector<int> &learners,
                                     int final_revision) -> bool {
@@ -175,7 +175,7 @@ auto PersistentRaceRestartAndVerify(PersistentCluster &cluster, const std::vecto
   return proposed && WaitUntil([&] { return cluster.KvGet(leader_id, "after") == "config_race"; }, 5000);
 }
 
-/** Background Propose load for the config-append race test (throttled so learners keep up). */
+/** config 追加竞态测试的后台 Propose 负载（限速以免 learner 跟不上）。 */
 void PersistentRaceProposerLoop(PersistentCluster &cluster, int leader_id, int thread_id, std::atomic<bool> *stop,
                                 std::atomic<int> *proposals) {
   int seq = 0;
@@ -261,8 +261,8 @@ TEST(MembershipRaftTest, PersistentPromoteCrashRestartKeepsDataAndConfig) {
       12000));
   EXPECT_EQ(cluster.KvGet(leader_id, "seed"), "1");
 
-  // Crash the leader that performed the promote. The remaining four promoted
-  // voters must elect a new leader and continue serving writes.
+  // 崩溃执行 promote 的 leader。其余四个已 promote 的
+  // voter 必须选出新 leader 并继续处理写请求。
   cluster.Crash(leader_id);
   std::vector<int> survivors;
   for (const int id : ids) {
@@ -282,8 +282,8 @@ TEST(MembershipRaftTest, PersistentPromoteCrashRestartKeepsDataAndConfig) {
   EXPECT_EQ(cluster.KvGet(new_leader_id, "seed"), "1");
   EXPECT_EQ(cluster.KvGet(new_leader_id, "after"), "crash");
 
-  // Restart the crashed leader from its WAL/HardState: it must recover the joint +
-  // C_new configuration chain, catch up, and read the data written while it was down.
+  // 从崩溃 leader 的 WAL/HardState 重启：它必须恢复 joint +
+  // C_new 配置链、追上进度，并读到其宕机期间写入的数据。
   ASSERT_TRUE(cluster.RestartNode(leader_id, true));
   ASSERT_TRUE(WaitUntil(
       [&] {
@@ -291,7 +291,7 @@ TEST(MembershipRaftTest, PersistentPromoteCrashRestartKeepsDataAndConfig) {
                cluster.KvGet(leader_id, "seed") == "1" && cluster.KvGet(leader_id, "after") == "crash";
       },
       12000));
-  // The recovered node follows the new leader (no split brain) and stays readable/writable.
+  // 恢复后的节点跟随新 leader（无脑裂）并保持可读可写。
   ASSERT_TRUE(WaitUntil(
       [&] {
         RaftNode *current = cluster.Node(new_leader_id);
@@ -313,9 +313,9 @@ TEST(MembershipRaftTest, PersistentRecoveryAutoCompletesCommittedJointWithoutCNe
   for (const int id : ids) {
     ASSERT_TRUE(cluster.AddNode(id, members));
   }
-  // Every node's WAL has [normal@1, joint@2] and leader_commit=2 (joint committed)
-  // but no C_new. Restarting wipes the volatile commit index: recovery must
-  // recognize latest=joint from the WAL tail and the new leader must auto-complete.
+  // 每个节点的 WAL 都有 [normal@1, joint@2] 且 leader_commit=2（joint 已提交）
+  // 但没有 C_new。重启会清空易失的 commit index：恢复必须
+  // 从 WAL 尾部识别出 latest=joint，且新 leader 必须自动补全。
   for (const int id : ids) {
     ASSERT_TRUE(cluster.ScriptAppend(id, 0, 1, {"seed=1", EncodeMembershipEntry(joint)}, 2));
     cluster.Crash(id);
@@ -347,8 +347,8 @@ TEST(MembershipRaftTest, PersistentRecoveryAutoCompletesCommittedJointWithoutCNe
         return true;
       },
       12000));
-  // [seed@1, joint@2, no-op@3, C_new@4] plus possibly extra no-ops from election
-  // retries; the stable revision 3 proves C_new was appended exactly once.
+  // [seed@1, joint@2, no-op@3, C_new@4]，另外可能因选举重试
+  // 产生额外 no-op；稳定后的 revision 3 证明 C_new 只被追加了一次。
   EXPECT_GE(cluster.Status(leader_id).log_last_index, 4);
   ASSERT_TRUE(WaitUntil([&] { return cluster.KvGet(leader_id, "seed") == "1"; }, 5000));
   EXPECT_TRUE(cluster.Node(leader_id)->Propose("after=joint", 2).success);
@@ -367,7 +367,7 @@ TEST(MembershipRaftTest, PersistentRecoveryCommitsPendingCNewWithoutDuplicating)
   for (const int id : ids) {
     ASSERT_TRUE(cluster.AddNode(id, members));
   }
-  // WAL = [seed@1, joint@2, C_new@3], leader_commit=2 (joint committed, C_new not).
+  // WAL = [seed@1, joint@2, C_new@3]，leader_commit=2（joint 已提交，C_new 未提交）。
   for (const int id : ids) {
     ASSERT_TRUE(
         cluster.ScriptAppend(id, 0, 1, {"seed=1", EncodeMembershipEntry(joint), EncodeMembershipEntry(c_new)}, 2));
@@ -398,14 +398,14 @@ TEST(MembershipRaftTest, PersistentRecoveryCommitsPendingCNewWithoutDuplicating)
         return true;
       },
       12000));
-  // Recovery must recognize the pending C_new (latest=C_new, committed=bootstrap)
-  // and commit it via the new leader's no-op: [seed@1, joint@2, C_new@3, no-op@4+].
-  // Extra no-ops from concurrent election retries are harmless; revision 3 is stable.
+  // 恢复必须识别出 pending 的 C_new（latest=C_new，committed=bootstrap），
+  // 并通过新 leader 的 no-op 提交它：[seed@1, joint@2, C_new@3, no-op@4+]。
+  // 并发选举重试带来的额外 no-op 无害；revision 3 是稳定的。
   EXPECT_GE(cluster.Status(leader_id).log_last_index, 4);
   ASSERT_TRUE(WaitUntil([&] { return cluster.KvGet(leader_id, "seed") == "1"; }, 5000));
-  // A concurrent election may have replaced the leader while all nodes were
-  // converging; retry on whichever node is leader now (same as other recovery
-  // tests) instead of pinning the pre-convergence leader_id.
+  // 所有节点收敛期间，并发选举可能已经替换了 leader；
+  // 因此在当前任一个 leader 上重试（与其他恢复测试一致），
+  // 而不是固定使用收敛前的 leader_id。
   ASSERT_TRUE(WaitUntil(
       [&] {
         for (const int id : ids) {
@@ -430,8 +430,8 @@ TEST(MembershipRaftTest, PersistentRecoveryOverwritesUncommittedJointFromHigherT
   for (const int id : ids) {
     ASSERT_TRUE(cluster.AddNode(id, members, 5));
   }
-  // Nodes 1,2,100,101 have only the committed normal entry; node 0 (the old
-  // leader) additionally has an uncommitted joint at index 2 in its WAL.
+  // 节点 1,2,100,101 只有已提交的 normal 条目；节点 0（旧
+  // leader）的 WAL 中额外有一条 index 2 的未提交 joint。
   for (const int id : {1, 2, 100, 101}) {
     ASSERT_TRUE(cluster.ScriptAppend(id, 0, 5, {"seed=1"}, 1));
   }
@@ -439,7 +439,7 @@ TEST(MembershipRaftTest, PersistentRecoveryOverwritesUncommittedJointFromHigherT
   for (const int id : ids) {
     cluster.Crash(id);
   }
-  // Elect a leader without the joint entry (higher term 6) among the other nodes.
+  // 在其他节点中选出一个不含 joint 条目的 leader（更高 term 6）。
   for (const int id : {1, 2, 100, 101}) {
     ASSERT_TRUE(cluster.RestartNode(id, true));
   }
@@ -457,9 +457,9 @@ TEST(MembershipRaftTest, PersistentRecoveryOverwritesUncommittedJointFromHigherT
       },
       10000));
   EXPECT_TRUE(StatusIsStableSimple(cluster.Status(leader_id), 1, {0, 1, 2}));
-  // Bring the old leader back: the higher-term leader without the joint entry
-  // conflicts at index 2, truncates the uncommitted joint, and node 0 falls back
-  // to the stable simple config while retaining the committed data.
+  // 恢复旧 leader：不含 joint 条目的更高 term leader
+  // 在 index 2 产生冲突并截断未提交的 joint，节点 0 回退
+  // 到稳定的 simple config，同时保留已提交数据。
   ASSERT_TRUE(cluster.RestartNode(0, true));
   ASSERT_TRUE(WaitUntil(
       [&] {
@@ -503,8 +503,8 @@ TEST(MembershipRaftTest, ConfigEntryWalAppendFailureRollsBackMemoryConfig) {
   ASSERT_EQ(before_latest.revision, 1);
   ASSERT_FALSE(before_latest.joint);
 
-  // WAL append/fsync failure for a configuration entry: append an add-learner
-  // config, fail the WAL append, and verify the in-memory config/log are rolled back.
+  // configuration 条目的 WAL 追加 / fsync 失败：追加 add-learner
+  // config 并令 WAL 追加失败，验证内存中的 config / 日志被回滚。
   storage.SetFailAppend(true);
   MembershipChangeRequest add;
   add.op = kMembershipOpAddLearner;
@@ -525,17 +525,17 @@ TEST(MembershipRaftTest, ConfigEntryWalAppendFailureRollsBackMemoryConfig) {
     EXPECT_EQ(committed.revision, 1);
     EXPECT_EQ(applied.revision, 1);
     EXPECT_FALSE(after.has_pending_config);
-    EXPECT_EQ(after.log_last_index, before.log_last_index);  // config entry truncated
+    EXPECT_EQ(after.log_last_index, before.log_last_index);  // config 条目被截断
     EXPECT_EQ(after.role, static_cast<int>(Role::LEADER));
     EXPECT_EQ(after.term, before.term);
   }
-  // With the WAL failing, the rolled-back entry is not committed under any config
-  // and a normal propose also fails (no ACK without durability).
+  // WAL 持续失败时，已回滚的条目不会在任何 config 下提交，
+  // 普通 propose 也会失败（没有持久化就没有 ACK）。
   EXPECT_FALSE(node.Propose("during=fail", 2).success);
   EXPECT_EQ(DecodeStatusConfig(node.HandleMembershipStatus().latest_config).revision, 1);
 
-  // Recover the WAL: a retry of the add-learner succeeds and commits under the
-  // restored stable simple config; the old failed revision never appears.
+  // 恢复 WAL：重试 add-learner 成功，并在恢复后的稳定
+  // simple config 下提交；旧的那次失败 revision 永不出现。
   storage.SetFailAppend(false);
   const auto retried = node.HandleMembershipChange(add);
   ASSERT_TRUE(retried.success) << retried.error;
@@ -559,7 +559,7 @@ TEST(MembershipRaftTest, SnapshotWithoutConfigFencesInMembershipMode) {
   std::vector<char> state;
   ASSERT_TRUE(source.Serialize(&state));
   std::string error;
-  ASSERT_TRUE(store.Save(50, 4, state, &error)) << error;  // legacy v2 snapshot: no CONFIG
+  ASSERT_TRUE(store.Save(50, 4, state, &error)) << error;  // 旧版 v2 snapshot：不含 CONFIG
 
   RaftNode node;
   node.SetNodeId(0);
@@ -597,10 +597,10 @@ TEST(MembershipRaftTest, RetiredSnapshotConfigRecoveryStaysRetired) {
   ASSERT_TRUE(store.SaveWithConfig(50, 4, state, RecoveryToVec(EncodeMembershipConfig(c_new)), &error)) << error;
 
   RaftNode node;
-  node.SetNodeId(0);  // removed by c_new: voters {1,2,100}
+  node.SetNodeId(0);  // 被 c_new 移除：voters {1,2,100}
   node.SetElectionTimeoutMs(60);
   node.SetHeartbeatMs(15);
-  RaftNode::MembershipBootstrap bootstrap;  // no explicit --peers: snapshot CONFIG is authoritative
+  RaftNode::MembershipBootstrap bootstrap;  // 未显式指定 --peers：snapshot 中的 CONFIG 是权威来源
   node.EnableMembership(bootstrap, nullptr);
   KvStateMachine restored;
   StateMachineHost host(&restored);
@@ -650,7 +650,7 @@ TEST(MembershipRaftTest, RetiredSnapshotConfigRecoveryStaysRetired) {
 TEST(MembershipRaftTest, BootstrapConflictWithSnapshotConfigFences) {
   const auto dir = RecoveryTempDir("bootstrap_conflict_snapshot");
   SnapshotStore store(dir);
-  const auto stable = RecoveryStableConfig();  // voters {0,1,2}, learner 100
+  const auto stable = RecoveryStableConfig();  // voters {0,1,2}，learner 100
   MembershipConfig joint;
   MembershipConfig c_new;
   std::string error;
@@ -661,16 +661,16 @@ TEST(MembershipRaftTest, BootstrapConflictWithSnapshotConfigFences) {
   std::vector<char> state;
   ASSERT_TRUE(source.Serialize(&state));
   ASSERT_TRUE(store.SaveWithConfig(50, 4, state, RecoveryToVec(EncodeMembershipConfig(c_new)), &error)) << error;
-  // Original --peers includes voter 0, which the recovered CONFIG removed -> FENCE.
+  // 原始 --peers 包含 voter 0，而恢复出的 CONFIG 已将其移除 -> FENCE。
   std::string first_error;
   ASSERT_FALSE(RecoveryWithBootstrap(store, 1, RecoveryVoterBootstrap({0, 1, 2}, 32000, -1, 0), &first_error, nullptr));
   EXPECT_NE(first_error.find("bootstrap_conflict"), std::string::npos) << first_error;
-  // Same ids but a different endpoint for retained voter 1 -> FENCE.
+  // id 相同但保留的 voter 1 endpoint 不同 -> FENCE。
   std::string second_error;
   ASSERT_FALSE(
       RecoveryWithBootstrap(store, 1, RecoveryVoterBootstrap({1, 2}, 32000, 1, 32999), &second_error, nullptr));
   EXPECT_NE(second_error.find("bootstrap_conflict"), std::string::npos) << second_error;
-  // A bootstrap that is a consistent subset of the recovered voters is accepted.
+  // 与恢复出的 voters 一致且为其子集的 bootstrap 会被接受。
   MembershipStatusReply status;
   std::string ok_error;
   ASSERT_TRUE(RecoveryWithBootstrap(store, 1, RecoveryVoterBootstrap({1, 2}, 32000, -1, 0), &ok_error, &status))
@@ -681,7 +681,7 @@ TEST(MembershipRaftTest, BootstrapConflictWithSnapshotConfigFences) {
 
 TEST(MembershipRaftTest, PersistentRecoveryLeaderSelfRemoveCNewPendingRetires) {
   PersistentCluster cluster("persistent_self_remove_cnew_pending");
-  const auto stable = RecoveryStableConfig();  // voters {0,1,2}, learner 100
+  const auto stable = RecoveryStableConfig();  // voters {0,1,2}，learner 100
   MembershipConfig joint;
   MembershipConfig c_new;
   std::string error;
@@ -691,8 +691,8 @@ TEST(MembershipRaftTest, PersistentRecoveryLeaderSelfRemoveCNewPendingRetires) {
   for (const int id : ids) {
     ASSERT_TRUE(cluster.AddNode(id, stable.members));
   }
-  // Every WAL has [seed@1, joint@2, C_new@3] with leader_commit=2: joint is
-  // committed, C_new is not, and old leader 0 is dropped by C_new.
+  // 每个 WAL 都有 [seed@1, joint@2, C_new@3] 且 leader_commit=2：joint
+  // 已提交，C_new 未提交，旧 leader 0 被 C_new 移除。
   for (const int id : ids) {
     ASSERT_TRUE(
         cluster.ScriptAppend(id, 0, 1, {"seed=1", EncodeMembershipEntry(joint), EncodeMembershipEntry(c_new)}, 2));
@@ -718,14 +718,14 @@ TEST(MembershipRaftTest, PersistentRecoveryLeaderSelfRemoveCNewPendingRetires) {
       },
       8000));
   ASSERT_TRUE(WaitUntil([&] { return cluster.KvGet(leader_id, "seed") == "1"; }, 5000));
-  // Old leader 0 recovered latest=rev3 (without itself) and stays retired even
-  // though the volatile committed/applied base still names the bootstrap config.
+  // 旧 leader 0 恢复出 latest=rev3（不含自身）并保持 retired，尽管
+  // 易失的 committed/applied 基准仍指向 bootstrap config。
   EXPECT_TRUE(StatusIsRetired(cluster.Status(0)));
   EXPECT_TRUE(cluster.Node(0)->IsRetired());
   std::this_thread::sleep_for(std::chrono::milliseconds(400));
   EXPECT_EQ(cluster.Node(0)->GetRole(), Role::FOLLOWER);
-  // Restart without any explicit bootstrap (empty --peers equivalent): the WAL
-  // config chain is replayed from empty, still yields latest=C_new and stays retired.
+  // 不带任何显式 bootstrap（等价于空 --peers）重启：WAL
+  // config 链从空重放，仍然得到 latest=C_new 并保持 retired。
   cluster.Crash(0);
   ASSERT_TRUE(cluster.RestartNodeWithBootstrap(0, {}, true));
   EXPECT_TRUE(StatusIsRetired(cluster.Status(0)));
@@ -753,9 +753,9 @@ TEST(MembershipRaftTest, PersistentRemoveJointRecoveryCompletesAndRetiredFollowe
   for (const int id : ids) {
     ASSERT_TRUE(cluster.AddNode(id, stable.members));
   }
-  // Nodes 0..3 have [seed, joint] (joint committed, C_new not appended); removed
-  // follower 4 has [seed, joint, C_new] with C_new committed, so it observes its
-  // own removal and is retired on recovery.
+  // 节点 0..3 有 [seed, joint]（joint 已提交，C_new 未追加）；被移除的
+  // follower 4 有 [seed, joint, C_new] 且 C_new 已提交，因此它观察到
+  // 自身被移除，并在恢复时进入 retired。
   for (const int id : {0, 1, 2, 3}) {
     ASSERT_TRUE(cluster.ScriptAppend(id, 0, 1, {"seed=1", EncodeMembershipEntry(joint)}, 2));
   }
@@ -790,15 +790,15 @@ TEST(MembershipRaftTest, PersistentRemoveJointRecoveryCompletesAndRetiredFollowe
   EXPECT_NE(cluster.Node(3)->GetRole(), Role::LEADER);
   EXPECT_EQ(cluster.Node(leader_id)->GetRole(), Role::LEADER);
   EXPECT_EQ(PersistentFindLeader(cluster, new_voters), leader_id);
-  // Restarting node 4 without bootstrap keeps retired.
+  // 不带 bootstrap 重启节点 4 仍保持 retired。
   cluster.Crash(4);
   ASSERT_TRUE(cluster.RestartNodeWithBootstrap(4, {}, true));
   EXPECT_TRUE(StatusIsRetired(cluster.Status(4)));
   EXPECT_EQ(DecodeConfigBlob(cluster.Status(4).latest_config).revision, 3);
   std::this_thread::sleep_for(std::chrono::milliseconds(400));
   EXPECT_EQ(cluster.Node(4)->GetRole(), Role::FOLLOWER);
-  // A conflicting --peers bootstrap (missing original voters 3/4) cannot replay
-  // the recorded joint chain -> recovery FENCE (restart returns false).
+  // 冲突的 --peers bootstrap（缺少原始 voters 3/4）无法重放
+  // 已记录的 joint 链 -> 恢复 FENCE（restart 返回 false）。
   cluster.Crash(leader_id);
   std::vector<MembershipMember> conflict_members;
   for (int id = 0; id < 3; id++) {
@@ -808,16 +808,16 @@ TEST(MembershipRaftTest, PersistentRemoveJointRecoveryCompletesAndRetiredFollowe
   EXPECT_EQ(cluster.Node(leader_id), nullptr);
 }
 
-// Regression for the "config index/term does not match its log entry"
-// recovery race: a membership candidate used to be built under one latch hold,
-// then latch_ was released and re-acquired for the append. A concurrent Propose
-// could take the candidate's index in between, leaving a config payload whose
-// embedded index/term no longer matched its log position. The fix builds the
-// candidate, encodes it and appends under the same latch hold (ordered against
-// Propose by log_append_latch_). This test hammers Propose from several threads
-// while adding/removing a learner and promoting 100 (joint + automatic C_new),
-// then restarts every node from disk: recovery replays every config entry and
-// must succeed on all nodes, with a stable final 4-voter configuration.
+// 回归测试 "config index/term does not match its log entry"
+// 恢复竞态：membership candidate 过去在一次 latch 持有中构建，
+// 随后释放 latch_ 并在追加时重新获取。并发的 Propose
+// 可能在此期间抢占 candidate 的 index，留下一个内嵌 index/term
+// 与日志位置不再匹配的 config payload。修复方案是在
+// 同一次 latch 持有中构建 candidate、编码并追加（通过 log_append_latch_
+// 与 Propose 定序）。本测试从多个线程持续轰炸 Propose，
+// 同时添加 / 移除 learner 并 promote 100（joint + 自动 C_new），
+// 然后从磁盘重启每个节点：恢复重放每个 config entry，
+// 且必须在所有节点上成功，最终形成稳定的 4-voter 配置。
 TEST(MembershipRaftTest, ConfigAppendUnderConcurrentProposeKeepsEntryPositions) {
   PersistentCluster cluster("persistent_config_append_race");
   const auto members = FiveMemberBootstrap(31000);
@@ -844,7 +844,7 @@ TEST(MembershipRaftTest, ConfigAppendUnderConcurrentProposeKeepsEntryPositions) 
         [&, thread_id] { PersistentRaceProposerLoop(cluster, leader_id, thread_id, &stop, &proposals); });
   }
 
-  // Repeated simple config appends (add / remove learner 103) race with Propose.
+  // 重复的 simple config 追加（add / remove learner 103）与 Propose 竞争。
   bool cycles_ok = true;
   std::string cycle_error;
   for (int cycle = 0; cycle < 5; cycle++) {
@@ -871,8 +871,8 @@ TEST(MembershipRaftTest, ConfigAppendUnderConcurrentProposeKeepsEntryPositions) 
     }
   }
 
-  // Promote 100 under load: joint append + automatic C_new append are both racy;
-  // not_caught_up is expected while Propose keeps moving LastIndex, so retry.
+  // 在负载下 promote 100：joint 追加 + 自动 C_new 追加都有竞态；
+  // Propose 持续移动 LastIndex 时出现 not_caught_up 是预期内的，因此重试。
   MembershipChangeRequest promote;
   promote.op = kMembershipOpPromote;
   promote.node_ids = {100};
@@ -906,8 +906,8 @@ TEST(MembershipRaftTest, ConfigAppendUnderConcurrentProposeKeepsEntryPositions) 
       WaitUntil([&] { return PersistentRaceStableAt(cluster, ids, voters, learners, &final_revision); }, 15000));
   EXPECT_GE(final_revision, 13);
 
-  // Crash every node and restart from disk only: recovery must replay the whole
-  // config chain (including joint + C_new) and accept every entry's index/term.
+  // 崩溃所有节点并仅从磁盘重启：恢复必须重放整条
+  // config 链（包括 joint + C_new），并接受每个条目的 index/term。
   ASSERT_TRUE(PersistentRaceRestartAndVerify(cluster, ids, voters, learners, final_revision));
 }
 
@@ -957,8 +957,8 @@ TEST(MembershipRaftTest, FollowerConflictRewindAfterSnapshotBaseAdvances) {
   ASSERT_TRUE(node.RecoverFromWal(&error)) << error;
   ASSERT_EQ(node.HandleMembershipStatus().log_last_index, 15);
 
-  // New leader (term 2) conflicts at index 13 and truncates 13..15. RewindTo
-  // takes records-after-base (keep 11,12 = 2 records), not absolute index 12.
+  // 新 leader（term 2）在 index 13 冲突并截断 13..15。RewindTo
+  // 接收的是 records-after-base（保留 11,12 共 2 条记录），不是绝对 index 12。
   AppendEntriesRequest request;
   request.term = 2;
   request.leader_id = 0;
@@ -974,7 +974,7 @@ TEST(MembershipRaftTest, FollowerConflictRewindAfterSnapshotBaseAdvances) {
   EXPECT_EQ(node.HandleMembershipStatus().log_last_index, 13);
   writer.Stop();
 
-  // Recover from disk: snapshot base 10 + WAL tail [11, 12, 13(term 2)].
+  // 从磁盘恢复：snapshot base 10 + WAL 尾部 [11, 12, 13(term 2)]。
   WalLog wal_again(wal_dir);
   ASSERT_TRUE(wal_again.Open(&error)) << error;
   WalWriter writer_again(&wal_again);
