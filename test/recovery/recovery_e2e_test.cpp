@@ -789,7 +789,7 @@ TEST(RecoveryE2ETest, PitrRestoreToTargetIndexThenQueryAndTerm) {
   ASSERT_TRUE(archive_service.ArchiveSnapshots(nullptr, &error)) << "快照归档失败: " << error;
   ASSERT_TRUE(archive_service.ArchiveWal(&error)) << "WAL 归档失败: " << error;
   const auto archived_timeline = fs::path(store_root) / "p0" / "wal" / "wal_timeline.jsonl";
-  EXPECT_TRUE(fs::exists(archived_timeline)) << "P0-2：timeline 必须随 WAL 归档一起上传: " << archived_timeline;
+  EXPECT_TRUE(fs::exists(archived_timeline)) << "timeline 必须随 WAL 归档一起上传: " << archived_timeline;
 
   // 进程级 PITR：独立 bustub-pitr 进程 + 独立输出目录。
   const auto object_uri = PathToFileUri(store_root);

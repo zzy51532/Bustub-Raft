@@ -411,7 +411,7 @@ TEST(ReplicaArchiveConfigTest, LoadFromFileParsesObjectStoreKeysAndLegacyKeys) {
   const auto dir = TempDir("config-keys");
   const auto path = PathJoin(dir, "replication.conf");
   const auto store_uri = PathToFileUri(PathJoin(dir, "object-store"));
-  WriteFile(path, "# Phase 6 keys + legacy keys\n"
+  WriteFile(path, "# object store keys + legacy keys\n"
                   "node_id = 2\n"
                   "port = 7802\n"
                   "peers = 0:7800,1:7801,2:7802\n"

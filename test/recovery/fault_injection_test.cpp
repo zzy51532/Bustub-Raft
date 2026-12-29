@@ -282,8 +282,8 @@ TEST(FaultInjectionTest, InstallChunkWalResetFailureIsReportedAndSurvivesRestart
       }
       offset += size;
     }
-    EXPECT_FALSE(last_reply.success) << "R-SNAP-03：WAL reset 失败必须把失败传给发送方";
-    EXPECT_GE(server.PersistErrors(), 1) << "R-SNAP-03/08：install 失败必须计数";
+    EXPECT_FALSE(last_reply.success) << "WAL reset 失败必须把失败传给发送方";
+    EXPECT_GE(server.PersistErrors(), 1) << "install 失败必须计数";
     EXPECT_EQ(faulty.InjectedFailures(), 1);
     EXPECT_EQ(server.SnapshotIndex(), 0) << "install 失败不能推进 SetPosition";
   }

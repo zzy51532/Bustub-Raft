@@ -76,7 +76,7 @@ constexpr const char *kChildScenarioEnv = "BUSTUB_SNAPSHOT_ATOMICITY_SCENARIO";
 constexpr const char *kChildWorkDirEnv = "BUSTUB_SNAPSHOT_ATOMICITY_WORK_DIR";
 constexpr const char *kChildTestFilter = "SnapshotAtomicityTest.ChildCrashWorkload";
 constexpr const char *kWindowsSkipNote =
-    "Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异并以非崩溃用例覆盖语义";
+    "Windows：真崩用例需要 POSIX fork/exec harness；以非崩溃用例覆盖语义";
 
 auto GetEnv(const char *name) -> std::string {
   const char *value = std::getenv(name);

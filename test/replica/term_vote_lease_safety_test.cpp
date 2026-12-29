@@ -798,7 +798,7 @@ TEST_F(TermVoteLeaseSafetyTest, ReadIndexIgnoresStaleTermAndFailedAcks) {
     return true;
   };
   const auto stale = harness.Node()->Query(query);
-  EXPECT_FALSE(stale.success) << "R-INV-11：旧 term 的回包不能计入 ReadIndex 多数派确认";
+  EXPECT_FALSE(stale.success) << "旧 term 的回包不能计入 ReadIndex 多数派确认";
   EXPECT_EQ(stale.read_index, -1);
 
   // 场景 2：peer 回同 term 但 success=false —— 心跳没被接受，同样不能算 ack。
@@ -812,7 +812,7 @@ TEST_F(TermVoteLeaseSafetyTest, ReadIndexIgnoresStaleTermAndFailedAcks) {
     return true;
   };
   const auto failed = harness.Node()->Query(query);
-  EXPECT_FALSE(failed.success) << "R-INV-11：success=false 的回包不能计入 ReadIndex 多数派确认";
+  EXPECT_FALSE(failed.success) << "success=false 的回包不能计入 ReadIndex 多数派确认";
   EXPECT_EQ(failed.read_index, -1);
 }
 

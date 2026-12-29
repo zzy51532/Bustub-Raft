@@ -331,7 +331,7 @@ class Cluster {
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #endif
 
-TEST(S4B01LifecycleRegressionTest, Tlk01SetMetricsWhileHttpScrapeNoDeadlock) {
+TEST(LifecycleRegressionTest, SetMetricsWhileHttpScrapeNoDeadlock) {
 #if defined(_WIN32)
   GTEST_SKIP() << "HTTP scrape 用例只在 POSIX 上跑（与 metrics_test 一致）";
 #else
@@ -361,7 +361,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk01SetMetricsWhileHttpScrapeNoDeadlock) {
   std::string http_error;
   ASSERT_TRUE(http.Start(&http_error)) << http_error;
 
-  HangWatchdog watchdog(std::chrono::seconds(30), "T-LK-01: SetMetrics 与 /metrics Render 互等");
+  HangWatchdog watchdog(std::chrono::seconds(30), "SetMetrics 与 /metrics Render 互等");
   std::atomic<int> ok_scrapes{0};
   std::thread scraper([&]() {
     for (int i = 0; i < 100; i++) {
@@ -404,7 +404,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk01SetMetricsWhileHttpScrapeNoDeadlock) {
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #endif
 
-TEST(S4B01LifecycleRegressionTest, Tlk14RepeatedSetMetricsWhileRenderNoDeadlock) {
+TEST(LifecycleRegressionTest, RepeatedSetMetricsWhileRenderNoDeadlock) {
   const int node_port = PickFreePort(29701);
   ASSERT_GT(node_port, 0);
 
@@ -418,7 +418,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk14RepeatedSetMetricsWhileRenderNoDeadlock)
   ASSERT_TRUE(server.Start());
 
   // 一个线程循环 Render，主线程重复 SetMetrics；两线程都必须在 5s 内返回。
-  HangWatchdog watchdog(std::chrono::seconds(20), "T-14: SetMetrics 与 registry.Render 互等");
+  HangWatchdog watchdog(std::chrono::seconds(20), "SetMetrics 与 registry.Render 互等");
   std::atomic<bool> renderer_done{false};
   std::thread renderer([&]() {
     for (int i = 0; i < 200; i++) {
@@ -448,11 +448,11 @@ TEST(S4B01LifecycleRegressionTest, Tlk14RepeatedSetMetricsWhileRenderNoDeadlock)
 // blackhole peer + inflight Propose 时 Shutdown ≤ 2s
 //===----------------------------------------------------------------------===//
 
-TEST(S4B01LifecycleRegressionTest, T11ShutdownWithInflightProposeUnder2s) {
+TEST(LifecycleRegressionTest, ShutdownWithInflightProposeUnder2s) {
 #if defined(_WIN32)
   GTEST_SKIP() << "集群用例只在 POSIX 上跑（与 multi_node_test 一致）";
 #else
-  HangWatchdog watchdog(std::chrono::seconds(45), "T-11: Shutdown 被 inflight Propose 拖住");
+  HangWatchdog watchdog(std::chrono::seconds(45), "Shutdown 被 inflight Propose 拖住");
   Cluster cluster;
   // election_timeout 取 1200ms：CheckQuorum 宽限 3×timeout，给"Shutdown 抢在 leader 退位前"
   // 留出足够窗口（用例真正要覆盖的是 stopping_ 快速失败，不是时钟竞速）。
@@ -512,7 +512,7 @@ TEST(S4B01LifecycleRegressionTest, T11ShutdownWithInflightProposeUnder2s) {
 // 生命周期幂等/不可重入 + Shutdown 后不可重启
 //===----------------------------------------------------------------------===//
 
-TEST(S4B01LifecycleRegressionTest, T12LifecycleIdempotentAndRestartRejected) {
+TEST(LifecycleRegressionTest, LifecycleIdempotentAndRestartRejected) {
   const int port = PickFreePort(30101);
   ASSERT_GT(port, 0);
 
@@ -569,7 +569,7 @@ TEST(S4B01LifecycleRegressionTest, T12LifecycleIdempotentAndRestartRejected) {
 // 并发 Stop/StartRaft 不 terminate；worker 线程内 Shutdown 被拒绝
 //===----------------------------------------------------------------------===//
 
-TEST(S4B01LifecycleRegressionTest, Tlk06ConcurrentStopAndStartRaftNoTerminate) {
+TEST(LifecycleRegressionTest, ConcurrentStopAndStartRaftNoTerminate) {
   const int port = PickFreePort(30701);
   ASSERT_GT(port, 0);
 
@@ -607,7 +607,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk06ConcurrentStopAndStartRaftNoTerminate) {
   SUCCEED();
 }
 
-TEST(S4B01LifecycleRegressionTest, Tlk06ShutdownFromWorkerThreadRejected) {
+TEST(LifecycleRegressionTest, ShutdownFromWorkerThreadRejected) {
   const int port = PickFreePort(30901);
   ASSERT_GT(port, 0);
 
@@ -662,7 +662,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk06ShutdownFromWorkerThreadRejected) {
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #endif
 
-TEST(S4B01LifecycleRegressionTest, C3SetterAfterStartWarnsWithoutChangingBehavior) {
+TEST(LifecycleRegressionTest, SetterAfterStartWarnsWithoutChangingBehavior) {
   const int port = PickFreePort(31101);
   ASSERT_GT(port, 0);
 

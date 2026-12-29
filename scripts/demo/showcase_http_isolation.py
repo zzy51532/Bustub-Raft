@@ -52,7 +52,7 @@ CAVEATS = [
     "Local WSL2 single-host loopback (127.0.0.1); latencies are client-side wall-clock "
     "measurements from a few functional trials, not a throughput ranking.",
     "slow-probe covers blocking and epoll; slow-reader is epoll-only by harness design "
-    "(blocking is the Phase 0 pathology baseline and is not a valid slow-reader target).",
+    "(blocking is the blocking-pathology baseline and is not a valid slow-reader target).",
     "Only fresh evidence from this run directory is aggregated; prior artifacts/http-experiment "
     "numbers are not merged.",
 ]
@@ -477,7 +477,7 @@ def main(argv: list[str]) -> int:
         f"run_dir: {rel(run_dir)}",
         f"slow-probe: harness_exit={runs['slow-probe']['returncode']} passed={probe_s_exit and probe_exit_ok and probe_ok.get('blocking', False) and probe_ok.get('epoll', False)}",
         *probe_txt,
-        "  note: blocking is the Phase 0 control (hold probes starve behind client A); epoll is the isolation target that must answer while A is held.",
+        "  note: blocking is the control (hold probes starve behind client A); epoll is the isolation target that must answer while A is held.",
         f"slow-reader: harness_exit={runs['slow-reader']['returncode']} passed={reader_ok}",
         f"  epoll: trials={rv['trials_valid']}/{rv['trials_total']} passed={rv['trials_passed']}/{rv['trials_total']} hold={rv['hold']['ok']}/{rv['hold']['total']} p50={fmt_num(rv['hold']['latency_ms']['p50'])}ms max={fmt_num(rv['hold']['latency_ms']['max'])}ms recovery={rv['recovery']['ok']}/{rv['recovery']['total']}",
         f"         readers: sent={rr['sent']} closed_by_peer={rr['closed_by_peer']} released={rr['released_after_timeout']} truncated={rr['truncated']} complete_blob={rr['blob_body_complete']} bytes_median={rr['bytes_received_median']}",

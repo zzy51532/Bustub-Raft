@@ -86,7 +86,7 @@ constexpr const char *kChildScenarioEnv = "BUSTUB_INSTALL_ATOMICITY_SCENARIO";
 constexpr const char *kChildWorkDirEnv = "BUSTUB_INSTALL_ATOMICITY_WORK_DIR";
 constexpr const char *kChildTestFilter = "InstallAtomicityTest.ChildCrashWorkload";
 constexpr const char *kWindowsSkipNote =
-    "Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异，软失败/fence 语义仍覆盖";
+    "Windows：真崩用例需要 POSIX fork/exec harness；软失败/fence 语义仍覆盖";
 constexpr std::size_t kChunkBytes = 8;  // 小块传输，保证多块且能落在"中途"窗口
 
 auto GetEnv(const char *name) -> std::string {

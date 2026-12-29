@@ -281,7 +281,7 @@ TEST(ChunkedSnapshotTest, AdoptFailureCarriesFollowerCurrentTerm) {
   SnapshotChunkReply reply;
   ASSERT_TRUE(node.transport->InstallSnapshotChunk(0, request, &reply));
   EXPECT_FALSE(reply.success);
-  EXPECT_EQ(reply.term, 5) << "adopt 失败必须带出 follower 的真实 term（B4 残留：旧实现回 0）";
+  EXPECT_EQ(reply.term, 5) << "adopt 失败必须带出 follower 的真实 term（旧实现回 0）";
   EXPECT_EQ(node.store->LatestIndex(), 0);
   EXPECT_EQ(node.server->LogSize(), 0);
 }
@@ -295,11 +295,11 @@ TEST(ChunkedSnapshotTest, RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart
   SnapshotChunkReply reply;
   (void)SendChunks(node.transport.get(), bad_state, 5, 1, 8, &reply);
   EXPECT_FALSE(reply.success) << "restore 失败必须让 leader 重试";
-  EXPECT_EQ(node.store->LatestIndex(), 0) << "R-SNAP-04：restore 失败绝不能 publish 快照";
+  EXPECT_EQ(node.store->LatestIndex(), 0) << "restore 失败绝不能 publish 快照";
   EXPECT_EQ(node.server->SnapshotIndex(), 0);
   EXPECT_EQ(node.server->LogSize(), 0);
   EXPECT_TRUE(node.kv->Data().empty());
-  EXPECT_GE(node.server->PersistErrors(), 1) << "R-SNAP-08：install 失败要计数";
+  EXPECT_GE(node.server->PersistErrors(), 1) << "install 失败要计数";
 
   node.ResetServer();
   node.transport.reset();
@@ -375,7 +375,7 @@ TEST(ChunkedSnapshotTest, AdoptLeaderCalledOncePerInstallStage) {
     offset += size;
   }
   EXPECT_TRUE(last.installed);
-  EXPECT_EQ(adopt_calls, 1) << "R-SNAP-02：同 term 的多块安装只能 adopt 一次（每块 fsync 会放大 ACK 延迟）";
+  EXPECT_EQ(adopt_calls, 1) << "同 term 的多块安装只能 adopt 一次（每块 fsync 会放大 ACK 延迟）";
   EXPECT_EQ(install_base_calls, 1);
   EXPECT_EQ(store.LatestIndex(), 2);
   EXPECT_EQ(service.Index(), 2);

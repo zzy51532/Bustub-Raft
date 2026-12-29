@@ -228,7 +228,7 @@ TEST(QueryReadIndexTest, QueryReplyExposesReadIndex) {
   EXPECT_TRUE(reply.found);
   EXPECT_EQ(reply.value, "1");
   // 修复前 read_index 保持默认 -1；修复后 == 本次确认的读点（commit_index）。
-  EXPECT_GT(reply.read_index, 0) << "G11：QueryReply.read_index 必须回填（否则客户端两步 follower 读退化为陈旧读）";
+  EXPECT_GT(reply.read_index, 0) << "QueryReply.read_index 必须回填（否则客户端两步 follower 读退化为陈旧读）";
   EXPECT_EQ(reply.read_index, commit_index) << "读点应等于多数派确认之后重新读取的 commit_index";
 
   // 线性一致读的单调性：再提交一条后读点不得回退。
@@ -287,7 +287,7 @@ TEST(QueryReadIndexTest, LeaderReadIndexRequestCarriesReadIndex) {
   const auto reply = service.Handle(index_request);
 
   ASSERT_TRUE(reply.success) << reply.error;
-  EXPECT_GT(reply.read_index, 0U) << "两步读第 1 步必须拿到正读点（G11 修复后）";
+  EXPECT_GT(reply.read_index, 0U) << "两步读第 1 步必须拿到正读点";
   EXPECT_EQ(static_cast<int>(reply.read_index), node.server->CommitIndex());
   EXPECT_GE(node.server->LastApplied(), static_cast<int>(reply.read_index)) << "读点必须已被状态机追上";
 }
@@ -361,7 +361,7 @@ TEST(QueryReadIndexTest, FollowerTwoStepReadWaitsForLeaderReadIndex) {
   stale_read.min_apply_index = 0;
   const auto stale = follower_service.Handle(stale_read);
   ASSERT_TRUE(stale.success) << stale.error;
-  EXPECT_TRUE(stale.stale) << "min_apply_index=0 的 follower 读必须标记 stale（G11 退化形态）";
+  EXPECT_TRUE(stale.stale) << "min_apply_index=0 的 follower 读必须标记 stale";
   EXPECT_EQ(stale.read_index, 0U) << "没有读点时不得回填伪读点";
 }
 

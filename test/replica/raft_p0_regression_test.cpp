@@ -768,7 +768,7 @@ TEST(RaftP0RegressionTest, ConcurrentSnapshotMatchesNonIdempotentState) {
     ASSERT_TRUE(restored.Restore(state.data(), state.size()));
     EXPECT_EQ(restored.Counter(), stored_index)
         << "round " << round << "：快照内容（计数器=" << restored.Counter() << "）与标号（" << stored_index
-        << "）不一致 —— TakeSnapshot 没有和 apply 串行（R-SNAP-10）";
+        << "）不一致 —— TakeSnapshot 没有和 apply 串行";
     EXPECT_EQ(server.SnapshotIndex(), stored_index);
   }
 
@@ -809,15 +809,15 @@ TEST(RaftP0RegressionTest, SingleNodeCommitRequiresFsync) {
   server.StartRaft();
   ASSERT_TRUE(WaitUntil([&server] { return server.GetRole() == Role::LEADER; }, 5000));
   ASSERT_TRUE(WaitUntil([&server] { return server.CurrentTermCommitted(); }, 5000))
-      << "no-op 落盘成功后必须能提交（R-INV-09：self 进度用 persisted_index_）";
+      << "no-op 落盘成功后必须能提交（self 进度用 persisted_index_）";
 
   const int committed_before = server.CommitIndex();
   const int log_before = server.LogSize();
   const auto reply = server.Propose("not-durable", 1);
   EXPECT_FALSE(reply.success) << "WAL fsync 失败时 Propose 不能返回成功";
-  EXPECT_EQ(server.CommitIndex(), committed_before) << "未持久化条目不得推进 commit（R-INV-09）";
+  EXPECT_EQ(server.CommitIndex(), committed_before) << "未持久化条目不得推进 commit";
   EXPECT_EQ(server.LastApplied(), committed_before);
-  EXPECT_EQ(server.LogSize(), log_before) << "R-INV-06：WAL 失败后内存日志必须回滚";
+  EXPECT_EQ(server.LogSize(), log_before) << "WAL 失败后内存日志必须回滚";
   EXPECT_EQ(server.PersistErrors(), 1);
   server.Shutdown();
 }

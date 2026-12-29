@@ -93,7 +93,7 @@ constexpr const char *kChildScenarioEnv = "BUSTUB_CRASH_POINTS_SCENARIO";
 constexpr const char *kChildWorkDirEnv = "BUSTUB_CRASH_POINTS_WORK_DIR";
 constexpr const char *kChildTestFilter = "CrashPointsTest.ChildCrashWorkload";
 constexpr const char *kWindowsSkipNote =
-    "Windows：真崩用例需要 POSIX fork/exec harness；按 doc33 §5.3 登记平台差异（非崩溃负向用例仍执行）";
+    "Windows：真崩用例需要 POSIX fork/exec harness；非崩溃负向用例仍执行";
 constexpr std::size_t kChunkBytes = 8;  // 小块传输，保证 v2 安装有多块且能落在"中途"窗口
 
 // ── 小工具 ───────────────────────────────────────────────────────────────────
@@ -886,7 +886,7 @@ auto RunCrashChild(CrashHarness *harness, CrashPointId point, const std::string 
   const bool crashed = harness->RunAndValidate(spec, result);
   EXPECT_TRUE(crashed) << "子进程必须真崩在 " << CrashPointName(point) << "\n" << result->Describe();
   EXPECT_TRUE(result->Crashed(CrashAction::kExit)) << result->Describe();
-  EXPECT_EQ(result->exit_code, kCrashExitCode) << "doc34 §1.3：崩溃 = _exit(9)，不是普通失败退出";
+  EXPECT_EQ(result->exit_code, kCrashExitCode) << "崩溃 = _exit(9)，不是普通失败退出";
   EXPECT_NE(result->stderr_tail.find(std::string("[crash-point] hit ") + CrashPointName(point)), std::string::npos)
       << "父用例必须能证明「真崩在指定点」，而不是碰巧退出码 9\n"
       << result->Describe();
@@ -1308,7 +1308,7 @@ TEST(CrashPointsTest, S5_CrashMidWalTruncationEitherRecoversOrRefuses) {
   const bool recovered = BuildRecoveredMatrixRig(dir, &rig);
   if (!recovered) {
     EXPECT_FALSE(rig.Error().empty()) << "S-5：拒绝启动必须带原因";
-    GTEST_SKIP() << "S-5：本实现选择 fail-fast（doc34 允许）：" << rig.Error();
+    GTEST_SKIP() << "S-5：本实现选择 fail-fast：" << rig.Error();
   }
   EXPECT_EQ(rig.Store().LatestIndex(), 4) << "S-5：publish 已落盘（快照 4）";
   EXPECT_EQ(rig.Node().SnapshotBaseIndex(), 4);
@@ -1599,7 +1599,7 @@ TEST(CrashPointsTest, A4_SingleNodeCrashAfterAckKeepsAckedWrite) {
   rig.StartRaft();
   ASSERT_TRUE(rig.WaitLeaderCommitted(8000));
   ASSERT_TRUE(rig.WaitApplied(3, 8000)) << "A-4：重新当选后必须把已提交前缀重新 apply";
-  EXPECT_EQ(rig.Kv().Get("ack"), "1") << "A-4（P0）：已 ACK 的写在崩溃恢复后必须可读";
+  EXPECT_EQ(rig.Kv().Get("ack"), "1") << "A-4：已 ACK 的写在崩溃恢复后必须可读";
   EXPECT_EQ(rig.Kv().Get("crash"), "2") << "A-4：崩溃瞬间已持久+已 apply 的写也不丢";
 }
 
@@ -1621,7 +1621,7 @@ constexpr PointStatus kPointStatus[] = {
     {CrashPointId::kP3, "P3_CrashProposeAfterFsyncBeforePersistedIndexKeepsRecord", true, ""},
     {CrashPointId::kP4, "P4_CrashProposeDuringReplicationDoesNotViolateLeaderCompleteness", false,
      "无 ReplicateOnce 锁内探针；崩溃后磁盘状态与 P-3 等价（commit/persisted 不持久化），"
-     "用例在 P-3 边界真崩 + 恢复断言等价覆盖（集群级由 C6 补）"},
+     "用例在 P-3 边界真崩 + 恢复断言等价覆盖（集群级另行覆盖）"},
     {CrashPointId::kP5, "P5_CrashLeaderAfterCommitBeforeApplyRecoversViaNewTerm", false,
      "无 AdvanceCommit→ApplyCommitted 之间探针；commit 不持久化，磁盘状态与 P-3 等价；"
      "用例在 P-3 边界真崩后重新当选，断言新 term 重新推进并 apply"},

@@ -1661,9 +1661,9 @@ def build_report(
         if fw_pool is not None and st_pool is not None:
             add(
                 f"2. **尾部位置**：epoll C=64 合并样本首次突发 p99={fmt_num(fw_pool, 3)} ms、稳态 p99={fmt_num(st_pool, 3)} ms，"
-                "与 phase 1 将慢请求集中在 `seq<C` 的诊断方向一致（见 `loadgen_*_C64_epoll_t*.csv` 的首行 seq 分布原始数据）。"
+                "与 epoll 后端将慢请求集中在 `seq<C` 的诊断方向一致（见 `loadgen_*_C64_epoll_t*.csv` 的首行 seq 分布原始数据）。"
                 if fw_pool > st_pool * 2
-                else f"2. **尾部位置**：本次 epoll C=64 合并首次突发 p99={fmt_num(fw_pool, 3)} ms、稳态 p99={fmt_num(st_pool, 3)} ms，未显示首次突发显著主导，不能照搬 phase 1 的首次突发归因。"
+                else f"2. **尾部位置**：本次 epoll C=64 合并首次突发 p99={fmt_num(fw_pool, 3)} ms、稳态 p99={fmt_num(st_pool, 3)} ms，未显示首次突发显著主导，不能照搬 epoll 后端的首次突发归因。"
             )
         add(
             "3. **仍不能唯一归因于服务端 epoll 实现**：本实验去掉的是 Python 客户端，但仍保留同一台 WSL2 主机、同一回环、"

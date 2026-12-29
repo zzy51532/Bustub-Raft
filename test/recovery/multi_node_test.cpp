@@ -468,7 +468,7 @@ TEST(MultiNodeTest, LeaseRejectsUnsafeConfig) {
   server.SetLeaseReadEnabled(true);
   for (int i = 0; i < 5; i++) {
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    EXPECT_FALSE(server.LeaseValid()) << "R-INV-14：非法 lease 配置不能被当作有效（第 " << i << " 次检查）";
+    EXPECT_FALSE(server.LeaseValid()) << "非法 lease 配置不能被当作有效（第 " << i << " 次检查）";
   }
 
   // 合法配置：425ms < 2000ms 选举超时 → 允许开启，并在下一轮心跳续约后生效。
@@ -476,7 +476,7 @@ TEST(MultiNodeTest, LeaseRejectsUnsafeConfig) {
   server.SetElectionTimeoutMs(2000);
   server.SetLeaseReadEnabled(true);
   EXPECT_TRUE(WaitUntil([&server] { return server.LeaseValid(); }, 3000))
-      << "合法 lease 配置开启后应生效（R-INV-14 准入校验不能误杀安全配置）";
+      << "合法 lease 配置开启后应生效（准入校验不能误杀安全配置）";
   server.StopRaft();
 }
 
@@ -557,12 +557,12 @@ TEST(MultiNodeTest, ReadIndexRequiresCurrentTermAck) {
   // 旧回包不是"承认本任期领导权"；真实 ack 只有自己 + peer 4 = 2 < quorum(3) → 读必须失败。
   peers.SetMode(ForgingPeers::kStaleTerm);
   const auto stale = server.Query(query);
-  EXPECT_FALSE(stale.success) << "R-INV-11：旧 term 的回包不能计入 ReadIndex 多数派确认";
+  EXPECT_FALSE(stale.success) << "旧 term 的回包不能计入 ReadIndex 多数派确认";
 
   // 场景 2：peer 1..3 回同 term 但 success=false。follower 没有接受心跳，同样不算确认。
   peers.SetMode(ForgingPeers::kSameTermFailure);
   const auto failed = server.Query(query);
-  EXPECT_FALSE(failed.success) << "R-INV-11：success=false 的回包不能计入 ReadIndex 多数派确认";
+  EXPECT_FALSE(failed.success) << "success=false 的回包不能计入 ReadIndex 多数派确认";
 
   // 恢复真实回包后应能再次读成功（失败不是因为 stop/leader 丢失）。
   peers.SetMode(ForgingPeers::kNormal);

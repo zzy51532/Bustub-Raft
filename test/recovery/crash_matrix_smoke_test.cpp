@@ -66,7 +66,7 @@ constexpr const char *kChildScenarioEnv = "BUSTUB_CRASH_SCENARIO";
 constexpr const char *kChildWorkDirEnv = "BUSTUB_CRASH_WORK_DIR";
 constexpr const char *kChildTestFilter = "CrashMatrixSmokeTest.ChildCrashWorkload";
 constexpr const char *kWindowsSkipNote =
-    "Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异";
+    "Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）";
 
 // ── 子进程场景名（与 ChildCrashWorkload 内的分支一一对应）────────────────────
 constexpr const char *kScenarioWalFsyncBefore = "wal_fsync_before";
@@ -217,7 +217,7 @@ TEST(CrashMatrixSmokeTest, ChildCrashWorkload) {
 // ─────────────────────────────────────────────────────────────────────────────
 TEST(CrashMatrixSmokeTest, CrashPointRegistryMatchesCrashMatrix) {
   const auto &all = AllCrashPoints();
-  ASSERT_EQ(all.size(), 28U) << "docs/整合/34：P6+F6+S5+I7+A4 = 28 个崩溃点";
+  ASSERT_EQ(all.size(), 28U) << "P/F/S/I/A 五类共 28 个崩溃点（6+6+5+7+4）";
 
   std::vector<std::string> names;
   std::size_t category_counts[5] = {0, 0, 0, 0, 0};  // P/F/S/I/A
