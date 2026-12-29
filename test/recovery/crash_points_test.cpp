@@ -6,74 +6,16 @@
 //
 // Identification: test/recovery/crash_points_test.cpp
 //
-// 方向一 C5（docs/整合/33 W5 / docs/整合/34 §2–§6、§10.1）：P/F/S/I/A 共 28 个崩溃点的
-// **统一真崩矩阵**。每个崩溃点一个 TEST：`fork` + `execv` 同一测试二进制、在钩子处
-// `_exit(9)`（跳过全部析构/close/flush，等价 kill -9 / 掉电），父进程用同一工作目录
-// "重启恢复"并按 doc34 的"期望恢复状态"逐条断言。**不存在"子进程没崩却算通过"**：
-// CrashHarness::RunAndValidate 校验"确实按 kExit 退出码 9 终止"，父用例另断言 stderr
-// 命中 `[crash-point] hit <POINT>`；`ChildCrashWorkload` 若跑完未崩会直接 FAIL。
+// P/F/S/I/A 共 28 个崩溃点：25 个直接真崩 + 3 个等价覆盖，每个点一个 TEST。
+// 等价覆盖为 P-4/P-5/F-5（内存态不持久化，崩溃后磁盘状态分别等价于 P-3/F-3；逐点论证见 docs/整合/34 §13.3）。
 //
-// ── 28 点 × 测试名 × 真崩状态（本文件即 doc34 §7 覆盖表的可执行版本）───────────────
+// 机制：fork + execv 同一测试二进制，在钩子处 _exit(9)（跳过析构/close/flush，等价 kill -9/掉电）；
+// CrashHarness::RunAndValidate 必须确认子进程以退出码 9 结束且 stderr 命中 `[crash-point] hit <POINT>`；
+// 父进程用同一工作目录重启并按期望恢复状态断言；子进程跑完未崩会 FAIL，禁止“假绿”。
 //
-// | 区 | 点   | 本文件用例（真崩边界）                                              |
-// |----|------|----------------------------------------------------------------------|
-// | P  | P-1  | CrashProposeBeforeWalAppendLosesOnlyThatRecord（before_wal_append）  |
-// | P  | P-2  | CrashProposeMidGroupCommitKeepsPriorRecords（WalWriter IO 线程）     |
-// | P  | P-3  | CrashProposeAfterFsyncBeforePersistedIndexKeepsRecord（after_wal）   |
-// | P  | P-4  | CrashProposeDuringReplicationDoesNotViolateLeaderCompleteness（等价） |
-// | P  | P-5  | CrashLeaderAfterCommitBeforeApplyRecoversViaNewTerm（等价）          |
-// | P  | P-6  | CrashAfterApplyBeforeAckIsIdempotentOnRetry（after_apply_before_reply）|
-// | F  | F-1  | CrashFollowerBeforeWalAppendDoesNotAck（follower_before_wal_write）  |
-// | F  | F-2  | CrashFollowerMidRewindKeepsCommittedPrefix（follower_after_rewind）  |
-// | F  | F-3  | CrashFollowerAfterFsyncBeforeAckIsIdempotent（follower_after_fsync）|
-// | F  | F-4  | CrashFollowerAfterAckLostDoesNotDuplicate（下一次入站的 F-1 边界）   |
-// | F  | F-5  | CrashFollowerAfterLeaderCommitBeforeApplyRecovers（等价）            |
-// | F  | F-6  | CrashAfterSameTermStepDownKeepsFollowerDefaults（同 term 降级后 F-1）|
-// | S  | S-1  | CrashDuringSnapshotSerializeKeepsOldGenerationUsable                |
-// | S  | S-2  | CrashDuringSnapshotPublishIgnoresHalfGeneration                    |
-// | S  | S-3  | CrashAfterPublishBeforeGcUsesNewGeneration                          |
-// | S  | S-4  | CrashBetweenSnapshotPublishAndWalCompaction                         |
-// | S  | S-5  | CrashMidWalTruncationEitherRecoversOrRefuses                        |
-// | I  | I-1  | CrashDuringStagingLeavesLocalLogIntact                              |
-// | I  | I-2  | CrashAfterStagingCompleteBeforeRestoreKeepsLocalLog                 |
-// | I  | I-3  | CrashAfterRestoreBeforePublishDiscardsInMemoryState                 |
-// | I  | I-4  | CrashAfterPublishBeforeInstallBaseRecoversConsistently              |
-// | I  | I-5  | CrashMidWalResetDuringInstallBaseRecoversConsistently               |
-// | I  | I-6  | CrashAfterInstallBaseBeforeReplyIsIdempotent                        |
-// | I  | I-7  | CrashV1InstallAfterResetBeforeWalReset                              |
-// | A  | A-1  | CrashMidApplyBatchConvergesToExactlyOnce（mid_apply_batch）          |
-// | A  | A-2  | CrashAfterApplyBeforeLastAppliedKeepsExactlyOnce（after_apply_before_last_applied）|
-// | A  | A-3  | CrashAfterApplyBeforeAckIsIdempotentOnRetry（after_apply_before_reply）|
-// | A  | A-4  | ClusterKeepsAllAckedWritesAcrossPointCrashes（ACK 后下一指令边界）    |
-//
-// ── 无法真崩的 3 个点（doc34 §7 允许"等价覆盖 + 说明为什么不需要真崩"）────────────
-//   本轮不新增生产探针（不改 `src/**`），以下 3 点在现有指令边界上**没有探针**，
-//   但它们的"崩溃后磁盘状态"与一个已真崩点**逐字节等价**（恢复只信任磁盘）：
-//   - P-4（ReplicateOnce 已发部分 follower、未 commit）：commit/persisted/match 全是内存态，
-//     崩溃后磁盘 = P-3 状态（该条已 fsync）。用例在 P-3 边界真崩并断言"该条在、未提交未 apply"。
-//   - P-5（AdvanceCommitLocked 已推进、ApplyCommitted 未完成）：commit 不持久化，磁盘 = P-3；
-//     用例在 P-3 边界真崩后重新当选，断言"新 term 重新提交后 apply"。
-//   - F-5（按 leader_commit 推进 commit、apply 未完成）：commit/last_applied 不持久化，
-//     磁盘 = F-3 状态；用例在 F-3 边界真崩后由 leader 重新告知 commit，断言"重放后才可见"。
-//   三个用例的名字/注释/断言都显式写了这一点；若将来补 ReplicateOnce/AdvanceCommit 锁内探针，
-//   只需把用例改为对应新探针即可。
-//
-// ── 负向用例（C7 要求的 reject / gap / term）──────────────────────────────────
-//   - RejectsInvalidCrashPointAndActionConfiguration：点号/动作非法必须被拒绝（不静默当默认值）；
-//   - CrashHarnessRejectsChildThatDidNotCrash：子进程"没崩"时 harness 必须判失败（禁止假绿）；
-//   - RecoveryFencesOnWalSegmentGap：WAL 段链空洞 → `RecoverFromWal` 必须 FENCE（wal_fence/hole）；
-//   - RecoveryFencesOnWalTermRegression：WAL 尾部 term 回退 → 必须 FENCE（term_fence）。
-//
-// ── 平台 ─────────────────────────────────────────────────────────────────────
-//   `fork`+`_exit` 仅 POSIX；Windows 上真崩用例 GTEST_SKIP 并在报告登记（doc33 §5.3）。
-//   Windows 上**非崩溃**负向用例（点号解析、gap/term FENCE）仍照常执行。
-//
-// ── 边界（诚实声明）─────────────────────────────────────────────────────────
-//   - 生产代码零改动：本文件只消费 C2/C3/C4/C5 已交付的探针（RaftTestHooks 默认 nullptr /
-//     SnapshotContext::test_stage / SnapshotStore::SetTestStageHook / WalLog::SetTestResetHook /
-//     WalWriter::SetIoTestHook），不 include crash_point.h 到 `src/**`，不改 wire/disk/61 API/CMake。
-//   - S/I 类场景与 C4 的 `snapshot_atomicity_test` / `install_atomicity_test` 使用同一套探针；
-//     本文件是"28 点 × 一句断言"的矩阵视图（C4 文件保留更细的发布顺序/失败语义用例）。
+// 负向用例：非法点号/动作拒绝、子进程未崩判失败、WAL 段链空洞/term 回退 FENCE。
+// 平台：真崩用例仅 POSIX；Windows 上 GTEST_SKIP，非崩溃负向用例照常执行。
+// 28 点完整表见 docs/整合/34 §7 汇总与 §13.2 测试名映射，以及下文 kPointStatus；S/I 场景与 snapshot/install 原子性测试共用钩子。
 //
 //===----------------------------------------------------------------------===//
 
@@ -1636,11 +1578,10 @@ TEST(CrashPointsTest, A3_CrashAfterApplyBeforeAckIsIdempotentOnRetry) {
 
 // A-4（P0 红线）：已 ACK 的写在崩溃恢复后必须可读。
 //
-// 本用例不是“任意时刻/全集群”的穷举：它在单个 NodeRig 上，第一条 Propose 已返回
-// success（客户端拿到 ACK），然后在第二次 Propose 的 `after_apply_before_ack` 指令边界
-// 真崩（= ACK 之后最近的进程内指令边界）。测试名沿用历史命名，实际只覆盖上述单一
-// 节点、单一边界的真崩。
-TEST(CrashPointsTest, A4_ClusterKeepsAllAckedWritesAcrossPointCrashes) {
+// 测试覆盖：单个 NodeRig 上，第一条 Propose 已返回 success（客户端拿到 ACK），
+// 然后在第二次 Propose 的 `after_apply_before_ack` 指令边界真崩（= ACK 之后最近的
+// 进程内指令边界）。测试名按实际覆盖范围限定为单节点、单一边界。
+TEST(CrashPointsTest, A4_SingleNodeCrashAfterAckKeepsAckedWrite) {
   CrashHarness harness;
   if (!harness.Supported()) {
     GTEST_SKIP() << kWindowsSkipNote;
@@ -1712,7 +1653,7 @@ constexpr PointStatus kPointStatus[] = {
     {CrashPointId::kA1, "A1_CrashMidApplyBatchConvergesToExactlyOnce", true, ""},
     {CrashPointId::kA2, "A2_CrashAfterApplyBeforeLastAppliedKeepsExactlyOnce", true, ""},
     {CrashPointId::kA3, "A3_CrashAfterApplyBeforeAckIsIdempotentOnRetry", true, ""},
-    {CrashPointId::kA4, "A4_ClusterKeepsAllAckedWritesAcrossPointCrashes", true, ""},
+    {CrashPointId::kA4, "A4_SingleNodeCrashAfterAckKeepsAckedWrite", true, ""},
 };
 
 /** 覆盖登记表的自校验：28 点、五类数量、真崩/等价声明完整、点号解析可逆。 */
