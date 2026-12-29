@@ -32,6 +32,9 @@ namespace bustub::replication {
 
 auto RaftNode::MembershipReadPathValid(int term, int read_index, int config_revision) -> bool {
   std::scoped_lock lock(latch_);
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return false;
+  }
   if (!HasStableSimpleConfigLocked() || !latest_config_.IsVoter(node_id_) ||
       latest_config_.revision != config_revision) {
     return false;
@@ -43,7 +46,7 @@ auto RaftNode::MembershipReadPathValid(int term, int read_index, int config_revi
 auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
   QueryReply reply;
   // 方向一 C3/C4：安装失败已 fence（内存状态机可能已是新快照、base 未推进）；失败保持 read_index=-1。
-  if (install_fenced_.load(std::memory_order_acquire)) {
+  if (install_fenced_.load(std::memory_order_acquire) || membership_fenced_.load(std::memory_order_acquire)) {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
     reply.leader_id = raft_state_.LeaderId();
@@ -68,6 +71,9 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
     reply.leader_id = raft_state_.LeaderId();
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      return reply;
+    }
     if (IsRetiredLocked()) {
       // M3: retired nodes serve no reads and do not bump their term for clients.
       return reply;
@@ -130,6 +136,11 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
       if (heartbeat_reply.term > term) {
         // 有更高任期：立即退位，读失败。
         std::scoped_lock lock(latch_);
+        if (membership_fenced_.load(std::memory_order_acquire)) {
+          reply.term = raft_state_.CurrentTerm();
+          reply.leader_id = raft_state_.LeaderId();
+          return reply;
+        }
         if (raft_state_.CurrentTerm() < heartbeat_reply.term) {
           // P0-1：统一降级（清票 + 失效 lease + 清 current_term_committed_ + 落盘）。
           (void)StepDownLocked(heartbeat_reply.term, -1);
@@ -150,6 +161,11 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
     }
     // R-INV-15：quorum 判据统一走 helper（角色/term 在 helper 内复核）。
     std::scoped_lock lock(latch_);
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      reply.term = raft_state_.CurrentTerm();
+      reply.leader_id = raft_state_.LeaderId();
+      return reply;
+    }
     if (!QuorumAckedInCurrentTermLocked(term, acked) || !current_term_committed_) {
       reply.term = raft_state_.CurrentTerm();
       reply.leader_id = raft_state_.LeaderId();
@@ -159,7 +175,8 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
   } else if (lease_fast) {
     // lease 在读开始后可能刚好过期/被更高 term 打断：重新确认（同一条 LeaseValidLocked 判据）。
     std::scoped_lock lock(latch_);
-    if (raft_state_.CurrentTerm() != term || !LeaseValidLocked()) {
+    if (membership_fenced_.load(std::memory_order_acquire) || raft_state_.CurrentTerm() != term ||
+        !LeaseValidLocked()) {
       reply.term = raft_state_.CurrentTerm();
       reply.leader_id = raft_state_.LeaderId();
       return reply;
@@ -169,17 +186,25 @@ auto RaftNode::Query(const QueryRequest &request) -> QueryReply {
 
   // ReadIndex 等待状态机应用到读点；停机中直接退出等待。
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(2000);
-  while (!(deps_.stopping != nullptr && deps_.stopping->load()) && std::chrono::steady_clock::now() < deadline) {
+  while (!(deps_.stopping != nullptr && deps_.stopping->load()) &&
+         !membership_fenced_.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < deadline) {
     if (LastApplied() >= read_index) {
       break;
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
-  if ((deps_.stopping != nullptr && deps_.stopping->load()) || LastApplied() < read_index) {
+  if ((deps_.stopping != nullptr && deps_.stopping->load()) || membership_fenced_.load(std::memory_order_acquire) ||
+      LastApplied() < read_index) {
     return reply;  // 超时/停机：宁可失败也不返回可能过期的值
   }
   // M2: the config must still be the same stable simple config and the read point applied by this leader.
   if (membership_mode && !MembershipReadPathValid(term, read_index, config_revision)) {
+    std::scoped_lock lock(latch_);
+    reply.term = raft_state_.CurrentTerm();
+    reply.leader_id = raft_state_.LeaderId();
+    return reply;
+  }
+  if (membership_fenced_.load(std::memory_order_acquire)) {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
     reply.leader_id = raft_state_.LeaderId();

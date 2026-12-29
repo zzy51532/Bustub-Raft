@@ -208,6 +208,25 @@ auto RaftNode::AppliedConfigBytes() -> std::vector<char> {
   return BytesOf(EncodeMembershipConfig(applied_config_));
 }
 
+auto RaftNode::MembershipFenced() const -> bool {
+  return membership_fenced_.load(std::memory_order_acquire);
+}
+
+auto RaftNode::MembershipFenceReason() -> std::string {
+  std::scoped_lock lock(latch_);
+  return membership_fence_reason_;
+}
+
+auto RaftNode::CommittedConfigScanned() -> int {
+  std::scoped_lock lock(latch_);
+  return committed_scanned_;
+}
+
+auto RaftNode::AppliedConfigScanned() -> int {
+  std::scoped_lock lock(latch_);
+  return applied_scanned_;
+}
+
 auto RaftNode::VoterIdsLocked() const -> std::vector<int> {
   if (!membership_enabled_) {
     std::vector<int> ids;
@@ -246,6 +265,9 @@ auto RaftNode::IsMemberLocked(int id) const -> bool {
 }
 
 auto RaftNode::CanCampaignLocked() const -> bool {
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return false;
+  }
   if (!membership_enabled_) {
     return true;
   }
@@ -253,6 +275,9 @@ auto RaftNode::CanCampaignLocked() const -> bool {
 }
 
 auto RaftNode::EligibleVoterForRequestLocked(int candidate_id) const -> bool {
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return false;
+  }
   if (!membership_enabled_) {
     return true;
   }
@@ -441,16 +466,44 @@ auto RaftNode::BuildPeerProgressLocked(const MembershipMember &member, std::chro
 // 三态配置推进（调用方持 latch_）
 //===----------------------------------------------------------------------===//
 
+void RaftNode::FenceMembershipLocked(const std::string &reason) {
+  // 调用方持有 latch_：另一个写入者不可能在这里并发置位 / 改写原因。
+  if (membership_fenced_.load(std::memory_order_relaxed)) {
+    return;
+  }
+  membership_fence_reason_ = reason;
+  membership_fenced_.store(true, std::memory_order_release);
+  // 同时置位安装 fence：SQL 入口、快照服务与 v1 安装等既有拒绝路径只检查它。
+  // 若安装 fence 已先置位，保留它的第一条原因（不覆盖）。
+  if (!install_fenced_.load(std::memory_order_acquire)) {
+    install_fence_reason_ = reason;
+    install_fenced_.store(true, std::memory_order_release);
+  }
+  // 立即退出 leader / candidate；follower 保留已知 leader 供诊断，但已不能服务。
+  if (raft_state_.RoleValue() == Role::LEADER || raft_state_.RoleValue() == Role::CANDIDATE) {
+    BecomeFollowerLocked(-1);
+  }
+  InvalidateLeaseLocked();
+  current_term_committed_ = false;
+  Logger::Event(LogLevel::kError, "membership_fenced", {{"reason", reason}});
+}
+
 auto RaftNode::RebuildLatestConfigLocked() -> bool {
   if (!membership_enabled_) {
     return true;
+  }
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return false;
   }
   const MembershipConfig previous = latest_config_;
   MembershipConfig cursor = committed_config_;
   const int last = log_.LastIndex();
   for (int index = commit_index_ + 1; index <= last; ++index) {
     if (!log_.HasEntry(index)) {
-      break;
+      Logger::Event(LogLevel::kError, "membership_config_invalid",
+                    {{"index", std::to_string(index)}, {"error", "log entry missing"}});
+      FenceMembershipLocked("latest config invalid at index " + std::to_string(index) + ": log entry missing");
+      return false;
     }
     const auto &entry = log_.EntryAt(index);
     if (!IsMembershipEntryPayload(entry.payload)) {
@@ -463,6 +516,7 @@ auto RaftNode::RebuildLatestConfigLocked() -> bool {
         !AdvanceMembershipConfig(cursor, candidate, index, entry.term, &next, &error)) {
       Logger::Event(LogLevel::kError, "membership_config_invalid",
                     {{"index", std::to_string(index)}, {"error", error}});
+      FenceMembershipLocked("latest config invalid at index " + std::to_string(index) + ": " + error);
       return false;
     }
     if (candidate.IsMember(node_id_)) {
@@ -487,16 +541,22 @@ auto RaftNode::RebuildLatestConfigLocked() -> bool {
   return true;
 }
 
-void RaftNode::SyncCommittedConfigLocked() {
+auto RaftNode::SyncCommittedConfigLocked() -> bool {
   if (!membership_enabled_) {
-    return;
+    return true;
+  }
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return false;
   }
   const MembershipConfig previous = committed_config_;
   MembershipConfig cursor = committed_config_;
   const int target = std::min(commit_index_, log_.LastIndex());
   for (int index = committed_scanned_ + 1; index <= target; ++index) {
     if (!log_.HasEntry(index)) {
-      break;
+      Logger::Event(LogLevel::kError, "membership_commit_invalid",
+                    {{"index", std::to_string(index)}, {"error", "log entry missing"}});
+      FenceMembershipLocked("committed config invalid at index " + std::to_string(index) + ": log entry missing");
+      return false;
     }
     const auto &entry = log_.EntryAt(index);
     if (!IsMembershipEntryPayload(entry.payload)) {
@@ -509,10 +569,13 @@ void RaftNode::SyncCommittedConfigLocked() {
         !AdvanceMembershipConfig(cursor, candidate, index, entry.term, &next, &error)) {
       Logger::Event(LogLevel::kError, "membership_commit_invalid",
                     {{"index", std::to_string(index)}, {"error", error}});
-      break;
+      FenceMembershipLocked("committed config invalid at index " + std::to_string(index) + ": " + error);
+      return false;
     }
     cursor = std::move(next);
   }
+  // 只有整条 [committed_scanned_+1, target] 链都有效才提交进度；失败时上面已返回，
+  // 不会把扫描水位推过非法条目（旧的 break + 无条件覆盖正是 fail-open 点）。
   committed_config_ = std::move(cursor);
   committed_scanned_ = std::max(committed_scanned_, target);
   if (committed_config_.revision != previous.revision || committed_config_.index != previous.index ||
@@ -530,17 +593,22 @@ void RaftNode::SyncCommittedConfigLocked() {
     Logger::Event(LogLevel::kInfo, "membership_retired",
                   {{"node_id", std::to_string(node_id_)}, {"revision", std::to_string(committed_config_.revision)}});
   }
+  return true;
 }
 
-void RaftNode::SyncAppliedConfigLocked() {
-  if (!membership_enabled_) {
-    return;
-  }
+auto RaftNode::ComputeAppliedConfigLocked(int target, MembershipConfig *next_config, int *next_scanned,
+                                          int *invalid_index, std::string *error) const -> bool {
   MembershipConfig cursor = applied_config_;
-  const int target = std::min(last_applied_, log_.LastIndex());
-  for (int index = applied_scanned_ + 1; index <= target; ++index) {
+  const int end = std::min(target, log_.LastIndex());
+  for (int index = applied_scanned_ + 1; index <= end; ++index) {
     if (!log_.HasEntry(index)) {
-      break;
+      if (invalid_index != nullptr) {
+        *invalid_index = index;
+      }
+      if (error != nullptr) {
+        *error = "log entry missing";
+      }
+      return false;
     }
     const auto &entry = log_.EntryAt(index);
     if (!IsMembershipEntryPayload(entry.payload)) {
@@ -548,17 +616,49 @@ void RaftNode::SyncAppliedConfigLocked() {
     }
     MembershipConfig candidate;
     MembershipConfig next;
-    std::string error;
-    if (!DecodeMembershipEntry(entry.payload, &candidate, &error) ||
-        !AdvanceMembershipConfig(cursor, candidate, index, entry.term, &next, &error)) {
-      Logger::Event(LogLevel::kError, "membership_apply_invalid", {{"index", std::to_string(index)}, {"error", error}});
-      break;
+    std::string advance_error;
+    if (!DecodeMembershipEntry(entry.payload, &candidate, &advance_error) ||
+        !AdvanceMembershipConfig(cursor, candidate, index, entry.term, &next, &advance_error)) {
+      if (invalid_index != nullptr) {
+        *invalid_index = index;
+      }
+      if (error != nullptr) {
+        *error = advance_error;
+      }
+      return false;
     }
     cursor = std::move(next);
   }
+  if (next_config != nullptr) {
+    *next_config = std::move(cursor);
+  }
+  if (next_scanned != nullptr) {
+    *next_scanned = std::max(applied_scanned_, end);
+  }
+  return true;
+}
+
+auto RaftNode::SyncAppliedConfigLocked() -> bool {
+  if (!membership_enabled_) {
+    return true;
+  }
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return false;
+  }
+  const int target = std::min(last_applied_, log_.LastIndex());
+  MembershipConfig cursor;
+  int next_scanned = applied_scanned_;
+  int invalid_index = 0;
+  std::string error;
+  if (!ComputeAppliedConfigLocked(target, &cursor, &next_scanned, &invalid_index, &error)) {
+    Logger::Event(LogLevel::kError, "membership_apply_invalid",
+                  {{"index", std::to_string(invalid_index)}, {"error", error}});
+    FenceMembershipLocked("applied config invalid at index " + std::to_string(invalid_index) + ": " + error);
+    return false;
+  }
   const MembershipConfig previous = applied_config_;
   applied_config_ = std::move(cursor);
-  applied_scanned_ = std::max(applied_scanned_, target);
+  applied_scanned_ = std::max(applied_scanned_, next_scanned);
   if (applied_config_.revision != previous.revision || applied_config_.index != previous.index ||
       applied_config_.joint != previous.joint) {
     Logger::Event(LogLevel::kInfo, "membership_config_apply",
@@ -570,6 +670,7 @@ void RaftNode::SyncAppliedConfigLocked() {
                     {{"revision", std::to_string(applied_config_.revision)}});
     }
   }
+  return true;
 }
 
 void RaftNode::CollectApplyEntriesLocked(int from, int to, std::vector<WalEntry> *entries) const {
@@ -662,6 +763,9 @@ auto RaftNode::RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &ent
   if (!membership_enabled_) {
     return true;
   }
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return false;
+  }
   bool saw_config = false;
   MembershipConfig cursor = bootstrap_implicit_single_ ? MembershipConfig{} : committed_config_;
   for (std::size_t i = 0; i < entries.size(); ++i) {
@@ -676,6 +780,7 @@ auto RaftNode::RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &ent
         !AdvanceMembershipConfig(cursor, candidate, index, entries[i].term, &next, &error)) {
       Logger::Event(LogLevel::kError, "membership_v1_prefix_invalid",
                     {{"index", std::to_string(index)}, {"error", error}});
+      FenceMembershipLocked("v1 snapshot config invalid at index " + std::to_string(index) + ": " + error);
       return false;
     }
     if (candidate.IsMember(node_id_)) {
@@ -688,6 +793,7 @@ auto RaftNode::RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &ent
     if (!saw_config && !entries.empty()) {
       Logger::Event(LogLevel::kError, "membership_v1_prefix_invalid",
                     {{"reason", "no config entries and only provisional bootstrap"}});
+      FenceMembershipLocked("v1 snapshot config invalid: no config entries and only provisional bootstrap");
       return false;
     }
     if (saw_config) {
@@ -698,6 +804,7 @@ auto RaftNode::RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &ent
   if (cursor.Empty() && !entries.empty()) {
     Logger::Event(LogLevel::kError, "membership_v1_prefix_invalid",
                   {{"reason", "no membership config could be reconstructed"}});
+    FenceMembershipLocked("v1 snapshot config invalid: no membership config could be reconstructed");
     return false;
   }
   latest_config_ = cursor;
@@ -856,6 +963,10 @@ auto RaftNode::AdoptRecoverySnapshotConfig(const std::string &config_path, int b
 //===----------------------------------------------------------------------===//
 
 auto RaftNode::InstallBaseWithConfig(int index, int term, const std::string &config_bytes) -> bool {
+  if (install_fenced_.load(std::memory_order_acquire) || membership_fenced_.load(std::memory_order_acquire)) {
+    Logger::Event(LogLevel::kWarn, "install_fail", {{"stage", "config"}, {"reason", "node_fenced"}});
+    return false;
+  }
   MembershipConfig config;
   std::string error;
   if (!DecodeMembershipConfig(config_bytes, &config, &error)) {
@@ -889,6 +1000,9 @@ auto RaftNode::InstallBaseWithConfig(int index, int term, const std::string &con
     return false;
   }
   std::scoped_lock lock(latch_);
+  if (install_fenced_.load(std::memory_order_acquire) || membership_fenced_.load(std::memory_order_acquire)) {
+    return false;
+  }
   log_.ResetToBase(index, term);
   commit_index_ = std::max(commit_index_, index);
   persisted_index_ = std::max(persisted_index_, index);

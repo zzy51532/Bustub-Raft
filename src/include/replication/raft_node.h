@@ -325,6 +325,19 @@ class RaftNode {
   auto IsJoining() -> bool;
   /** applied_config 的规范化字节（成员模式且已知配置时非空；供快照 CONFIG 使用）。 */
   auto AppliedConfigBytes() -> std::vector<char>;
+  /**
+   * 成员配置链推进失败后的 fatal fence 状态（进程内只增不减；重启即新对象）。
+   *
+   * 触发点是 committed/applied/latest 配置链无法解码或无法按 revision/index 推进
+   * （正常路径有前置校验；这里是不可达分支的 fail-closed 收口）。
+   */
+  auto MembershipFenced() const -> bool;
+  /** 成员配置 fence 原因（仅 fence 后非空；latch_ 内拷贝）。 */
+  auto MembershipFenceReason() -> std::string;
+  /** 已提交配置扫描水位（诊断/测试用；latch_ 内读取，调用方不得持锁）。 */
+  auto CommittedConfigScanned() -> int;
+  /** 已应用配置扫描水位（诊断/测试用；latch_ 内读取，调用方不得持锁）。 */
+  auto AppliedConfigScanned() -> int;
   /** 管理 RPC：成员状态 / 成员变更（add_learner/promote/remove/replace）/ Join。 */
   auto HandleMembershipStatus() -> MembershipStatusReply;
   auto HandleMembershipChange(const MembershipChangeRequest &request) -> MembershipChangeReply;
@@ -439,12 +452,13 @@ class RaftNode {
    * 结构逐字保留：apply_mutex_ 串行化 applier；latch_ 只包"读区间"和"写回
    * last_applied_"，ApplyBatch 在锁外执行（C15-4 第 1 条 / R-INV-08）。
    *
-   * 方向一 C2（G1）：返回 false 表示**状态机 apply 失败**（ApplyBatch 抛异常）。
-   * 失败时**不推进 last_applied_**、`apply_errors_` 计数 + `apply_fail` 事件日志，
-   * 由调用方决定语义：
-   *   - `Propose` 的 committed 分支：失败不得返回 success（ACK 四条件之 W4）；
-   *   - `AppendEntries` / `ReplicateOnce`：日志复制 ACK 只看 WAL 落盘（Raft 语义），
-   *     apply 失败不改变复制 ACK，只计数 + 告警，供健康检查 / 测试观测。
+   * 返回 false 有两种原因：
+   *   - 方向一 C2（G1）**状态机 apply 失败**（ApplyBatch 抛异常）：不推进 last_applied_、
+   *     `apply_errors_` 计数 + `apply_fail` 事件日志；`AppendEntries` / `ReplicateOnce`
+   *     的复制 ACK 仍只看 WAL 落盘（Raft 语义），apply 失败不改变复制 ACK，只供健康检查观测；
+   *   - **成员配置链非法**（或者节点已处于 install/membership fence）：不把任何业务条目交给
+   *     状态机、不推进 applied_scanned_，置位成员 fence 并返回 false；`Propose` 不得返回
+   *     success，`AppendEntries` 必须撤销复制 ACK。
    * "无状态机"（未装配 Host 或 Host 里没有状态机）视为无 apply 义务，返回 true。
    */
   auto ApplyCommitted() -> bool;
@@ -469,7 +483,8 @@ class RaftNode {
    *     会重发），并且必须把内存日志回滚到请求之前（见 cpp 的 F-1/F-2 回滚分支）；
    *   - 回滚后 `persisted_index_` 不高于磁盘实际前缀（RewindTo 成功时夹到截断点之前），
    *     避免"内存/多数派认为已持久"的条目在崩溃后丢失；
-   *   - apply 失败与复制 ACK 分离：ACK 只看落盘，apply_fail 只计数 + 告警。
+   *   - 普通 apply 异常与复制 ACK 分离：ACK 只看落盘，apply_fail 只计数 + 告警；
+   *     成员配置 fence 例外：ApplyCommitted 检测到非法配置或节点已 fence 时必须撤销 ACK。
    */
   auto AppendEntries(const AppendEntriesRequest &request) -> AppendEntriesReply;
 
@@ -556,18 +571,18 @@ class RaftNode {
   auto InstallBase(int index, int term) -> bool;
 
   /**
-   * 方向一 C3/C4：安装快照的 **fence（不可继续服务）状态**。
+   * 节点级 fatal fence（不可继续服务）状态。
    *
-   * 触发条件（唯一）：restore 已经成功（状态机内存里已是新快照状态）之后，`install_base`
-   * 里的 WAL reset 失败——这是"内存新、磁盘 base 未推进"的半安装窗口（doc34 I-5/I-7）。
-   * 此时本节点禁止继续服务（Propose / Query / AppendEntries / InstallSnapshot 全部拒绝，
-   * 上层 SQL 入口同样拒绝），只能重启：重启由 `RecoverFromWal` 以磁盘为真相恢复
-   * （快照 base + WAL 前缀跳过 / 落后 WAL 重置到 base），状态自洽后才重新对外服务。
+   * 触发条件：restore 已经成功（状态机内存里已是新快照状态）之后，`install_base` 里的
+   * WAL reset 失败（doc34 I-5/I-7）；或成员配置链推进失败（`FenceMembershipLocked` 会同时
+   * 置位本状态，以复用既有的 SQL / 快照 / Propose / Query / AppendEntries 拒绝入口，
+   * 具体原因见 `MembershipFenceReason`）。本节点禁止继续服务，只能重启并由
+   * `RecoverFromWal` 以磁盘为真相恢复，状态自洽后才重新对外服务。
    *
    * 语义与检查点写进 docs/整合/34 §5；不新增 ReplicaServer 公开 API（61 API 冻结）。
    */
   auto InstallFenced() const -> bool;
-  /** fence 原因（仅 fence 后非空；加锁拷贝）。 */
+  /** fence 原因（仅 fence 后非空；加锁拷贝；首次失败原因优先）。 */
   auto InstallFenceReason() -> std::string;
 
   /** 落盘失败次数（原 `persist_errors_.load()`；原子 load，不加锁）。 */
@@ -649,8 +664,24 @@ class RaftNode {
   void ConfigureMembershipSlotsLocked();
   void SyncMembershipEndpointsLocked();
   auto RebuildLatestConfigLocked() -> bool;
-  void SyncCommittedConfigLocked();
-  void SyncAppliedConfigLocked();
+  auto SyncCommittedConfigLocked() -> bool;
+  auto SyncAppliedConfigLocked() -> bool;
+  /**
+   * 计算 applied 配置链推进到 target 的结果（不修改状态；调用方必须持 latch_）。
+   *
+   * 任一条目解码/推进失败返回 false，并通过 invalid_index / error 报告首个失败条目；
+   * 成功时 next_config / next_scanned 为可提交的新状态（输出指针可为 nullptr）。
+   */
+  auto ComputeAppliedConfigLocked(int target, MembershipConfig *next_config, int *next_scanned, int *invalid_index,
+                                  std::string *error) const -> bool;
+  /**
+   * 进入成员配置 fatal fence（调用方必须持 latch_；幂等，只记录第一次原因）。
+   *
+   * 置位 membership_fenced_ 与 install_fenced_（让不直接检查成员状态的 SQL / 快照入口
+   * 同样 fail-closed），把 leader/candidate 降级为 follower，并作废 lease 与
+   * current_term_committed_。之后所有写/读/投票/选举/成员管理入口都拒绝继续。
+   */
+  void FenceMembershipLocked(const std::string &reason);
   auto ValidateIncomingConfigEntriesLocked(const AppendEntriesRequest &request) const -> bool;
   void CollectApplyEntriesLocked(int from, int to, std::vector<WalEntry> *entries) const;
   auto RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &entries, int last_index) -> bool;
@@ -870,13 +901,18 @@ class RaftNode {
    */
   std::atomic<int> apply_errors_{0};
   /**
-   * 方向一 C3/C4：安装快照失败的 fence（一旦置位，本进程内不再清除；重启即新对象）。
+   * 节点级 fatal fence（一旦置位，本进程内不再清除；重启即新对象）。
    *
-   * 置位点只有 InstallBase / v1 InstallSnapshot 的 WAL reset 失败；读侧用 acquire load。
+   * 置位点：InstallBase / v1 InstallSnapshot 的 WAL reset 失败，以及成员配置链推进失败
+   * （FenceMembershipLocked 同步置位，复用既有的 SQL/快照/复制检查）；读侧用 acquire load。
    */
   std::atomic<bool> install_fenced_{false};
   /** fence 原因（install_fenced_ 为 true 后只写一次；读侧在 latch_ 内拷贝）。 */
   std::string install_fence_reason_;
+  /** 成员配置 fatal fence（只增不减；独立于安装 fence，便于区分原因）。 */
+  std::atomic<bool> membership_fenced_{false};
+  /** 成员配置 fence 原因（首次置位时在 latch_ 内写入；读侧在 latch_ 内拷贝）。 */
+  std::string membership_fence_reason_;
   /** 已被快照覆盖、可以从 WAL 里回收的最后一条下标（指标用）。 */
   std::atomic<int> wal_base_index_{0};
   Counter wal_compactions_total_;  // WAL 回收次数

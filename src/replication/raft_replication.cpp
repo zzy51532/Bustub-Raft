@@ -63,12 +63,19 @@ void RaftNode::AdvanceCommitLocked() {
   // 两处刻意保留的语义：①纯函数把扫描起点夹到 LastIndex()，follower 回包 match 虚高时不再
   // 越界读日志；②commit_index_ 只增不减、只提交 current_term 的条目；current_term_committed_
   // 与 commit_index_ 由返回值一起覆盖，避免只更新其中一个。
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return;
+  }
   const int candidate = MajorityIndexLocked();
   const CommitAdvance progress = RaftNode::AdvanceCommitIndex(log_, raft_state_.CurrentTerm(), candidate,
                                                               CommitAdvance{commit_index_, current_term_committed_});
   commit_index_ = progress.commit_index;
   current_term_committed_ = progress.current_term_committed;
-  SyncCommittedConfigLocked();
+  if (!SyncCommittedConfigLocked()) {
+    // 配置链推进失败：FenceMembershipLocked 已降级并置位 fatal fence；
+    // 不再执行任何以 committed_config_ 为依据的 leader 自移除/服务逻辑。
+    return;
+  }
   if (membership_enabled_ && raft_state_.RoleValue() == Role::LEADER && !committed_config_.Empty() &&
       !committed_config_.IsVoter(node_id_) && !latest_config_.IsVoter(node_id_)) {
     // M5 fix: a learner promoted by an uncommitted joint config may legally win
@@ -109,10 +116,13 @@ void RaftNode::AdvanceCommitLocked() {
  * `log_.BaseIndex()` or the follow-up persist fails forever.  ACK visibility:
  * `after_apply_before_reply` (A-3) and `after_apply_before_ack` (A-4) fire after
  * ApplyCommitted, before reply returns; WAL success alone gates replication ACK
- * (apply failure is counted internally and never turns an ACK into a lie).
+ * for ordinary state-machine apply exceptions (they are counted internally and
+ * never turn an ACK into a lie). Membership-config fatal failures are different:
+ * they fence the node and force reply.success=false (both while scanning config
+ * entries and after ApplyCommitted).
  */
 auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntriesReply {
-  if (install_fenced_.load(std::memory_order_acquire)) {
+  if (install_fenced_.load(std::memory_order_acquire) || membership_fenced_.load(std::memory_order_acquire)) {
     AppendEntriesReply reply;
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
@@ -143,6 +153,11 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
 
   {
     std::scoped_lock lock(latch_);
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      reply.term = raft_state_.CurrentTerm();
+      reply.success = false;
+      return reply;
+    }
     // M3: retired nodes ignore replication and never bump their term for it.
     if (IsRetiredLocked() || request.term < raft_state_.CurrentTerm()) {
       reply.term = raft_state_.CurrentTerm();
@@ -207,7 +222,13 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
       }
     }
     after_last_index = log_.LastIndex();
-    (void)RebuildLatestConfigLocked();
+    if (!RebuildLatestConfigLocked()) {
+      // 配置链非法：节点已 fence，不能继续持久化/ACK 这批条目。
+      reply.term = raft_state_.CurrentTerm();
+      reply.success = false;
+      reply.match_index = 0;
+      return reply;
+    }
 
     if (deps_.wal_writer != nullptr) {
       if (truncated_at > 0) {
@@ -269,7 +290,13 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
             log_.TruncateFrom(before_last_index + 1);
           }
           rollback_done = true;
-          (void)RebuildLatestConfigLocked();
+          if (!RebuildLatestConfigLocked()) {
+            // 回滚后的日志仍含非法配置链：已 fence，明确失败返回。
+            reply.term = raft_state_.CurrentTerm();
+            reply.success = false;
+            reply.match_index = 0;
+            return reply;
+          }
           // RewindTo 成功：persisted_index_ 必须夹到 base+rewind_records。
           if (rewind_applied) {
             persisted_index_ = std::min(persisted_index_, log_.BaseIndex() + rewind_records);
@@ -289,17 +316,37 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
 
   {
     std::scoped_lock lock(latch_);
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      reply.term = raft_state_.CurrentTerm();
+      reply.success = false;
+      reply.match_index = 0;
+      return reply;
+    }
     if (deps_.wal_writer != nullptr) {
       persisted_index_ = log_.LastIndex();
     }
     if (request.leader_commit > commit_index_) {
       commit_index_ = std::min(request.leader_commit, log_.LastIndex());
-      SyncCommittedConfigLocked();
+      if (!SyncCommittedConfigLocked()) {
+        reply.term = raft_state_.CurrentTerm();
+        reply.success = false;
+        reply.match_index = 0;
+        return reply;
+      }
     }
     reply.success = true;
     reply.match_index = log_.LastIndex();
   }
   (void)ApplyCommitted();
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    // ApplyCommitted 发现 applied 配置链非法，或 fence 在本函数收尾阶段被其他路径置位：
+    // 只要观察到成员 fatal fence，就撤回复制 ACK（即使本批条目已 apply），避免 leader
+    // 继续把该节点计为已确认。
+    std::scoped_lock lock(latch_);
+    reply.term = raft_state_.CurrentTerm();
+    reply.success = false;
+    reply.match_index = 0;
+  }
   InvokeTestHook(deps_.test_hooks.after_apply_before_reply, reply.match_index);
   InvokeTestHook(deps_.test_hooks.after_apply_before_ack, reply.success, reply.match_index);
   return reply;
@@ -312,6 +359,9 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
 //===----------------------------------------------------------------------===//
 
 void RaftNode::RenewLeaseIfQuorumLocked(int round_term, const std::vector<int> &round_acked) {
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return;
+  }
   if (lease_read_enabled_ && LeaseConfigSafeLocked() && (!membership_enabled_ || HasStableSimpleConfigLocked()) &&
       QuorumAckedInCurrentTermLocked(round_term, round_acked)) {
     lease_term_ = round_term;
@@ -326,6 +376,9 @@ void RaftNode::ReplicateOnce() {
   if (deps_.stopping != nullptr && deps_.stopping->load()) {
     return;
   }
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return;
+  }
   struct Outgoing {
     int peer{0};
     AppendEntriesRequest request;
@@ -336,7 +389,8 @@ void RaftNode::ReplicateOnce() {
   std::vector<int> round_acked{node_id_};  // 自己（是否计入某侧由 voter 集合决定）
   {
     std::scoped_lock lock(latch_);
-    if (raft_state_.RoleValue() != Role::LEADER || transport_ == nullptr) {
+    if (membership_fenced_.load(std::memory_order_acquire) || raft_state_.RoleValue() != Role::LEADER ||
+        transport_ == nullptr) {
       return;
     }
     round_term = raft_state_.CurrentTerm();
@@ -372,6 +426,9 @@ void RaftNode::ReplicateOnce() {
       continue;
     }
     std::scoped_lock lock(latch_);
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      return;
+    }
     if (raft_state_.CurrentTerm() > round_term) {
       // 本轮组包后本地任期已经推进（例如另一线程收到更高 term）：本轮回复全部作废。
       return;
@@ -413,7 +470,13 @@ void RaftNode::ReplicateOnce() {
     }
   }
 
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return;
+  }
   for (int peer : need_snapshot) {
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      return;
+    }
     const auto snapshot_started = std::chrono::steady_clock::now();
     if (deps_.snapshot_service != nullptr) {
       (void)deps_.snapshot_service->SendToPeer(peer);
@@ -426,12 +489,18 @@ void RaftNode::ReplicateOnce() {
 
   {
     std::scoped_lock lock(latch_);
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      return;
+    }
     RenewLeaseIfQuorumLocked(round_term, round_acked);
     AdvanceCommitLocked();
   }
   // commit 推进后要把状态机推到新的 commit 点，否则 ReadIndex 等 last_applied 会超时。
   // 方向一 C2：apply 失败不影响复制/提交本身（Raft 语义），只由 ApplyCommitted 内部
   // apply_errors_ + `apply_fail` 事件观测；下一个 tick / Propose 会再重试。
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return;
+  }
   (void)ApplyCommitted();
 }
 
@@ -443,7 +512,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
   if (IsMembershipEntryPayload(payload)) {
     return RejectMembershipProposal(&reply, propose_start);
   }
-  if (install_fenced_.load(std::memory_order_acquire)) {
+  if (install_fenced_.load(std::memory_order_acquire) || membership_fenced_.load(std::memory_order_acquire)) {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
     reply.leader_id = raft_state_.LeaderId();
@@ -470,7 +539,8 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
       std::scoped_lock lock(latch_);
       reply.term = raft_state_.CurrentTerm();
       reply.leader_id = raft_state_.LeaderId();
-      if (raft_state_.RoleValue() != Role::LEADER || (membership_enabled_ && !latest_config_.IsMember(node_id_))) {
+      if (membership_fenced_.load(std::memory_order_acquire) || raft_state_.RoleValue() != Role::LEADER ||
+          (membership_enabled_ && !latest_config_.IsMember(node_id_))) {
         append_rejects_total_.Inc();
         propose_failures_total_.Inc();
         propose_latency_.Observe(
@@ -542,7 +612,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
   while (!(deps_.stopping != nullptr && deps_.stopping->load()) && std::chrono::steady_clock::now() < deadline) {
     {
       std::scoped_lock lock(latch_);
-      if (raft_state_.RoleValue() != Role::LEADER) {
+      if (membership_fenced_.load(std::memory_order_acquire) || raft_state_.RoleValue() != Role::LEADER) {
         reply.term = raft_state_.CurrentTerm();
         reply.leader_id = raft_state_.LeaderId();
         return reply;

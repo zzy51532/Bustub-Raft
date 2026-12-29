@@ -103,6 +103,9 @@ auto RaftNode::StepDownLocked(int term, int leader_id, int voted_for) -> bool {
  * 调用方不得再用这个 term 发 RequestVote（对外发拉票属于外部效果，必须在落盘之后）。
  */
 auto RaftNode::BecomeCandidateLocked() -> bool {
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return false;  // 配置链已 fatal：不抬任期、不写 hard state、不拉票
+  }
   const int next_term = raft_state_.CurrentTerm() + 1;
   if (!PersistTermVoteLocked(next_term, node_id_)) {
     raft_state_.SetRole(Role::FOLLOWER);
@@ -130,6 +133,10 @@ auto RaftNode::Vote(const RequestVoteRequest &request) -> RequestVoteReply {
   std::scoped_lock lock(latch_);
   RequestVoteReply reply;
   reply.term = raft_state_.CurrentTerm();
+  // 配置 fatal fence 后不投票、不抬 term、不记票（包括 PreVote 与更高 term 的正式拉票）。
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return reply;
+  }
   // M1：learner / 空盘 join 节点不投票；成员模式下候选人必须是配置里的 voter。
   if (!EligibleVoterForRequestLocked(request.candidate_id)) {
     // A departing leader (appended C_new that drops itself, still driving it to
@@ -270,6 +277,11 @@ void RaftNode::StopRaft() {
 
 void RaftNode::LeaderLoopTickLocked(std::chrono::steady_clock::time_point now, bool *replicate,
                                     bool *auto_complete_c_new) {
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    *replicate = false;
+    *auto_complete_c_new = false;
+    return;
+  }
   const auto acked = RecentlyAckedIdsLocked(now);
   const int acks = static_cast<int>(acked.size());
   const bool within_grace = (now - leader_since_) < std::chrono::milliseconds(election_timeout_ms_ * 3);
@@ -304,7 +316,12 @@ void RaftNode::RaftLoop() {
     {
       std::scoped_lock lock(latch_);
       const auto now = MonotonicNow();
-      if (raft_state_.RoleValue() == Role::LEADER) {
+      const bool fenced = membership_fenced_.load(std::memory_order_acquire);
+      if (fenced) {
+        elect = false;
+        replicate = false;
+        auto_complete_c_new = false;
+      } else if (raft_state_.RoleValue() == Role::LEADER) {
         LeaderLoopTickLocked(now, &replicate, &auto_complete_c_new);
       } else if (now >= election_deadline_) {
         elect = true;
@@ -326,6 +343,9 @@ void RaftNode::RaftLoop() {
 
 auto RaftNode::AbortElectionOnHigherVoteTerm(bool pre_vote, int term, int reply_term) -> void {
   std::scoped_lock lock(latch_);
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return;
+  }
   if (pre_vote) {
     if (reply_term > raft_state_.CurrentTerm()) {
       (void)StepDownLocked(reply_term, -1);
@@ -348,6 +368,9 @@ auto RaftNode::AbortElectionOnHigherVoteTerm(bool pre_vote, int term, int reply_
 auto RaftNode::RequestVotesFromPeers(int term, int last_index, int last_term, bool pre_vote,
                                      const std::vector<int> &voter_ids, std::vector<int> *granted) -> bool {
   for (const int peer : voter_ids) {
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      return false;
+    }
     if (peer == node_id_) {
       continue;
     }
@@ -374,6 +397,9 @@ auto RaftNode::RequestVotesFromPeers(int term, int last_index, int last_term, bo
 }
 
 auto RaftNode::StartElection() -> bool {
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return false;
+  }
   if (cluster_ports_.empty() || transport_ == nullptr || !CanCampaignLocked()) {
     return AttemptJoinIfNeeded();
   }
@@ -391,6 +417,9 @@ auto RaftNode::StartElection() -> bool {
   std::vector<int> prevote_grants;
   {
     std::scoped_lock lock(latch_);
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      return false;
+    }
     if (raft_state_.RoleValue() == Role::LEADER) {
       return false;  // 已经是 leader，不需要选举
     }
@@ -421,6 +450,9 @@ auto RaftNode::StartElection() -> bool {
   bool prevote_ok = false;
   {
     std::scoped_lock lock(latch_);
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      return false;
+    }
     if (membership_mode && membership_enabled_) {
       // joint: 必须 old AND new 两套 voter 集合各自达到多数派；事实上的
       // granted 集合按 latest 配置重新判定（配置在拉票期间变化时不会误胜）。
@@ -451,6 +483,9 @@ auto RaftNode::StartElection() -> bool {
   bool ballot_membership = false;
   {
     std::scoped_lock lock(latch_);
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      return false;
+    }
     // 方向一 C5：统一的 term 变更入口——先 fsync (term+1, self)，成功后才改内存；
     // 落盘失败则内存 term 不超前磁盘，且本函数不得再对外发 RequestVote。
     if (!BecomeCandidateLocked()) {
@@ -473,6 +508,9 @@ auto RaftNode::StartElection() -> bool {
   bool vote_ok = false;
   {
     std::scoped_lock lock(latch_);
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      return false;
+    }
     const bool still_candidate = raft_state_.CurrentTerm() == term && raft_state_.RoleValue() == Role::CANDIDATE;
     if (ballot_membership && membership_enabled_) {
       // joint: old AND new 两套多数派；候选人必须仍在 latest voter 集合内。
@@ -504,6 +542,9 @@ auto RaftNode::StartElection() -> bool {
     std::scoped_lock log_append_lock(log_append_latch_);
     {
       std::scoped_lock lock(latch_);
+      if (membership_fenced_.load(std::memory_order_acquire)) {
+        return false;
+      }
       if (raft_state_.CurrentTerm() != term || raft_state_.RoleValue() != Role::CANDIDATE) {
         return false;  // M5 fix: a higher term arrived while waiting for log_append_latch_
       }
@@ -555,7 +596,8 @@ auto RaftNode::StartElection() -> bool {
   }
   {
     std::scoped_lock lock(latch_);
-    if (raft_state_.CurrentTerm() != term || raft_state_.RoleValue() != Role::LEADER) {
+    if (membership_fenced_.load(std::memory_order_acquire) || raft_state_.CurrentTerm() != term ||
+        raft_state_.RoleValue() != Role::LEADER) {
       return false;  // M5 fix: stepped down during the no-op fsync; never announce/replicate as leader
     }
   }

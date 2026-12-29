@@ -205,7 +205,8 @@ void LogAcceptedJoin(int node_id, const std::string &seed, const JoinReply &repl
 auto RaftNode::HandleMembershipStatus() -> MembershipStatusReply {
   MembershipStatusReply reply;
   std::scoped_lock lock(latch_);
-  reply.success = true;
+  // fence 后仍填诊断字段，但明确标记请求失败（能力探测也会因此 fail-closed）。
+  reply.success = !membership_fenced_.load(std::memory_order_acquire);
   reply.term = raft_state_.CurrentTerm();
   reply.node_id = node_id_;
   reply.role = static_cast<int>(raft_state_.RoleValue());
@@ -489,7 +490,7 @@ auto RaftNode::AppendConfigEntryLocked(WalEntry *entry, const char *reason) -> b
   // also mirrors the hard-state fsync exception: no other thread may observe the
   // new config entry before it is durable, so a failed WAL append can never leave
   // an unpersisted config entry visible to ReplicateOnce/AdvanceCommit.
-  if (raft_state_.RoleValue() != Role::LEADER) {
+  if (raft_state_.RoleValue() != Role::LEADER || membership_fenced_.load(std::memory_order_acquire)) {
     return false;
   }
   entry->term = raft_state_.CurrentTerm();
@@ -510,14 +511,19 @@ auto RaftNode::AppendConfigEntryLocked(WalEntry *entry, const char *reason) -> b
     if (failed_index > log_.BaseIndex()) {
       log_.TruncateFrom(failed_index);
     }
-    (void)RebuildLatestConfigLocked();
+    const bool rebuilt = RebuildLatestConfigLocked();
     InvalidateLeaseLocked();
-    SyncMembershipEndpointsLocked();
+    if (rebuilt) {
+      SyncMembershipEndpointsLocked();
+    }
     entry->index = 0;
     return false;
   }
   persisted_index_ = std::max(persisted_index_, entry->index);
-  (void)RebuildLatestConfigLocked();
+  if (!RebuildLatestConfigLocked()) {
+    // 配置条目已落到 WAL 但内存配置链无法重建：已 fence，绝不能向上报成功或继续复制。
+    return false;
+  }
   InvalidateLeaseLocked();
   SyncMembershipEndpointsLocked();
   Logger::Event(LogLevel::kInfo, "membership_config_append",
@@ -535,7 +541,8 @@ auto RaftNode::MaybeAppendCNew() -> bool {
   MembershipConfig next;
   {
     std::scoped_lock lock(latch_);
-    if (!membership_enabled_ || raft_state_.RoleValue() != Role::LEADER) {
+    if (!membership_enabled_ || membership_fenced_.load(std::memory_order_acquire) ||
+        raft_state_.RoleValue() != Role::LEADER) {
       return false;
     }
     if (committed_config_.Empty() || !committed_config_.joint) {
@@ -574,6 +581,9 @@ auto RaftNode::WaitForCommitIndex(int index, int term, int timeout_ms) -> bool {
   while (!(deps_.stopping != nullptr && deps_.stopping->load()) && std::chrono::steady_clock::now() < deadline) {
     {
       std::scoped_lock lock(latch_);
+      if (membership_fenced_.load(std::memory_order_acquire)) {
+        return false;
+      }
       // M4 fix (leader self-removal): commit is final even if this node has already
       // stepped down after C_new committed. Check commit_index BEFORE role/term: an
       // admin change whose entry is committed must report success (previously the
@@ -590,7 +600,7 @@ auto RaftNode::WaitForCommitIndex(int index, int term, int timeout_ms) -> bool {
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
   std::scoped_lock lock(latch_);
-  return commit_index_ >= index;
+  return !membership_fenced_.load(std::memory_order_acquire) && commit_index_ >= index;
 }
 
 auto RaftNode::ValidateAddLearnerRequestLocked(const MembershipChangeRequest &request,
@@ -630,6 +640,10 @@ auto RaftNode::PrepareMembershipChangeLocked(const MembershipChangeRequest &requ
   reply->term = raft_state_.CurrentTerm();
   reply->leader_id = raft_state_.LeaderId();
   (void)LeaderEndpointLocked(&reply->leader_host, &reply->leader_port);
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    reply->error = "membership_config_fenced";
+    return false;
+  }
   if (!membership_enabled_) {
     reply->error = "membership_disabled";
     return false;
@@ -662,6 +676,10 @@ auto RaftNode::BuildMembershipCandidateLocked(const MembershipChangeRequest &req
                                               MembershipChangeReply *reply) const -> bool {
   reply->term = raft_state_.CurrentTerm();
   reply->leader_id = raft_state_.LeaderId();
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    reply->error = "membership_config_fenced";
+    return false;
+  }
   if (!membership_enabled_) {
     reply->error = "membership_disabled";
     return false;
@@ -737,7 +755,8 @@ auto RaftNode::HandleMembershipChangeInternal(const MembershipChangeRequest &req
     if (!AppendConfigEntryLocked(&entry, MembershipOpName(request.op))) {
       reply.term = raft_state_.CurrentTerm();
       reply.leader_id = raft_state_.LeaderId();
-      reply.error = "membership_log_append_failed";
+      reply.error = membership_fenced_.load(std::memory_order_acquire) ? "membership_config_fenced"
+                                                                      : "membership_log_append_failed";
       return reply;
     }
     reply.revision = candidate.revision;
@@ -747,13 +766,20 @@ auto RaftNode::HandleMembershipChangeInternal(const MembershipChangeRequest &req
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
     reply.leader_id = raft_state_.LeaderId();
-    reply.error = "membership_commit_timeout";
+    reply.error = membership_fenced_.load(std::memory_order_acquire) ? "membership_config_fenced"
+                                                                    : "membership_commit_timeout";
     return reply;
   }
   (void)ApplyCommitted();
   std::scoped_lock lock(latch_);
   reply.term = raft_state_.CurrentTerm();
   reply.leader_id = raft_state_.LeaderId();
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    reply.success = false;
+    reply.error = "membership_config_fenced";
+    (void)LeaderEndpointLocked(&reply.leader_host, &reply.leader_port);
+    return reply;
+  }
   reply.success = commit_index_ >= entry.index;
   if (!reply.success) {
     reply.error = "membership_commit_timeout";
@@ -786,6 +812,10 @@ auto RaftNode::HandleJoin(const JoinRequest &request) -> JoinReply {
     reply.term = raft_state_.CurrentTerm();
     reply.leader_id = raft_state_.LeaderId();
     (void)LeaderEndpointLocked(&reply.leader_host, &reply.leader_port);
+    if (membership_fenced_.load(std::memory_order_acquire)) {
+      reply.error = "membership_config_fenced";
+      return reply;
+    }
     if (!membership_enabled_) {
       reply.error = "membership_disabled";
       return reply;
@@ -839,7 +869,8 @@ auto RaftNode::AttemptJoinIfNeeded() -> bool {
   DynamicTcpTransport *transport = nullptr;
   {
     std::scoped_lock lock(latch_);
-    if (!membership_enabled_ || join_host_.empty() || join_port_ <= 0) {
+    if (!membership_enabled_ || membership_fenced_.load(std::memory_order_acquire) || join_host_.empty() ||
+        join_port_ <= 0) {
       return false;
     }
     if (IsRetiredLocked()) {

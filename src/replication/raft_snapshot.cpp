@@ -62,8 +62,12 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
     // 关键：前缀不再保留在内存里，只记住 base 的 index/term。
     log_.ResetToBase(request.last_index, request.last_term);
     commit_index_ = request.last_index;
-    if (membership_enabled_) {
-      RebuildConfigsFromV1PrefixLocked(request.entries, request.last_index);
+    if (membership_enabled_ && !RebuildConfigsFromV1PrefixLocked(request.entries, request.last_index)) {
+      // 成员配置链非法：helper 已置位成员/安装 fence；不得继续写快照文件或重置 WAL，
+      // 绝对不能向 leader 回报成功（内存日志 base 已前移但节点只能重启恢复）。
+      reply.term = raft_state_.CurrentTerm();
+      reply.success = false;
+      return reply;
     }
   }
   // doc34 I-7（v1）：内存 base 已重置、SnapshotFile::Write 尚未开始（崩溃后磁盘仍是旧状态）。
