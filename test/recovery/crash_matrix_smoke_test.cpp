@@ -6,7 +6,7 @@
 //
 // Identification: test/recovery/crash_matrix_smoke_test.cpp
 //
-// 方向一 C1：崩溃矩阵测试基础设施 smoke（docs/整合/33 C1 / docs/整合/34）。
+// 崩溃矩阵测试基础设施 smoke。
 //
 // 目标（只做测试基础设施，不改 src/replication 生产代码）：
 //   1. 证明 test/support/crash_point.{h,cpp} 能按 BUSTUB_CRASH_POINT/BUSTUB_CRASH_ACTION
@@ -23,12 +23,12 @@
 //   4. 另外验证 faulty_clock / faulty_fs 两个注入原语可用（确定性与"有限次数"语义）。
 //
 // 边界（诚实声明）：
-//   - 本文件是**基础设施 smoke**，不是 28 点全矩阵语义验收（那是 C5 `crash_points_test`：
-//     把探针放进 RaftNode/SnapshotService 的指令边界并逐点断言 doc34 的"期望恢复状态"）。
+//   - 本文件是**基础设施 smoke**，不是 28 点全矩阵语义验收（那是 `crash_points_test`：
+//     把探针放进 RaftNode/SnapshotService 的指令边界并逐点断言"期望恢复状态"）。
 //   - 子进程工作负载在测试侧模拟对应窗口（WAL 层用真实组件；S-2 手工落半截 `.tmp` 目录；
 //     apply 前只保留已 fsync 的 WAL 尾部）；这足以证明 harness+恢复断言链路可运行。
 //   - Windows：harness 返回 unsupported → 相关用例 GTEST_SKIP 并在报告登记
-//     （doc33 §5.3：fork+_exit 真崩仅 POSIX）。
+//     （fork+_exit 真崩仅 POSIX）。
 //
 //===----------------------------------------------------------------------===//
 
@@ -66,7 +66,7 @@ constexpr const char *kChildScenarioEnv = "BUSTUB_CRASH_SCENARIO";
 constexpr const char *kChildWorkDirEnv = "BUSTUB_CRASH_WORK_DIR";
 constexpr const char *kChildTestFilter = "CrashMatrixSmokeTest.ChildCrashWorkload";
 constexpr const char *kWindowsSkipNote =
-    "Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）；按 doc33 §5.3 登记平台差异";
+    "Windows：crash harness 需要 POSIX fork/exec（CreateProcess 未实现）";
 
 // ── 子进程场景名（与 ChildCrashWorkload 内的分支一一对应）────────────────────
 constexpr const char *kScenarioWalFsyncBefore = "wal_fsync_before";
@@ -161,7 +161,9 @@ TEST(CrashMatrixSmokeTest, ChildCrashWorkload) {
     ASSERT_TRUE(wal.Open(&error)) << error;
     ASSERT_TRUE(wal.Append(MakeEntry(1), &error)) << error;
     ASSERT_TRUE(wal.Append(MakeEntry(2), &error)) << error;
-    // doc34 P-2：Propose 已入队、WAL 尚未完成第 3 条的 write+fsync。此处崩溃 → 只能丢第 3 条。
+    // P-2（WAL 层模拟）：测试侧直接用 WalLog 写入前两条，模拟第 3 条尚未完成
+    // write+fsync 的崩溃输入；完整的 Propose/持久化语义由 crash_points_test 的真崩用例验证。
+    // 此处崩溃 → 只能丢第 3 条。
     MaybeCrash(CrashPointId::kP2);
     FAIL() << "崩溃点 P-2 未命中（BUSTUB_CRASH_POINT=" << GetEnv(kCrashPointEnv) << "）";
   } else if (scenario == kScenarioWalFsyncAfter) {
@@ -171,7 +173,7 @@ TEST(CrashMatrixSmokeTest, ChildCrashWorkload) {
     for (int index = 1; index <= 3; index++) {
       ASSERT_TRUE(wal.Append(MakeEntry(index), &error)) << error;
     }
-    // doc34 P-3：第 3 条 write+fsync 已完成、persisted_index 尚未推进（内存态，崩溃即丢）。
+    // P-3：第 3 条 write+fsync 已完成、persisted_index 尚未推进（内存态，崩溃即丢）。
     MaybeCrash(CrashPointId::kP3);
     FAIL() << "崩溃点 P-3 未命中（BUSTUB_CRASH_POINT=" << GetEnv(kCrashPointEnv) << "）";
   } else if (scenario == kScenarioSnapshotPublish) {
@@ -179,7 +181,7 @@ TEST(CrashMatrixSmokeTest, ChildCrashWorkload) {
     std::string error;
     const std::vector<char> old_state{'o', 'l', 'd'};
     ASSERT_TRUE(store.Save(1, 1, old_state, &error)) << error;
-    // doc34 S-2：新一代 tmp 目录已写 state.bin，但 MANIFEST 未写完 / rename 未执行。
+    // S-2：新一代 tmp 目录已写 state.bin，但 MANIFEST 未写完 / rename 未执行。
     const auto staging = std::filesystem::path(work_dir) / "snap-2.tmp";
     std::error_code fs_error;
     std::filesystem::create_directories(staging, fs_error);
@@ -200,8 +202,9 @@ TEST(CrashMatrixSmokeTest, ChildCrashWorkload) {
     for (int index = 1; index <= 3; index++) {
       ASSERT_TRUE(wal.Append(MakeEntry(index), &error)) << error;
     }
-    // doc34 P-5：commit_index 已推进（内存态）、ApplyCommitted 尚未执行。commit/last_applied
-    // 不持久化，崩溃后重启应从 base 重新推进；已 fsync 的日志尾部仍必须在。
+    // P-5（WAL 层模拟）：测试侧直接用 WalLog 写入并 fsync 三条记录，模拟“commit_index
+    // 已推进、ApplyCommitted 尚未执行”的崩溃输入；本用例验证已 fsync 的日志尾部保留，
+    // Raft 层 commit/apply 的重启语义由 crash_points_test 的对应真崩用例验证。
     MaybeCrash(CrashPointId::kP5);
     FAIL() << "崩溃点 P-5 未命中（BUSTUB_CRASH_POINT=" << GetEnv(kCrashPointEnv) << "）";
   } else {
@@ -214,7 +217,7 @@ TEST(CrashMatrixSmokeTest, ChildCrashWorkload) {
 // ─────────────────────────────────────────────────────────────────────────────
 TEST(CrashMatrixSmokeTest, CrashPointRegistryMatchesCrashMatrix) {
   const auto &all = AllCrashPoints();
-  ASSERT_EQ(all.size(), 28U) << "docs/整合/34：P6+F6+S5+I7+A4 = 28 个崩溃点";
+  ASSERT_EQ(all.size(), 28U) << "P/F/S/I/A 五类共 28 个崩溃点（6+6+5+7+4）";
 
   std::vector<std::string> names;
   std::size_t category_counts[5] = {0, 0, 0, 0, 0};  // P/F/S/I/A
@@ -267,7 +270,7 @@ TEST(CrashMatrixSmokeTest, CrashPointRegistryMatchesCrashMatrix) {
   std::sort(sorted_names.begin(), sorted_names.end());
   EXPECT_EQ(std::unique(sorted_names.begin(), sorted_names.end()), sorted_names.end());
 
-  // 消歧：不变量 I4（无连字符）不是崩溃点；P-7/动作拼错必须被拒绝。
+  // 消歧：无连字符的不变量编号不是崩溃点；P-7/动作拼错必须被拒绝。
   EXPECT_FALSE(ParseCrashPoint("I4").has_value());
   EXPECT_FALSE(ParseCrashPoint("P-7").has_value());
   EXPECT_FALSE(ParseCrashPoint("").has_value());

@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/local_object_store.cpp
 //
-// Phase 6 S1：`file://` 本地对象存储实现。
+// `file://` 本地对象存储实现。
 //
 // 关键不变量（详见 local_object_store.h）：
 //   - 所有 key 先过 ValidateObjectKey，路径越界/符号链接逃逸一律拒绝；

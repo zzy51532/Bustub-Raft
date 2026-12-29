@@ -85,7 +85,7 @@ def parse_doc(path: Path) -> dict[tuple[str, int], tuple[str, str, str, str]]:
         if not current_file or not sig or not desc:
             raise ValueError(f"incomplete entry at {path}:{i + 1}")
         out[(current_file, line_no)] = (sig, desc, inputs, outputs)
-        # j points at the next `###`/`##` heading; reprocess it instead of skipping.
+        # j 指向下一个 `###`/`##` 标题；应重新处理而不是跳过它。
         i = j
     return out
 
@@ -134,7 +134,7 @@ def main() -> int:
         return 1
 
     if args.check:
-        # Verify the current TSV already matches the docs.
+        # 校验当前 TSV 是否已与文档一致。
         stale = 0
         for row in csv.DictReader(TSV.open(encoding="utf-8"), delimiter="\t"):
             key = (row["file"], int(row["line"]))

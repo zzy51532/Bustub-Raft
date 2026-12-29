@@ -19,7 +19,7 @@
 
 namespace bustub::replication {
 
-/** Wire format of one AppendEntries request. */
+/** 单条 AppendEntries 请求的 wire 格式。 */
 struct AppendEntriesRequest {
   int term{0};
   int leader_id{0};
@@ -29,7 +29,7 @@ struct AppendEntriesRequest {
   std::vector<WalEntry> entries;
 };
 
-/** Wire format of one AppendEntries reply. */
+/** 单条 AppendEntries 响应的 wire 格式。 */
 struct AppendEntriesReply {
   int term{0};
   bool success{false};
@@ -67,7 +67,7 @@ struct SnapshotReply {
 };
 
 /**
- * 分块安装快照（P3-B）：一次 RPC 传一块状态字节，带 offset 支持断点续传。
+ * 分块安装快照：一次 RPC 传一块状态字节，带 offset 支持断点续传。
  *
  * 为什么不用"整份前缀一次发"：快照是状态机序列化的结果，大小和状态成正比，
  * 可能几百 MB；一次性放进一个帧会把连接、内存都顶爆，也没法在失败后续传。

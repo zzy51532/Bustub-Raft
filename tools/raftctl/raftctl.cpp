@@ -7,8 +7,8 @@
 // Identification: tools/raftctl/raftctl.cpp
 //
 // 运维/演练用的小客户端：不启动任何服务，只通过 Raft 端口问状态、发提案、查成员。
-// 旧 --port 模式（静态 TcpTransport）逐字保留；M1 新增 --endpoint host:port 模式、
-// --membership 状态查询、--add-learner / --wait-change；M2 新增 --promote（joint
+// 旧 --port 模式（静态 TcpTransport）逐字保留；新增 --endpoint host:port 模式、
+// --membership 状态查询、--add-learner / --wait-change 与 --promote（joint
 // consensus 两阶段提升，支持逗号分隔的多个 learner）。
 //===----------------------------------------------------------------------===//
 
@@ -430,7 +430,7 @@ auto main(int argc, char **argv) -> int {
   }
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
 
-  // ── M1/M2/M3：成员查询 / add-learner / promote / remove / replace ───────────
+  // ── 成员查询 / add-learner / promote / remove / replace ─────────────────────
   const bool has_membership_command = membership || add_learner >= 0 || has_promote || has_remove || has_replace;
   if (has_membership_command) {
     const int command_count = (membership ? 1 : 0) + (add_learner >= 0 ? 1 : 0) + (has_promote ? 1 : 0) +
@@ -477,7 +477,7 @@ auto main(int argc, char **argv) -> int {
     return RunAddLearner(&rpc, endpoints, add_learner, learner_host, learner_port, wait_change, deadline);
   }
 
-  // ── M1：--endpoint 模式的既有命令 ───────────────────────────────────────────
+  // ── --endpoint 模式的既有命令 ───────────────────────────────────────────────
   bool endpoint_mode = false;
   for (int i = 1; i < argc; i++) {
     if (std::string{argv[i]} == "--endpoint") {

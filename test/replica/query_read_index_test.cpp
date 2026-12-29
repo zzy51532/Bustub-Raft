@@ -6,11 +6,11 @@
 //
 // Identification: test/replica/query_read_index_test.cpp
 //
-// 方向一 C3（W3 读一致性 / G11）：`RaftNode::Query` 成功路径必须回填
+// 读一致性（多数派确认 + 只提交当前任期条目）：`RaftNode::Query` 成功路径必须回填
 // `QueryReply.read_index`，否则客户端"两步 follower 读"会退化为不等待的陈旧读。
 //
-// 覆盖链路（docs/整合/32 §5.4）：
-//   1. `QueryReplyExposesReadIndex`（G11 核心）：leader 的 Query 成功回复里
+// 覆盖链路：
+//   1. `QueryReplyExposesReadIndex`（核心）：leader 的 Query 成功回复里
 //      `read_index == commit_index > 0`；修复前该字段是默认 -1（用例必红）。
 //   2. `QueryFailureKeepsReadIndexUnset`：非 leader / 被更高 term 打掉之后，
 //      `success=false` 且 `read_index` 保持 -1——失败路径不得泄漏任何读点。
@@ -206,7 +206,7 @@ auto SeedTable(SqlCommandStateMachine *machine) -> bool {
 }  // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
-// G11 核心：leader Query 成功路径把 ReadIndex 读点回填进 reply.read_index
+// 核心：leader Query 成功路径把 ReadIndex 读点回填进 reply.read_index
 // ─────────────────────────────────────────────────────────────────────────────
 TEST(QueryReadIndexTest, QueryReplyExposesReadIndex) {
   LeaderNode node;
@@ -227,11 +227,11 @@ TEST(QueryReadIndexTest, QueryReplyExposesReadIndex) {
   ASSERT_TRUE(reply.success) << "leader 的 ReadIndex 读应成功";
   EXPECT_TRUE(reply.found);
   EXPECT_EQ(reply.value, "1");
-  // G11：修复前 read_index 保持默认 -1；修复后 == 本次确认的读点（commit_index）。
-  EXPECT_GT(reply.read_index, 0) << "G11：QueryReply.read_index 必须回填（否则客户端两步 follower 读退化为陈旧读）";
+  // 修复前 read_index 保持默认 -1；修复后 == 本次确认的读点（commit_index）。
+  EXPECT_GT(reply.read_index, 0) << "QueryReply.read_index 必须回填（否则客户端两步 follower 读退化为陈旧读）";
   EXPECT_EQ(reply.read_index, commit_index) << "读点应等于多数派确认之后重新读取的 commit_index";
 
-  // 单调读：再提交一条后读点不得回退（I10）。
+  // 线性一致读的单调性：再提交一条后读点不得回退。
   ASSERT_TRUE(node.Propose("c=3", 3));
   ASSERT_TRUE(WaitUntil([&node] { return node.server->LastApplied() >= node.server->CommitIndex(); }, 5000));
   const QueryReply again = node.server->Query(query);
@@ -259,7 +259,7 @@ TEST(QueryReadIndexTest, QueryFailureKeepsReadIndexUnset) {
   ASSERT_TRUE(leader.Build());
   ASSERT_TRUE(leader.Propose("a=1", 1));
   QueryRequest higher;
-  higher.term = leader.server->Term() + 7;  // 触发 StepDownLocked（P0-1 统一降级）
+  higher.term = leader.server->Term() + 7;  // 触发 StepDownLocked（统一降级）
   higher.key = "a";
   const QueryReply stepped_down = leader.server->Query(higher);
   EXPECT_FALSE(stepped_down.success) << "更高 term 的客户端读必须让 leader 降级并失败";
@@ -287,7 +287,7 @@ TEST(QueryReadIndexTest, LeaderReadIndexRequestCarriesReadIndex) {
   const auto reply = service.Handle(index_request);
 
   ASSERT_TRUE(reply.success) << reply.error;
-  EXPECT_GT(reply.read_index, 0U) << "两步读第 1 步必须拿到正读点（G11 修复后）";
+  EXPECT_GT(reply.read_index, 0U) << "两步读第 1 步必须拿到正读点";
   EXPECT_EQ(static_cast<int>(reply.read_index), node.server->CommitIndex());
   EXPECT_GE(node.server->LastApplied(), static_cast<int>(reply.read_index)) << "读点必须已被状态机追上";
 }
@@ -361,7 +361,7 @@ TEST(QueryReadIndexTest, FollowerTwoStepReadWaitsForLeaderReadIndex) {
   stale_read.min_apply_index = 0;
   const auto stale = follower_service.Handle(stale_read);
   ASSERT_TRUE(stale.success) << stale.error;
-  EXPECT_TRUE(stale.stale) << "min_apply_index=0 的 follower 读必须标记 stale（G11 退化形态）";
+  EXPECT_TRUE(stale.stale) << "min_apply_index=0 的 follower 读必须标记 stale";
   EXPECT_EQ(stale.read_index, 0U) << "没有读点时不得回填伪读点";
 }
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# P2-4 L5（docs/整合/_drafts/49c_readability_p2.md §5.3）：legacy replication job（ON）。
+# legacy replication job（ON）。
 #
-# 背景：P2-4 把默认构建翻成 `BUSTUB_ENABLE_LEGACY_REPLICATION=OFF`，35 个 legacy 用例
+# 背景：默认构建为 `BUSTUB_ENABLE_LEGACY_REPLICATION=OFF`，35 个 legacy 用例
 # 因此移出默认 TARGETS。本脚本用独立目录 build-legacy/ 以 **ON** 配置构建 8 个 legacy
 # target 并逐个运行，保证这些历史回归仍有 CI 覆盖（full 档由 ci.sh 调用；也可手动/nightly）。
 #
@@ -65,7 +65,7 @@ if [ "$SKIP_BUILD" = "0" ]; then
   echo "[legacy] PASS build：${#LEGACY_TARGETS[@]} 个 legacy target"
 fi
 
-# 库存在性 + 符号方向：legacy 库含 ReplicatedWal；生产库 libbustub.a 仍不含（P4b 解耦不回归）
+# 库存在性 + 符号方向：legacy 库含 ReplicatedWal；生产库 libbustub.a 仍不含（解耦不回归）
 LEGACY_LIB="$BUILD_DIR/lib/libbustub_legacy_replication.a"
 if [ ! -f "$LEGACY_LIB" ]; then
   echo "[legacy] FAILED：缺少 $LEGACY_LIB" >&2
@@ -79,8 +79,8 @@ if [ "${legacy_syms:-0}" -eq 0 ]; then
   exit 1
 fi
 echo "[legacy] PASS symbol：libbustub_legacy_replication.a 含 ${legacy_syms} 个 ReplicatedWal 符号"
-# ON 构建下生产库 libbustub.a 不应含 legacy harness 类 ReplicatedWal（P4b 解耦不回归）；
-# 但 LogManager::AttachReplicatedWal 是 ON-only 测试后门（P2-4 L3 设计），按设计存在，单独断言。
+# ON 构建下生产库 libbustub.a 不应含 legacy harness 类 ReplicatedWal（解耦不回归）；
+# 但 LogManager::AttachReplicatedWal 是 ON-only 测试后门（按设计存在），单独断言。
 prod_legacy_syms=$(nm -C "$BUILD_DIR/lib/libbustub.a" 2>/dev/null | grep -E 'replication::ReplicatedWal' || true)
 if [ -n "$prod_legacy_syms" ]; then
   echo "[legacy] FAILED：ON 构建下生产库 libbustub.a 仍含 legacy 类 ReplicatedWal 符号（P4b 解耦回归）" >&2

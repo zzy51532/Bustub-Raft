@@ -6,7 +6,6 @@
 // CONTRACT: 只读对象存储、只写输出目录；不改 wire/disk/WalLog 格式、不碰公共 API；失败只清理本次新建目录（--force 只删本工具产物）。
 // 流程：选快照世代（target 模式取 index <= target 的最大代）→ 下载并独立复核快照 CRC → 按 (snapshot, target] 截断 WAL
 //      → 回读自检（段连续、最后 index == target、CURRENT.base_index）→ 写 PITR_INFO / PITR_WAL_META 审计元数据。
-// 文档：docs/整合/25_Phase6实施计划.md、docs/整合/37_未完成项优先级与执行计划.md。
 //===----------------------------------------------------------------------===//
 
 #include "pitr_restore.h"

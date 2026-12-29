@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Formal e-commerce concurrency ladder (Step 4) with server telemetry (Step 5).
+"""Formal e-commerce concurrency ladder (Act 2/6) with server telemetry.
 
 Python 3 standard library only.  For each tier (default 8, 32, 64 client
 threads) this orchestrator:
@@ -47,7 +47,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # importing the smoke helper must not dirty scripts/demo
+sys.dont_write_bytecode = True  # 导入 smoke 辅助模块不得污染 scripts/demo
 
 SCRIPT_PATH = Path(__file__).resolve()
 ROOT = SCRIPT_PATH.parents[2]
@@ -68,7 +68,7 @@ DDL = (
     "CREATE TABLE order_events(event_id INT PRIMARY KEY, order_id INT, "
     "order_kind INT, channel INT, amount INT);"
 )
-# threads -> (processes, writers_per_process, readers_per_process)
+# threads -> (进程数, 每进程写入方数, 每进程读取方数)
 DEFAULT_TIER_LAYOUT = {8: (2, 3, 1), 32: (4, 6, 2), 64: (8, 6, 2)}
 
 
@@ -84,8 +84,8 @@ def _load_smoke_module():
 
 s = _load_smoke_module()
 
-# Metrics aggregated per node (sum over all label sets).  Absent metrics are
-# recorded as None and reported as n/a; they never crash the orchestrator.
+# 按节点聚合的指标（对所有 label 集合求和）。缺失的指标
+# 记为 None 并报告为 n/a；绝不会导致编排器崩溃。
 TELEMETRY_METRICS = (
     "sql_write_total",
     "sql_select_total",
@@ -113,7 +113,7 @@ TELEMETRY_METRICS = (
     "tcp_connections",
 )
 
-# after - before per node; these are reported for the leader and every follower.
+# 每节点的 after - before；分别对 leader 及每个 follower 报告。
 DELTA_METRICS = (
     "sql_write_total",
     "sql_select_total",
@@ -170,7 +170,7 @@ PROM_LINE_RE = re.compile(
 INT_RE = re.compile(r"-?[0-9]+")
 
 
-# ── Small utilities ─────────────────────────────────────────────────────────
+# ── 小型辅助函数 ────────────────────────────────────────────────────────────
 def now_iso():
     return datetime.now().astimezone().isoformat(timespec="milliseconds")
 
@@ -295,7 +295,7 @@ def find_marked_pids(marker, tokens):
     return sorted(pids)
 
 
-# ── /metrics parsing and /proc resource sampling ────────────────────────────
+# ── /metrics 解析与 /proc 资源采样 ──────────────────────────────────────────
 def parse_prometheus(text):
     """Aggregate every sample line by metric name (sum across label sets)."""
     sums = {}
@@ -463,7 +463,7 @@ def write_timeline(
     return {"timeline_json": str(metrics_dir / "timeline.json"), "timeline_csv": str(metrics_dir / "timeline.csv")}
 
 
-# ── Concurrent workload launch with the telemetry sampler running ───────────
+# ── 并发启动负载并同时运行遥测采样器 ────────────────────────────────────────
 def run_workload(tier_dir, cfg, raft_ports, args, targets):
     """Launch all chaos-client processes concurrently and sample until exit."""
     entries = []
@@ -536,8 +536,8 @@ def run_workload(tier_dir, cfg, raft_ports, args, targets):
             }
         )
 
-    # Sampler starts immediately after the launch loop.  It takes one sample
-    # before checking the stop flag, so even a very fast run has >= 1 sample.
+    # 采样器在启动循环结束后立即开始。它在检查停止标志之前先取一次样本，
+    # 因此即使运行极快也至少拥有 >= 1 个样本。
     stop_event = threading.Event()
     during_samples = []
     during_raws = []
@@ -555,7 +555,7 @@ def run_workload(tier_dir, cfg, raft_ports, args, targets):
                 seq += 1
                 if stop_event.wait(interval_s):
                     break
-        except Exception as exc:  # pragma: no cover - defensive
+        except Exception as exc:  # pragma: no cover - 防御性处理
             sampler_errors.append(f"{type(exc).__name__}: {exc}")
 
     sampler_thread = threading.Thread(target=sampler, name="metrics-sampler", daemon=True)
@@ -704,7 +704,7 @@ def run_workload(tier_dir, cfg, raft_ports, args, targets):
     return workload, during_samples, during_raws
 
 
-# ── Validation: writes and latency ──────────────────────────────────────────
+# ── 校验：写入与延迟 ────────────────────────────────────────────────────────
 def nearest_rank(sorted_values, percentile):
     """Nearest-rank percentile: smallest value with >= percentile% <= it."""
     count = len(sorted_values)
@@ -962,7 +962,7 @@ def analyze_writes(tier_dir, cfg, plan_rows, checks):
     return writes
 
 
-# ── Validation: readers ─────────────────────────────────────────────────────
+# ── 校验：读取方 ────────────────────────────────────────────────────────────
 def analyze_readers(tier_dir, cfg, ledger, checks):
     expected_count = ledger["totals"]["count"]
     gross_amount = ledger["totals"]["gross_amount"]
@@ -1282,7 +1282,7 @@ def analyze_readers(tier_dir, cfg, ledger, checks):
     return readers
 
 
-# ── Validation: database aggregates vs expected ledger ──────────────────────
+# ── 校验：数据库聚合值对比期望 ledger ───────────────────────────────────────
 def validate_database(tier_dir, raft_ports, model_info, node_entries, checks):
     ledger = model_info["expected"]
     totals = ledger["totals"]
@@ -1408,7 +1408,7 @@ def validate_database(tier_dir, raft_ports, model_info, node_entries, checks):
     return database
 
 
-# ── Step 5 derived telemetry ────────────────────────────────────────────────
+# ── Act 2 派生遥测 ──────────────────────────────────────────────────────────
 def _node_leader(sample):
     nodes = sample.get("nodes", {})
     leaders = [
@@ -1645,7 +1645,7 @@ def build_telemetry(cfg, before_sample, after_sample, during_samples, sampling):
     }
 
 
-# ── One tier ────────────────────────────────────────────────────────────────
+# ── 单个档位 ────────────────────────────────────────────────────────────────
 def run_tier(cfg, args, run_dir, temp_root, model_info):
     label = f"tier_{cfg['threads']}"
     tier_dir = run_dir / label
@@ -1854,7 +1854,7 @@ def run_tier(cfg, args, run_dir, temp_root, model_info):
             {"node": entry["node"], "pid": entry["pid"], "metrics_port": metrics_ports[entry["node"]]}
             for entry in node_entries
         ]
-        # Step 5 "before" snapshot: post-DDL, converged, before any workload row.
+        # Act 2 的“before”快照：DDL 之后、已收敛、尚无任何负载行。
         before_sample, before_raws = capture_sample("before", 0, targets, None)
 
         workload, during_samples, during_raws = run_workload(tier_dir, cfg, raft_ports, args, targets)
@@ -1911,8 +1911,8 @@ def run_tier(cfg, args, run_dir, temp_root, model_info):
             detail=f"leftover chaos-client pids with this tier's out-dir marker: {workload.get('leftover_client_pids')}",
         )
 
-        # Wait for post-workload convergence and capture the "after" snapshot
-        # BEFORE running the ledger validation queries (telemetry excludes them).
+        # 等待负载后的收敛，并采集“after”快照——
+        # 须在运行 ledger 校验查询之前完成（遥测不包含这些查询）。
         final_ok, final_snaps, final_state, _ = s.wait_for_cluster_state(
             metrics_ports,
             s.CONVERGE_TIMEOUT_SECONDS,
@@ -2042,7 +2042,7 @@ def run_tier(cfg, args, run_dir, temp_root, model_info):
         s.write_json(tier_dir / "tier_result.json", result)
 
 
-# ── Report ──────────────────────────────────────────────────────────────────
+# ── 报告 ────────────────────────────────────────────────────────────────────
 def _table(header, rows):
     lines = ["| " + " | ".join(str(item) for item in header) + " |"]
     lines.append("|" + "|".join("---" for _ in header) + "|")
@@ -2073,7 +2073,7 @@ def _tier_commit(tier):
 def build_report(summary):
     lines = []
     add = lines.append
-    add("# E-commerce Scale Ladder and Server Telemetry (Step 4 + Step 5)")
+    add("# E-commerce Scale Ladder and Server Telemetry (Act 2/6)")
     add("")
     add(f"- **Run directory:** `{summary['run_dir']}`")
     add(f"- **Run stamp:** `{summary['run_stamp']}`; started `{summary['started_at']}`, finished `{summary['finished_at']}`, duration {fmt(summary.get('duration_ms'))} ms")
@@ -2513,7 +2513,7 @@ def build_report(summary):
     return "\n".join(lines) + "\n"
 
 
-# ── Compact --ci summary ────────────────────────────────────────────────────
+# ── 紧凑的 --ci 摘要 ────────────────────────────────────────────────────────
 def compact_summary(summary):
     out = {
         "schema": summary.get("schema"),
@@ -2673,7 +2673,7 @@ def print_human_summary(summary):
     print(f"[scale] summary: {Path(summary['run_dir']) / 'scale_summary.json'}")
 
 
-# ── Model ledger integrity check (top-level) ────────────────────────────────
+# ── 模型 ledger 完整性检查（顶层） ──────────────────────────────────────────
 def check_ledger_matches_plan(model_info, top_checks):
     plan_rows = model_info["plan_rows"]
     ledger = model_info["expected"]
@@ -2715,12 +2715,12 @@ def check_ledger_matches_plan(model_info, top_checks):
     )
 
 
-# ── CLI ─────────────────────────────────────────────────────────────────────
+# ── CLI ────────────────────────────────────────────────────────────────────
 def build_parser():
     parser = argparse.ArgumentParser(
         description=(
-            "Formal e-commerce concurrency ladder (Step 4) + server telemetry / derived "
-            "concurrency indicators (Step 5). Small functional run, not a capacity benchmark."
+            "Act 2/6: formal e-commerce concurrency ladder with server telemetry / derived "
+            "concurrency indicators. Small functional run, not a capacity benchmark."
         )
     )
     parser.add_argument(

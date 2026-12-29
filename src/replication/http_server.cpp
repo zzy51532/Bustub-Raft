@@ -54,8 +54,8 @@ namespace bustub::replication {
 
 namespace {
 
-// Request-header buffer cap (including the terminating CRLFCRLF). A request whose
-// "\r\n\r\n" is not fully contained in the first 8192 bytes is rejected with a short 503.
+// 请求头缓冲区上限（含结尾的 CRLFCRLF）。"\r\n\r\n" 未完全落在前 8192 字节内的
+// 请求会以一个简短的 503 拒绝。
 constexpr std::size_t kMaxRequestHeaderBytes = 8192;
 constexpr std::size_t kMaxHandlerThreads = 64;
 constexpr auto kMinTimeout = std::chrono::milliseconds(1);
@@ -76,8 +76,8 @@ auto SanitizeOptions(HttpServerOptions options) -> HttpServerOptions {
   if (options.max_connections == 0) {
     options.max_connections = 1;
   }
-  // max_pending_output_bytes is intentionally not clamped: 0 is valid and makes every
-  // application response fall back to the fixed small 503 "response too large\n".
+  // max_pending_output_bytes 有意不做夹取：0 是合法值，会让每个
+  // 应用层应答回退为固定的短 503 "response too large\n"。
   if (options.handler_threads > 0) {
     options.handler_threads = std::min(options.handler_threads, kMaxHandlerThreads);
     options.max_pending_handler_tasks = std::max<std::size_t>(1, options.max_pending_handler_tasks);
@@ -94,8 +94,8 @@ void SetError(std::string *error, std::string message) {
 }  // namespace
 
 /**
- * All mutable state of one HttpServer. Kept out of the public header so that
- * <sys/epoll.h> and the Windows socket headers never leak to includers.
+ * 单个 HttpServer 的全部可变状态。放在公共头之外，
+ * 避免 <sys/epoll.h> 与 Windows socket 头泄漏给包含方。
  */
 struct HttpServerImpl {
   explicit HttpServerImpl(HttpServerOptions requested) : options(SanitizeOptions(requested)) {}
@@ -118,7 +118,7 @@ struct HttpServerImpl {
 namespace {
 
 // ---------------------------------------------------------------------------
-// Shared response serialization (identical to the pre-Phase-1 byte format).
+// 共享的应答序列化（与原阻塞后端的字节格式完全一致）。
 // ---------------------------------------------------------------------------
 
 auto SerializeResponse(const HttpResponse &response) -> std::string {
@@ -130,8 +130,8 @@ auto SerializeResponse(const HttpResponse &response) -> std::string {
   return header + response.body;
 }
 
-// Same path semantics as the original HandleOne(): only a request starting with "GET "
-// has a path; anything else (POST/HEAD/garbage) maps to "/".
+// 与原 HandleOne() 相同的 path 语义：只有以 "GET " 开头的请求
+// 才有 path；其它（POST/HEAD/垃圾数据）都映射为 "/"。
 auto RequestPath(const std::string &request) -> std::string {
   std::string path = "/";
   if (request.rfind("GET ", 0) == 0) {
@@ -144,8 +144,8 @@ auto RequestPath(const std::string &request) -> std::string {
 }
 
 // ---------------------------------------------------------------------------
-// Original blocking backend (kBlocking / Windows / non-Linux kAuto).
-// Behavior, including Start() error strings and response bytes, is unchanged.
+// 原阻塞后端（kBlocking / Windows / 非 Linux 的 kAuto）。
+// 行为保持不变，包括 Start() 的错误字符串与应答字节。
 // ---------------------------------------------------------------------------
 
 void CloseSocket(Socket socket) {
@@ -223,8 +223,8 @@ auto HandleOneBlocking(HttpServerImpl &impl, Socket connection) -> bool {
 
   HttpResponse response;
   {
-    // The baseline deliberately keeps the pre-Phase-1 behavior of invoking the handler
-    // while holding latch; the epoll backend copies the handler and releases it first.
+    // 基线有意保留原阻塞行为：持 latch 时调用 handler；
+    // epoll 后端则先复制 handler 并释放 latch。
     std::scoped_lock lock(impl.latch);
     const auto it = impl.routes.find(path);
     if (it == impl.routes.end()) {
@@ -285,20 +285,19 @@ auto StartBlocking(HttpServerImpl &impl, int port, std::string *error) -> bool {
 
 #if defined(__linux__)
 // ---------------------------------------------------------------------------
-// Linux epoll backend (Phase 1).
+// Linux epoll 后端。
 //
-// One event-loop thread owns epoll_fd, wake_fd, the listener and every Connection.
-// Level-triggered epoll is used everywhere (no EPOLLET):
-//   * connection starts in kReadingHeader with EPOLLIN only;
-//   * once "\r\n\r\n" is buffered the handler runs inline (routes latch is released
-//     before the handler is invoked) and the complete response is queued;
-//   * the interest switches to EPOLLOUT only while kWritingResponse has bytes left;
-//   * after the final byte is sent (or on timeout/error/EOF) the connection is erased,
-//     closing its fd. Events that raced with the close carry the old unique token and
-//     find no entry in the map, so an fd reused by a newer connection is never affected.
-// Deadlines are steady_clock time points; epoll_wait's timeout is the ceiling of the
-// nearest remaining deadline, and every wake-up expires overdue connections, so no
-// sleep-polling or timerfd is needed with at most max_connections entries.
+// 单个事件循环线程独占 epoll_fd、wake_fd、listener 与所有 Connection。
+// 全程使用水平触发 epoll（不用 EPOLLET）：
+//   * 连接从 kReadingHeader 开始，只关注 EPOLLIN；
+//   * 缓冲到 "\r\n\r\n" 后，未配置 handler 线程池时解析出的 handler 内联执行，
+//     否则提交到 handler_pool（调用前已释放 routes latch）；完整应答入队；
+//   * 仅当 kWritingResponse 仍有剩余字节时，关注事件才切换为 EPOLLOUT；
+//   * 最后一个字节发出后（或超时/出错/EOF）擦除连接并关闭其 fd。与关闭竞态的
+//     事件携带旧唯一 token，在映射表中找不到条目，因此被新连接复用的 fd 不受影响。
+// 截止时间使用 steady_clock 时间点；epoll_wait 的超时取最近剩余截止时间的向上取整，
+// 每次唤醒都会让已过期的连接到期，因此在至多 max_connections 个条目时
+// 无需 sleep 轮询或 timerfd。
 // ---------------------------------------------------------------------------
 
 constexpr std::uint64_t kListenerToken = 0;
@@ -308,7 +307,7 @@ constexpr int kMaxEpollEvents = 128;
 
 enum class ConnectionState : std::uint8_t {
   kReadingHeader,
-  kWaitingHandler,  // handler offload: worker owns the copied handler; loop owns this connection
+  kWaitingHandler,  // handler 卸载：worker 持有复制的 handler；事件循环持有本连接
   kWritingResponse,
 };
 
@@ -327,14 +326,14 @@ struct Connection {
   int fd{-1};
   std::uint64_t token{0};
   ConnectionState state{ConnectionState::kReadingHeader};
-  std::string request;  // header bytes read so far, never exceeds kMaxRequestHeaderBytes
-  std::string output;   // serialized response being written (bounded by max_pending_output_bytes + fallback)
+  std::string request;  // 至今已读的请求头字节数，不会超过 kMaxRequestHeaderBytes
+  std::string output;   // 正在写出的序列化应答（受 max_pending_output_bytes + 回退限制）
   std::size_t write_offset{0};
   std::uint32_t registered_events{0};
   std::chrono::steady_clock::time_point deadline{};
 };
 
-// Worker-to-loop hand-off: {token, complete wire}; the loop is the only reader/toucher of Connections.
+// worker 到事件循环的交接：{token, 完整 wire}；事件循环是 Connections 的唯一读者/操作者。
 struct HandlerCompletion {
   std::uint64_t token{0};
   std::string wire;
@@ -363,8 +362,8 @@ struct EpollContext {
   HttpServerImpl *impl{nullptr};
   int epoll_fd{-1};
   int wake_fd{-1};
-  ThreadPool *handler_pool{nullptr};        // non-null only when handler offload is enabled
-  std::shared_ptr<HandlerMailbox> mailbox;  // shared with in-flight worker tasks
+  ThreadPool *handler_pool{nullptr};        // 仅在启用 handler 卸载时非空
+  std::shared_ptr<HandlerMailbox> mailbox;  // 与在途 worker 任务共享
   std::uint64_t next_token{kFirstConnectionToken};
   std::unordered_map<std::uint64_t, std::unique_ptr<Connection>> connections;
 };
@@ -388,13 +387,13 @@ auto UpdateInterest(EpollContext &ctx, Connection &connection, std::uint32_t eve
 }
 
 void CloseConnection(EpollContext &ctx, std::uint64_t token) {
-  // Erasing the owning unique_ptr closes the fd; Linux removes a closed fd from the
-  // epoll interest list automatically. Any event already copied into the current
-  // epoll_wait batch still carries this token and will miss in the map afterwards.
+  // 擦除所属的 unique_ptr 会关闭 fd；Linux 会自动把已关闭的 fd 从
+  // epoll 关注列表移除。已拷贝进当前 epoll_wait 批次的任何事件
+  // 仍携带该 token，之后在映射表中查不到对应条目。
   ctx.connections.erase(token);
 }
 
-// Sends as much of connection.output as possible without blocking; closes once every byte is sent.
+// 不阻塞地尽量发送 connection.output；全部字节发完后关闭连接。
 void FlushOutput(EpollContext &ctx, std::uint64_t token) {
   const auto it = ctx.connections.find(token);
   if (it == ctx.connections.end()) {
@@ -417,15 +416,15 @@ void FlushOutput(EpollContext &ctx, std::uint64_t token) {
       }
       return;
     }
-    // EPIPE/ECONNRESET (peer already gone) or any other send error: drop the connection.
+    // EPIPE/ECONNRESET（对端已断开）或任何其它 send 错误：丢弃连接。
     CloseConnection(ctx, token);
     return;
   }
   CloseConnection(ctx, token);
 }
 
-// Queues one complete response, switches to EPOLLOUT and tries an immediate non-blocking flush.
-// Inline responses start a fresh write deadline; offloaded ones keep the submission deadline.
+// 入队一个完整应答，切换到 EPOLLOUT 并立即尝试一次非阻塞 flush。
+// 内联应答设置新的写截止时间；卸载应答沿用提交时的截止时间。
 void QueueAndFlush(EpollContext &ctx, std::uint64_t token, std::string wire, bool reset_deadline = true) {
   const auto it = ctx.connections.find(token);
   if (it == ctx.connections.end()) {
@@ -454,14 +453,14 @@ void WakeEventFd(int wake_fd) {
   } while (rc < 0 && errno == EINTR);
 }
 
-// Runs on a pool worker without touching Connection/epoll/route/deadline state; wire is final.
+// 在线程池 worker 上运行，不触碰 Connection/epoll/route/deadline 状态；wire 已最终确定。
 void RunOffloadedHandler(HttpServer::Handler handler, std::size_t max_output_bytes, std::uint64_t token,
                          std::shared_ptr<HandlerMailbox> mailbox, int wake_fd) {
   HttpResponse response{503, "handler error\n"};
   try {
     response = handler();
   } catch (...) {
-    // Keep the pre-set fixed 503; the worker stays healthy for later tasks.
+    // 保留预先设置的固定 503；worker 保持健康以处理后续任务。
   }
   std::string wire = SerializeResponse(response);
   if (wire.size() > max_output_bytes) {
@@ -474,7 +473,7 @@ void RunOffloadedHandler(HttpServer::Handler handler, std::size_t max_output_byt
 void DeliverCompletion(EpollContext &ctx, HandlerCompletion completion) {
   const auto it = ctx.connections.find(completion.token);
   if (it == ctx.connections.end() || it->second->state != ConnectionState::kWaitingHandler) {
-    return;  // connection expired/closed meanwhile: late completion is intentionally ignored
+    return;  // 期间连接已过期/关闭：有意忽略迟到的完成结果
   }
   QueueAndFlush(ctx, completion.token, std::move(completion.wire), false);
 }
@@ -488,7 +487,7 @@ void DrainCompletions(EpollContext &ctx) {
   }
 }
 
-// Event-loop thread: enqueue a matched route's handler; a full queue gets an immediate short 503.
+// 事件循环线程：将已匹配路由的 handler 入队；队列满时立即返回简短的 503。
 void SubmitToHandlerPool(EpollContext &ctx, std::uint64_t token, HttpServer::Handler handler) {
   const auto it = ctx.connections.find(token);
   if (it == ctx.connections.end()) {
@@ -506,7 +505,7 @@ void SubmitToHandlerPool(EpollContext &ctx, std::uint64_t token, HttpServer::Han
   connection.state = ConnectionState::kWaitingHandler;
   connection.deadline = std::chrono::steady_clock::now() + ctx.impl->options.write_timeout;
   if (!UpdateInterest(ctx, connection, 0)) {
-    CloseConnection(ctx, token);  // late completion for this token misses in the map
+    CloseConnection(ctx, token);  // 该 token 的迟到完成结果在映射表中落空
   }
 }
 
@@ -537,21 +536,21 @@ void HandleRequest(EpollContext &ctx, std::uint64_t token) {
 
   HttpResponse response;
   if (!found) {
-    // Preserve the historical format exactly: the 404 marker is only in the body;
-    // the status line follows the "status == 200 ? 200 OK : 503 Service Unavailable" rule.
+    // 精确保留历史格式：404 标记只出现在 body 中；
+    // 状态行遵循 "status == 200 ? 200 OK : 503 Service Unavailable" 规则。
     response.status = 404;
     response.body = "not found\n";
   } else {
-    // Runs inline on the event-loop thread with impl.latch released, so Route() and
-    // concurrent readers are not blocked while the handler executes.
+    // 在事件循环线程上内联运行，此时 impl.latch 已释放，因此 handler
+    // 执行期间 Route() 与并发读者不会被阻塞。
     response = handler();
   }
 
   std::string wire = SerializeResponse(response);
   if (wire.size() > impl.options.max_pending_output_bytes) {
-    // Only one response is ever queued per connection and nothing has been sent yet.
-    // Replace the oversized response with a fixed small 503; that fallback is explicitly
-    // exempt from the configured limit so the client still receives an explicit answer.
+    // 每个连接至多入队一个应答，且此时尚未发送任何字节。
+    // 用固定的短 503 替换超限应答；该回退明确豁免于配置的上限，
+    // 以保证客户端仍能收到明确答复。
     wire = SerializeResponse(HttpResponse{503, "response too large\n"});
   }
   QueueAndFlush(ctx, token, std::move(wire));
@@ -566,7 +565,7 @@ void HandleReadable(EpollContext &ctx, std::uint64_t token) {
   char buffer[4096];
   for (;;) {
     if (connection.request.size() >= kMaxRequestHeaderBytes) {
-      // Buffer is full and still has no "\r\n\r\n": the header is oversized.
+      // 缓冲区已满且仍没有 "\r\n\r\n"：请求头超长。
       QueueAndFlush(ctx, token, SerializeResponse(HttpResponse{503, "request header too large\n"}));
       return;
     }
@@ -576,15 +575,15 @@ void HandleReadable(EpollContext &ctx, std::uint64_t token) {
     if (received > 0) {
       connection.request.append(buffer, static_cast<std::size_t>(received));
       if (connection.request.find("\r\n\r\n") != std::string::npos) {
-        // Only a complete header block is routed; bytes after "\r\n\r\n" are ignored
-        // (no keep-alive, no pipelining: the connection closes after this response).
+        // 只有完整的请求头块会被路由；"\r\n\r\n" 之后的字节被忽略
+        // （无 keep-alive、无 pipelining：本应答发出后即关闭连接）。
         HandleRequest(ctx, token);
         return;
       }
       continue;
     }
     if (received == 0) {
-      // EOF before a complete header (connect-and-close or half request): drop silently.
+      // 完整请求头之前遇到 EOF（连上即关或半截请求）：静默丢弃。
       CloseConnection(ctx, token);
       return;
     }
@@ -599,11 +598,10 @@ void HandleReadable(EpollContext &ctx, std::uint64_t token) {
   }
 }
 
-// Best-effort rejection for a connection accepted while max_connections is already
-// reached: send one short 503, drain whatever request bytes already arrived (so close()
-// can send FIN instead of RST when possible), then close. The connection is never added
-// to the connection map, so it does not count against (or exceed) max_connections and
-// cannot block the accept loop because the socket is non-blocking.
+// 对 max_connections 已满时 accept 到的连接做尽力拒绝：发送一个简短的 503，
+// 排空已到达的所有请求字节（以便 close() 尽可能发送 FIN 而非 RST），然后关闭。
+// 该连接从不加入连接映射表，因此既不计入（也不会超出）max_connections，
+// 又因为 socket 是非阻塞的，不会阻塞 accept 循环。
 void RejectExcessConnection(int fd) {
   static const std::string kWire = SerializeResponse(HttpResponse{503, "too many connections\n"});
   std::size_t sent = 0;
@@ -647,7 +645,7 @@ void AcceptConnections(EpollContext &ctx, int listener) {
       if (errno == ECONNABORTED) {
         continue;
       }
-      // EMFILE/ENFILE/ENOBUFS/...: leave the rest queued for a later wake-up instead of spinning.
+      // EMFILE/ENFILE/ENOBUFS/...：把其余连接留给之后的唤醒，而不是空转。
       return;
     }
 
@@ -668,7 +666,7 @@ void AcceptConnections(EpollContext &ctx, int listener) {
     event.events = EPOLLIN;
     event.data.u64 = connection->token;
     if (::epoll_ctl(ctx.epoll_fd, EPOLL_CTL_ADD, fd, &event) != 0) {
-      // connection's destructor closes fd.
+      // connection 的析构函数关闭 fd。
       continue;
     }
     ctx.connections.emplace(connection->token, std::move(connection));
@@ -685,13 +683,13 @@ void DrainWakeFd(int wake_fd) {
     if (n < 0 && errno == EINTR) {
       continue;
     }
-    return;  // EAGAIN once every Stop() wake-up has been consumed
+    return;  // 所有 Stop() 唤醒都被消费完后返回 EAGAIN
   }
 }
 
 auto ComputeWaitTimeout(const EpollContext &ctx) -> int {
   if (ctx.connections.empty()) {
-    return -1;  // woken by listener, eventfd from Stop(), or EINTR
+    return -1;  // 被 listener、Stop() 的 eventfd 或 EINTR 唤醒
   }
   const auto now = std::chrono::steady_clock::now();
   auto nearest = std::chrono::steady_clock::time_point::max();
@@ -710,7 +708,7 @@ void ExpireConnections(EpollContext &ctx) {
   const auto now = std::chrono::steady_clock::now();
   for (auto it = ctx.connections.begin(); it != ctx.connections.end();) {
     if (it->second->deadline <= now) {
-      it = ctx.connections.erase(it);  // Connection destructor closes fd
+      it = ctx.connections.erase(it);  // Connection 析构函数关闭 fd
     } else {
       ++it;
     }
@@ -723,8 +721,8 @@ enum class WaitResult : std::uint8_t {
   kFailed,
 };
 
-// One epoll_wait call. EINTR is reported separately so the loop can re-check the stop
-// flag without expiring connections first, matching the pre-refactor control flow.
+// 一次 epoll_wait 调用。EINTR 单独上报，使循环可以先重查 stop 标志
+// 而不用先让连接过期，与重构前的控制流一致。
 auto WaitForEvents(int epoll_fd, epoll_event *events, int timeout_ms, int *ready_out) -> WaitResult {
   const int ready = ::epoll_wait(epoll_fd, events, kMaxEpollEvents, timeout_ms);
   if (ready < 0) {
@@ -734,9 +732,9 @@ auto WaitForEvents(int epoll_fd, epoll_event *events, int timeout_ms, int *ready
   return WaitResult::kReady;
 }
 
-// Dispatches one ready event by its token: wake eventfd, listener, or connection.
-// Listener, wake and connection tokens are disjoint; connection tokens are never reused,
-// so an event for a connection closed earlier in this batch misses in the map and is ignored.
+// 按 token 分发一个就绪事件：eventfd 唤醒、listener 或某个连接。
+// listener、wake 与连接 token 互不重叠；连接 token 从不复用，
+// 因此本批次中更早关闭的连接的事件在映射表中落空并被忽略。
 void HandleReadyEvent(EpollContext &ctx, int listener, int wake_fd, const epoll_event &event) {
   const std::uint64_t token = event.data.u64;
   const std::uint32_t event_mask = event.events;
@@ -753,12 +751,12 @@ void HandleReadyEvent(EpollContext &ctx, int listener, int wake_fd, const epoll_
   }
   const auto connection_it = ctx.connections.find(token);
   if (connection_it == ctx.connections.end()) {
-    // Stale event for a connection already closed in this batch: ignore by token.
+    // 本批次中已关闭连接的旧事件：按 token 忽略。
     return;
   }
   if (connection_it->second->state == ConnectionState::kWaitingHandler) {
     if ((event_mask & (EPOLLERR | EPOLLHUP)) != 0) {
-      CloseConnection(ctx, token);  // peer gone while the handler runs; late completion is ignored
+      CloseConnection(ctx, token);  // handler 运行期间对端已断开；迟到完成结果被忽略
     }
     return;
   }
@@ -773,8 +771,8 @@ void HandleReadyEvent(EpollContext &ctx, int listener, int wake_fd, const epoll_
   }
 }
 
-// handler_pool lives on the loop thread and is destroyed after the loop closes connections, so Stop()'s
-// join also joins every worker before wake_fd closes; workers keep only the shared mailbox and wake_fd.
+// handler_pool 归属事件循环线程，并在循环关闭连接之后销毁，因此 Stop() 的 join
+// 也会在 wake_fd 关闭前 join 所有 worker；worker 只持有共享 mailbox 与 wake_fd。
 void RunEpollLoop(HttpServerImpl &impl, int listener, int epoll_fd, int wake_fd,
                   std::shared_ptr<ThreadPool> handler_pool) {
   EpollContext ctx;
@@ -788,7 +786,7 @@ void RunEpollLoop(HttpServerImpl &impl, int listener, int epoll_fd, int wake_fd,
 
   epoll_event events[kMaxEpollEvents];
   while (!impl.stop.load(std::memory_order_acquire)) {
-    // Drain before sleeping too; eventfd wake-ups are sticky so a later completion still wakes epoll.
+    // 睡眠前同样先排空；eventfd 唤醒是粘性的，因此之后的完成仍能唤醒 epoll。
     DrainCompletions(ctx);
     const int timeout_ms = ComputeWaitTimeout(ctx);
     int ready = 0;
@@ -797,16 +795,16 @@ void RunEpollLoop(HttpServerImpl &impl, int listener, int epoll_fd, int wake_fd,
       continue;
     }
     if (result == WaitResult::kFailed) {
-      break;  // unrecoverable epoll_wait error: exit loop; Stop() joins and cleans up fds
+      break;  // 不可恢复的 epoll_wait 错误：退出循环；由 Stop() join 并清理 fd
     }
     for (int i = 0; i < ready; ++i) {
       HandleReadyEvent(ctx, listener, wake_fd, events[i]);
     }
     ExpireConnections(ctx);
   }
-  // Close every in-flight connection before Stop() joins this thread. The listener,
-  // epoll and eventfd descriptors are intentionally left open here and closed by
-  // Stop() only after join(), so a concurrent Stop() can always write to wake_fd.
+  // 在 Stop() join 本线程之前关闭所有在途连接。listener、epoll 与 eventfd
+  // 描述符有意在这里保持打开，只由 Stop() 在 join() 之后关闭，
+  // 这样并发的 Stop() 始终可以写 wake_fd。
   ctx.connections.clear();
 }
 
@@ -935,11 +933,11 @@ void HttpServer::Route(const std::string &path, Handler handler) {
 
 auto HttpServer::Start(std::string *error) -> bool {
   if (impl_->thread.joinable()) {
-    // A second Start() while running failed to bind in the old implementation too.
+    // 旧实现在运行期间再次 Start() 同样会因 bind 失败。
     SetError(error, "cannot bind metrics port " + std::to_string(port_));
     return false;
   }
-  // Reap any descriptors left by a loop that exited on its own (fatal epoll error).
+  // 回收自行退出的循环（致命 epoll 错误）可能遗留的描述符。
   CloseBackendResources(*impl_);
 
   HttpIoBackend backend = impl_->options.backend;
@@ -956,7 +954,7 @@ auto HttpServer::Start(std::string *error) -> bool {
     SetError(error, "epoll backend is not supported on this platform");
     return false;
   }
-  // kAuto and kBlocking both keep the original blocking backend off Linux.
+  // 非 Linux 平台上 kAuto 与 kBlocking 都保留原阻塞后端。
   return StartBlocking(*impl_, port_, error);
 #endif
 }
@@ -969,24 +967,24 @@ void HttpServer::Stop() {
     return;
   }
   if (impl.thread.get_id() == std::this_thread::get_id()) {
-    // Calling Stop() from the event-loop thread is not supported (self-join would deadlock).
-    // Record the request and return; a later external Stop()/destructor joins the thread.
+    // 不支持在事件循环线程内调用 Stop()（自 join 会死锁）。
+    // 只登记停止请求并返回，由之后的外部 Stop()/析构函数完成 join。
     return;
   }
 #if defined(__linux__)
   if (impl.active_backend == HttpIoBackend::kEpoll && impl.wake_fd >= 0) {
-    // Wake epoll_wait immediately; Stop() must not wait for header/write/handler timeouts.
+    // 立即唤醒 epoll_wait；Stop() 不能等待请求头/写/handler 超时。
     WakeEventFd(impl.wake_fd);
   }
   if (impl.active_backend == HttpIoBackend::kEpoll && ThreadPool::OnWorkerThread()) {
-    // A handler worker cannot join the event-loop thread/pool it belongs to: only request
-    // shutdown and return; an external Stop()/destructor completes the joins and cleanup.
+    // handler worker 不能 join 它所属的事件循环线程/线程池：只登记停止请求并返回，
+    // 由外部 Stop()/析构函数完成 join 与清理。
     return;
   }
 #endif
   impl.thread.join();
-  // The loop thread has exited, closed all connections and joined its handler pool; only
-  // now is it safe to close the listener/epoll/eventfd descriptors.
+  // 事件循环线程已退出、关闭全部连接并 join 其 handler 线程池；
+  // 此时才可以安全关闭 listener/epoll/eventfd 描述符。
   CloseBackendResources(impl);
 }
 

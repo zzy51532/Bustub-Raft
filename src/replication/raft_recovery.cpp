@@ -10,11 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// P1-S4（49b §3.6）：RaftNode 的持久化 / 启动恢复 / WAL GC（从 raft_node.cpp 拆出）。
-// 9 个成员函数定义（PersistTermVoteLocked / PersistHardStateLocked / LoadHardState /
-// CompactWal / WalFsyncCount / RecoverFromWal / RecoveryDiag / FailRecovery / FinishRecovery）
-// 逐字搬自拆分前 raft_node.cpp 第 319-629 行；只改文件位置，不改函数体 / 锁序 / 调用点。
-// 启动期单线程恢复序列（RecoverFromWal）与落盘原语（latch_ 内 fsync 的 Persist*）同文件可见。
+// RaftNode 持久化、启动恢复与 WAL GC：RecoverFromWal 在启动期单线程运行，
+// Persist* 在 latch_ 内 fsync；CompactWal 只做 WAL IO。
 //
 //===----------------------------------------------------------------------===//
 
@@ -42,7 +39,7 @@
 namespace bustub::replication {
 
 auto RaftNode::PersistTermVoteLocked(int term, int voted_for) -> bool {
-  // 方向一 C5（I4/I5）：term/vote 变更的**落盘半边**——只写磁盘，不改内存 RaftState。
+  // 先落盘再产生外部效果：term/vote 变更的**落盘半边**——只写磁盘，不改内存 RaftState。
   // 调用方必须先拿到 true 才允许把内存切到新任期 / 发出 granted 或成功 ACK（外部效果）。
   // 这样落盘失败时内存与磁盘保持一致（不产生"内存 term 已抬高、磁盘还是旧 term"的撕裂）。
   if (deps_.hard_state == nullptr) {
@@ -111,7 +108,7 @@ auto RaftNode::WalFsyncCount() const -> std::uint64_t {
 }
 
 auto RaftNode::RecoverFromWal(std::string *error) -> bool {
-  // 启动恢复（docs/整合/34 §8）：磁盘 → 内存的唯一入口，必须确定性——同一份磁盘状态在任何一次
+  // 启动恢复：磁盘 → 内存的唯一入口，必须确定性——同一份磁盘状态在任何一次
   // 重启里都装出同一份内存状态。固定顺序：选最新完整快照代 → 状态机 Restore → 从 snapshot+1
   // 扫 WAL 尾部（半记录/CRC 错截断，缺段/空洞 FENCE）→ 校验 index 连续 / term 不回退 → 重放 →
   // commit=last_applied=base → 加载 HST1（term 不回退）→ 启动组提交 writer。
@@ -120,7 +117,7 @@ auto RaftNode::RecoverFromWal(std::string *error) -> bool {
   recovery_diag_ = RecoveryDiagnostics{};
   recovery_diag_.attempted = true;
   if (deps_.wal_storage == nullptr) {
-    // 无持久化后端 = 纯内存语义（单测/嵌入式）；恢复退化为空操作（与旧行为一致）。
+    // 无持久化后端 = 纯内存语义（单测/嵌入式）；恢复退化为空操作（行为不变）。
     recovery_diag_.succeeded = true;
     return true;
   }
@@ -154,7 +151,7 @@ auto RaftNode::RecoverFromWal(std::string *error) -> bool {
                      {"term", std::to_string(base_term)},
                      {"rejected", std::to_string(selection.generations_rejected)}});
     }
-    // M1：成员模式要求 v2 快照带 CONFIG（applied_config 规范化字节）；helper 一并恢复
+    // 成员模式要求 v2 快照带 CONFIG（applied_config 规范化字节）；helper 一并恢复
     // 配置三态（applied=committed=latest）并把 CONFIG.index <= snapshot index 校验掉。
     if (!RestoreV2SnapshotForRecovery(selection, &state_restored, error)) {
       return false;
@@ -174,7 +171,7 @@ auto RaftNode::RecoverFromWal(std::string *error) -> bool {
         error);
   }
   deps_.wal_storage->SetBaseIndex(base_index);
-  // 方向一 C3/C4（doc34 I-4/I-5 恢复语义）：安装快照的 publish 与 install_base（WAL reset）
+  // 安装快照的恢复语义（I-4/I-5）：安装快照的 publish 与 install_base（WAL reset）
   // 之间崩溃、或 WAL reset 中途崩溃时，磁盘上会出现"快照 base=N、WAL 物理位置还停在 ≤N"的窗口。
   // 判据用 WalStorage 的 NextAppendIndex()：`<= base` 表示下一条记录会被写到 base 之前，
   // 这些物理记录全部已被快照覆盖（下一条的前一条 <= base），丢弃是安全的；继续用则后续
@@ -183,7 +180,7 @@ auto RaftNode::RecoverFromWal(std::string *error) -> bool {
   //
   // `storage_tracks_base` 只对"物理位置与逻辑 base 强一致"的分段实现（WalLog）成立：
   // 单文件 WalFile 的 SetBaseIndex 是 no-op（BaseIndex 恒 0），它没有物理 rebase 语义，
-  // 因此沿用旧行为（跳过修复），不因为基类默认 NextAppendIndex 触发拒绝启动。
+  // 因此保持现有行为（跳过修复），不因为基类默认 NextAppendIndex 触发拒绝启动。
   const bool storage_tracks_base = deps_.wal_storage->BaseIndex() == base_index;
   if (storage_tracks_base && deps_.wal_storage->NextAppendIndex() <= base_index) {
     std::string rebase_error;

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# P2-5c（docs/整合/_drafts/49c_readability_p2.md §6.6）：方向一 C1 静态门禁的薄包装。
+# 生产代码静态门禁的薄包装。
 #
 # 真正的检查逻辑在 scripts/readability/c1_static_gate.py（纯标准库、只读仓库）：
 #   src/** 任何生产代码不得 include test/support/crash_point.h；
 #   src/** 任何生产代码不得引用 crash_point 测试符号（crash_point::* / CrashPointId /
 #   ParseCrashPoint / kCrashExitCode / bustub::replica::test 等）。
-#   注释里的规则说明不算违规（48/49 文档与头文件注释里大量出现 "不 include crash_point.h"）。
+#   注释里的规则说明不算违规（头文件注释里大量出现 "不 include crash_point.h"）。
 #
 # 用法（参数透传给 .py）：
 #   bash scripts/readability/c1_static_gate.sh                  # 检查仓库 src/**（CI 使用）

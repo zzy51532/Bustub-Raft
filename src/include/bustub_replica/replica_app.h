@@ -57,7 +57,7 @@ class ArchiveCoordinator;
 using SqlHandler = std::function<replication::SqlReply(const replication::SqlRequest &)>;
 
 /**
- * ReplicaApp 生命周期状态（doc22 §5.1）。
+ * ReplicaApp 生命周期状态。
  *
  * 外部可观测的 6 个状态是 `kReady / kStarting / kRunning / kStopping / kStopped / kFailed`：
  *
@@ -88,7 +88,7 @@ constexpr auto IsTerminalReplicaAppState(ReplicaAppState state) -> bool {
   return state == ReplicaAppState::kStopped || state == ReplicaAppState::kFailed;
 }
 
-/** `ReplicaApp::Run()` 的参数（对应 tools/bustub-replica/main.cpp 的三个运行模式）。 */
+/** `ReplicaApp::Run()` 的参数（三个运行模式）。 */
 struct ReplicaRunOptions {
   /** 非空 = one-shot：只执行这一条语句后返回。 */
   std::string sql;
@@ -105,7 +105,7 @@ struct ReplicaRunOptions {
  *
  * **借用指针**（`state_machine` / `storage_engine` / `transport` / 外部 `metrics` /
  * `http` / `sql_handler` 捕获的对象）由调用方保证活过 ReplicaApp；App 只在 `server_`
- * 存活期间使用它们（C15-6 / R-TH-07）。**App 自有**：`ReplicaServer`（Build 移交）、
+ * 存活期间使用它们（借用组件须活过 App 且晚于 `server_` 析构）。**App 自有**：`ReplicaServer`（Build 移交）、
  * `MetricsRegistry`（未显式提供外部 registry 时由 App 创建并拥有）、`txn_monitor_` 线程，
  * 以及 `ReplicaOwnedRuntime`（`WithOwnedRuntime()` 路径创建并移交的 WAL/快照/transport/
  * HTTP/SQL 服务；此时借用指针指向 `owned_runtime_` 内部对象）。
@@ -171,11 +171,11 @@ class ServerSqlConsensus final : public SqlConsensusPort {
  * Builder 构建期创建、所有权移交 App 的运行时组件（生产/工具路径）。
  *
  * 与 `ReplicaAppDependencies`（借用视图）互补：`deps_` 里的指针指向本结构持有的对象，
- * 由 App 保证这些对象晚于 `server_` 析构（R-TH-07 / C15-9）。
+ * 由 App 保证这些对象晚于 `server_` 析构。
  *
  * INVARIANT: 成员声明顺序 = 析构逆序契约（后声明先析构）——`state_machine` 最后析构，
  * `sql_service` 最先析构（它借用 state_machine / sql_consensus）；`http` 先于 `metrics`、晚于
- * `server_` 析构（C15-9：HTTP 先于 registry）。
+ * `server_` 析构。
  */
 struct ReplicaOwnedRuntime {
   ReplicaOwnedRuntime() = default;
@@ -192,35 +192,21 @@ struct ReplicaOwnedRuntime {
   std::unique_ptr<replication::HardState> hard_state;                   ///< term/votedFor 持久化
   std::unique_ptr<replication::TcpTransport> tcp_transport;             ///< 真实出站 RPC
   std::unique_ptr<replication::FaultyRaftTransport> faulty_transport;   ///< 装饰器（server 实际看到的 transport）
-  std::unique_ptr<replication::DynamicTcpTransport> dynamic_transport;  ///< M4：成员模式的动态出站 RPC
+  std::unique_ptr<replication::DynamicTcpTransport> dynamic_transport;  ///< 成员模式的动态出站 RPC
   std::unique_ptr<replication::HttpServer> http;                        ///< /metrics /healthz /readyz（metrics_port>0）
   std::unique_ptr<ServerSqlConsensus> sql_consensus;                    ///< SQL 共识端口（只转发 server）
   std::unique_ptr<SqlReplicaService> sql_service;                       ///< SQL RPC 语义（handler 捕获）
 };
 
 /**
- * ReplicaApp —— composition root（doc22 §5）。
+ * ReplicaApp —— composition root；完整启动/停止与所有权契约如下。
  *
- * CONTRACT: `Start()` 顺序固定为 `server.Start() → StartRaft()（start_raft=false 时跳过）
- * → http.Start() → server.SetMetrics() → txn monitor → archive coordinator`；任一步失败
- * 就**逆序回滚**已启动部分，终态 `kFailed`。`Stop()` 顺序固定为 `coordinator.Stop(flush)
- * → txn monitor join → http.Stop() → server.Shutdown() → server.reset()`，幂等且终态
- * `kStopped`（不可再 Start）；析构自动 `Stop()` 并兜底清理（RAII）。`Run()` 是 main 三种
- * 模式（one-shot/interactive/serve）的迁移，非 SQL 状态机返回 2。
- * WHY: 固定顺序 = "依赖先起、消费者后起"——归档线程最后启动（借用的 service/store 已就绪），
- * HTTP 最后停（外部探针不会读到半关闭状态）；逆序回滚让失败路径与析构路径共用一套代码，
- * App 不会停在半启动状态。
- */
-/**
- * 所有权/析构顺序（从"最晚析构"到"最早析构"）：
- *   `config_` → `deps_` → `owned_metrics_` → `owned_runtime_` → `owned_object_store_`
- *   → `archive_service_` → `archive_coordinator_` → `server_` → `txn_monitor_`
- * 逆序析构即：`txn_monitor_` 最先（Stop 已 join）→ `server_` → `archive_coordinator_`
- * （借用 archive_service_，必须先于它析构；Stop 已先停）→ `archive_service_`（借用 store，
- * 必须先于 store 析构）→ `owned_object_store_` → `owned_runtime_`（WAL/快照/transport/HTTP/
- * SQL 服务，必须晚于 server）→ `owned_metrics_`（registry 必须包住 server 与 runtime 的
- * getter 生命周期）→ `deps_`（借用视图，无所有权）→ `config_`。
- * INVARIANT: 成员声明顺序不可随意调整；改顺序前先核对本节与各成员行内注释。
+ * CONTRACT: 仅 `kReady` 可 `Start()` 一次，顺序：`server.Start() → StartRaft()（start_raft=false 跳过）
+ * → http.Start() → server.SetMetrics() → 归档指标注册 → txn monitor → archive coordinator`；
+ * 任一步失败逆序回滚，终态 `kFailed`。`Stop()` 顺序：`coordinator.Stop(flush) → txn monitor join
+ * → http.Stop() → server.Shutdown() → server.reset()`，幂等，终态 `kStopped`（不可再 Start）；
+ * 析构自动 `Stop()` 并兜底清理（RAII）。INVARIANT: 成员声明顺序 = 析构逆序
+ * （`txn_monitor_` 最先，`owned_metrics_` 晚于 server/runtime），不可随意调整。
  */
 class ReplicaApp {
  public:
@@ -242,14 +228,14 @@ class ReplicaApp {
   auto Start(std::string *error) -> bool;
 
   /**
-   * 运行模式（从 main.cpp 迁移）。
+   * 运行模式。
    *
    * 要求状态 `kRunning` 且 `state_machine == "sql"`；否则返回 2 并打印原因。
    * one-shot 返回 0/1/2；interactive 返回最后一条语句的退出码；serve 阻塞到外部
-   * `Stop()`（不新增进程信号处理，main 侧行为不变）后返回 0。
+   * `Stop()`（不新增进程信号处理）后返回 0。
    *
    * 线程约束：`Run()` 在调用线程同步执行；除 serve 的 `Running()` 轮询外，不要与
-   * `Stop()` 并发（Stop 会在最后 reset `server_`；main 的用法是 Run 阻塞、进程退出）。
+   * `Stop()` 并发（Stop 会在最后 reset `server_`；典型用法是 Run 阻塞、进程退出）。
    */
   auto Run(ReplicaRunOptions options) -> int;
 
@@ -287,9 +273,9 @@ class ReplicaApp {
   /**
    * 指标注册表：外部提供的 registry 或 App 自建并拥有的 registry（构造后恒非空）。
    *
-   * 声明顺序保证 registry 晚于 server 析构（C15-9）。注意 `Stop()` 之后 registry 对象
+   * 声明顺序保证 registry 晚于 server 析构。注意 `Stop()` 之后 registry 对象
    * 仍存活，但其中的 getter 借用 server/Raft 内部指针，**不得在 Stop 之后 Render**
-   * （与 main.cpp 现状一致：HTTP 先停、registry 最后析构，运行期才采集）。
+   * （HTTP 先停、registry 最后析构，运行期才采集）。
    */
   auto Metrics() -> replication::MetricsRegistry * { return deps_.metrics; }
   auto Metrics() const -> const replication::MetricsRegistry * { return deps_.metrics; }
@@ -367,10 +353,10 @@ class ReplicaApp {
   /** Start 失败时的逆序回滚：txn monitor → HTTP → server；不抛异常。 */
   void RollbackStart() noexcept;
 
-  /** txn monitor 线程体（切主時 abort 旧事务；从 main.cpp 迁移）。 */
+  /** txn monitor 线程体（切主時 abort 旧事务）。 */
   void RunTxnMonitor();
 
-  /** run_statement 的三个执行分支（从 main.cpp 迁移）。 */
+  /** run_statement 的三个执行分支。 */
   auto RunRead(const std::string &statement) -> int;
   auto RunWrite(const std::string &statement, std::uint64_t *next_request_id, bool is_leader) -> int;
   auto RunStatement(const std::string &statement, std::uint64_t *next_request_id, bool is_leader) -> int;
@@ -384,7 +370,7 @@ class ReplicaApp {
   std::string wal_timeline_path_;
   ReplicaAppDependencies deps_;                                  ///< 借用视图 + App 自有 registry 的裸指针视图
   std::unique_ptr<replication::MetricsRegistry> owned_metrics_;  ///< 先于 server_/runtime_ 声明 → 晚于它们析构
-  ReplicaOwnedRuntime owned_runtime_;  ///< S5：Builder 创建的组件；晚于 server_ 析构（R-TH-07）
+  ReplicaOwnedRuntime owned_runtime_;  ///< Builder 创建的组件；晚于 server_ 析构
   /** 对象存储（Builder 创建、App 拥有；未配置 URI 时为空）。 */
   std::unique_ptr<replication::ObjectStore> owned_object_store_;
   /** 归档服务（借用 owned_object_store_；先于 store 声明 → 先于 store 析构）。 */

@@ -4,7 +4,7 @@
 //
 // snapshot_state_test.cpp
 //
-// 状态机快照：P3 的核心不是"多存一个文件"，而是把**状态**和**日志**解耦。
+// 状态机快照：核心不是"多存一个文件"，而是把**状态**和**日志**解耦。
 // 这里测四层：
 //   1) 状态机接口本身（LogPrefix / KV 的序列化-恢复闭环）；
 //   2) 快照存储 v2（世代目录、原子发布、CRC、保留两代、坏代拒绝加载）；
@@ -34,8 +34,8 @@
 #include "replication/state_machine.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_log.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 namespace bustub::replication {
@@ -309,7 +309,7 @@ TEST(SnapshotServerTest, AppliesCommittedEntriesAndSnapshotsThenRecovers) {
   ASSERT_TRUE(wal.Open(&error)) << error;
 
   {
-    // P4b：ReplicaTestEnv 装配；默认 WithRecovery(true) 在 Build 内 RecoverFromWal。
+    // ReplicaTestEnv 装配；默认 WithRecovery(true) 在 Build 内 RecoverFromWal。
     ReplicaTestEnv env{0, port};
     env.WithStorageEngine(&wal).WithStateMachine(&kv).WithSnapshotStore(&store);
     ASSERT_TRUE(env.Build()) << env.Error();
@@ -351,7 +351,7 @@ TEST(SnapshotServerTest, AppliesCommittedEntriesAndSnapshotsThenRecovers) {
   SnapshotStore restored_store{snap_dir};
   const int port2 = PickFreePort(19911);
   ASSERT_GT(port2, 0);
-  // P4b：ReplicaTestEnv 装配，Build 内 RecoverFromWal（旧代码手工调用）。
+  // ReplicaTestEnv 装配，Build 内 RecoverFromWal。
   ReplicaTestEnv restored_env{0, port2};
   restored_env.WithStorageEngine(&reopened).WithStateMachine(&restored_kv).WithSnapshotStore(&restored_store);
   ASSERT_TRUE(restored_env.Build()) << restored_env.Error();
@@ -379,7 +379,7 @@ TEST(SnapshotServerTest, ReplaysWalTailAfterSnapshotOnRecovery) {
   const int port = PickFreePort(19931);
   ASSERT_GT(port, 0);
   {
-    // P4b：ReplicaTestEnv 装配；默认 WithRecovery(true) 在 Build 内 RecoverFromWal。
+    // ReplicaTestEnv 装配；默认 WithRecovery(true) 在 Build 内 RecoverFromWal。
     ReplicaTestEnv env{0, port};
     env.WithStorageEngine(&wal).WithStateMachine(&kv).WithSnapshotStore(&store);
     ASSERT_TRUE(env.Build()) << env.Error();
@@ -406,7 +406,7 @@ TEST(SnapshotServerTest, ReplaysWalTailAfterSnapshotOnRecovery) {
   SnapshotStore restored_store{snap_dir};
   const int port2 = PickFreePort(19941);
   ASSERT_GT(port2, 0);
-  // P4b：ReplicaTestEnv 装配，Build 内 RecoverFromWal（旧代码手工调用）。
+  // ReplicaTestEnv 装配，Build 内 RecoverFromWal。
   ReplicaTestEnv restored_env{0, port2};
   restored_env.WithStorageEngine(&reopened).WithStateMachine(&restored_kv).WithSnapshotStore(&restored_store);
   ASSERT_TRUE(restored_env.Build()) << restored_env.Error();

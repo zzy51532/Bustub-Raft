@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# P1-4（docs/整合/40 §P1-4.2）：以**固定版本**安装 clang-format（免 root）。
+# 以**固定版本**安装 clang-format（免 root）。
 #
 # 背景：本机（Windows/WSL）没有预装 clang-format，历史 CI 的 format 阶段因此 skip；
-# P1-4 要求 format 阶段真实执行且版本固定（跨版本输出不同 → 会产生假阳/假阴）。
-# 这里固定 **clang-format 19.1.5**：仓库 D7（docs/方案A-整洁度与可观测性实施计划.md）
-# 就是用 19.1.5 对复制层做的格式化，用同版本可以把"历史欠账"压到最少。
+# format 阶段需要真实执行且版本固定（跨版本输出不同 → 会产生假阳/假阴）。
+# 这里固定 **clang-format 19.1.5**：复制层历史格式化使用的同版本，
+# 用同版本可以把"历史欠账"压到最少。
 #
 # 做法：从 PyPI 下载官方 manylinux wheel（内含静态 clang-format 二进制），sha256 校验后
 # 解包到 $HOME/.local/opt/clang-format-19.1.5/，并 symlink 到 $HOME/.local/bin/clang-format。

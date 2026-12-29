@@ -6,7 +6,6 @@
 //      已备份。ON 构建配置阶段找不到后端直接 FATAL_ERROR，也不静默退回占位。
 // CONTRACT: 与 object_store.h 一致：无异常、bool 返回 + `std::string *error`、失败
 //      分类前缀可辨（unsupported/not-found/io/checksum）；凭据值永不进日志/错误串。
-// 文档：docs/整合/29_Phase7_P3_S3真实适配.md（后端/配置/凭据链）。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -52,13 +51,12 @@ auto S3AdapterBackendName() -> const char *;
 //   endpoint: BUSTUB_S3_ENDPOINT 或 AWS_ENDPOINT_URL（空 = AWS 默认，按 region 虚拟主机风格）
 //   region:   AWS_REGION / AWS_DEFAULT_REGION（默认 us-east-1）
 //   style:    BUSTUB_S3_PATH_STYLE（1 = path-style，自定义 endpoint 默认 1；0 = virtual-hosted）
-//   timeout:  BUSTUB_S3_CONNECT_TIMEOUT_MS=3000 / BUSTUB_S3_REQUEST_TIMEOUT_MS=30000
-//   retry:    BUSTUB_S3_MAX_ATTEMPTS=4（1..10）/ INITIAL_RETRY_DELAY_MS=100 / MAX_RETRY_DELAY_MS=5000
-//   limits:   BUSTUB_S3_LIST_PAGE_SIZE=1000（1..1000）/ MAX_GET_BYTES=256MiB / MAX_PUT_FILE_BYTES=5GiB
+//   超时:     BUSTUB_S3_CONNECT_TIMEOUT_MS=3000 / BUSTUB_S3_REQUEST_TIMEOUT_MS=30000
+//   重试:     BUSTUB_S3_MAX_ATTEMPTS=4（1..10）/ INITIAL_RETRY_DELAY_MS=100 / MAX_RETRY_DELAY_MS=5000
+//   上限:     BUSTUB_S3_LIST_PAGE_SIZE=1000（1..1000）/ MAX_GET_BYTES=256MiB / MAX_PUT_FILE_BYTES=5GiB
 //   凭据链:   AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN；
 //             AWS_SHARED_CREDENTIALS_FILE（默认 ~/.aws/credentials）/ AWS_CONFIG_FILE + AWS_PROFILE；
 //             容器/EC2 IAM（AWS_CONTAINER_CREDENTIALS_*、EC2 IMDSv2，AWS_EC2_METADATA_DISABLED 可关）。
-//   详见 docs/整合/29_Phase7_P3_S3真实适配.md §4。
 
 /**
  * 构造可选的 S3 Adapter（工厂）。

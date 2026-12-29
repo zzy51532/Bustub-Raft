@@ -685,6 +685,9 @@ auto BPLUSTREE_TYPE::GetValueOlc(const KeyType &key, std::vector<ValueType> *res
   BUSTUB_ENSURE(result != nullptr, "GetValue requires a result vector");
   result->clear();
   if (epoch_reclaimer_ == nullptr) {
+    // Without a reclaimer, OLC point reads fall back to the latched path, so no
+    // optimistic reader can outlive RetirePage; retired pages are queued there
+    // and deleted later by RetryRetiredPages.
     olc_read_fallbacks_.fetch_add(1, std::memory_order_relaxed);
     return GetValueCrabbing(key, result);
   }
@@ -2015,6 +2018,9 @@ void BPLUSTREE_TYPE::RetirePage(page_id_t page_id) {
       epoch_reclaimer_->Retire(page_id);
       return;
     }
+    // Without a reclaimer, GetValueOlc falls back to crabbing (no live optimistic
+    // readers); queue the page for deletion by RetryRetiredPages instead of
+    // deleting it directly from this retire path.
     std::lock_guard<std::mutex> lock(retired_pages_mutex_);
     retired_pages_.push_back(page_id);
     retired_page_count_.store(retired_pages_.size(), std::memory_order_relaxed);

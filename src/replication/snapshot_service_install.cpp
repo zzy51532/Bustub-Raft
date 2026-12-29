@@ -6,8 +6,8 @@
 //
 // Identification: src/replication/snapshot_service_install.cpp
 //
-// M1: extracted InstallChunk finalization (restore -> publish -> install_base)
-// with config-carrying snapshot support. Static behavior stays identical.
+// InstallChunk 收尾流程（restore -> publish -> install_base），支持携带 CONFIG 的
+// 快照。静态路径行为保持不变。
 //===----------------------------------------------------------------------===//
 
 #include <chrono>
@@ -37,7 +37,7 @@ void SnapshotService::ClearSnapshotStage() {
 
 auto SnapshotService::FinalizeInstall(const SnapshotChunkRequest &request, const std::string &state_path,
                                       const std::string &config, bool with_config) -> SnapshotChunkReply {
-  // 收尾段（R-SNAP-03 + R-SNAP-04）：整段都在调用方的 apply_latch_ 下。
+  // 收尾段：整段都在调用方的 apply_latch_ 下。
   // 顺序固定为 restore -> publish -> install_base；带 CONFIG 的成员模式把状态机与配置
   // 绑定在同一代快照上（CONFIG 随 publish 一起原子发布，install_base_with_config 成功
   // 之后才在内存里切换三态配置；WAL reset 失败仍按原语义 FENCE）。

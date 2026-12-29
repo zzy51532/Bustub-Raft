@@ -18,10 +18,10 @@
 
 namespace bustub::replication {
 
-/** One entry of the replicated log. `payload` is an opaque, already-serialized WAL record. */
+/** 复制日志中的一条条目。`payload` 是不透明的、已序列化的 WAL 记录。 */
 struct WalEntry {
   int term{0};
-  /** Raft log index (1-based); filled by ReplicaServer::ApplyCommitted before Apply. */
+  /** Raft 日志下标（从 1 开始）；由 ReplicaServer::ApplyCommitted 在 Apply 之前填入。 */
   int index{0};
   lsn_t lsn{INVALID_LSN};
   std::string payload;

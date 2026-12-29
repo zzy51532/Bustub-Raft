@@ -4,9 +4,9 @@
 //
 // http_server_io_test_helpers.h
 //
-// Shared helpers for the replication::HttpServer Phase 1 test matrix (T01-T21).
-// POSIX-only header included by test/recovery/http_server_io*_test.cpp. It is not
-// named *_test.cpp, so CMake's test glob does not create a target for it.
+// replication::HttpServer I/O 测试矩阵的共享辅助函数。
+// 仅支持 POSIX 的头文件，由 test/recovery/http_server_io*_test.cpp 包含。它不叫
+// *_test.cpp，所以 CMake 的测试 glob 不会为它生成构建目标。
 //
 //===----------------------------------------------------------------------===//
 
@@ -67,7 +67,7 @@ auto Trim(std::string text) -> std::string {
   return text;
 }
 
-/** RAII owner for a POSIX socket descriptor. */
+/** POSIX socket 描述符的 RAII 所有者。 */
 class UniqueFd {
  public:
   UniqueFd() = default;
@@ -103,7 +103,7 @@ class UniqueFd {
   int fd_{-1};
 };
 
-/** Reserve a free loopback port by binding port 0 and releasing it again. */
+/** 通过绑定端口 0 再释放来预留一个空闲的回环端口。 */
 auto PickFreeLoopbackPort() -> int {
   for (int attempt = 0; attempt < 5; ++attempt) {
     UniqueFd fd{::socket(AF_INET, SOCK_STREAM, 0)};
@@ -141,7 +141,7 @@ auto ConnectLoopback(int port, int timeout_ms, int recv_buf_bytes = 0) -> Connec
     return result;
   }
   if (recv_buf_bytes > 0) {
-    // Must be set before connect() so the peer's initial window reflects the small buffer.
+    // 必须在 connect() 之前设置，使对端初始窗口反映这个小缓冲区大小。
     const int value = recv_buf_bytes;
     ::setsockopt(result.fd.Get(), SOL_SOCKET, SO_RCVBUF, &value, sizeof(value));
   }
@@ -185,7 +185,7 @@ struct RecvResult {
   double elapsed_ms{0.0};
 };
 
-/** Read until EOF with a total receive budget of timeout_ms (per iteration SO_RCVTIMEO). */
+/** 读取直到 EOF，总接收预算为 timeout_ms（每轮迭代使用 SO_RCVTIMEO）。 */
 auto RecvUntilEof(int fd, int timeout_ms) -> RecvResult {
   RecvResult result;
   const auto start = Clock::now();
@@ -230,7 +230,7 @@ auto RecvUntilEof(int fd, int timeout_ms) -> RecvResult {
 struct ParsedResponse {
   bool ok{false};
   int status{0};
-  std::map<std::string, std::string> headers;  // lower-case header names
+  std::map<std::string, std::string> headers;  // header 名保持小写
   std::string body;
   std::string error;
 };
@@ -293,9 +293,9 @@ struct ProbeOutcome {
 };
 
 /**
- * Send arbitrary request bytes on a fresh loopback connection and read to EOF.
- * `ok` is true only for a clean EOF plus a well-formed response whose Content-Length
- * matches the received body; `response` is populated whenever the raw bytes parse.
+ * 在新回环连接上发送任意请求字节并读取到 EOF。
+ * 只有干净到达 EOF，且响应格式正确、Content-Length 与收到的 body 匹配时，
+ * `ok` 才为 true；只要原始字节能解析成功，就会填充 `response`。
  */
 auto RunRawRequest(int port, const std::string &request, int timeout_ms, int recv_buf_bytes = 0) -> ProbeOutcome {
   ProbeOutcome outcome;
@@ -349,7 +349,7 @@ auto RunRawRequest(int port, const std::string &request, int timeout_ms, int rec
   return outcome;
 }
 
-/** One raw HTTP/1.1 GET on a fresh loopback connection, read fully to EOF. */
+/** 在新回环连接上发送一次原始 HTTP/1.1 GET 请求，并完整读取到 EOF。 */
 auto RunProbe(int port, const std::string &path, int timeout_ms) -> ProbeOutcome {
   const std::string request = "GET " + path + " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
   return RunRawRequest(port, request, timeout_ms);
@@ -359,7 +359,7 @@ auto RouteHealth(HttpServer *server) -> void {
   server->Route("/healthz", []() { return HttpResponse{200, "ok\n"}; });
 }
 
-/** Build explicit options; every field is set so tests never depend on defaults by accident. */
+/** 显式构造选项：每个字段都赋值，避免测试意外依赖默认值。 */
 auto MakeOptions(HttpIoBackend backend, std::chrono::milliseconds header_timeout,
                  std::chrono::milliseconds write_timeout, std::size_t max_connections = 128,
                  std::size_t max_pending_output_bytes = 256 * 1024) -> HttpServerOptions {
@@ -378,7 +378,7 @@ auto MakeEpollOptions(std::chrono::milliseconds header_timeout, std::chrono::mil
   return MakeOptions(HttpIoBackend::kEpoll, header_timeout, write_timeout, max_connections, max_pending_output_bytes);
 }
 
-/** Wire size of SerializeResponse(HttpResponse{200, body}) for a body of `body_len` bytes. */
+/** 响应体为 `body_len` 字节时 SerializeResponse(HttpResponse{200, body}) 的 wire 大小。 */
 auto WireSizeForOkBody(std::size_t body_len) -> std::size_t {
   const std::string header =
       "HTTP/1.1 200 OK\r\nContent-Type: text/plain; version=0.0.4\r\nContent-Length: " + std::to_string(body_len) +
@@ -386,7 +386,7 @@ auto WireSizeForOkBody(std::size_t body_len) -> std::size_t {
   return header.size() + body_len;
 }
 
-/** Complete GET /healthz header padded with an X-Pad header to exactly `total_bytes`. */
+/** 完整的 GET /healthz 请求头，用 X-Pad 头补齐到恰好 `total_bytes` 字节。 */
 auto MakeSizedHealthzHeader(std::size_t total_bytes) -> std::string {
   const std::string prefix = "GET /healthz HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Pad: ";
   const std::string suffix = "\r\n\r\n";
@@ -396,15 +396,15 @@ auto MakeSizedHealthzHeader(std::size_t total_bytes) -> std::string {
   return prefix + std::string(total_bytes - prefix.size() - suffix.size(), 'a') + suffix;
 }
 
-/** True when the probe saw a clean 503 response with exactly `expected_body`. */
+/** 当探测收到干净的 503 响应且响应体恰好等于 `expected_body` 时为 true。 */
 auto Is503WithBody(const ProbeOutcome &probe, const std::string &expected_body) -> bool {
   return probe.ok && probe.response.status == 503 && probe.response.body == expected_body;
 }
 
 /**
- * True when the connection ended without delivering a complete 200 response: either
- * nothing/a partial response arrived before EOF/reset. Used for best-effort rejections
- * where the kernel may turn close() into RST while the client is still sending.
+ * 连接结束时没有送达完整的 200 响应则为 true：在 EOF/reset 之前
+ * 什么都没收到，或只收到部分响应。用于 best-effort 拒绝场景：
+ * 客户端仍在发送时，内核可能把 close() 变成 RST。
  */
 auto RejectedWithout200(const ProbeOutcome &probe) -> bool {
   if (probe.timed_out) {
@@ -416,7 +416,7 @@ auto RejectedWithout200(const ProbeOutcome &probe) -> bool {
   return !(probe.response.ok && probe.response.status == 200);
 }
 
-/** True when the socket produced no readable event (data, EOF, error) for the whole window. */
+/** 整个时间窗口内 socket 都没有产生可读事件（数据、EOF、错误）时为 true。 */
 auto WaitForNoReadable(int fd, int duration_ms) -> bool {
   const auto deadline = Clock::now() + std::chrono::milliseconds(duration_ms);
   for (;;) {
@@ -443,13 +443,13 @@ auto SetTcpNoDelay(int fd) -> bool {
   return ::setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one)) == 0;
 }
 
-/** Close with RST instead of FIN so the server's send path observes a hard peer failure. */
+/** 用 RST 而不是 FIN 关闭连接，使服务端的发送路径观察到对端硬失败。 */
 auto SetLingerReset(int fd) -> bool {
   linger option{1, 0};
   return ::setsockopt(fd, SOL_SOCKET, SO_LINGER, &option, sizeof(option)) == 0;
 }
 
-/** Bind and listen on 127.0.0.1:port; used to hold a port occupied for Start() failure tests. */
+/** 在 127.0.0.1:port 上 bind 并 listen；用于在 Start() 失败测试中占住端口。 */
 auto ListenOnLoopback(int port) -> UniqueFd {
   UniqueFd fd{::socket(AF_INET, SOCK_STREAM, 0)};
   if (!fd) {
@@ -467,7 +467,7 @@ auto ListenOnLoopback(int port) -> UniqueFd {
   return fd;
 }
 
-/** Number of descriptors currently open in this process (the opendir fd is closed before returning). */
+/** 当前进程已打开的描述符数量（返回前已关闭 opendir 使用的 fd）。 */
 auto CountOpenFds() -> int {
   DIR *dir = ::opendir("/proc/self/fd");
   if (dir == nullptr) {
@@ -484,7 +484,7 @@ auto CountOpenFds() -> int {
   return count;
 }
 
-/** Thread-safe collector for failures observed inside client/worker threads. */
+/** 线程安全地收集客户端及 worker 线程中观察到的失败。 */
 class FailureRecorder {
  public:
   void Fail(std::string message) {
@@ -513,7 +513,7 @@ class FailureRecorder {
 
 auto SleepMs(int ms) -> void { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
-/** Backends exercised by parity tests: epoll + blocking baseline on Linux, default elsewhere. */
+/** 一致性测试覆盖的后端：Linux 上为 epoll 和阻塞基线，其他平台为默认后端。 */
 auto BackendsUnderTest() -> std::vector<HttpIoBackend> {
 #if defined(__linux__)
   return {HttpIoBackend::kEpoll, HttpIoBackend::kBlocking};
@@ -527,7 +527,7 @@ auto HeaderValue(const ParsedResponse &response, const std::string &name) -> std
   return it == response.headers.end() ? "<missing>" : it->second;
 }
 
-/** Empty string when the raw receive is a clean 200 /healthz response; otherwise a description. */
+/** 原始接收结果是干净的 200 /healthz 响应时返回空串；否则返回描述信息。 */
 auto HealthRecvError(const RecvResult &received) -> std::string {
   if (received.timed_out) {
     return "timed out";
@@ -560,7 +560,7 @@ struct ProbeSummary {
   std::string first_failure;
 };
 
-/** Summarize a batch of /healthz probes: success needs ok, status 200, body "ok\n" and no timeout. */
+/** 汇总一批 /healthz 探测结果：成功需要 ok、状态 200、响应体 "ok\n" 且未超时。 */
 auto SummarizeHealthProbes(const std::vector<ProbeOutcome> &outcomes) -> ProbeSummary {
   ProbeSummary summary;
   for (std::size_t i = 0; i < outcomes.size(); ++i) {
@@ -576,7 +576,7 @@ auto SummarizeHealthProbes(const std::vector<ProbeOutcome> &outcomes) -> ProbeSu
   return summary;
 }
 
-/** Launch `concurrency` simultaneous /healthz probes, each on a fresh thread and connection. */
+/** 并发启动 `concurrency` 个 /healthz 探测，每个探测使用独立线程和连接。 */
 auto RunConcurrentHealthProbes(int port, int concurrency, int timeout_ms) -> std::vector<ProbeOutcome> {
   std::vector<ProbeOutcome> outcomes(static_cast<std::size_t>(concurrency));
   std::atomic<int> ready{0};
@@ -607,7 +607,7 @@ struct RetryOutcome {
   int attempts{0};
 };
 
-/** Retry GET /healthz until it returns 200 "ok\n"; bounded by max_attempts with 20 ms pauses. */
+/** 重试 GET /healthz 直到返回 200 "ok\n"；最多尝试 max_attempts 次，每次间隔 20 ms。 */
 auto RunHealthProbeWithRetry(int port, int timeout_ms, int max_attempts) -> RetryOutcome {
   RetryOutcome result;
   for (int attempt = 1; attempt <= max_attempts; ++attempt) {

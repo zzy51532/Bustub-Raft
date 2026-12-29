@@ -30,8 +30,8 @@
 #include "replication/state_machine.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_log.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 namespace bustub::replication {
@@ -80,13 +80,13 @@ TEST(ClusterFaultsTest, RealClusterHistoryIsLinearizableUnderFaults) {
     std::unique_ptr<WalLog> wal;
     std::unique_ptr<KvStateMachine> kv;
     std::unique_ptr<SnapshotStore> store;
-    /** 拥有 App→Server；声明在 wal/kv/store 之后 → 先于它们析构（借用契约 R-TH-07）。 */
+    /** 拥有 App→Server；声明在 wal/kv/store 之后 → 先于它们析构（借用约定）。 */
     std::unique_ptr<ReplicaTestEnv> env;
     /** 非拥有便利指针 = env->Server()。 */
     ReplicaServer *server{nullptr};
   };
-  // P4b：transport 在装配前构造并注入（旧写法是 Start 之后再 SetTransport；Raft 循环
-  // 尚未启动，所以两种时序等价），Builder 的固定 setter 序列一次完成全部配置。
+  // transport 在装配前构造并注入（Raft 循环尚未启动），Builder 的固定 setter 序列
+  // 一次完成全部配置。
   TcpTransport transport{ports};
   std::vector<std::unique_ptr<Node>> nodes;
   for (int i = 0; i < 3; i++) {
@@ -106,7 +106,7 @@ TEST(ClusterFaultsTest, RealClusterHistoryIsLinearizableUnderFaults) {
         .WithStateMachine(node->kv.get())
         .WithSnapshotStore(node->store.get())
         .WithTransport(&transport);
-    // 默认 WithRecovery(true)：Build 内 RecoverFromWal（旧写法在 Start 前手工调用）。
+    // 默认 WithRecovery(true)：Build 内 RecoverFromWal。
     ASSERT_TRUE(node->env->Build()) << node->env->Error();
     node->server = &node->env->Server();
     ASSERT_TRUE(node->server->Start());
@@ -116,10 +116,10 @@ TEST(ClusterFaultsTest, RealClusterHistoryIsLinearizableUnderFaults) {
     node->server->StartRaft();
   }
 
-  // P1-4 flake 修复（测试时序）：leader 必须已经在新任期提交过日志
+  // 测试时序说明（避免 flake）：leader 必须已经在新任期提交过日志
   // （CurrentTermCommitted）。只看 GetRole()==LEADER 会选中"刚选出来、可能马上被更高
-  // term 投票回复降级"的 leader，紧跟其后的 Propose 就会失败（doc33 G8 登记的既有
-  // flake target；同款修复见 chunked_snapshot_test.cpp）。
+  // term 投票回复降级"的 leader，紧跟其后的 Propose 就会失败
+  // （同类时序约束见 chunked_snapshot_test.cpp）。
   auto wait_leader = [&](int timeout_ms) -> int {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
     while (std::chrono::steady_clock::now() < deadline) {

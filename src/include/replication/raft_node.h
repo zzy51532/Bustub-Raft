@@ -70,10 +70,10 @@ struct RaftDeps {
   /** 状态机宿主（replication/state_machine_host.h）：nullptr = 不 Apply 状态机。 */
   StateMachineHost *state_machine_host{nullptr};
 
-  // ---- S5b：持久化 / GC / v1 安装 / 启动恢复方法体迁入后新增的借用依赖 ----
+  // ---- 持久化 / GC / v1 安装 / 启动恢复使用的借用依赖 ----
   //
   // 这些对象仍由 ReplicaServer 拥有（unique_ptr / 裸指针），RaftNode 只借用；
-  // ReplicaServer 必须在原有装配 setter（SetWalStorage / SetStateMachine / SetSnapshotStore /
+  // ReplicaServer 必须在装配 setter（SetWalStorage / SetStateMachine / SetSnapshotStore /
   // SetSnapshotFile）里同步本结构，保证"同一份依赖、同一生命周期"，不新增 double-write 窗口。
   /**
    * 组提交 writer（ReplicaServer 拥有 unique_ptr）：CompactWal / v1 InstallSnapshot /
@@ -90,46 +90,46 @@ struct RaftDeps {
   Counter *install_snapshots_total{nullptr};
 
   /**
-   * 停机标志（follower 侧 AppendEntries 入口快速失败用，C15-6）。
+   * 停机标志（follower 侧 AppendEntries 入口快速失败用）。
    *
-   * 所有权仍在 ReplicaServer（生命周期字段，C15-6：Shutdown/Stop 一进来就置位）：RaftNode
+   * 所有权仍在 ReplicaServer（生命周期字段：Shutdown/Stop 一进来就置位）：RaftNode
    * 只读、不置位；nullptr 视为"未停机"（独立 RaftNode 单测不装配 Facade 时的内存语义）。
    */
   const std::atomic<bool> *stopping{nullptr};
 
-  // ---- S5d：leader 循环 / 客户端路径 / Raft 线程方法体迁入后新增的借用钩子 ----
+  // ---- leader 循环 / 客户端路径 / Raft 线程使用的借用钩子 ----
   //
-  // 与 S5b/S5c 相同的所有权约定：实现仍由 ReplicaServer（tcp_transport.cpp）拥有，
+  // 与持久化 / follower 入站依赖相同的所有权约定：实现仍由 ReplicaServer（tcp_transport.cpp）拥有，
   // RaftNode 只借用；全部允许 nullptr（独立 RaftNode / 单测不装配 Facade 的语义）。
   /** 快照发送一轮的耗时（ReplicaServer 注册的 Histogram，地址稳定；ReplicateOnce 锁外观测）。 */
   Histogram *snapshot_send_latency{nullptr};
   /**
-   * 组一帧 AppendEntries 的 entries（wire 侧编码预算常量仍留在 tcp_transport.cpp，不迁）；
+   * 组一帧 AppendEntries 的 entries（wire 侧编码预算常量仍在 tcp_transport.cpp）；
    * ReplicateOnce 在 latch_ 内组包时借用；nullptr = 不填 entries（退化为心跳）。
    */
   void (*fill_append_entries)(const LogStore &log, int from_index, AppendEntriesRequest *request){nullptr};
-  /** B6/T05：Start/Stop/StartRaft/StopRaft/Shutdown 共用的生命周期互斥量（Facade 拥有）。 */
+  /** Start/Stop/StartRaft/StopRaft/Shutdown 共用的生命周期互斥量（Facade 拥有）。 */
   std::mutex *lifecycle_latch{nullptr};
-  /** B6/T05：当前线程是否属于本节点的后台线程（thread_local 归属标记；防 join 自己）。 */
+  /** 当前线程是否属于本节点的后台线程（thread_local 归属标记；防 join 自己）。 */
   std::function<bool()> is_server_thread;
-  /** B6/T05：RaftLoop 入口标记线程归属（等价于迁移前的 `tls_server_thread = this`）。 */
+  /** RaftLoop 入口标记线程归属。 */
   std::function<void()> mark_server_thread;
   /**
-   * B6/T05：StartRaft 的生命周期准入判断（调用方已持 lifecycle_latch_）。
-   * false = 已进入 kStopping/kTerminated/shutdown_done（与迁移前的拒绝条件逐字一致）；
+   * StartRaft 的生命周期准入判断（调用方已持 lifecycle_latch_）。
+   * false = 已进入 kStopping/kTerminated/shutdown_done；
    * nullptr = 未装配 Facade（视为允许启动，独立 RaftNode 语义）。
    */
   std::function<bool()> raft_start_allowed;
 
   /**
-   * 方向一 C2/C5：测试钩子集合（写路径崩溃点探针 + 可注入单调钟；默认全 nullptr = 生产零行为变化）。
+   * 测试钩子集合（写路径崩溃点探针 + 可注入单调钟；默认全 nullptr = 生产零行为变化）。
    *
    * 只允许测试装配方设置；ReplicaBuilder / Replicationd 等生产入口永不设置
-   * （C1 静态门禁检查 src/** 不存在非 nullptr 默认值 / 不 include crash_point.h）。
-   * 类型定义见 replication/raft_test_hooks.h（P2-1a 从本头拆出，字段/契约原样搬移）。
+   * （静态门禁检查 src/** 不存在非 nullptr 默认值 / 不 include crash_point.h）。
+   * 类型定义见 replication/raft_test_hooks.h。
    */
   RaftTestHooks test_hooks{};
-  /** M1：成员模式的动态出站 transport（借来的指针；仅 --membership 时由 Builder 装配）。 */
+  /** 成员模式的动态出站 transport（借来的指针；仅 --membership 时由 Builder 装配）。 */
   DynamicTcpTransport *dynamic_transport{nullptr};
 };
 
@@ -144,7 +144,7 @@ struct CommitAdvance {
 };
 
 /**
- * 方向一 C4（恢复确定性，docs/整合/34 §8）：`RaftNode::RecoverFromWal` 的只读诊断。
+ * 恢复确定性：`RaftNode::RecoverFromWal` 的只读诊断。
  *
  * 恢复的失败语义是 **FENCE（拒绝启动）**：返回 false，且 `failure_reason` 非空；
  * 成功路径把每一步"实际做了什么"留在这里，供测试断言"确实回退了上一代快照 / 确实截断了
@@ -187,9 +187,11 @@ struct RecoveryDiagnostics {
  * 网络、装配、SQL、生命周期仍留在 ReplicaServer。
  * 所有权：RaftState、日志、per-peer 进度、指标对象、raft 线程对象全部归本类，全仓唯一一份；
  * ReplicaServer 以成员持有本类，只经访问器 / 命令访问同一份内存，不存在第二份状态。
- * 锁约定：除 atomic 外全部 Raft 字段由 latch_ 保护（全仓唯一，doc15 C15-1）；持锁时禁止
- * RPC / WAL fsync / StateMachineHost 调用 / 文件 IO（E1/E2 例外见 tcp_transport.h）。
- * WHY：状态与锁同属一个对象后，Facade 没有绕过锁直接读字段的路径，"忘加锁"在结构上不可能。
+ * 锁约定：Raft 可变字段的受控读写路径由 latch_ 保护（全仓唯一）；但与锁无关的访问器
+ * 仍然存在：State()/Log()/Deps() 直接返回内部引用，NextIndex()/MatchIndex()/LastAck() 仅供诊断观测，
+ * 测试用 SetCommitIndex()/SetLastApplied() 也不加锁，调用方需遵守各自约定。
+ * 持锁时禁止 RPC / WAL fsync / StateMachineHost 调用 / 文件 IO（仅硬状态落盘与 WAL 组提交例外，见 tcp_transport.h）。
+ * WHY：状态与锁同属一个对象后，主要读写逻辑集中在 RaftNode；暴露的访问器由调用方遵守约定。
  * 装配：默认构造自己拥有 log_；`RaftNode(LogStore &, RaftDeps)` 借用外部日志（单测 / 显式装配）。
  * 纯函数（MajorityIndex / AdvanceCommitIndex / ResetElectionDeadline）不依赖成员状态，可独立单测。
  */
@@ -236,17 +238,17 @@ class RaftNode {
       -> CommitAdvance;
 
   /**
-   * R-INV-15：多数派阈值（quorum size）的**唯一来源**。
+   * 多数派阈值（quorum size）的**唯一来源**（所有多数派判定共用同一阈值）。
    *
-   * 三处"多数派确认"此前各写一遍 `size/2 + 1`：lease 续约（ReplicateOnce）、
-   * CheckQuorum 超时退位（RaftLoop）、ReadIndex 心跳确认（Query）。抽出来后
-   * 选举 PreVote/正式投票也用同一个函数，避免"某处改了阈值语义、别处没跟上"。
+   * lease 续约（ReplicateOnce）、CheckQuorum 超时退位（RaftLoop）、ReadIndex 心跳确认（Query）
+   * 三处"多数派确认"共用同一判据；选举 PreVote/正式投票也用同一个函数，避免
+   * "某处改了阈值语义、别处没跟上"。
    *
    * `node_count` = 集群节点数（含自己）；非法输入（<= 0）按 1 处理。
    */
   static auto QuorumSize(int node_count) -> int;
 
-  /** R-INV-15：`acked_nodes` 个节点（含自己）是否已构成 `node_count` 的多数派。 */
+  /** `acked_nodes` 个节点（含自己）是否已构成 `node_count` 的多数派。 */
   static auto HasQuorum(int acked_nodes, int node_count) -> bool;
 
   /**
@@ -262,7 +264,7 @@ class RaftNode {
   static auto ResetElectionDeadline(std::chrono::steady_clock::time_point now, int node_id, int election_timeout_ms)
       -> std::chrono::steady_clock::time_point;
 
-  // ===== 最小装配 / 观测（S2 骨架；后续步骤替换为完整接口）=====
+  // ===== 最小装配 / 观测 =====
 
   /** 本节点绑定的 RaftState（= raft_state_；role/term/votedFor 的唯一真相）。 */
   auto State() -> RaftState &;
@@ -279,8 +281,8 @@ class RaftNode {
   /** Deps() 的只读版：返回同一份依赖集合的 const 引用。 */
   auto Deps() const -> const RaftDeps &;
 
-  // S5a：CommitIndex / LastApplied 是跨线程观测，必须自己取 latch_（原 ReplicaServer
-  // 的同名 getter 就是这样加锁）；因此不能是 const（mutex 非 mutable），调用方不得持锁。
+  // CommitIndex / LastApplied 是跨线程观测，必须自己取 latch_；因此不能是 const
+  // （mutex 非 mutable），调用方不得持锁。
   /** 取已提交下标；方法自己取 latch_，调用方不得持锁调用。 */
   auto CommitIndex() -> int;
   /** 取已应用下标；方法自己取 latch_，调用方不得持锁调用。 */
@@ -301,7 +303,7 @@ class RaftNode {
    */
   void SetClusterSize(int size);
 
-  // ===== M1/M2/M3：成员配置（learner-only simple + joint consensus promote/remove/replace）=====
+  // ===== 成员配置（learner-only simple + joint consensus promote/remove/replace）=====
   /** 启动期注入的成员引导参数：静态 bootstrap 成员、advertise 地址、join seed。 */
   struct MembershipBootstrap {
     std::vector<MembershipMember> members;  // 空 = 空盘 join 节点（还没有任何配置）
@@ -309,20 +311,33 @@ class RaftNode {
     int join_port{0};
     std::string advertise_host;
     int advertise_port{0};
-    /** M3: false = fabricated single-voter fallback (replicationd without --peers/--join). */
+    /** false = replicationd 未提供 --peers/--join 时合成的单 voter 兜底配置。 */
     bool explicit_bootstrap{true};
   };
   /** 开启成员模式并写入 bootstrap；必须在 RecoverFromWal/StartRaft 之前调用。 */
   void EnableMembership(const MembershipBootstrap &bootstrap, DynamicTcpTransport *dynamic_transport);
   auto MembershipEnabled() -> bool;
-  /** M3: true when membership is enabled and latest config no longer contains self (retired). */
+  /** membership 已启用且最新配置不再包含本节点时为 true（retired）。 */
   auto IsRetired() -> bool;
-  /** M4: true when membership is enabled and self is a member (voter or learner) of the latest config. */
+  /** membership 已启用且本节点是最新配置的成员（voter 或 learner）时为 true。 */
   auto IsMember() -> bool;
-  /** M4: true when started with a join seed, not retired, and not yet a member of the latest config. */
+  /** 以 join seed 启动、尚未 retired、且还不是最新配置成员时为 true。 */
   auto IsJoining() -> bool;
   /** applied_config 的规范化字节（成员模式且已知配置时非空；供快照 CONFIG 使用）。 */
   auto AppliedConfigBytes() -> std::vector<char>;
+  /**
+   * 成员配置链推进失败后的 fatal fence 状态（进程内只增不减；重启即新对象）。
+   *
+   * 触发点是 committed/applied/latest 配置链无法解码或无法按 revision/index 推进
+   * （正常路径有前置校验；这里是不可达分支的 fail-closed 收口）。
+   */
+  auto MembershipFenced() const -> bool;
+  /** 成员配置 fence 原因（仅 fence 后非空；latch_ 内拷贝）。 */
+  auto MembershipFenceReason() -> std::string;
+  /** 已提交配置扫描水位（诊断/测试用；latch_ 内读取，调用方不得持锁）。 */
+  auto CommittedConfigScanned() -> int;
+  /** 已应用配置扫描水位（诊断/测试用；latch_ 内读取，调用方不得持锁）。 */
+  auto AppliedConfigScanned() -> int;
   /** 管理 RPC：成员状态 / 成员变更（add_learner/promote/remove/replace）/ Join。 */
   auto HandleMembershipStatus() -> MembershipStatusReply;
   auto HandleMembershipChange(const MembershipChangeRequest &request) -> MembershipChangeReply;
@@ -332,56 +347,56 @@ class RaftNode {
   /** 带 CONFIG 的 v2 快照安装收尾：restore 成功后由 SnapshotService 回调。 */
   auto InstallBaseWithConfig(int index, int term, const std::string &config_bytes) -> bool;
 
-  // ===== 观测 / 配置 / lease（S5a：方法体自 ReplicaServer 迁入）=====
+  // ===== 观测 / 配置 / lease =====
   //
-  // 公共约定（与迁移前的 ReplicaServer 实现逐字一致，只换了状态的所有者）：
+  // 公共约定（状态由本类独占，临界区范围固定）：
   //   - 观测方法自己取 latch_（临界区范围不变），调用方不得持锁调用；
   //   - 配置 setter 只做"启动前装配"语义：取 latch_ 写 Raft 字段，不做 RPC /
   //     WAL / 文件 IO；Facade 侧的生命周期告警（setter_after_start）仍留在 ReplicaServer；
-  //   - ReplicaServer 保留同名公有方法一行转发，测试/工具的调用面不变（doc12 §3）。
+  //   - ReplicaServer 保留同名公有方法一行转发，测试/工具的调用面不变。
 
-  /** 当前角色（原 ReplicaServer::GetRole）。 */
+  /** 当前角色。 */
   auto GetRole() -> Role;
-  /** 已知 leader 的节点 id（-1 = 未知；原 ReplicaServer::LeaderId）。 */
+  /** 已知 leader 的节点 id（-1 = 未知）。 */
   auto LeaderId() -> int;
-  /** 当前任期（原 ReplicaServer::Term）。 */
+  /** 当前任期。 */
   auto Term() -> int;
-  /** 日志最后一条的下标（含已快照覆盖的 base；原 ReplicaServer::LogSize）。 */
+  /** 日志最后一条的下标（含已快照覆盖的 base）。 */
   auto LogSize() -> int;
-  /** 内存里实际保留的日志条目数（压缩后应远小于 LogSize；原 ReplicaServer::InMemoryLogSize）。 */
+  /** 内存里实际保留的日志条目数（压缩后应远小于 LogSize）。 */
   auto InMemoryLogSize() -> std::size_t;
-  /** 本任期是否已经提交过一条日志（R-INV-04：只有 LEADER 且已提交才返回 true）。 */
+  /** 本任期是否已经提交过一条日志（只有 LEADER 且已提交才返回 true）。 */
   auto CurrentTermCommitted() -> bool;
 
   /**
    * 配置集群：ports[id] 是节点 id 的监听端口（自己那一项可以留空/填自己端口）。
    *
-   * 与迁移前 ReplicaServer::SetClusterPorts 一致：重置 per-peer 进度容器、失效 lease、
+   * 配置语义：重置 per-peer 进度容器、失效 lease、
    * 并把选举 deadline 重置为 now + election_timeout_ms（不是随机区间）。
    */
   void SetClusterPorts(std::vector<int> ports);
 
-  /** 心跳周期（毫秒；C15-10 默认 50ms）。 */
+  /** 心跳周期（毫秒；默认 50ms）。 */
   void SetHeartbeatMs(int ms);
-  /** 选举超时（毫秒；C15-10 默认 300ms）。 */
+  /** 选举超时（毫秒；默认 300ms）。 */
   void SetElectionTimeoutMs(int ms);
 
   /**
    * leader lease 读：默认关闭；打开前必须满足 L + clock_drift + RTT < election_timeout。
    *
-   * R-INV-14：不满足安全边界时**拒绝开启**（保持关闭并打 `lease_reject` 告警），
+   * 不满足安全边界时**拒绝开启**（保持关闭并打 `lease_reject` 告警），
    * 不再只是翻转开关；61 API 的 void 签名保持兼容，调用方用 LeaseValid() 判断是否生效。
    */
   void SetLeaseReadEnabled(bool enabled);
-  /** lease 时长；R-INV-14 起改小 election_timeout 等使边界失效的写入会同步关闭 lease。 */
+  /** lease 时长；改小 election_timeout 等使边界失效的写入会同步关闭 lease。 */
   void SetLeaseDurationMs(int ms);
-  /** 最大时钟漂移（R-INV-14：该配置从"死配置"变为 lease 安全边界的一部分）。 */
+  /** 最大时钟漂移（进入 lease 安全边界的计算，不再是无用配置）。 */
   void SetMaxClockDriftMs(int ms);
 
   /**
    * 当前 lease 是否可用于本地快照读（测试/指标用）。
    *
-   * 方向一 C5（I4/I5、R-INV-14）：判定统一走 `LeaseValidLocked`——单调时钟可注入（测试
+   * lease 判定统一走 `LeaseValidLocked`——单调时钟可注入（测试
    * 确定性），且到期边界包含 `max_clock_drift` 安全余量（漂移/跳变只能缩短 lease）。
    * 运行期安全边界不满足时恒 false。
    */
@@ -394,13 +409,13 @@ class RaftNode {
   /** 取某个 peer 距上次成功通信的秒数；peer 越界返回 -1。 */
   auto PeerLastAckSeconds(int peer) -> double;
 
-  // ===== 持久化 / commit / apply / 日志 GC / v1 安装 / 启动恢复（S5b：方法体自 ReplicaServer 迁入）=====
+  // ===== 持久化 / commit / apply / 日志 GC / v1 安装 / 启动恢复 =====
   //
-  // 公共约定（与 S5a 相同，锁结构 / 临界区范围 / 错误路径逐字保留）：
-  //   - 状态访问 = 本类直接成员（S6 起不再有引用别名）；ReplicaServer 成员依赖 → deps_ 里借来的指针；
+  // 公共约定（锁结构 / 临界区范围 / 错误路径固定）：
+  //   - 状态访问 = 本类直接成员；ReplicaServer 成员依赖 → deps_ 里借来的指针；
   //   - ReplicaServer 保留同名一行转发，测试/工具的调用面与锁时序都不变；
-  //   - 后缀 *Locked 的方法要求调用方已经持有 latch_（契约与迁移前一致）；
-  //   - 不新增锁、不合并临界区（C15-1/C15-2/C15-4/C15-5）。
+  //   - 后缀 *Locked 的方法要求调用方已经持有 latch_；
+  //   - 不新增锁、不合并临界区（锁结构与临界区范围固定）。
 
   /** 节点 id（= ReplicaServer::id_）：只用于选举 deadline 偏置与多数派下标计算。 */
   void SetNodeId(int node_id);
@@ -408,12 +423,12 @@ class RaftNode {
   auto NodeId() -> int;
 
   /**
-   * 启动时把磁盘日志（快照 + WAL 尾部）装回内存（原 ReplicaServer::RecoverFromWal）。
+   * 启动时把磁盘日志（快照 + WAL 尾部）装回内存。
    *
    * 必须在 Start()/StartRaft() 之前调用（现有调用点全在装配期）：会启动 deps_.wal_writer
    * 的组提交 IO 线程，并在 latch_ 内一次性写回 base / commit / last_applied / persisted。
    *
-   * 方向一 C4（恢复确定性，docs/整合/34 §8）：固定顺序 =「WAL/CURRENT（装配方已 Open）→
+   * 恢复确定性：固定顺序 =「WAL/CURRENT（装配方已 Open）→
    * 选最新**完整**快照代（MANIFEST+尺寸+CRC32，损坏回退上一代）→ 状态机 Restore →
    * 从 snapshot+1 扫 WAL（尾部半记录截断；缺段/空洞 FENCE）→ 校验下标连续 / term 不回退 →
    * 重放 → commit=last_applied=base → 加载 HST1（hard state）」。任一步失败都 fail-fast
@@ -421,69 +436,71 @@ class RaftNode {
    * `RecoveryDiag()`（快照是否回退、WAL 截断字节数、HST1 term 等）。
    */
   auto RecoverFromWal(std::string *error) -> bool;
-  /** 方向一 C4：最近一次 RecoverFromWal 的诊断快照（启动期写、读侧拷贝）。 */
+  /** 最近一次 RecoverFromWal 的诊断快照（启动期写、读侧拷贝）。 */
   auto RecoveryDiag() -> RecoveryDiagnostics;
-  /** 从磁盘恢复 currentTerm / votedFor（原 ReplicaServer::LoadHardState）。 */
+  /** 从磁盘恢复 currentTerm / votedFor。 */
   auto LoadHardState(std::string *error) -> bool;
-  /** 回收 `<= upto_index` 的 WAL 段（原 ReplicaServer::CompactWal；不持 latch_，只做 WAL IO）。 */
+  /** 回收 `<= upto_index` 的 WAL 段（不持 latch_，只做 WAL IO）。 */
   auto CompactWal(int upto_index) -> bool;
-  /** 实际 fsync 次数（原 ReplicaServer::WalFsyncCount；组提交效果指标）。 */
+  /** 实际 fsync 次数（组提交效果指标）。 */
   auto WalFsyncCount() const -> std::uint64_t;
-  /** v1 全量安装快照（原 ReplicaServer::InstallSnapshot）：全程持 apply_latch_（C15-4 第 4 条）。 */
+  /** v1 全量安装快照：全程持 apply_latch_（安装路径整体串行化）。 */
   auto InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply;
   /**
-   * 把 last_applied_+1 .. commit_index_ 交给状态机（原 ReplicaServer::ApplyCommitted）。
+   * 把 last_applied_+1 .. commit_index_ 交给状态机。
    *
    * 结构逐字保留：apply_mutex_ 串行化 applier；latch_ 只包"读区间"和"写回
-   * last_applied_"，ApplyBatch 在锁外执行（C15-4 第 1 条 / R-INV-08）。
+   * last_applied_"，ApplyBatch 在锁外执行（独立 apply_mutex_ 串行化各调用者，防止重复 apply）。
    *
-   * 方向一 C2（G1）：返回 false 表示**状态机 apply 失败**（ApplyBatch 抛异常）。
-   * 失败时**不推进 last_applied_**、`apply_errors_` 计数 + `apply_fail` 事件日志，
-   * 由调用方决定语义：
-   *   - `Propose` 的 committed 分支：失败不得返回 success（ACK 四条件之 W4）；
-   *   - `AppendEntries` / `ReplicateOnce`：日志复制 ACK 只看 WAL 落盘（Raft 语义），
-   *     apply 失败不改变复制 ACK，只计数 + 告警，供健康检查 / 测试观测。
+   * 返回 false 有两种原因：
+   *   - **状态机 apply 失败**（ApplyBatch 抛异常）：不推进 last_applied_、
+   *     `apply_errors_` 计数 + `apply_fail` 事件日志；`AppendEntries` / `ReplicateOnce`
+   *     的复制 ACK 仍只看 WAL 落盘（Raft 语义），apply 失败不改变复制 ACK，只供健康检查观测；
+   *   - **成员配置链非法**（或者节点已处于 install/membership fence）：不把任何业务条目交给
+   *     状态机、不推进 applied_scanned_，置位成员 fence 并返回 false；`Propose` 不得返回
+   *     success，`AppendEntries` 必须撤销复制 ACK。
    * "无状态机"（未装配 Host 或 Host 里没有状态机）视为无 apply 义务，返回 true。
    */
   auto ApplyCommitted() -> bool;
 
-  // ===== follower 入站（S5c：方法体自 ReplicaServer 迁入）=====
+  // ===== follower 入站 =====
   //
-  // 公共约定与 S5a/S5b 相同：锁结构 / 临界区范围 / 错误路径逐字保留；ReplicaServer 保留
+  // 公共约定：锁结构 / 临界区范围 / 错误路径固定；ReplicaServer 保留
   // 同名方法一行转发（Vote / Apply），ServeConnection 的调用面与锁时序都不变。
 
-  /** follower 侧投票（原 ReplicaServer::Vote；PreVote 分支与"落盘失败回滚 voted_for"逐字保留）。 */
+  /** follower 侧投票（PreVote 分支与"落盘失败回滚 voted_for"语义保持）。 */
   auto Vote(const RequestVoteRequest &request) -> RequestVoteReply;
 
   /**
-   * follower 侧 AppendEntries（原 ReplicaServer::Apply；doc12 目标名 AppendEntries）。
+   * follower 侧 AppendEntries。
    *
    * 全程持 apply_latch_，内部只短持 latch_；WAL 组提交在 latch_ 外，
-   * 结尾 ApplyCommitted()（C15-4 第 3 条逐字保留）。调用方不得持 latch_/apply_latch_。
+   * 结尾 ApplyCommitted()。调用方不得持 latch_/apply_latch_。
    *
-   * 方向一 C2 写路径（W2/I7/I8）：
+   * 写路径 ACK 契约（ACK 语义与 WAL 耐久边界）：
    *   - **只有 WAL 成功才 ACK**：`deps_.wal_writer != nullptr` 时，RewindTo/AppendBatch
    *     任一失败 → `reply.success=false` 且不推进任何进度（leader 侧不会推进 match/next，
    *     会重发），并且必须把内存日志回滚到请求之前（见 cpp 的 F-1/F-2 回滚分支）；
    *   - 回滚后 `persisted_index_` 不高于磁盘实际前缀（RewindTo 成功时夹到截断点之前），
    *     避免"内存/多数派认为已持久"的条目在崩溃后丢失；
-   *   - apply 失败与复制 ACK 分离：ACK 只看落盘，apply_fail 只计数 + 告警。
+   *   - 普通 apply 异常与复制 ACK 分离：ACK 只看落盘，apply_fail 只计数 + 告警；
+   *     成员配置 fence 例外：ApplyCommitted 检测到非法配置或节点已 fence 时必须撤销 ACK。
    */
   auto AppendEntries(const AppendEntriesRequest &request) -> AppendEntriesReply;
 
-  // ===== leader 循环与客户端路径（S5d：方法体自 ReplicaServer 迁入）=====
+  // ===== leader 循环与客户端路径 =====
   //
-  // 公共约定与 S5a/S5b/S5c 相同：锁结构 / 临界区范围 / 错误路径 / 时序常量逐字保留；
+  // 公共约定：锁结构 / 临界区范围 / 错误路径 / 时序常量固定；
   // ReplicaServer 保留同名方法一行转发，测试/工具的调用面与锁时序都不变。
   // Raft 线程对象 raft_thread_ 仍由本类拥有：StartRaft 创建它，StopRaft 置停止标志后 join。
 
-  /** 启动选举/心跳定时器（原 ReplicaServer::StartRaft；B6/T05 幂等 + 生命周期互斥不变）。 */
+  /** 启动选举/心跳定时器（幂等 + 生命周期互斥）。 */
   void StartRaft();
-  /** 停止选举/心跳定时器并 join raft 线程（原 ReplicaServer::StopRaft；幂等）。 */
+  /** 停止选举/心跳定时器并 join raft 线程（幂等）。 */
   void StopRaft();
 
   /**
-   * P0-5：选举/心跳循环是否正在运行（`/readyz` 的"Raft 已启动"输入；原子读，不加锁）。
+   * 选举/心跳循环是否正在运行（`/readyz` 的"Raft 已启动"输入；原子读，不加锁）。
    *
    * 语义：`StartRaft` 成功创建线程后置 true；`StopRaft` 一进来就置 false（join 之前），
    * 因此停机中/已停机都不会被判定为 ready。StartRaft 被生命周期拒绝（after_stop /
@@ -493,32 +510,32 @@ class RaftNode {
   auto RaftStarted() const -> bool;
 
   /**
-   * 客户端写：只有 leader 接受；返回 index，失败时 reply 里带 leader 提示（原 ReplicaServer::Propose）。
+   * 客户端写：只有 leader 接受；返回 index，失败时 reply 里带 leader 提示。
    *
-   * 方向一 W1/W2 写路径 ACK 契约（docs/整合/32 §3.1）：返回 `success=true` **当且仅当**
-   *   W1 本节点是该 term 的 LEADER；
-   *   W2 该条已进内存日志且 leader WAL 已 write+fsync 成功（失败时回滚内存日志、
-   *      夹回 match/next，`reply.index=0`）；
-   *   W3 多数派 `match_index >= index`（自己只算 `min(LastIndex, persisted_index_)`）；
-   *   W4 返回前状态机已 apply 到该下标（ApplyCommitted 失败则返回 success=false）。
+   * 写路径 ACK 契约：返回 `success=true` **当且仅当**
+   *   - 本节点是该 term 的 LEADER；
+   *   - 该条已进内存日志且 leader WAL 已 write+fsync 成功（失败时回滚内存日志、
+   *     夹回 match/next，`reply.index=0`）；
+   *   - 多数派 `match_index >= index`（自己只算 `min(LastIndex, persisted_index_)`）；
+   *   - 返回前状态机已 apply 到该下标（ApplyCommitted 失败则返回 success=false）。
    */
   auto Propose(const std::string &payload, lsn_t lsn) -> ProposeReply;
   /**
-   * 客户端读（ReadIndex + lease 快路径；原 ReplicaServer::Query）：
+   * 客户端读（ReadIndex + lease 快路径）：
    * leader 记录当前 commit_index 作为读点，等 last_applied >= 读点 再读状态机。
    *
-   * 方向一 C3（G11）：**成功路径必须回填 `QueryReply.read_index`**（= 本次确认的 ReadIndex
+   * **成功路径必须回填 `QueryReply.read_index`**（= 本次确认的 ReadIndex
    * 读点；wire 里该字段早已存在，本修复不改 wire 字节格式）。失败路径保持默认 -1，
-   * 不得泄漏局部/旧读点。客户端两步 follower 读依赖该值（docs/整合/32 §5.4）。
+   * 不得泄漏局部/旧读点。客户端两步 follower 读依赖该值。
    */
   auto Query(const QueryRequest &request) -> QueryReply;
 
-  // ===== S5e：Facade 去别名后的访问器 / 命令（不移动方法体，只封装原有临界区）=====
+  // ===== Facade 访问器 / 命令（只封装对应临界区，不移动方法体）=====
   //
-  // 背景：S4b–S5d 期间 ReplicaServer 用引用别名直接读写本类的 Raft 状态；S5e 删除该别名，
-  // S6 把过渡聚合结构的字段直接并入本类后，Facade 只允许经下列方法触达同一份状态 / 同一把锁。
-  // 所有方法都是原内联代码的等价封装：访问器自取 latch_（临界区范围与原实现一致，调用方不得
-  // 持锁），命令自取对应锁并完成一次状态变更；带 *Locked 后缀的命令要求调用方已持
+  // 背景：Facade（ReplicaServer）只允许经下列方法触达本类的 Raft 状态 / 同一把锁，
+  // 不得再直接读写字段或绕过命令。
+  // 所有方法都是等价封装：访问器自取 latch_（临界区范围固定，调用方不得持锁），
+  // 命令自取对应锁并完成一次状态变更；带 *Locked 后缀的命令要求调用方已持
   // Latch() / ApplyLatch()。禁止借这些方法改写锁序、合并临界区，或绕过命令直接访问 Raft 字段。
 
   /** 唯一 Raft 锁借用访问器（本类 latch_ 的临界区）。 */
@@ -526,7 +543,7 @@ class RaftNode {
   /** apply_latch_ 借用访问器（本类 apply_latch_ 的临界区；分块安装全程持锁）。 */
   auto ApplyLatch() -> std::mutex &;
   /**
-   * R-SNAP-10：apply_mutex_ 借用访问器。
+   * apply_mutex_ 借用访问器。
    *
    * 装配方（ReplicaServer 构造期）把它包进 `SnapshotContext::apply_guard`，让
    * `SnapshotService::TakeSnapshot` 的"读 last_applied/term → 序列化 → 落盘"与
@@ -536,84 +553,84 @@ class RaftNode {
    */
   auto ApplyMutex() -> std::mutex &;
 
-  /** 原 SnapshotContext::term_at 回调：base 下标返回 0，否则返回该下标日志 term（锁内）。 */
+  /** SnapshotContext::term_at 回调：base 下标返回 0，否则返回该下标日志 term（锁内）。 */
   auto SnapshotTermAt(int index) -> int;
-  /** 原 SnapshotContext::base_index 回调（锁内）。 */
+  /** SnapshotContext::base_index 回调（锁内）。 */
   auto SnapshotBaseIndex() -> int;
-  /** 原 SnapshotContext::compact_raft_log 回调：锁内 CompactTo（回调本身恒返回 true）。 */
+  /** SnapshotContext::compact_raft_log 回调：锁内 CompactTo（回调本身恒返回 true）。 */
   void CompactRaftLog(int index);
-  /** 原 SnapshotContext::peer_count 回调（锁内读 cluster_ports_ 大小）。 */
+  /** SnapshotContext::peer_count 回调（锁内读 cluster_ports_ 大小）。 */
   auto ClusterSize() -> int;
-  /** 原 SnapshotContext::on_higher_term 回调：锁内比较 term，更高则统一降级并落盘。 */
+  /** SnapshotContext::on_higher_term 回调：锁内比较 term，更高则统一降级并落盘。 */
   auto OnHigherTerm(int term) -> bool;
-  /** 原 SnapshotContext::on_snapshot_sent 回调：锁内推进 peer 的 match/next/last_ack。 */
+  /** SnapshotContext::on_snapshot_sent 回调：锁内推进 peer 的 match/next/last_ack。 */
   void OnSnapshotSent(int peer, int index);
-  /** 原 SnapshotContext::adopt_leader 回调：锁内按 term 关系降级 / 认 leader 并落盘 hard state。 */
+  /** SnapshotContext::adopt_leader 回调：锁内按 term 关系降级 / 认 leader 并落盘 hard state。 */
   auto AdoptLeader(int term, int leader_id) -> bool;
-  /** 原 SnapshotContext::install_base 回调：WAL reset（锁外）成功后锁内推进 base/commit/applied。 */
+  /** SnapshotContext::install_base 回调：WAL reset（锁外）成功后锁内推进 base/commit/applied。 */
   auto InstallBase(int index, int term) -> bool;
 
   /**
-   * 方向一 C3/C4：安装快照的 **fence（不可继续服务）状态**。
+   * 节点级 fatal fence（不可继续服务）状态。
    *
-   * 触发条件（唯一）：restore 已经成功（状态机内存里已是新快照状态）之后，`install_base`
-   * 里的 WAL reset 失败——这是"内存新、磁盘 base 未推进"的半安装窗口（doc34 I-5/I-7）。
-   * 此时本节点禁止继续服务（Propose / Query / AppendEntries / InstallSnapshot 全部拒绝，
-   * 上层 SQL 入口同样拒绝），只能重启：重启由 `RecoverFromWal` 以磁盘为真相恢复
-   * （快照 base + WAL 前缀跳过 / 落后 WAL 重置到 base），状态自洽后才重新对外服务。
+   * 触发条件：restore 已经成功（状态机内存里已是新快照状态）之后，`install_base` 里的
+   * WAL reset 失败（I-5/I-7）；或成员配置链推进失败（`FenceMembershipLocked` 会同时
+   * 置位本状态，以复用既有的 SQL / 快照 / Propose / Query / AppendEntries 拒绝入口，
+   * 具体原因见 `MembershipFenceReason`）。本节点禁止继续服务，只能重启并由
+   * `RecoverFromWal` 以磁盘为真相恢复，状态自洽后才重新对外服务。
    *
-   * 语义与检查点写进 docs/整合/34 §5；不新增 ReplicaServer 公开 API（61 API 冻结）。
+   * 语义与检查点见相关测试；不新增 ReplicaServer 公开 API（61 API 冻结）。
    */
   auto InstallFenced() const -> bool;
-  /** fence 原因（仅 fence 后非空；加锁拷贝）。 */
+  /** fence 原因（仅 fence 后非空；加锁拷贝；首次失败原因优先）。 */
   auto InstallFenceReason() -> std::string;
 
-  /** 落盘失败次数（原 `persist_errors_.load()`；原子 load，不加锁）。 */
+  /** 落盘失败次数（原子 load，不加锁）。 */
   auto PersistErrors() const -> int;
   /**
-   * 状态机 apply 失败次数（方向一 C2：内部计数，不注册 metrics；原子 load，不加锁）。
+   * 状态机 apply 失败次数（内部计数，不注册 metrics；原子 load，不加锁）。
    *
    * 与 `PersistErrors()` 分开：apply 异常不是落盘失败，但同样意味着"本节点状态机
    * 不再与已提交日志同步"，需要健康检查/测试可见。
    */
   auto ApplyErrors() const -> int;
-  /** WAL 已回收到下标（原 `wal_base_index_.load()`；原子 load，不加锁）。 */
+  /** WAL 已回收到下标（原子 load，不加锁）。 */
   auto WalBaseIndex() const -> int;
-  /** lease 读次数（原 `lease_reads_total_.Value()`；原子 load，不加锁）。 */
+  /** lease 读次数（原子 load，不加锁）。 */
   auto LeaseReads() const -> std::uint64_t;
-  /** ReadIndex 回退次数（原 `readindex_fallbacks_total_.Value()`；不加锁）。 */
+  /** ReadIndex 回退次数（不加锁）。 */
   auto LeaseFallbacks() const -> std::uint64_t;
   /** 指标对象借用视图（地址稳定；SetMetrics / SnapshotMetrics 注册用）。 */
   auto MetricRefs() -> RaftMetricRefs;
-  /** M4: membership gauges snapshot (locks latch_; do not call while holding it). */
+  /** 成员指标 gauges 快照（会锁 latch_；持有它时不得调用）。 */
   auto MembershipMetricSnapshot() -> MembershipMetrics;
-  /** 集群端口表副本（原 SetMetrics 在锁内复制 cluster_ports_；锁内拷贝后返回）。 */
+  /** 集群端口表副本（锁内拷贝 cluster_ports_ 后返回）。 */
   auto ClusterPorts() -> std::vector<int>;
-  /** peer 落后条目数（原 raft_follower_lag_entries gauge 的临界区；越界返回 0）。 */
+  /** peer 落后条目数（raft_follower_lag_entries gauge 的临界区；越界返回 0）。 */
   auto FollowerLagEntries(int peer) -> double;
   /** 出站 transport（装配期读取；与直接读取 transport_ 一样不加锁）。 */
   auto Transport() -> RaftTransport *;
-  /** 装配命令：写入出站 transport（调用方必须持有 Latch()；原 SetTransport 的临界区不变）。 */
+  /** 装配命令：写入出站 transport（调用方必须持有 Latch()）。 */
   void SetTransportLocked(RaftTransport *transport);
 
  private:
   // Facade（ReplicaServer）只能经上面的访问器 / 命令触达 Raft 状态；这些 private 方法只由本类
   // 内部调用，没有 friend、也没有转发声明。
 
-  /** lease 失效（调用方必须持有 latch_）：lease_term_ = -1，与 ReplicaServer 原实现同义。 */
+  /** lease 失效（调用方必须持有 latch_）：lease_term_ = -1。 */
   void InvalidateLeaseLocked();
   /**
-   * 方向一 C4（恢复确定性）：恢复失败收口。
+   * 恢复确定性：恢复失败收口。
    *
    * 填 `recovery_diag_`（succeeded=false / failure_reason）+ `recovery_fence` 事件日志 +
    * 返回 false。FENCE 语义 = **拒绝启动**：调用方（Builder / main）必须中止启动流程，
-   * 不允许带着"磁盘还没装完"的内存状态进入服务（docs/整合/34 §8）。
+   * 不允许带着"磁盘还没装完"的内存状态进入服务。
    */
   auto FailRecovery(const std::string &reason, std::string *error) -> bool;
-  /** 方向一 C4：恢复成功收口（填 succeeded + 事件日志）。 */
+  /** 恢复成功收口（填 succeeded + 事件日志）。 */
   void FinishRecovery();
   /**
-   * 方向一 C3/C4：进入"安装失败 fence"（**调用方不得持 latch_**；幂等，只记录第一次原因）。
+   * 进入"安装失败 fence"（**调用方不得持 latch_**；幂等，只记录第一次原因）。
    *
    * 为什么需要：v2 `InstallChunk` 的收尾顺序是 restore → publish → install_base。restore 之后
    * 内存状态机已经是新快照状态，如果最后一步 WAL reset 失败，内存与磁盘 base 不再自洽；
@@ -622,7 +639,7 @@ class RaftNode {
    */
   void FenceInstall(const std::string &reason);
 
-  // ===== M1：成员配置内部 helper（调用方必须持 latch_，除 AttemptJoinIfNeeded）=====
+  // ===== 成员配置内部 helper（调用方必须持 latch_，除 AttemptJoinIfNeeded）=====
   auto VoterIdsLocked() const -> std::vector<int>;
   auto ReplicaIdsLocked() const -> std::vector<int>;
   auto VoterCountLocked() const -> int;
@@ -631,26 +648,54 @@ class RaftNode {
   auto CanCampaignLocked() const -> bool;
   auto EligibleVoterForRequestLocked(int candidate_id) const -> bool;
   auto RecentlyAckedIdsLocked(std::chrono::steady_clock::time_point now) const -> std::vector<int>;
-  /** Majority check for the effective latest config (static mode: cluster ids). Caller holds latch_. */
+  /** 对生效的最新配置做多数派检查（静态模式：cluster ids）；调用方必须持有 latch_。 */
   auto ElectionQuorumLocked(const std::vector<int> &granted_ids) const -> bool;
-  /** Stable simple = latest == committed, non-joint, non-empty. Caller holds latch_. */
+  /** 稳定 simple 配置 = latest == committed、非 joint、非空；调用方必须持有 latch_。 */
   auto HasStableSimpleConfigLocked() const -> bool;
-  /** Final read-path gate for membership mode (stable simple, same revision, still leader/applied). */
+  /** 成员模式下读路径的最终门禁（稳定 simple 配置、revision 相同、仍是 leader 且读点已 apply）。 */
   auto MembershipReadPathValid(int term, int read_index, int config_revision) -> bool;
   auto HasPendingConfigLocked() const -> bool;
-  /** M3: self is retired (latest config known, self neither voter nor learner, not departing leader). */
+  /** 本节点已 retired（已知最新配置、本节点既非 voter 也非 learner、且不是正在退场的 leader）。 */
   auto IsRetiredLocked() const -> bool;
-  /** M3 catch-up gate for promote/replace: match reaches leader log end and no snapshot is pending. */
+  /** promote/replace 的追赶门禁：match 追平 leader 日志末尾，且没有待处理的 snapshot。 */
   auto PeerCaughtUpLocked(int id) const -> bool;
   auto LeaderEndpointLocked(std::string *host, int *port) const -> bool;
   auto AttemptJoinIfNeeded() -> bool;
   void ConfigureMembershipSlotsLocked();
   void SyncMembershipEndpointsLocked();
   auto RebuildLatestConfigLocked() -> bool;
-  void SyncCommittedConfigLocked();
-  void SyncAppliedConfigLocked();
+  auto SyncCommittedConfigLocked() -> bool;
+  auto SyncAppliedConfigLocked() -> bool;
+  /**
+   * 计算 applied 配置链推进到 target 的结果（不修改状态；调用方必须持 latch_）。
+   *
+   * 任一条目解码/推进失败返回 false，并通过 invalid_index / error 报告首个失败条目；
+   * 成功时 next_config / next_scanned 为可提交的新状态（输出指针可为 nullptr）。
+   */
+  auto ComputeAppliedConfigLocked(int target, MembershipConfig *next_config, int *next_scanned, int *invalid_index,
+                                  std::string *error) const -> bool;
+  /**
+   * 进入成员配置 fatal fence（调用方必须持 latch_；幂等，只记录第一次原因）。
+   *
+   * 置位 membership_fenced_ 与 install_fenced_（让不直接检查成员状态的 SQL / 快照入口
+   * 同样 fail-closed），把 leader/candidate 降级为 follower，并作废 lease 与
+   * current_term_committed_。之后所有写/读/投票/选举/成员管理入口都拒绝继续。
+   */
+  void FenceMembershipLocked(const std::string &reason);
   auto ValidateIncomingConfigEntriesLocked(const AppendEntriesRequest &request) const -> bool;
   void CollectApplyEntriesLocked(int from, int to, std::vector<WalEntry> *entries) const;
+  /**
+   * 只计算 v1 快照前缀的成员配置链，不修改节点状态（调用方持 latch_）。
+   *
+   * @return 链合法返回 true 并写出最终配置、是否含配置条目、是否含本节点成员、
+   *         失败下标（结构性问题为 0）；失败返回 false 并写出错误原因。
+   */
+  auto ComputeV1PrefixConfigLocked(const std::vector<WalEntry> &entries, MembershipConfig *config, bool *saw_config,
+                                   bool *saw_self_member, int *invalid_index, std::string *error) const -> bool;
+  /** 记录 v1 前缀配置非法的日志并进入成员 fatal fence（调用方持 latch_）。 */
+  void FenceInvalidV1PrefixLocked(int invalid_index, const std::string &error);
+  /** 把已经校验过的 v1 前缀配置写入三态配置与扫描水位（调用方持 latch_）。 */
+  void ApplyV1PrefixConfigLocked(const MembershipConfig &config, bool saw_config, bool saw_self_member, int last_index);
   auto RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &entries, int last_index) -> bool;
   auto AdvanceRecoveryMembershipLocked(const std::vector<WalEntry> &tail, int base_index) -> bool;
   auto AdvanceImplicitRecoveryMembershipLocked(const std::vector<WalEntry> &tail, int base_index) -> bool;
@@ -665,7 +710,7 @@ class RaftNode {
                                MembershipChangeReply *reply) const -> bool;
   auto BuildReplaceConfigLocked(const std::vector<int> &old_ids, const std::vector<int> &new_ids,
                                 MembershipConfig *candidate, MembershipChangeReply *reply) const -> bool;
-  /** Admin RPC preparation helpers (caller holds latch_); split to keep handlers short. */
+  /** 成员管理 RPC 的准备辅助函数（调用方持有 latch_）；拆分以保持处理函数简短。 */
   auto PrepareMembershipChangeLocked(const MembershipChangeRequest &request,
                                      std::vector<MembershipMember> *probe_members, MembershipChangeReply *reply) const
       -> bool;
@@ -673,11 +718,11 @@ class RaftNode {
       -> bool;
   auto BuildMembershipCandidateLocked(const MembershipChangeRequest &request, MembershipConfig *candidate,
                                       MembershipChangeReply *reply) const -> bool;
-  /** Admin handler body (capability gate + atomic config append); use HandleMembershipChange for metrics. */
+  /** 成员管理处理函数主体（能力门禁 + 原子配置追加）；需要指标统计请用 HandleMembershipChange。 */
   auto HandleMembershipChangeInternal(const MembershipChangeRequest &request) -> MembershipChangeReply;
-  /** Append a CONFIG entry with WAL persistence; caller holds latch_ and log_append_latch_ (see cpp). */
+  /** 追加一条 CONFIG 条目并持久化到 WAL；调用方必须持有 latch_ 与 log_append_latch_（见 cpp）。 */
   auto AppendConfigEntryLocked(WalEntry *entry, const char *reason) -> bool;
-  /** Leader only: if a committed joint config has no C_new appended yet, append it (one attempt). */
+  /** 仅限 leader：若已提交的 joint 配置尚未追加 C_new，则尝试追加一次。 */
   auto MaybeAppendCNew() -> bool;
   auto WaitForCommitIndex(int index, int term, int timeout_ms) -> bool;
   auto QueueSnapshotLocked(int peer, std::vector<int> *need_snapshot) -> bool;
@@ -688,29 +733,29 @@ class RaftNode {
   auto RestoreV2SnapshotForRecovery(const SnapshotSelection &selection, bool *state_restored, std::string *error)
       -> bool;
 
-  // ===== S5d：leader 循环 / 客户端路径的私有主体 =====
+  // ===== leader 循环 / 客户端路径的私有主体 =====
 
-  /** Raft 定时器线程主体（原 ReplicaServer::RaftLoop）：10ms 轮询 / CheckQuorum / 心跳节奏逐字保留。 */
+  /** Raft 定时器线程主体：10ms 轮询 / CheckQuorum / 心跳节奏固定。 */
   void RaftLoop();
-  /** Leader tick helper (CheckQuorum + heartbeat + auto C_new flag); caller holds latch_. */
+  /** leader tick 辅助函数（CheckQuorum + 心跳 + 自动补全 C_new 标志）；调用方必须持有 latch_。 */
   void LeaderLoopTickLocked(std::chrono::steady_clock::time_point now, bool *replicate, bool *auto_complete_c_new);
-  /** Send RequestVote (or PreVote) to all peers in voter_ids; false = abort election on higher term. */
+  /** 向 voter_ids 中所有 peer 发送 RequestVote（或 PreVote）；返回 false = 因更高任期中止选举。 */
   auto RequestVotesFromPeers(int term, int last_index, int last_term, bool pre_vote, const std::vector<int> &voter_ids,
                              std::vector<int> *granted) -> bool;
-  /** Abort an election after a peer answered a vote/pre-vote with a higher term. */
+  /** 某个 peer 对 vote/pre-vote 回复了更高任期后中止选举。 */
   auto AbortElectionOnHigherVoteTerm(bool pre_vote, int term, int reply_term) -> void;
-  /** 两阶段选举（原 ReplicaServer::StartElection）：PreVote → 正式选举 → no-op 提交。 */
+  /** 两阶段选举：PreVote → 正式选举 → no-op 提交。 */
   auto StartElection() -> bool;
   /**
-   * leader 侧一轮复制（原 ReplicaServer::ReplicateOnce）：latch_ 内组包 → 锁外逐 peer
-   * RPC → 锁外 SendToPeer → 每回包重取 latch_；禁止合并临界区（C15-4 第 2 条）。
+   * leader 侧一轮复制：latch_ 内组包 → 锁外逐 peer
+   * RPC → 锁外 SendToPeer → 每回包重取 latch_；禁止合并临界区。
    */
   void ReplicateOnce();
 
-  // ===== S5b：*Locked 辅助方法（调用方必须持有 latch_，与迁移前 ReplicaServer 契约一致）=====
+  // ===== *Locked 辅助方法（调用方必须持有 latch_）=====
 
   /**
-   * 方向一 C5：可注入单调时钟的读取点（生产 = steady_clock::now()）。
+   * 可注入单调时钟的读取点（生产 = steady_clock::now()）。
    *
    * 调用方**不得**持 latch_：注入实现（测试）可能取自己的锁；这里只做一次函数调用，
    * 不碰 RaftNode 状态，因此无锁调用是安全的。
@@ -718,30 +763,30 @@ class RaftNode {
   auto MonotonicNow() const -> std::chrono::steady_clock::time_point;
 
   /**
-   * 把点名指定的 (term, voted_for) 落盘（原 PersistHardStateLocked 的"落盘"一半）。
+   * 把点名指定的 (term, voted_for) 落盘（PersistHardStateLocked 的"落盘"一半）。
    *
-   * 方向一 C5（I4/I5 先落盘再产生外部效果）：term/vote 变更路径**先**用目标值调用本函数，
+   * 先落盘再产生外部效果：term/vote 变更路径**先**用目标值调用本函数，
    * 成功后才改内存 RaftState 并对外回复；失败则内存保持与磁盘一致（回滚语义），
    * 调用方不得发出 granted/ACK。`deps_.hard_state == nullptr`（纯内存语义）视为成功。
-   * 调用方必须持有 latch_（E1 锁内 fsync 例外保持）。
+   * 调用方必须持有 latch_（hard-state fsync 在锁内是显式例外）。
    */
   auto PersistTermVoteLocked(int term, int voted_for) -> bool;
   /**
-   * 把 (currentTerm, votedFor) 落盘（原 ReplicaServer::PersistHardStateLocked）。
+   * 把 (currentTerm, votedFor) 落盘。
    *
-   * INVARIANT（E1）：hard-state fsync 在 latch_ 内完成——"先落盘再 ACK"依赖它与 term/vote
-   * 更新同临界区；C15-3 的禁止清单在此有唯一例外，不得移到锁外。
+   * INVARIANT：hard-state fsync 在 latch_ 内完成——"先落盘再 ACK"依赖它与 term/vote
+   * 更新同临界区；这是"持 latch_ 时禁止 fsync"的唯一例外，不得移到锁外。
    */
   auto PersistHardStateLocked() -> bool;
   /**
-   * R-INV-04：所有"没有更高 term"的降级收口（原 ReplicaServer::BecomeFollowerLocked）。
+   * 降级收口：所有"没有更高 term"的降级都经此统一清理。
    *
    * 调用方必须持有 latch_；语义逐字保留：role = FOLLOWER、leader_id = 传入值、
    * current_term_committed_ = false、lease 失效、重置选举 deadline；不落盘（term/votedFor 不变）。
    */
   void BecomeFollowerLocked(int leader_id);
   /**
-   * 收到更高 term 的统一降级收口（I4：先落盘再产生外部效果）。
+   * 收到更高 term 的统一降级收口（先落盘再产生外部效果）。
    *
    * 调用方必须持有 latch_：
    *   1) **先**把目标 (term, voted_for) 写入 HST1 并 fsync（失败 = 返回 false）；
@@ -756,7 +801,7 @@ class RaftNode {
    */
   auto StepDownLocked(int term, int leader_id, int voted_for = -1) -> bool;
   /**
-   * 方向一 C5：正式选举的"抬 term + 投自己"统一入口（调用方必须持有 latch_）。
+   * 正式选举的"抬 term + 投自己"统一入口（调用方必须持有 latch_）。
    *
    * 与 StepDownLocked 同一套"先落盘再改内存"语义：先把 (term+1, self) fsync 到 HST1，
    * 成功后才把内存切成 CANDIDATE/新 term/自投票，并清 current_term_committed_、失效 lease、
@@ -764,31 +809,31 @@ class RaftNode {
    * leader 契约后返回 false（调用方不得再发 RequestVote）。
    */
   auto BecomeCandidateLocked() -> bool;
-  /** 重算选举 deadline（原 ReplicaServer::ResetElectionDeadlineLocked；S3 纯函数 + 写回 latch_ 保护的状态）。 */
+  /** 重算选举 deadline（纯函数 ResetElectionDeadline + 写回 latch_ 保护的状态）。 */
   void ResetElectionDeadlineLocked();
-  /** 多数派已复制到的最大下标（原 ReplicaServer::MajorityIndexLocked；S3 纯函数 + latch_ 保护的状态）。 */
+  /** 多数派已复制到的最大下标（纯函数 MajorityIndex + latch_ 保护的状态）。 */
   auto MajorityIndexLocked() -> int;
-  /** 按多数派推进 commit / current_term_committed_（原 ReplicaServer::AdvanceCommitLocked）。 */
+  /** 按多数派推进 commit / current_term_committed_。 */
   void AdvanceCommitLocked();
 
   /**
-   * R-INV-15：三处"当前任期多数派确认"共用的判据（调用方必须持有 latch_）。
+   * 三处"当前任期多数派确认"共用的判据（调用方必须持有 latch_；所有多数派确认同源）。
    *
    * `term` 是被确认的任期，`acked_in_term` 是本轮在当前 term 内收到有效确认的节点数
    * （含自己）。语义：仍是对应 term 的 LEADER，且 ack 数达到该 term 的多数派。
    * 调用点：ReplicateOnce 的 lease 续约、RaftLoop 的 CheckQuorum、Query 的 ReadIndex。
    *
-   * R-INV-11：ack 的**计入条件**必须同时看成功与 term（`reply.term == term && reply.success`），
+   * ack 的**计入条件**必须同时看成功与 term（`reply.term == term && reply.success`），
    * 旧 reply（term 更小）和失败 reply 都不能当作"承认本任期领导权"，更不能推进 commit。
    */
   auto QuorumAckedInCurrentTermLocked(int term, const std::vector<int> &acked_ids) -> bool;
-  /** Renew the leader lease only in a stable simple config with a voter-majority ack set. */
+  /** 仅在稳定 simple 配置且 ack 集合构成 voter 多数派时续约 leader lease。 */
   void RenewLeaseIfQuorumLocked(int round_term, const std::vector<int> &round_acked);
 
   /**
-   * R-INV-14：leader lease 的时钟安全边界（调用方必须持有 latch_）。
+   * leader lease 的时钟安全边界（调用方必须持有 latch_）。
    *
-   * 要求 `lease_duration + max_clock_drift + RTT <= election_timeout`（严格小于），
+   * 要求 `lease_duration + max_clock_drift + RTT < election_timeout`（严格小于），
    * RTT 上界取 `heartbeat_ms_`（一轮心跳必须在心跳周期内完成）。不满足时：
    *   - `SetLeaseReadEnabled(true)` 直接拒绝开启（保持关闭并告警）；
    *   - `LeaseValid()` 恒 false，`ReplicateOnce` 不续约；
@@ -797,7 +842,7 @@ class RaftNode {
   auto LeaseConfigSafeLocked() const -> bool;
 
   /**
-   * 方向一 C5：lease 有效性的**唯一判定**（调用方必须持有 latch_）。
+   * lease 有效性的**唯一判定**（调用方必须持有 latch_）。
    *
    * 条件：lease 已开启 && 配置安全 && role==LEADER && current_term_committed_ &&
    * `lease_term_ == current_term` && **`now + max_clock_drift_ms_ < lease_expiry_`**。
@@ -811,19 +856,19 @@ class RaftNode {
   auto LeaseValidLocked() const -> bool;
 
   /**
-   * R-INV-14：配置 setter 改动后重校验 lease；不安全则关闭 lease 并告警。
+   * 配置 setter 改动后重校验 lease；不安全则关闭 lease 并告警。
    * 调用方必须持有 latch_。
    */
   void RevalidateLeaseLocked();
 
-  // ===== Raft 状态 / 锁 / 指标字段（唯一实例；声明顺序与原 ReplicaServer 成员一致）=====
+  // ===== Raft 状态 / 锁 / 指标字段（唯一实例）=====
   //
-  // 单锁不变量（doc15 C15-1）：全仓只有一把保护 RaftState 的锁 latch_（同一 mutex 对象，
+  // 单锁不变量：全仓只有一把保护 RaftState 的锁 latch_（同一 mutex 对象，
   // 不存在"新锁 + 旧锁"并存窗口）；apply_latch_ / apply_mutex_ / log_append_latch_ 的分工
-  // 与偏序见 tcp_transport.h 顶部 C15-2。
+  // 与偏序见 tcp_transport.h 顶部锁序说明。
   // 网络、装配、SQL、生命周期字段仍留在 ReplicaServer；但 raft_thread_ 的创建 / join 归本类
   // 的 StartRaft/StopRaft，线程对象与所有权都不外移。
-  /** 唯一 Raft 锁（doc15 C15-1）：保护下面所有非原子字段；S5d 后获取点全部在 RaftNode 方法里。 */
+  /** 唯一 Raft 锁：保护下面所有非原子字段；获取点全部在 RaftNode 方法里。 */
   std::mutex latch_;
   /** 逻辑下标从 1 开始；安装快照后 base_index_ 之前的条目不占内存。 */
   LogStore log_;
@@ -832,14 +877,14 @@ class RaftNode {
   /**
    * 串行化整条 AppendEntries（follower 只有一个 leader）。
    *
-   * R-SNAP-01 起也串行化 v1/v2 快照安装（InstallSnapshot / InstallSnapshotChunk，见 cpp 注释）：
+   * 同时串行化 v1/v2 快照安装（InstallSnapshot / InstallSnapshotChunk，见 cpp 注释）：
    * 安装快照与 Apply() 改写的是同一份 log_/commit_index_/last_applied_/状态机，必须互斥。
    * 锁序：apply_latch_ → apply_mutex_ → latch_ → StateMachineHost::latch_；快照安装路径为
    * apply_latch_ → snapshot_stage_latch_ → latch_（没有任何反向路径）。
    */
   std::mutex apply_latch_;
   /**
-   * P0-2：leader 侧 "log_.Append + wal_writer_->Append" 的顺序临界区。
+   * leader 侧 "log_.Append + wal_writer_->Append" 的顺序临界区。
    *
    * WAL 记录不带 Raft index（恢复时下标 = base_index + 文件中的物理顺序），
    * 而 WalWriter 只保证"按入队顺序落盘"。两个并发 Propose 若各自在 latch_ 里
@@ -853,7 +898,7 @@ class RaftNode {
   /**
    * 已经 fsync 到 WAL 的最后一条逻辑下标。
    *
-   * R-INV-09：`MajorityIndexLocked` 里"自己的进度"必须取 `min(log_.LastIndex(), persisted_index_)`，
+   * `MajorityIndexLocked` 里"自己的进度"必须取 `min(log_.LastIndex(), persisted_index_)`，
    * 不能用内存 `log_.LastIndex()`——刚 append 进内存、WAL 还没落盘的条目不能算作
    * "本节点已复制"，否则单节点/自回包场景 commit 会越过持久点，崩溃后已提交数据丢失。
    * 写入点：Propose WAL 成功、leader no-op WAL 成功、follower AppendEntries fsync 成功。
@@ -861,29 +906,34 @@ class RaftNode {
   int persisted_index_{0};
   std::atomic<int> persist_errors_{0};
   /**
-   * 方向一 C2（G1）：状态机 apply 失败次数（内部计数，不注册 metrics）。
+   * 状态机 apply 失败次数（内部计数，不注册 metrics）。
    *
    * 写入点只有 ApplyCommitted 的异常路径（apply_mutex_ 串行区），读取用于健康检查 /
    * 测试断言；与 persist_errors_ 分开，避免把"状态机异常"误报成"磁盘故障"。
    */
   std::atomic<int> apply_errors_{0};
   /**
-   * 方向一 C3/C4：安装快照失败的 fence（一旦置位，本进程内不再清除；重启即新对象）。
+   * 节点级 fatal fence（一旦置位，本进程内不再清除；重启即新对象）。
    *
-   * 置位点只有 InstallBase / v1 InstallSnapshot 的 WAL reset 失败；读侧用 acquire load。
+   * 置位点：InstallBase / v1 InstallSnapshot 的 WAL reset 失败，以及成员配置链推进失败
+   * （FenceMembershipLocked 同步置位，复用既有的 SQL/快照/复制检查）；读侧用 acquire load。
    */
   std::atomic<bool> install_fenced_{false};
   /** fence 原因（install_fenced_ 为 true 后只写一次；读侧在 latch_ 内拷贝）。 */
   std::string install_fence_reason_;
+  /** 成员配置 fatal fence（只增不减；独立于安装 fence，便于区分原因）。 */
+  std::atomic<bool> membership_fenced_{false};
+  /** 成员配置 fence 原因（首次置位时在 latch_ 内写入；读侧在 latch_ 内拷贝）。 */
+  std::string membership_fence_reason_;
   /** 已被快照覆盖、可以从 WAL 里回收的最后一条下标（指标用）。 */
   std::atomic<int> wal_base_index_{0};
   Counter wal_compactions_total_;  // WAL 回收次数
 
   /**
-   * R-INV-08：串行化"读 last_applied_ + 取 entries + ApplyBatch + 写回 last_applied_"。
+   * 串行化不变量：apply_mutex_ 串行化"读 last_applied_ + 取 entries + ApplyBatch + 写回 last_applied_"。
    * 三个调用点（raft 的 ReplicateOnce、客户端 Propose、worker 的 Apply/AppendEntries）没有它时
    * 会读到同一 last_applied_=k 并各自 Apply 同一批 (k,T] → 非幂等状态机重复生效。
-   * R-SNAP-10：同时是 TakeSnapshot 的 apply_guard（经 ApplyMutex() 借用），保证快照标号与内容
+   * 同时是 TakeSnapshot 的 apply_guard（经 ApplyMutex() 借用），保证快照标号与内容
    * 同刻，且与 ApplyCommitted 串行。
    * WHY 独立成锁：latch_ 必须把 ApplyBatch 留在锁外（apply 慢不能阻塞选举/心跳/复制）；
    * apply_latch_ 只覆盖 follower 的整条 AppendEntries 且 Apply() 内部已持有，再取会自死锁。
@@ -897,20 +947,20 @@ class RaftNode {
    */
   int last_applied_{0};
 
-  // ---- 对称 Raft 节点状态（S4a 自 ReplicaServer 原样搬入；S6 起直接是 RaftNode 成员）----
+  // ---- Raft 节点状态 ----
   std::vector<int> cluster_ports_;
-  /** 出站 RPC（索引按节点 id）；由 ReplicaServer::SetTransport 注入，本阶段仍是借来的指针。 */
+  /** 出站 RPC（索引按节点 id）；由 ReplicaServer::SetTransport 注入，是借来的指针。 */
   RaftTransport *transport_{nullptr};
   /**
    * role / currentTerm / votedFor / leaderId 的唯一真相。
    *
-   * S1 单一真相化后不再保留字段副本。本类无内置锁：所有读写都必须在持有
+   * ReplicaServer 不再保留字段副本。本类无内置锁：所有读写都必须在持有
    * latch_ 时进行，否则"读 term"与"读 vote"之间可能被其他线程插入。
    */
   RaftState raft_state_;
   std::thread raft_thread_;
   std::atomic<bool> raft_stop_{false};
-  /** P0-5：Raft 循环线程是否已启动（`/readyz` 用；只增删于 StartRaft/StopRaft）。 */
+  /** Raft 循环线程是否已启动（`/readyz` 用；只增删于 StartRaft/StopRaft）。 */
   std::atomic<bool> raft_started_{false};
   std::chrono::steady_clock::time_point election_deadline_{};
   std::chrono::steady_clock::time_point leader_since_{};
@@ -920,13 +970,16 @@ class RaftNode {
   std::vector<int> match_index_;
   /** leader 当选后先提交一条 no-op；提交前 commit_index 不能用于线性一致读。 */
   bool current_term_committed_{false};
-  /** leader lease 读（默认关闭）：lease_valid = term 匹配且未过期且当前任期已提交。 */
+  /**
+   * 是否启用 leader lease 读快路径（默认关闭）；开启时经 LeaseConfigSafeLocked() 校验，
+   * 有效性由 LeaseValidLocked() 判定。
+   */
   bool lease_read_enabled_{false};
   int lease_duration_ms_{150};
   int max_clock_drift_ms_{20};
   std::chrono::steady_clock::time_point lease_expiry_{};
   int lease_term_{-1};
-  /** Config revision at which the current lease was renewed (membership mode lease gate). */
+  /** 当前 lease 续约时的配置 revision（成员模式下的 lease 门禁）。 */
   int lease_config_revision_{-1};
   Counter lease_renewals_total_;
   Counter lease_reads_total_;
@@ -940,7 +993,7 @@ class RaftNode {
   Counter elections_total_;
   Counter leader_changes_total_;
   Counter propose_failures_total_;
-  /** M4 membership change outcome counters (registered by ReplicaServer::SetMetrics). */
+  /** 成员变更结果计数器（由 ReplicaServer::SetMetrics 注册）。 */
   Counter membership_changes_total_;
   Counter membership_change_failures_total_;
   Counter membership_capability_rejects_total_;
@@ -952,7 +1005,7 @@ class RaftNode {
   /** LogStore 绑定：默认 = &log_（本类拥有）；借用构造 = 外部日志（不拥有）。 */
   LogStore *bound_log_{nullptr};
   /**
-   * 方向一 C4（恢复确定性）：最近一次 RecoverFromWal 的只读诊断。
+   * 恢复确定性：最近一次 RecoverFromWal 的只读诊断。
    *
    * 恢复在启动期单线程执行（Start 之前），写入不需要加锁；`RecoveryDiag()` 拷贝时持 latch_
    * 只是为了给"恢复之后再读"的调用方一个确定的 happens-before。
@@ -961,7 +1014,7 @@ class RaftNode {
   /** 借来的依赖指针（非拥有）；生命周期见 RaftDeps 注释。 */
   RaftDeps deps_;
 
-  // ---- M1：成员配置（三态 latest/committed/applied；唯一真相 = 日志 + 快照 CONFIG）----
+  // ---- 成员配置（三态 latest/committed/applied；唯一真相 = 日志 + 快照 CONFIG）----
   bool membership_enabled_{false};
   bool bootstrap_explicit_{true};
   bool bootstrap_implicit_single_{false};

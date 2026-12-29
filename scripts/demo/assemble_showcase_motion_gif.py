@@ -44,7 +44,7 @@ from pathlib import Path
 
 try:
     from PIL import Image, ImageDraw, ImageFont
-except Exception as exc:  # pragma: no cover - environment guard
+except Exception as exc:  # pragma: no cover - 环境守卫
     sys.stderr.write(
         "Error: Pillow is required. Use the bundled Windows Python, e.g.\n"
         "  C:\\Users\\Administrator\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe\n"
@@ -338,7 +338,7 @@ def encode_gif(
             p_frames.append(
                 img.convert("RGB").quantize(palette=palette_img, dither=Image.Dither.NONE)
             )
-    # Temp filename ends with .gif so Pillow's save_all path is used predictably.
+    # 临时文件名以 .gif 结尾，确保可预期地走 Pillow 的 save_all 路径。
     p_frames[0].save(
         temp_path,
         format="GIF",
@@ -350,7 +350,7 @@ def encode_gif(
         disposal=1,
     )
     size = temp_path.stat().st_size
-    # Return palette image for manifest details; callers drop p_frames after return.
+    # 返回调色板图像供 manifest 记录细节；调用方在返回后丢弃 p_frames。
     return size, palette_img
 
 
@@ -407,20 +407,20 @@ def scan_gif_palette_structure(gif_path: Path) -> dict:
     while pos < len(data):
         marker = data[pos]
         pos += 1
-        if marker == 0x3B:  # trailer
+        if marker == 0x3B:  # GIF 结束标记（trailer）
             trailer = True
             break
-        if marker == 0x21:  # extension
+        if marker == 0x21:  # 扩展块（extension）
             label = data[pos]
             pos += 1
-            if label == 0xF9:  # graphic control extension
+            if label == 0xF9:  # 图形控制扩展（graphic control extension）
                 block_size = data[pos]
                 pos += 1
                 gce_count += 1
                 if data[pos + block_size] != 0:
                     raise RuntimeError("Malformed GIF graphic-control extension")
                 pos += block_size + 1
-            elif label == 0xFF:  # application extension
+            elif label == 0xFF:  # 应用扩展（application extension）
                 block_size = data[pos]
                 pos += 1
                 app_id = data[pos : pos + block_size]
@@ -438,7 +438,7 @@ def scan_gif_palette_structure(gif_path: Path) -> dict:
                 extensions.add(app_id.decode("latin1", errors="replace"))
             else:
                 pos = skip_sub_blocks(pos)
-        elif marker == 0x2C:  # image descriptor
+        elif marker == 0x2C:  # 图像描述符（image descriptor）
             desc = data[pos : pos + 9]
             if len(desc) != 9:
                 raise RuntimeError("Truncated GIF image descriptor")
@@ -678,7 +678,7 @@ def main(argv: list[str]) -> int:
     log(f"[assemble] frames: {frames_dir} ({len(frame_paths)} PNG files)")
     capture_manifest, capture_manifest_path = load_capture_manifest(args, frames_dir, frame_paths)
 
-    # Validate source shape/mode once before heavy work.
+    # 在繁重处理前先一次性校验源帧的尺寸与模式。
     for path in frame_paths:
         with Image.open(path) as img:
             if img.format != "PNG" or img.size != (SPEC["width"], SPEC["height"]):

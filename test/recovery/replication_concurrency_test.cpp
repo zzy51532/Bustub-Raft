@@ -33,8 +33,8 @@
 namespace bustub::replication {
 namespace {
 
-// P4b：本文件回归的是 legacy 的进程内 Raft harness `ReplicatedWal`（已标 [[deprecated]]：
-// 仅测试保留，生产 target 不链接）。它的进程内同步复制语义无法机械迁移到 ReplicaServer
+// 本文件回归的是 legacy 的进程内 Raft harness `ReplicatedWal`（已标 [[deprecated]]：
+// 仅测试保留，生产 target 不链接）。它的进程内同步复制语义不适用于 ReplicaServer
 // 的 socket 语义，因此测试保留，并在本 TU 内局部关闭 deprecation 警告。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push

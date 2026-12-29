@@ -4,10 +4,10 @@
 //
 // membership_e2e_test.cpp
 //
-// M1 end-to-end: three real replicationd --membership processes, writes,
-// snapshot + WAL compaction, empty-disk --join learner catches up via the
-// config-carrying snapshot + log tail, raftctl --membership verification,
-// learner/voter restarts recover config from disk.
+// 端到端：三个真实 replicationd --membership 进程，写入、
+// snapshot + WAL compaction、空盘 --join learner 通过携带 config 的
+// snapshot + 日志尾部追上、raftctl --membership 校验、
+// learner/voter 重启后从磁盘恢复 config。
 //===----------------------------------------------------------------------===//
 
 #include <chrono>  // NOLINT
@@ -476,7 +476,7 @@ class E2eCluster {
       return false;
     }
     const std::string leader_text = FormatEndpoint(leader);
-    // Learner 101 joins the 3-voter + learner-100 cluster.
+    // learner 101 加入由 3 个 voter + learner 100 组成的集群。
     StartLearner(101, true);
     if (!WaitFor(leader_text, "101@127.0.0.1:" + std::to_string(ports_[4]), 20000)) {
       return false;
@@ -524,8 +524,8 @@ class E2eCluster {
       std::fprintf(stderr, "query after=promote failed: %s\n", output.c_str());
       return false;
     }
-    // Kill the leader of the completed 5-voter configuration; the four survivors
-    // (new-voter majority 3/5) must elect a new leader and keep serving.
+    // 杀掉已完成 5-voter 配置的 leader；四个存活节点
+    // （新 voter 多数派 3/5）必须选出新 leader 并继续提供服务。
     int leader_id = -1;
     for (int i = 0; i < 5; i++) {
       if (ports_[i] == current.port) {
@@ -561,8 +561,8 @@ class E2eCluster {
       std::fprintf(stderr, "query k after leader kill failed: %s\n", output.c_str());
       return false;
     }
-    // Restart the killed node with its existing WAL/config (no --join) and wait
-    // for it to recover and catch up to revision 5.
+    // 用现有 WAL/config 重启被杀的节点（不带 --join），等待
+    // 它恢复并追到 revision 5。
     if (leader_id < 100) {
       StartVoter(leader_id);
     } else {
@@ -609,7 +609,7 @@ class E2eCluster {
       std::fprintf(stderr, "no leader before remove 100,101\n");
       return false;
     }
-    // 5 voters {0,1,2,100,101} -> 3 voters {0,1,2}: joint rev6 + C_new rev7.
+    // 5 voters {0,1,2,100,101} -> 3 voters {0,1,2}：joint rev6 + C_new rev7。
     const int remove_rc =
         RunMembershipChange(all, {"--remove", "100,101", "--wait-change", "--timeout-ms", "20000"}, &output);
     if (remove_rc != 0 || output.find("remove ok ids=100,101") == std::string::npos ||
@@ -633,8 +633,8 @@ class E2eCluster {
       std::fprintf(stderr, "propose/query after remove failed: %s\n", output.c_str());
       return false;
     }
-    // Idempotent retry through a follower endpoint only: the CLI follows the
-    // leader endpoint advertised by the follower status and confirms no new entry.
+    // 仅通过 follower endpoint 做幂等重试：CLI 会沿用
+    // follower status 通告的 leader endpoint，并确认没有新条目。
     ReplicaEndpoint follower;
     for (const auto &endpoint : retained) {
       if (endpoint.port != leader.port) {
@@ -658,8 +658,8 @@ class E2eCluster {
   }
 
   auto JoinLearner102(const ReplicaEndpoint &leader, ReplicaEndpoint *learner_out) -> bool {
-    // Join fresh learner 102 (port index 5) -> simple rev8; then replace the
-    // current leader with 102 in one 3->3 joint (rev9) + C_new (rev10).
+    // 加入新 learner 102（端口索引 5）-> simple rev8；随后在一次 3->3 joint
+    // （rev9）+ C_new（rev10）中用 102 替换当前 leader。
     StartLearner(102, true);
     const ReplicaEndpoint learner102{"127.0.0.1", ports_[5]};
     if (!WaitFor(FormatEndpoint(leader), "102@127.0.0.1:" + std::to_string(ports_[5]), 20000) ||
@@ -707,8 +707,8 @@ class E2eCluster {
         return false;
       }
     }
-    // The old leader stepped down as a retired node: it no longer serves client
-    // writes/reads even though its process is still alive.
+    // 旧 leader 已作为 retired 节点下线：尽管其进程仍然存活，
+    // 它不再处理 client 的写 / 读请求。
     if (!WaitFor(FormatEndpoint(old_leader), "retired=1", 15000)) {
       return false;
     }
@@ -745,8 +745,8 @@ class E2eCluster {
       std::fprintf(stderr, "propose/query after replacing the leader failed: %s\n", output.c_str());
       return false;
     }
-    // Restart the removed old leader from disk without --peers/--join: it must
-    // recover as retired, never campaign again, and the new cluster keeps serving.
+    // 从磁盘重启被移除的旧 leader（不带 --peers/--join）：它必须
+    // 以 retired 身份恢复、不再竞选，且新集群继续提供服务。
     StopVoter(old_leader_id);
     StartVoterNoBootstrap(old_leader_id);
     if (!WaitFor(FormatEndpoint(old_leader), "retired=1", 20000)) {
@@ -790,7 +790,7 @@ class E2eCluster {
       std::fprintf(stderr, "cannot map current leader port %d to a replica id\n", leader.port);
       return false;
     }
-    // 3 voters -> 2 voters by removing the leader itself: joint rev11 + C_new rev12.
+    // 通过移除 leader 自身从 3 voters -> 2 voters：joint rev11 + C_new rev12。
     std::string output;
     const std::string id_text = std::to_string(leader_id);
     const int rc =

@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/s3_sigv4.cpp
 //
-// P3：AWS Signature Version 4（S3 头签名）的自包含实现（SHA-256 + HMAC + 派生/签名）。
+// AWS Signature Version 4（S3 头签名）的自包含实现（SHA-256 + HMAC + 派生/签名）。
 //
 // 只使用标准库；不写日志、不保存/打印 secret。所有中间量都有纯函数入口，
 // 便于用 AWS 官方测试向量做单测（`test/replica/s3_sigv4_test.cpp`）。

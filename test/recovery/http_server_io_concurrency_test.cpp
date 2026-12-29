@@ -4,7 +4,7 @@
 //
 // http_server_io_concurrency_test.cpp
 //
-// T09, T10 (stronger) and T20: slow-client isolation, concurrent normal connections and Route() rewrites.
+// 覆盖慢客户端隔离（含更强的变体）、并发正常连接以及 Route() 重写。
 //
 //===----------------------------------------------------------------------===//
 
@@ -38,7 +38,7 @@ TEST(HttpServerIoTest, SlowClientHeldWhileTenSequentialProbesSucceedThenReceives
   ConnectResult slow_a = ConnectLoopback(port, kProbeTimeoutMs);
   ASSERT_TRUE(slow_a.fd) << "slow client connect failed: " << std::strerror(slow_a.error);
   ASSERT_TRUE(SendAll(slow_a.fd.Get(), kPartialRequest));
-  SleepMs(100);  // A is accepted and waiting for the rest of its header.
+  SleepMs(100);  // A 已被服务端 accept，等待剩余请求头
 
   double max_probe_ms = 0.0;
   int succeeded = 0;
@@ -60,7 +60,7 @@ TEST(HttpServerIoTest, SlowClientHeldWhileTenSequentialProbesSucceedThenReceives
             << "/10 max_probe_ms=" << max_probe_ms << std::endl;
   EXPECT_EQ(succeeded, 10);
 
-  // A is still within its header deadline: completing it must produce A's own response.
+  // A 仍在其请求头超时窗口内：补全请求头后必须收到 A 自己的响应。
   ASSERT_TRUE(SendAll(slow_a.fd.Get(), "\r\n\r\n")) << "failed to complete slow header: " << std::strerror(errno);
   const RecvResult received = RecvUntilEof(slow_a.fd.Get(), kProbeTimeoutMs);
   EXPECT_EQ(HealthRecvError(received), "") << "raw response:\n" << received.data;

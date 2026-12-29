@@ -14,7 +14,7 @@
 # 关键口径（诚实登记）：
 #   - 28 点 = P/F/S/I/A 五类；测试源码口径为 25 点直接探针真崩 + 3 点等价覆盖
 #     （P-4/P-5/F-5 无精确锁内探针，在最近真实指令边界 fork+_exit(9) 真崩并做
-#     等价恢复断言，见 docs/整合/34_崩溃矩阵与恢复语义.md §13.2–13.3）。
+#     等价恢复断言）。
 #   - 本脚本只运行现有二进制，不构建、不改源码；不把未运行或 SKIPPED 的用例称为通过。
 #   - 真崩用例是 POSIX-only（fork + execv + _exit(9)）：需 Linux/WSL。
 #   - child-only 用例 ChildCrashWorkload 只由父用例经 CrashHarness 以 --gtest_filter

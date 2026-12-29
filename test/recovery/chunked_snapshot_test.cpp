@@ -4,7 +4,7 @@
 //
 // chunked_snapshot_test.cpp
 //
-// P3-B：分块安装快照。
+// 分块安装快照。
 //   1) 一块一块传，最后一块落盘 + 恢复状态机 + 重置日志/WAL；
 //   2) 乱序/断点续传：follower 回 next_offset，leader 从那里继续；
 //   3) 坏块（CRC 不符）当场拒绝，不写盘、不改状态；
@@ -31,8 +31,8 @@
 #include "replication/state_machine_host.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_log.h"
-// P4a：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 namespace bustub::replication {
@@ -115,10 +115,9 @@ auto SendChunks(TcpTransport *transport, const std::vector<char> &state, int las
 /**
  * 单节点 follower 测试夹具。
  *
- * P4a：ReplicaServer 由 ReplicaTestEnv（ReplicaBuilder）装配——旧写法是
- * `ReplicaServer + SetWalStorage/SetStateMachine/SetSnapshotStore + RecoverFromWal + Start`，
- * 现在由 Builder 的固定 setter 序列 + `WithRecovery()`（Build 内 RecoverFromWal）等价完成。
- * 成员声明顺序保证 env（内含 App→Server）先于 wal/kv/store 析构（借用契约 R-TH-07）。
+ * ReplicaServer 由 ReplicaTestEnv（ReplicaBuilder）装配：Builder 的固定 setter 序列
+ * + `WithRecovery()`（Build 内 RecoverFromWal）完成装配与恢复。
+ * 成员声明顺序保证 env（内含 App→Server）先于 wal/kv/store 析构（借用约定）。
  */
 struct FollowerNode {
   std::string wal_dir;
@@ -282,7 +281,7 @@ TEST(ChunkedSnapshotTest, AdoptFailureCarriesFollowerCurrentTerm) {
   SnapshotChunkReply reply;
   ASSERT_TRUE(node.transport->InstallSnapshotChunk(0, request, &reply));
   EXPECT_FALSE(reply.success);
-  EXPECT_EQ(reply.term, 5) << "adopt 失败必须带出 follower 的真实 term（B4 残留：旧实现回 0）";
+  EXPECT_EQ(reply.term, 5) << "adopt 失败必须带出 follower 的真实 term（旧实现回 0）";
   EXPECT_EQ(node.store->LatestIndex(), 0);
   EXPECT_EQ(node.server->LogSize(), 0);
 }
@@ -296,11 +295,11 @@ TEST(ChunkedSnapshotTest, RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart
   SnapshotChunkReply reply;
   (void)SendChunks(node.transport.get(), bad_state, 5, 1, 8, &reply);
   EXPECT_FALSE(reply.success) << "restore 失败必须让 leader 重试";
-  EXPECT_EQ(node.store->LatestIndex(), 0) << "R-SNAP-04：restore 失败绝不能 publish 快照";
+  EXPECT_EQ(node.store->LatestIndex(), 0) << "restore 失败绝不能 publish 快照";
   EXPECT_EQ(node.server->SnapshotIndex(), 0);
   EXPECT_EQ(node.server->LogSize(), 0);
   EXPECT_TRUE(node.kv->Data().empty());
-  EXPECT_GE(node.server->PersistErrors(), 1) << "R-SNAP-08：install 失败要计数";
+  EXPECT_GE(node.server->PersistErrors(), 1) << "install 失败要计数";
 
   node.ResetServer();
   node.transport.reset();
@@ -313,8 +312,8 @@ TEST(ChunkedSnapshotTest, RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart
   SnapshotStore store{node.snap_dir};
   const int port2 = PickFreePort(20081);
   ASSERT_GT(port2, 0);
-  // P4a：ReplicaServer 装配走 ReplicaTestEnv；默认 WithRecovery(true) 在 Build 内执行
-  // RecoverFromWal（旧代码手工调用），因此"恢复不失败"等价于这里的 Build() == true。
+  // ReplicaServer 装配走 ReplicaTestEnv；默认 WithRecovery(true) 在 Build 内执行
+  // RecoverFromWal，因此"恢复不失败"等价于这里的 Build() == true。
   ReplicaTestEnv restored{0, port2};
   restored.Config().peers = std::vector<int>{port2};
   restored.Config().state_machine = "kv";
@@ -323,7 +322,7 @@ TEST(ChunkedSnapshotTest, RestoreFailureDoesNotPublishSnapshotAndSurvivesRestart
 }
 
 TEST(ChunkedSnapshotTest, AdoptLeaderCalledOncePerInstallStage) {
-  // R-SNAP-02（T-08 等价证据）：adopt_leader 会 fsync hard state，必须只在 stage 起点
+  // adopt_leader 会 fsync hard state，必须只在 stage 起点
   // （offset == 0）或 term 变化时调用；旧实现每块都调一次（1MB 快照≈16 次 fsync）。
   // 这里直接对 SnapshotService 计数，不依赖磁盘 fsync 计数，跨平台稳定。
   const auto base = TempDir("adopt_budget");
@@ -376,7 +375,7 @@ TEST(ChunkedSnapshotTest, AdoptLeaderCalledOncePerInstallStage) {
     offset += size;
   }
   EXPECT_TRUE(last.installed);
-  EXPECT_EQ(adopt_calls, 1) << "R-SNAP-02：同 term 的多块安装只能 adopt 一次（每块 fsync 会放大 ACK 延迟）";
+  EXPECT_EQ(adopt_calls, 1) << "同 term 的多块安装只能 adopt 一次（每块 fsync 会放大 ACK 延迟）";
   EXPECT_EQ(install_base_calls, 1);
   EXPECT_EQ(store.LatestIndex(), 2);
   EXPECT_EQ(service.Index(), 2);
@@ -433,7 +432,7 @@ TEST(ChunkedSnapshotTest, ContinuesAppendingAfterInstallAndSurvivesRestart) {
   SnapshotStore store{node.snap_dir};
   const int port2 = PickFreePort(20051);
   ASSERT_GT(port2, 0);
-  // P4a：ReplicaServer 装配走 ReplicaTestEnv；Build 内完成 RecoverFromWal（默认 recovery）。
+  // ReplicaServer 装配走 ReplicaTestEnv；Build 内完成 RecoverFromWal（默认 recovery）。
   ReplicaTestEnv restored{0, port2};
   restored.Config().peers = std::vector<int>{port2};
   restored.Config().state_machine = "kv";
@@ -467,12 +466,9 @@ TEST(ChunkedSnapshotClusterTest, LeaderSendsSnapshotToLaggingFollower) {
   }
 
   /**
-   * P4a：节点装配走 ReplicaTestEnv（ReplicaBuilder）。旧代码是
-   * `ReplicaServer + SetWalStorage/SetStateMachine/SetSnapshotStore/SetClusterPorts/时序
-   *  + RecoverFromWal + Start`，之后在 Start 之后 SetTransport/SetSnapshotChunkBudget。
-   * Builder 的固定 setter 序列在 Build 时一次完成；transport 在 make_node 之前构造并注入，
-   * `snapshot_chunk_budget = 1` 也提到 Build 前配置（本用例在重启 follower 之前不发送快照，
-   * 行为等价：仍然验证"每轮 1 块、下一轮续传"）。
+   * 节点装配走 ReplicaTestEnv（ReplicaBuilder）：Builder 的固定 setter 序列在 Build 时一次完成；
+   * transport 在 make_node 之前构造并注入，`snapshot_chunk_budget = 1` 也在 Build 前配置
+   * （本用例在重启 follower 之前不发送快照，行为等价：仍然验证"每轮 1 块、下一轮续传"）。
    */
   struct Node {
     std::string wal_dir;
@@ -524,7 +520,7 @@ TEST(ChunkedSnapshotClusterTest, LeaderSendsSnapshotToLaggingFollower) {
     node->server->StartRaft();
   }
 
-  // P1-4 flake 修复（测试时序，不是产品断言）：选出的 leader 必须**已经在新任期提交过日志**
+  // 测试时序说明（避免 flake，不是产品断言）：选出的 leader 必须**已经在新任期提交过日志**
   // （CurrentTermCommitted）。只看 GetRole()==LEADER 会在"刚选出来还没提交 no-op、恰好收到
   // 更高 term 的投票回复"时选中一个即将降级的 leader，紧接着的 Propose 就会失败
   // （2026-11-30 40 次重复命中 1 次：error node=0 event=install_fail + step_down

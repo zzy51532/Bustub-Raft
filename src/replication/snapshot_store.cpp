@@ -34,7 +34,7 @@ namespace bustub::replication {
 namespace {
 
 constexpr int kManifestVersion = 2;
-/** M1：带 CONFIG 的快照代使用 MANIFEST version=3（旧 Save/SaveFromFile 仍是 version=2）。 */
+/** 带 CONFIG 的快照代使用 MANIFEST version=3（Save/SaveFromFile 仍写 version=2）。 */
 constexpr int kManifestVersionWithConfig = 3;
 
 using file::FileSize;
@@ -107,7 +107,7 @@ void RenamePublishedPath(const std::string &from, const std::string &to, std::er
 SnapshotStore::SnapshotStore(std::string dir) : dir_(std::move(dir)) {}
 
 void SnapshotStore::NotifyTestStage(SnapshotStoreTestStage stage) {
-  // 方向一 C4：S-2/S-3 崩溃点探针（默认 nullptr = 生产零行为变化）。
+  // S-2/S-3 崩溃点探针（默认 nullptr = 生产零行为变化）。
   if (test_stage_hook_ != nullptr) {
     test_stage_hook_(stage);
   }
@@ -122,9 +122,9 @@ void SnapshotStore::DiscardPath(const std::string &path) {
 
 auto SnapshotStore::PublishLocked(const std::string &tmp_path, const std::string &final_path, std::string *error)
     -> bool {
-  // 方向一 C4：发布顺序的最后两步必须是 rename + fsync(父目录)；旧实现先 `remove_all(final)`
-  // 再 rename，删除与 rename 之间崩溃会让"最新一代"直接消失（磁盘上替身只有更老的代）。
-  // 这里改为：目标已存在时先 rename 成 retired 名（`snap-N.retired-X`，Scan 不认），再发布；
+  // 发布顺序的最后两步必须是 rename + fsync(父目录)；不能先 `remove_all(final)` 再 rename，
+  // 删除与 rename 之间崩溃会让"最新一代"直接消失（磁盘上替身只有更老的代）。
+  // 目标已存在时先 rename 成 retired 名（`snap-N.retired-X`，Scan 不认），再发布；
   // 发布成功后才删 retired，发布失败则把 retired 放回原位——任何时刻都有一代完整快照可读。
   std::error_code fs_error;
   const bool final_exists = std::filesystem::exists(final_path, fs_error);
@@ -183,7 +183,7 @@ auto SnapshotStore::Scan() const -> std::vector<Generation> {
     if (end == nullptr || *end != '\0' || index <= 0) {
       continue;
     }
-    // 方向一 C4（doc34 §4 共同背景）：`Scan()` 只认 `snap-<数字>/MANIFEST` 完整目录。
+    // `Scan()` 只认 `snap-<数字>/MANIFEST` 完整目录。
     // 缺 MANIFEST 的目录是"发布不完整"的形态（不是正式代），必须在这里就被剔除：
     // 否则 LatestIndex() 会把半截代当成最新代，TakeSnapshot 的幂等早退会错误跳过发布，
     // RecoverFromWal 也会在 LatestStatePath/Load 上失败——半截形态只允许被拒绝/清理。
@@ -244,7 +244,7 @@ auto SnapshotStore::Save(int last_index, int last_term, const std::vector<char> 
     }
     return false;
   }
-  // 方向一 C4 / doc34 S-2a：tmp 里有 state.bin、MANIFEST 未写 → 崩溃只能是"半截 tmp"。
+  // S-2a：tmp 里有 state.bin、MANIFEST 未写 → 崩溃只能是"半截 tmp"。
   NotifyTestStage(SnapshotStoreTestStage::kStateWritten);
   std::ostringstream manifest;
   manifest << "version=" << kManifestVersion << "\n";
@@ -261,14 +261,14 @@ auto SnapshotStore::Save(int last_index, int last_term, const std::vector<char> 
     return false;
   }
   SyncDirectory(tmp_path);  // state.bin/MANIFEST 的目录项先落盘
-  // 方向一 C4 / doc34 S-2b：MANIFEST 已落盘、rename 未执行 → 崩溃后 Scan 只能看到 .tmp。
+  // S-2b：MANIFEST 已落盘、rename 未执行 → 崩溃后 Scan 只能看到 .tmp。
   NotifyTestStage(SnapshotStoreTestStage::kManifestWritten);
 
   if (!PublishLocked(tmp_path, final_path, error)) {
     DiscardPath(tmp_path);  // 发布失败不得留下正式代；旧代由 PublishLocked 回滚/保留
     return false;
   }
-  // 方向一 C4 / doc34 S-3：新代已 rename + fsync 父目录、旧代尚未清理。
+  // S-3：新代已 rename + fsync 父目录、旧代尚未清理。
   NotifyTestStage(SnapshotStoreTestStage::kPublished);
 
   // 只有"新代已完整可见"之后才清理旧代：清理失败不影响本次 Save 的正确性（下次 Save 再清）。
@@ -439,7 +439,7 @@ auto SnapshotStore::ReadGeneration(const Generation &generation, int *last_index
 
 auto SnapshotStore::ValidateGeneration(const Generation &generation, SnapshotSelection *selection,
                                        std::string *error) const -> bool {
-  // 方向一 C4：与 ReadGeneration 同一套校验规则，但 state.bin 只是**流式**过一遍 CRC，
+  // 与 ReadGeneration 同一套校验规则，但 state.bin 只是**流式**过一遍 CRC，
   // 不整份读进内存（大库恢复时内存占用不随快照大小翻倍）。
   int index = 0;
   int term = 0;
@@ -614,7 +614,7 @@ auto SnapshotStore::SaveFromFile(int last_index, int last_term, const std::strin
       return false;
     }
   }
-  // 方向一 C4 / doc34 S-2a：tmp 里 state.bin 已 write+fsync、MANIFEST 未写。
+  // S-2a：tmp 里 state.bin 已 write+fsync、MANIFEST 未写。
   NotifyTestStage(SnapshotStoreTestStage::kStateWritten);
   std::ostringstream manifest;
   manifest << "version=" << kManifestVersion << "\n";
@@ -632,13 +632,13 @@ auto SnapshotStore::SaveFromFile(int last_index, int last_term, const std::strin
     return false;
   }
   SyncDirectory(tmp_path);
-  // 方向一 C4 / doc34 S-2b：MANIFEST 已 write+fsync、tmp 目录已 fsync，rename 未执行。
+  // S-2b：MANIFEST 已 write+fsync、tmp 目录已 fsync，rename 未执行。
   NotifyTestStage(SnapshotStoreTestStage::kManifestWritten);
   if (!PublishLocked(tmp_path, final_path, error)) {
     DiscardPath(tmp_path);
     return false;
   }
-  // 方向一 C4 / doc34 S-3：rename 已成功、旧代尚未清理。
+  // S-3：rename 已成功、旧代尚未清理。
   NotifyTestStage(SnapshotStoreTestStage::kPublished);
   CleanupOlderThan(Scan());
   return true;
@@ -711,7 +711,7 @@ auto SnapshotStore::SelectLatestValid(SnapshotSelection *selection, std::string 
     }
     return false;
   }
-  // 方向一 C4（恢复确定性）：从新到旧校验，**最新完整代**胜出；损坏的代逐个回退。
+  // 从新到旧校验，**最新完整代**胜出；损坏的代逐个回退。
   std::string last_error;
   for (auto it = generations.rbegin(); it != generations.rend(); ++it) {
     SnapshotSelection candidate;
@@ -784,7 +784,7 @@ auto SnapshotStore::CleanupBroken() -> std::size_t {
       if (name.rfind("snap-", 0) != 0) {
         continue;
       }
-      // 方向一 C4 半截形态矩阵：`snap-N.tmp`（发布中崩溃）、`snap-N.retired-*`（换代号崩溃）、
+      // 半截形态矩阵：`snap-N.tmp`（发布中崩溃）、`snap-N.retired-*`（换代号崩溃）、
       // 缺 MANIFEST 的目录（发布不完整）。三者都不是正式代，统一清掉。
       const bool is_tmp = name.find(".tmp") != std::string::npos;
       const bool is_retired = name.find(".retired") != std::string::npos;

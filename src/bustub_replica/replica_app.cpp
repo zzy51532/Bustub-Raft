@@ -49,7 +49,7 @@ auto ReplicaOwnedRuntime::operator=(ReplicaOwnedRuntime &&) noexcept -> ReplicaO
 
 namespace {
 
-// ── Phase 7 P1：App 内置归档调度器的默认参数（生产路径；测试可绕过 App 直接构造）──
+// ── App 内置归档调度器的默认参数（生产路径；测试可绕过 App 直接构造）──
 /** 周期扫描间隔（毫秒）：对象存储归档是旁路，5s 足够覆盖 2 代快照保留窗口。 */
 constexpr int kArchiveCoordinatorIntervalMs = 5000;
 /** 有界队列容量（待归档工作项上限）。 */
@@ -59,7 +59,7 @@ constexpr int kArchiveCoordinatorMaxRetries = 3;
 /** 首次重试退避（毫秒，指数增长）。 */
 constexpr int kArchiveCoordinatorRetryBackoffMs = 200;
 
-/** 去掉首尾空白（与 main.cpp 的 Trim 逐字等价；交互模式用）。 */
+/** 去掉首尾空白（交互模式用）。 */
 auto Trim(std::string text) -> std::string {
   const auto begin = text.find_first_not_of(" \t\r\n");
   if (begin == std::string::npos) {
@@ -69,7 +69,7 @@ auto Trim(std::string text) -> std::string {
   return text.substr(begin, end - begin + 1);
 }
 
-/** 打印一条执行结果 + output（与 main.cpp 的 run_read/run_write 输出格式逐字一致）。 */
+/** 打印一条执行结果 + output（交互输出格式）。 */
 void PrintExecutionResult(const SqlExecutionResult &result) {
   std::cout << (result.ok ? "OK" : "ERROR") << "\n";
   if (!result.output.empty()) {
@@ -83,7 +83,7 @@ void PrintExecutionResult(const SqlExecutionResult &result) {
 }  // namespace
 
 // ────────────────────────────────────────────────────────────────────────────
-// ServerSqlConsensus（S5：从 tools/bustub-replica/main.cpp 逐字迁入）
+// ServerSqlConsensus
 // ────────────────────────────────────────────────────────────────────────────
 
 auto ServerSqlConsensus::Propose(const std::string &payload, lsn_t lsn) -> replication::ProposeReply {
@@ -153,12 +153,12 @@ ReplicaApp::ReplicaApp(replication::ReplicaConfig config, ReplicaAppDependencies
   }
   metrics_registered_.store(external_metrics_registered, std::memory_order_relaxed);
 
-  // Phase 7 P2a：时间线路径用与 Builder 完全相同的解析规则（纯函数，不建目录/不做 IO），
+  // 时间线路径用与 Builder 完全相同的解析规则（纯函数，不建目录/不做 IO），
   // 作为只读配置视图暴露；实际文件由 Builder 打开、WalWriter 在 append 成功后追加。
   wal_timeline_path_ = replication::ResolveWalTimelinePath(config_);
 
-  // Phase 7 P1：对象存储归档已配置 → 创建归档调度器（Start 第 6 步启动线程）。
-  // 没有对象存储时保持空 = Phase 6 的"仅手动 ArchiveNow"行为；本地归档目录为空时
+  // 对象存储归档已配置 → 创建归档调度器（Start 第 6 步启动线程）。
+  // 没有对象存储时保持空 = "仅手动 ArchiveNow"行为；本地归档目录为空时
   // coordinator 各轮扫描是 no-op（不报错），避免把"没配置目录"误报成归档失败。
   if (archive_service_ != nullptr && archive_service_->Enabled()) {
     ArchiveCoordinatorOptions coordinator_options;
@@ -184,7 +184,7 @@ auto ReplicaApp::ArchiveNow(std::string *error) -> bool {
 }
 
 ReplicaApp::~ReplicaApp() {
-  // 析构自动 Shutdown（doc22 §5.3）：Stop() 幂等，覆盖 "Start 后未 Stop 直接析构" 的路径。
+  // 析构自动 Shutdown：Stop() 幂等，覆盖 "Start 后未 Stop 直接析构" 的路径。
   Stop();
   // 兜底：kNew/kBuilding 等从未交给调用方的对象、或 Stop 中途异常时的残留资源。
   StopTxnMonitor();
@@ -195,7 +195,7 @@ ReplicaApp::~ReplicaApp() {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Start（doc22 §5.2 五步：server.Start → StartRaft → HTTP → SetMetrics → txn monitor）
+// Start：依次启动 server、Raft、HTTP、指标/事务监控与归档协调器；各步失败走 RollbackStart 逆序回滚。
 // ────────────────────────────────────────────────────────────────────────────
 
 auto ReplicaApp::Start(std::string *error) -> bool {
@@ -219,27 +219,27 @@ auto ReplicaApp::Start(std::string *error) -> bool {
   }
 
   state_.store(ReplicaAppState::kStarting, std::memory_order_release);
-  // Phase 7 P2a：把时间线配置打点（旁路；失败/未启用都不影响启动）。
+  // 把时间线配置打点（旁路；失败/未启用都不影响启动）。
   if (!wal_timeline_path_.empty()) {
     replication::Logger::Event(
         replication::LogLevel::kInfo, "wal_timeline_config",
         {{"path", wal_timeline_path_}, {"fsync", config_.wal_timeline_fsync ? "true" : "false"}});
   }
   try {
-    // S1：bind/listen/accept 线程；失败 → 回滚（WalWriter 由 Shutdown 停）→ kFailed。
+    // 启动 server：bind/listen/accept 线程；失败 → 回滚（WalWriter 由 Shutdown 停）→ kFailed。
     if (!server_->Start()) {
       RollbackStart();
       state_.store(ReplicaAppState::kFailed, std::memory_order_release);
       *error = "replica app: cannot bind port " + std::to_string(config_.port);
       return false;
     }
-    // S2：Raft 定时器线程（void，无失败路径；停机由 Shutdown 兜住）。
-    // S6：被动副本（外部 leader + 自己只收 AppendEntries）用 deps_.start_raft=false
+    // 启动 Raft 定时器线程（void，无失败路径；停机由 Shutdown 兜住）。
+    // 被动副本（外部 leader + 自己只收 AppendEntries）用 deps_.start_raft=false
     // 保持"不选举"的历史语义（replicationd 无 --peers 时的行为）。
     if (deps_.start_raft) {
       server_->StartRaft();
     }
-    // S3：HTTP 服务；失败 → HTTP 未起，回滚 server（逆序：HTTP → server）。
+    // 启动 HTTP 服务；失败 → HTTP 未起，回滚 server（逆序：HTTP → server）。
     if (deps_.http != nullptr) {
       std::string http_error;
       if (!deps_.http->Start(&http_error)) {
@@ -250,10 +250,10 @@ auto ReplicaApp::Start(std::string *error) -> bool {
       }
       http_started_.store(true, std::memory_order_release);
     }
-    // S4：SetMetrics 只调用一次（外部 registry 在 Build 已注册；自有 registry 在此时注册）。
+    // SetMetrics 只调用一次（外部 registry 在 Build 已注册；自有 registry 在此时注册）。
     if (!metrics_registered_.load(std::memory_order_acquire) && deps_.metrics != nullptr) {
-      // P4a：SetMetrics 已标 [[deprecated("use ReplicaBuilder/ReplicaApp")]]；App 自己在
-      // Start 第 4 步注册指标是既有生命周期的一部分（B1/C15-9），属于 Builder/App 内部调用，
+      // SetMetrics 已标 [[deprecated("use ReplicaBuilder/ReplicaApp")]]；App 自己在
+      // Start 第 4 步注册指标是既有生命周期的一部分，属于 Builder/App 内部调用，
       // 这里只对这一行局部关闭 deprecation 警告。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
@@ -272,13 +272,13 @@ auto ReplicaApp::Start(std::string *error) -> bool {
 #endif
       metrics_registered_.store(true, std::memory_order_release);
     }
-    // S4b（P7 P1-3）：归档调度器指标随 Start 注册（必须在 coordinator.Start() 之前，
+    // 归档调度器指标随 Start 注册（必须在 coordinator.Start() 之前，
     // 保证 /metrics 从第一轮归档起就能看到计数）。RegisterMetrics 自身幂等，且与
     // 上面 SetMetrics 的外部/自有 registry 分支无关 —— 两种 registry 都会接上。
     if (archive_coordinator_ != nullptr && deps_.metrics != nullptr) {
       archive_coordinator_->RegisterMetrics(deps_.metrics);
     }
-    // S5：SQL 模式的 txn monitor（100ms 轮询，切主 abort 旧事务）。
+    // SQL 模式的 txn monitor（100ms 轮询，切主 abort 旧事务）。
     if (config_.state_machine == "sql" && deps_.sql_state_machine != nullptr) {
       if (!StartTxnMonitor(error)) {
         RollbackStart();
@@ -286,7 +286,7 @@ auto ReplicaApp::Start(std::string *error) -> bool {
         return false;
       }
     }
-    // S6（P7 P1）：归档调度器最后启动（旁路；失败则逆序回滚）。空 URI = 没有 coordinator。
+    // 归档调度器最后启动（旁路；失败则逆序回滚）。空 URI = 没有 coordinator。
     if (archive_coordinator_ != nullptr && !archive_coordinator_->Start(error)) {
       RollbackStart();
       state_.store(ReplicaAppState::kFailed, std::memory_order_release);
@@ -329,7 +329,7 @@ void ReplicaApp::StopTxnMonitor() {
 }
 
 void ReplicaApp::RollbackStart() noexcept {
-  // 逆序关闭已启动的部分：archive coordinator → txn monitor → HTTP → server（doc22 §5.6）。
+  // 逆序关闭已启动的部分：archive coordinator → txn monitor → HTTP → server。
   try {
     if (archive_coordinator_ != nullptr) {
       archive_coordinator_->Stop(false);  // 回滚：丢弃排队项，尽快退出
@@ -346,7 +346,7 @@ void ReplicaApp::RollbackStart() noexcept {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Stop（doc22 §5.3：txn monitor → HTTP → server.Shutdown → server.reset）
+// Stop（txn monitor → HTTP → server.Shutdown → server.reset）
 // ────────────────────────────────────────────────────────────────────────────
 
 void ReplicaApp::Stop() {
@@ -356,30 +356,30 @@ void ReplicaApp::Stop() {
     return;
   }
   state_.store(ReplicaAppState::kStopping, std::memory_order_release);
-  // T1（P7 P1）：归档调度器最先停（flush：排空队列 + 最后一轮扫描后 join）；
+  // 归档调度器最先停（flush：排空队列 + 最后一轮扫描后 join）；
   //            coordinator 只借用 archive_service_，必须先于 server/归档服务停止。
   if (archive_coordinator_ != nullptr) {
     archive_coordinator_->Stop(true);
   }
-  // T2：txn monitor 必须先于 server 停（它会调用 server->Propose/GetRole）。
+  // txn monitor 必须先于 server 停（它会调用 server->Propose/GetRole）。
   StopTxnMonitor();
-  // T3：HTTP 必须先于 server 停（C15-9：registry 生命周期包住 server）。
+  // HTTP 必须先于 server 停（registry 生命周期包住 server）。
   if (http_started_.exchange(false, std::memory_order_acq_rel) && deps_.http != nullptr) {
     deps_.http->Stop();
   }
-  // T4/T5：Shutdown 停 Raft/accept/worker/WalWriter；随后释放 Server（依赖对象仍存活）。
+  // Shutdown 停 Raft/accept/worker/WalWriter；随后释放 Server（依赖对象仍存活）。
   if (server_ != nullptr) {
     server_->Shutdown();
     server_.reset();
   }
-  // T6：终态；不可重启。
+  // 终态；不可重启。
   state_.store(ReplicaAppState::kStopped, std::memory_order_release);
 }
 
 void ReplicaApp::Shutdown() { Stop(); }
 
 // ────────────────────────────────────────────────────────────────────────────
-// txn monitor（从 tools/bustub-replica/main.cpp 的 txn_monitor 线程迁移）
+// txn monitor：切主时 abort 旧事务
 // ────────────────────────────────────────────────────────────────────────────
 
 void ReplicaApp::RunTxnMonitor() {
@@ -404,7 +404,7 @@ void ReplicaApp::RunTxnMonitor() {
       }
     }
     was_leader = leader;
-    // 100ms 轮询（与 main 一致），分片睡眠让 Stop 最多等 ~10ms。
+    // 100ms 轮询，分片睡眠让 Stop 最多等 ~10ms。
     for (int slice = 0; slice < 10 && !txn_monitor_stop_.load(std::memory_order_acquire); slice++) {
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
@@ -412,7 +412,7 @@ void ReplicaApp::RunTxnMonitor() {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Run（doc22 §5.7：one-shot / interactive / serve，从 main.cpp A16 迁移）
+// Run（one-shot / interactive / serve）
 // ────────────────────────────────────────────────────────────────────────────
 
 auto ReplicaApp::WaitForLeader(int wait_ms) const -> bool {
@@ -502,7 +502,7 @@ auto ReplicaApp::Run(ReplicaRunOptions options) -> int {
     }
   }
 
-  // serve：stdin 结束后阻塞；Phase 5 不新增信号处理（main 现状是 while(true)）。
+  // serve：stdin 结束后阻塞；不新增信号处理（沿用原有 while(true) 语义）。
   // 这里改为"运行态轮询"：外部 Stop() 后返回，语义上仍只有外部停机才能结束 serve。
   if (options.serve && options.sql.empty() && !options.interactive) {
     while (Running()) {

@@ -6,9 +6,9 @@
 //
 // Identification: test/replica/archive_metrics_test.cpp
 //
-// Phase 7 P1-3：归档指标 / RPO 最小闭环契约测试。
+// 归档指标 / RPO 最小闭环契约测试。
 //
-// 覆盖任务书五类验收：
+// 覆盖五类验收：
 //   1. 注册：`ArchiveCoordinator::RegisterMetrics()` 把 Status() 接成 MetricsRegistry 的
 //      gauge/counter，9 个指标各只有一个样本行；重复注册幂等；`ReplicaApp::Start()`
 //      在启动归档线程前完成注册（/metrics 从第一轮归档起可见）；
@@ -70,7 +70,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/** 本测试关注的 9 个指标名（与 docs/整合/40_P1实施计划.md P1-3 表格逐字一致）。 */
+/** 本测试关注的 9 个指标名。 */
 const std::vector<std::string> kArchiveMetrics = {
     "archive_last_snapshot_index",
     "archive_last_wal_index",
@@ -145,7 +145,7 @@ auto WaitUntil(Predicate predicate, int timeout_ms) -> bool {
 }
 
 //===----------------------------------------------------------------------===//
-// 可控 epoch 毫秒时钟（P1-3 fake clock）
+// 可控 epoch 毫秒时钟（fake clock）
 //===----------------------------------------------------------------------===//
 
 /**

@@ -76,7 +76,7 @@ def u32(data: bytes, offset: int) -> int:
 
 
 # ---------------------------------------------------------------------------
-# 真实产物 → file:// 对象存储归档（Phase 6 生产布局）
+# 真实产物 → file:// 对象存储归档（生产布局）
 # ---------------------------------------------------------------------------
 def build_object_store_archive(source: pathlib.Path, store_root: pathlib.Path, prefix: str):
     """把 artifacts 里的真实快照世代 + 真实 WAL 段发布成对象存储归档。"""
@@ -130,7 +130,7 @@ def build_object_store_archive(source: pathlib.Path, store_root: pathlib.Path, p
     last_index = segments[-1]["start"] + len(segments[-1]["records"]) - 1
 
     # WalTimeline sidecar（真实 JSONL 格式；ts_ms 单调递增，隔 1 秒一条）。
-    # P0-2：timeline 与 WAL 段同属一个归档集合，manifest 记录其指纹；manifest
+# timeline 与 WAL 段同属一个归档集合，manifest 记录其指纹；manifest
     # 最后发布（先写 timeline，再写 manifest）。
     records_by_index = pitr_test.records_by_index(fixture.wal_archive)
     timeline_lines = [
@@ -371,7 +371,7 @@ def case_missing_timeline(ctx, archive, case_dir: pathlib.Path):
         check(not (case_dir / "out-no-timeline").exists(), "缺 timeline 失败后未清理输出目录")
 
         # manifest 记录 timeline 但对象缺失 = 归档集合不完整：即使显式给 --timeline，
-        # P0-2 口径也拒绝（"只认快照+WAL+timeline 完整集合"，不能绕过校验）。
+# 归档集合校验口径也拒绝（"只认快照+WAL+timeline 完整集合"，不能绕过校验）。
         local_timeline = case_dir / "wal_timeline.jsonl"
         shutil.copy2(hidden, local_timeline)
         result = run_cli(

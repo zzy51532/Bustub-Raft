@@ -27,7 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROXY_SCRIPT = HERE / "net_proxy.py"
 
-# Never route localhost requests through an ambient HTTP proxy.
+# 绝不将 localhost 请求经由环境中的 HTTP 代理转发。
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -199,7 +199,7 @@ class NetProxyTest(ProxyTestBase):
         status, body = http_json(f"{self.harness.base}/fault", {"mode": "bogus"})
         self.assertEqual(status, 400)
         self.assertIn("error", body)
-        # invalid mode must not change the state
+        # 非法 mode 不得改变状态
         self.assertEqual(self.harness.state()["mode"], "pass")
 
         status, _ = http_json(f"{self.harness.base}/fault", method="GET")
@@ -218,7 +218,7 @@ class NetProxyTest(ProxyTestBase):
         self.assert_echo(first, b"hello-echo")
         self.assert_echo(second, b"second-connection")
 
-        # 256 KiB of binary data across many chunks must arrive byte-for-byte.
+        # 分多个分块发送的 256 KiB 二进制数据必须逐字节完整到达。
         payload = random.Random(7).randbytes(256 * 1024)
         sender = threading.Thread(target=self._send_all_in_chunks, args=(first, payload), daemon=True)
         sender.start()
@@ -265,7 +265,7 @@ class NetProxyTest(ProxyTestBase):
         self.assertEqual(after_one["mode"], "blackhole")
         self.assertEqual(after_one["active_connections"], 1, "blackhole must not close the socket")
         self.assertEqual(after_one["bytes"]["c2s"], len(b"warmup"), "dropped bytes must not be forwarded/counted as forwarded")
-        # The echo server must not have seen anything: the client socket stays quiet.
+        # echo 服务端不得收到任何内容：客户端 socket 保持静默。
         readable, _, _ = select.select([sock], [], [], 0.25)
         self.assertEqual(readable, [], "blackholed bytes must not be echoed back")
 
@@ -278,8 +278,8 @@ class NetProxyTest(ProxyTestBase):
         self.assertEqual(after_two["connections"], 1)
         self.assertEqual(after_two["bytes"]["c2s"], len(b"warmup"))
 
-        # Switching back to pass keeps the same (never-closed) connection usable
-        # and only the bytes sent from now on are forwarded.
+        # 切回 pass 后，同一条（从未关闭的）连接仍可继续使用，
+        # 只有此后发送的字节才会被转发。
         status, body = self.harness.fault("pass")
         self.assertEqual(status, 200)
         self.assertEqual(body["mode"], "pass")
@@ -301,14 +301,14 @@ class NetProxyTest(ProxyTestBase):
         self.assertEqual(status, 200)
         self.assertEqual(body["mode"], "reset")
 
-        # Existing connection is torn down (EOF or RST).
+        # 已有连接被断开（EOF 或 RST）。
         old.settimeout(3.0)
         try:
             self.assertEqual(old.recv(1024), b"")
         except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError, OSError):
             pass
 
-        # New connections during reset are reset/refused immediately.
+        # reset 期间的新连接会被立即 reset/拒绝。
         try:
             new = socket.create_connection(("127.0.0.1", self.harness.listen_port), timeout=2.0)
         except (ConnectionRefusedError, ConnectionResetError, OSError):
@@ -331,7 +331,7 @@ class NetProxyTest(ProxyTestBase):
         self.assertGreaterEqual(state["rejected_connections"], 1)
         self.assertEqual(state["connections"], 2)
 
-        # Back to pass: new connections work again.
+        # 切回 pass：新连接恢复正常。
         status, body = self.harness.fault("pass")
         self.assertEqual(status, 200)
         self.assertEqual(body["mode"], "pass")
@@ -350,7 +350,7 @@ class NetProxyTest(ProxyTestBase):
             code = harness.proc.wait(timeout=5.0)
             self.assertEqual(code, 0, f"proxy should exit 0 on SIGTERM, log:\n{harness.log()}")
             self.assertIn("stopped", harness.log())
-            # Both listen ports must be free again for a new bind.
+            # 两个监听端口都必须重新空闲，以便再次 bind。
             for port, description in ((harness.listen_port, "data listen port"), (harness.control_port, "control port")):
                 probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                 probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -395,7 +395,7 @@ class NetProxyTest(ProxyTestBase):
         self.assertEqual(state["bytes"], {"c2s": len(payload), "s2c": len(payload)})
         self.assertEqual(state["dropped_bytes"], 0)
 
-        # Clear the delay; the same connection keeps forwarding and no new sleeps are counted.
+        # 清除延迟后，同一条连接继续转发，且不再计入新的 sleep。
         status, body = self.harness.fault_payload({"delay_ms": 0})
         self.assertEqual(status, 200)
         self.assertEqual(body["mode"], "pass")
@@ -440,7 +440,7 @@ class NetProxyTest(ProxyTestBase):
         self.assertGreaterEqual(state["delay_total_ms"], state["delayed_chunks"] * 15)
         self.assertLessEqual(state["delay_total_ms"], state["delayed_chunks"] * 40.001)
 
-        # More chunks make the random spread observable as evidence of jitter.
+        # 分块越多，随机分布的差异越能体现抖动。
         for idx in range(12):
             data = f"jitter-probe-{idx}".encode()
             sock.sendall(data)
@@ -467,7 +467,7 @@ class NetProxyTest(ProxyTestBase):
                 sock.sendall(payload)
                 data = recv_exact(sock, len(payload), timeout=5.0)
                 results[name] = (time.monotonic() - started, data)
-            except BaseException as exc:  # noqa: BLE001 - surfaced in the main thread below
+            except BaseException as exc:  # noqa: BLE001 - 稍后会在主线程中抛出
                 errors.append(exc)
 
         thread_a = threading.Thread(target=echo, args=("a", first, b"aaaaaaaa"), daemon=True)
@@ -475,8 +475,8 @@ class NetProxyTest(ProxyTestBase):
         time.sleep(0.02)
         thread_b = threading.Thread(target=echo, args=("b", second, b"bbbbbbbb"), daemon=True)
         thread_b.start()
-        # Both echo requests are sleeping inside their own pump threads right now;
-        # the control HTTP server must still answer promptly.
+        # 两个 echo 请求此刻各自睡在自己的 pump 线程中；
+        # 控制用 HTTP 服务器仍必须及时应答。
         control_started = time.monotonic()
         state = self.harness.state()
         control_elapsed = time.monotonic() - control_started
@@ -488,8 +488,8 @@ class NetProxyTest(ProxyTestBase):
         self.assertEqual(results["b"][1], b"bbbbbbbb")
         self.assertGreaterEqual(results["a"][0], 0.25, "RTT ~= 2 * 150 ms")
         self.assertGreaterEqual(results["b"][0], 0.25)
-        # Serialized handling would make the second connection wait for the first
-        # one's two sleeps and take >= 600 ms; parallel pump threads keep it ~300 ms.
+        # 串行处理会让第二条连接等待第一条连接
+        # 的两次 sleep，耗时 >= 600 ms；并行的 pump 线程使其保持在约 300 ms。
         self.assertLess(results["b"][0], 0.5, "connections must be delayed independently")
         final = self.harness.state()
         self.assertGreaterEqual(final["active_connections"], 2)
@@ -519,7 +519,7 @@ class NetProxyTest(ProxyTestBase):
                 self.assertEqual(state["jitter_ms"], 0)
                 self.assertEqual(state["fault_changes"], 0)
 
-        # Partial update: delay/jitter without mode keeps the current mode.
+        # 部分更新：只改 delay/jitter 而不给 mode 时，保持当前 mode。
         status, body = self.harness.fault_payload({"mode": "blackhole"})
         self.assertEqual(status, 200)
         self.assertEqual(body["mode"], "blackhole")

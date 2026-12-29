@@ -6,10 +6,10 @@
 //
 // Identification: test/replica/sql_ingress_test_util.h
 //
-// Phase 2B：sql_ingress_* 测试共用的独立 wire 编解码 / raw loopback socket / 门控小工具。
+// sql_ingress_* 测试共用的独立 wire 编解码 / raw loopback socket / 门控小工具。
 //
 // 故意不复用生产 wire_codec 的编解码来做断言（避免"自己测自己"）：这里的字节写/读与
-// wire_codec.cpp 的 v3 帧格式、C6 协议协商与 SqlRequest/SqlReply 布局各自独立实现，
+// wire_codec.cpp 的 v3 帧格式、协议版本协商与 SqlRequest/SqlReply 布局各自独立实现，
 // 测试真实 TcpTransport 与 raw socket 两端都能对上。
 //
 // 仅 POSIX/Linux（epoll 入口）；非 Linux 平台整个头为空，测试文件不编译用例。
@@ -161,7 +161,7 @@ class BodyReader {
   std::size_t offset_{0};
 };
 
-// ── 请求/应答 body 编解码（与 C6/wire 布局独立对齐）──────────────────────────
+// ── 请求/应答 body 编解码（与协议协商/wire 布局独立对齐）────────────────────
 
 inline auto EncodeHelloRequest(std::uint32_t min_version, std::uint32_t max_version) -> std::vector<char> {
   std::vector<char> body;

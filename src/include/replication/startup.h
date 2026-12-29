@@ -26,7 +26,7 @@ namespace bustub::replication {
  * "只校验、不服务"的模式（`replicationd --check-config`），否则配错目录要等到
  * 第一次写盘才发现，而那时候可能已经对外 ACK 过了。
  *
- * Phase 5 起它是 `ReplicaConfig` 的**唯一校验入口**：`replicationd --check-config`
+ * 它是 `ReplicaConfig` 的**唯一校验入口**：`replicationd --check-config`
  * 与 `ReplicaBuilder::Build()` 都调用同一个 `ValidateConfig`（fail-fast）。
  * `errors` 非空 = 拒绝启动；`warnings` = 只记录、不阻塞（两者分开便于工具层决定退出码）。
  */
@@ -42,8 +42,8 @@ struct ConfigCheck {
  *
  * 覆盖：身份/端口、peers + peer_hosts 下标一致性、bind/metrics 地址、SQL db 路径、
  * 持久化/快照/归档目录可写性、wal chunk 与快照 chunk 的边界、心跳/选举/lease 安全边界、
- * 对象存储配置（Phase 6：`object_store_uri` 只校验 URI 格式、`archive_prefix` 只校验
- * key 前缀格式；不探测目录、不做网络 IO）。错误/警告规则见 doc22 §3.4。
+ * 对象存储配置（`object_store_uri` 只校验 URI 格式、`archive_prefix` 只校验
+ * key 前缀格式；不探测目录、不做网络 IO）。
  */
 auto ValidateConfig(const ReplicaConfig &config) -> ConfigCheck;
 

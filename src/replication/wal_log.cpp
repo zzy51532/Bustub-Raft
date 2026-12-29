@@ -15,7 +15,6 @@
 //      base_index），崩溃后"半写的 manifest"不会丢日志。
 // INVARIANT: 恢复只允许截断最后一段的 torn tail（截掉多少必须可观测）；段头 CRC/段链
 //            空洞/删除失败一律 FENCE，绝不静默修补或继续建新段。
-// 文档：docs/整合/34_崩溃矩阵与恢复语义.md §4/§8；37_未完成项优先级与执行计划.md §2。
 //===----------------------------------------------------------------------===//
 
 #include "replication/wal_log.h"
@@ -214,7 +213,7 @@ auto WalLog::ScanDirectory(std::string *error) -> bool {
       return false;
     }
     // INVARIANT: 段头 CRC 覆盖前 16 字节；段头损坏 = 段起始下标不可信，不能猜，
-    // 直接拒绝启动（docs/整合/34 §8）。
+    // 直接拒绝启动。
     if (Crc32(header, 16) != GetU32(header, 16)) {
       if (error != nullptr) {
         *error = "segment header crc mismatch: " + path;
@@ -766,12 +765,12 @@ auto WalLog::Reset(std::string *error) -> bool {
   total_records_ = 0;
   tracked_bytes_ = 0;
   tracked_segments_ = 0;
-  // 半重置最危险的窗口：旧段已全删、新段未建（docs/整合/34 I-5）。
+  // 半重置最危险的窗口：旧段已全删、新段未建（I-5）。
   NotifyTestReset(WalLogTestStage::kResetSegmentsRemoved);
   if (!CreateSegment(base_index_ + 1, error)) {
     return false;
   }
-  // 新段已 fsync、CURRENT manifest 尚未更新（docs/整合/34 I-5）。
+  // 新段已 fsync、CURRENT manifest 尚未更新（I-5）。
   NotifyTestReset(WalLogTestStage::kResetNewSegmentCreated);
   return SaveManifest(error);
 }
@@ -824,7 +823,7 @@ auto WalLog::TruncateBefore(int index, std::string *error) -> bool {
     }
     kept.push_back(segment);
   }
-  // 部分旧段已从磁盘删除、base/manifest 尚未更新（docs/整合/34 S-5）：崩溃后以"快照
+  // 部分旧段已从磁盘删除、base/manifest 尚未更新（S-5）：崩溃后以"快照
   // base + 目录真实段"恢复（manifest 只提供 base_index，不提供段列表）。
   NotifyTestReset(WalLogTestStage::kTruncateSegmentsRemoved);
   segments_ = std::move(kept);

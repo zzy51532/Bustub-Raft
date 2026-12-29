@@ -4,19 +4,19 @@
 //
 // term_vote_lease_safety_test.cpp
 //
-// 方向一 C5：term / vote / lease 安全（docs/整合/33 C5、docs/整合/32 §5/§7、docs/整合/34 §6）。
+// term / vote / lease 安全。
 //
 // 覆盖（每条都能独立失败，断言对应"期望恢复状态/不变量"）：
 //   1) 高 term 拉票 → leader 一步降级：role / leader / current_term_committed_ / lease 全收口，
-//      且 (term, voted_for) 必须先落盘到 HST1 再回复 granted（I1/I4/I5）；
+//      且 (term, voted_for) 必须先落盘到 HST1 再回复 granted（Election Safety、先落盘再回复、一任期一票）；
 //   2) 投票落盘失败 → **不产生外部效果**：granted=false、内存 term 不超前磁盘、
-//      leader 契约立即作废（I4 的失败方向）；
-//   3) 时钟跳变 → lease 只会提前失效、绝不延长（单调钟口径 + drift 余量，R-INV-14）；
+//      leader 契约立即作废（先落盘再回复的失败方向）；
+//   3) 时钟跳变 → lease 只会提前失效、绝不延长（单调钟口径 + drift 余量）；
 //   4) lease 边界：有效窗口 = lease_duration - max_clock_drift；不安全配置拒绝开启/运行期关闭；
-//   5) 分区旧 leader → 严格 ReadIndex 失败、CheckQuorum 同 term 退位、读写都被拒（I1/I10）；
-//   6) 重复投票幂等、同任期换候选人拒绝、更高任期重新投票（I5 一任期一票）；
+//   5) 分区旧 leader → 严格 ReadIndex 失败、CheckQuorum 同 term 退位、读写都被拒（Election Safety + 线性一致读）；
+//   6) 重复投票幂等、同任期换候选人拒绝、更高任期重新投票（一任期一票）；
 //   7) ReadIndex 只接受 `reply.term == round_term && reply.success` 的 ACK：
-//      伪造旧 term / success=false 的回包不得计入多数派确认（I10 / R-INV-11）；
+//      伪造旧 term / success=false 的回包不得计入多数派确认（线性一致读要求）；
 //   8) A-1…A-4 apply/可见性崩溃点探针按指令边界触发（A-1 逐条 apply 之间、A-2、A-3、A-4）；
 //   9) 配置层（startup::ValidateConfig）拒绝不安全 lease 配置（与运行期 setter 双层防线）。
 //
@@ -92,7 +92,7 @@ struct ProbeLog {
 };
 
 ProbeLog *g_probe{nullptr};
-/** 方向一 C5：HST1 落盘失败的软故障注入开关（只在测试里打开）。 */
+/** HST1 落盘失败的软故障注入开关（只在测试里打开）。 */
 std::atomic<bool> g_fail_hard_state{false};
 
 void HookMidApply(int index, int applied_in_batch) {
@@ -202,9 +202,9 @@ class NodeHarness {
     deps_.state_machine_host = &host_;
     // 与生产装配一致：ReplicateOnce 需要它把 entries 组进 AppendEntries。
     deps_.fill_append_entries = &FillAppendEntriesForTest;
-    // 方向一 C5：HST1 落盘失败的软故障注入（默认开关关闭 → 行为与生产一致）。
+    // HST1 落盘失败的软故障注入（默认开关关闭 → 行为与生产一致）。
     deps_.test_hooks.hard_state_save_fail = &HookHardStateSaveFail;
-    // 方向一 C5（P2-1a）：单调钟注入走 RaftTestHooks 的 raw fn+ctx（static thunk + this）。
+    // 单调钟注入走 RaftTestHooks 的 raw fn+ctx（static thunk + this）。
     deps_.test_hooks.monotonic_now = &NodeHarness::ClockThunk;
     deps_.test_hooks.monotonic_now_ctx = this;
     ConfigurePeers();
@@ -481,14 +481,14 @@ TEST_F(TermVoteLeaseSafetyTest, HigherTermVoteStepsDownLeaderAndPersistsBeforeRe
   EXPECT_TRUE(reply.granted) << "日志不落后且本任期没投过票，应当赞成";
   EXPECT_EQ(reply.term, leader_term + 1);
 
-  // ---- 核心断言：抬 term 的同时必须完整降级（I1）----
+  // ---- 核心断言：抬 term 的同时必须完整降级（Election Safety）----
   EXPECT_EQ(harness.Node()->Term(), leader_term + 1) << "更高 term 必须被接受";
   EXPECT_EQ(harness.Node()->GetRole(), Role::FOLLOWER) << "旧实现只改 term，role 仍是 LEADER";
   EXPECT_EQ(harness.Node()->LeaderId(), -1) << "只是被拉票，还没有新 leader 的心跳";
   EXPECT_FALSE(harness.Node()->CurrentTermCommitted()) << "新任期没提交过日志，不能再用于 ReadIndex/lease";
   EXPECT_FALSE(harness.Node()->LeaseValid()) << "term 变更必须让旧 lease 失效";
 
-  // ---- 核心断言：外部效果（granted）之前必须已经落盘（I4）----
+  // ---- 核心断言：外部效果（granted）之前必须已经落盘（先落盘再回复）----
   const auto disk_after = harness.ReadDisk();
   ASSERT_TRUE(disk_after.ok);
   EXPECT_EQ(disk_after.term, leader_term + 1) << "回复 granted 前 HST1 必须已经有新 term";
@@ -798,7 +798,7 @@ TEST_F(TermVoteLeaseSafetyTest, ReadIndexIgnoresStaleTermAndFailedAcks) {
     return true;
   };
   const auto stale = harness.Node()->Query(query);
-  EXPECT_FALSE(stale.success) << "R-INV-11：旧 term 的回包不能计入 ReadIndex 多数派确认";
+  EXPECT_FALSE(stale.success) << "旧 term 的回包不能计入 ReadIndex 多数派确认";
   EXPECT_EQ(stale.read_index, -1);
 
   // 场景 2：peer 回同 term 但 success=false —— 心跳没被接受，同样不能算 ack。
@@ -812,7 +812,7 @@ TEST_F(TermVoteLeaseSafetyTest, ReadIndexIgnoresStaleTermAndFailedAcks) {
     return true;
   };
   const auto failed = harness.Node()->Query(query);
-  EXPECT_FALSE(failed.success) << "R-INV-11：success=false 的回包不能计入 ReadIndex 多数派确认";
+  EXPECT_FALSE(failed.success) << "success=false 的回包不能计入 ReadIndex 多数派确认";
   EXPECT_EQ(failed.read_index, -1);
 }
 

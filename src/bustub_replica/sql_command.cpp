@@ -1,5 +1,5 @@
 //===----------------------------------------------------------------------===//
-//                         BusTub replication: SQL command envelope
+//                         BusTub 复制层：SQL 命令信封
 //===----------------------------------------------------------------------===//
 
 #include "bustub_replica/sql_command.h"
@@ -100,8 +100,8 @@ auto SqlCommand::Decode(std::string_view data) -> std::optional<SqlCommand> {
   command.kind = static_cast<SqlCommandKind>(static_cast<std::uint8_t>(data[offset++]));
 
   // v2: magic | version | kind | origin | request | sql_len | crc | sql
-  // (no txn_op / txn_id / client_id). Keep decoding old WAL commands so an
-  // upgrade does not fence every replica on replay.
+  // （无 txn_op / txn_id / client_id）。保留对旧 WAL 命令的解码，使升级后
+  // 重放时不会把每个副本都 fence 掉。
   if (version == 2) {
     std::uint32_t origin = 0;
     std::uint32_t length = 0;

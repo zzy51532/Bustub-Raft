@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Phase 5 验收（S6/S7 · POSIX）：静态门禁 + 3 节点 SQL e2e。
+# 验收（POSIX）：静态门禁 + 3 节点 SQL e2e。
 #
 #   0) 静态门禁：python3 scripts/phase5/verify_phase5.py .（61 API / wire / disk / CMake /
 #      main 76 行 / 15 flag / 46 target / 24 个既有测试文件 / 变更集白名单）；
@@ -285,7 +285,7 @@ for i in 0 1 2; do
 done
 
 echo "== 7. graceful shutdown (SIGTERM) =="
-# 注意：`bustub-replica` 不安装 SIGTERM handler（doc22 §5.7：进程信号处理不属于 Phase 5），
+# 注意：`bustub-replica` 不安装 SIGTERM handler（进程信号处理不在本工具范围），
 # 因此被 TERM 后进程以 143（128+15）结束是预期行为；这里只断言"不挂起、按时退出"。
 for i in 0 1 2; do
   [[ -z "${PIDS[$i]}" ]] && continue

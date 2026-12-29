@@ -37,8 +37,8 @@ EXE = ".exe" if IS_WINDOWS else ""
 DEFAULT_BUILD = "build" if IS_WINDOWS else "build-linux"
 
 # 每一步对应的源码跳转点：(标签, 文件, 用于定位的 token)
-# P1-S9（49b §3.11）：tcp_transport.cpp / raft_node.cpp 拆成职责文件后，这里同步改成
-# 「新文件 + 新 token」（原 21 个指向 tcp_transport.cpp 的锚点里，服务端/选举/复制/apply
+# tcp_transport.cpp / raft_node.cpp 按职责拆分后，这里同步改成「新文件 + 新 token」
+# （原 21 个指向 tcp_transport.cpp 的锚点里，服务端/选举/复制/apply
 # 已分别落到 replica_server_serve.cpp / raft_election.cpp / raft_replication.cpp / raft_apply.cpp）。
 DEBUG_VIEWS = {
     "build": [

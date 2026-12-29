@@ -6,13 +6,13 @@
 //
 // Identification: src/replication/s3_sigv4.h
 //
-// P3：AWS Signature Version 4（S3 头签名）的自包含实现。
+// AWS Signature Version 4（S3 头签名）的自包含实现。
 //
 // 为什么不用 OpenSSL：libcurl 回退后端只要求 `find_package(CURL)`（curl 开发包），
 // 不额外要求 `libssl-dev` 头文件；SHA-256/HMAC-SHA-256 是固定算法，自带实现让
 // 依赖面最小、行为可单测（见 `test/replica/s3_sigv4_test.cpp` 的 AWS 官方测试向量）。
 //
-// 本文件是**实现细节**（不在 61 条兼容 API 里），只被 `s3_object_store_curl.cpp`
+// 本文件是**实现细节**（不属于公开兼容 API），只被 `s3_object_store_curl.cpp`
 // 与单测使用；不读写凭据、不发起网络请求、不记录 secret。
 //
 //===----------------------------------------------------------------------===//

@@ -59,7 +59,7 @@ ACT_REPORT_FILES = {
     "fault": "fault_report.md",
     "pitr": "pitr_report.md",
     "ingress": "ingress_report.md",
-    "http": "isolation_report.md",  # not produced by the current HTTP harness; optional
+    "http": "isolation_report.md",  # 当前 HTTP harness 不产出该文件；可选
 }
 DOC_FILES = [
     "00_预检与订单模型.md",
@@ -199,7 +199,7 @@ def iso_now():
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
-# ── Section builders ────────────────────────────────────────────────────────
+# ── 各章节构建函数 ──────────────────────────────────────────────────────────
 def build_master(master_dir, run_dirs, repo_root, repeat_dir):
     summary_path = master_dir / "summary.json"
     data = load_json(summary_path, "master summary")
@@ -629,8 +629,8 @@ def build_scale(scale_dir, repo_root):
         )
     need_eq([t["threads"] for t in tiers], [8, 32, 64], "scale tiers must be 8/32/64")
     need_eq(sum(t["checksTotal"] for t in tiers), 174, "scale tier checks total")
-    # scale_summary.json stores top-level (4) checks in checks_passed/checks_total; the
-    # master's normalized 178 = 3 tiers x 58 + 4 top-level checks.
+    # scale_summary.json 在 checks_passed/checks_total 中存储顶层（4 项）检查结果；
+    # master 归一化后的 178 = 3 档 x 58 + 4 项顶层检查。
     checks_passed = sum(t["checksPassed"] for t in tiers) + top_checks_passed
     checks_total = sum(t["checksTotal"] for t in tiers) + top_checks_total
     need_eq(checks_passed, checks_total, "scale normalized checks passed == total")
@@ -1235,8 +1235,8 @@ def build_ingress(ingress_dir, repo_root, earlier_dir):
     runs = as_list(pick(data, "runs", "ingress", "list"), "ingress.runs")
     need_eq(len(runs), 4, "ingress.runs length")
     arms = _ingress_arms(runs, "ingress")
-    # ingress_summary.json stores top-level (7) checks in checks_passed/checks_total; the
-    # master's normalized 273 = 4 arm runs (66+67+66+67) + 7 top-level checks.
+    # ingress_summary.json 在 checks_passed/checks_total 中存储顶层（7 项）检查结果；
+    # master 归一化后的 273 = 4 次 arm 运行（66+67+66+67）+ 7 项顶层检查。
     run_checks_passed = sum(arm["main"]["checksPassed"] + arm["ingress"]["checksPassed"] for arm in arms)
     run_checks_total = sum(arm["main"]["checksTotal"] + arm["ingress"]["checksTotal"] for arm in arms)
     passed = run_checks_passed + top_checks_passed
@@ -1275,7 +1275,7 @@ def build_ingress(ingress_dir, repo_root, earlier_dir):
         need(earlier["arms"][0]["main"]["wallMs"] > earlier["arms"][0]["ingress"]["wallMs"], "earlier ingress@64 should be faster than main")
         need(earlier["arms"][1]["main"]["wallMs"] > earlier["arms"][1]["ingress"]["wallMs"], "earlier ingress@128 should be faster than main")
 
-    # Derive direction statements from the data so the page never hardcodes a "winner".
+    # 根据数据推导方向性结论，避免页面硬编码“胜者”。
     directions = []
     for arm in arms:
         main_ms = arm["main"]["wallMs"]
@@ -1419,7 +1419,7 @@ def build_http(http_dir, repo_root):
         "status": "PASS",
         "checksPassed": passed,
         "checksTotal": total,
-        # The isolated harness records duration + generated_at_utc, not a separate start timestamp.
+        # 独立 harness 只记录 duration + generated_at_utc，没有单独的起始时间戳。
         "durationMs": round(duration_seconds * 1000, 2),
         "startedAt": None,
         "finishedAt": finished_at,
@@ -1672,7 +1672,7 @@ def build_data(args):
     http = build_http(run_dirs["http"], repo_root)
     add_primary_source(sources, "http", run_dirs["http"], run_dirs["http"] / "isolation_summary.json", http["checksPassed"], http["checksTotal"], "PASS", http["startedAt"], http["finishedAt"], http["durationMs"])
 
-    # Cross-run provenance: all runs that carry the model hashes must use the same 220-event plan + ledger.
+    # 跨运行溯源：所有带模型哈希的运行必须使用同一份 220 事件 plan + ledger。
     for label, summary in (
         ("live", live_raw),
         ("scale", load_json(run_dirs["scale"] / "scale_summary.json")),
@@ -1718,8 +1718,8 @@ def build_data(args):
         raise DataError("--require-recording was given but no valid recording_* directory was found")
     recording = build_recording(rec_dir, repo_root, args.max_frames) if rec_dir is not None else None
     if recording is not None:
-        # The replay is recorded from its own fresh interactive live run (a different run ID from
-        # the primary CI live act).  Cross-check it against that run's on-disk summary.
+        # 回放录制自其自身的一次全新交互式 live 运行（其 run ID 不同于
+        # 主 CI live 演出）。需与该次运行落盘的 summary 交叉核对。
         recording_live_dir = rec_dir.parent / recording["liveRunId"]
         recording_live_path = recording_live_dir / "live_summary.json"
         need(recording_live_path.is_file(), f"recording live summary missing: {recording_live_path}")
@@ -1784,7 +1784,7 @@ def write_outputs(data, out_dir):
     json_path = out_dir / "ecommerce-showcase.json"
     js_path = out_dir / "ecommerce-showcase.js"
     json_text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
-    # Round-trip check before publishing either file.
+    # 发布任一文件前先做一次往返校验。
     parsed = json.loads(json_text)
     need(parsed["schema"] == SCHEMA, "serialized JSON failed round-trip")
     need("</script" not in json_text.lower(), "data unexpectedly contains a closing script tag")

@@ -6,17 +6,17 @@
 //
 // Identification: src/replication/socket_internal.h
 //
-// P1-S1（49b §3.3）：平台 socket 原语的内部声明层。
+// 平台 socket 原语的内部声明层。
 //
 // 本文件只放跨 TU 共用的**声明 / 常量 / RAII**；实现按平台放在
 // `socket_posix.cpp`（POSIX）与 `socket_win32.cpp`（Windows），
-// 两份实现的函数体逐字来自拆分前的 tcp_transport.cpp，只把 `#ifdef` 双分支拆开。
+// 两份实现各自只保留对应平台的 `#ifdef` 分支。
 //
 // 平台头（winsock2 / POSIX socket）由本文件统一包含：调用方（tcp_transport.cpp）
 // 仍可直接使用裸 `Socket` / `sockaddr_in` / `accept` 等平台类型与函数，
 // 不必各自再写一遍 `#ifdef`。
 //
-// 内部层：不属于 61 条兼容 API（`src/include/replication/tcp_transport.h` 零改动）。
+// 内部层：不属于公开兼容 API。
 //
 //===----------------------------------------------------------------------===//
 

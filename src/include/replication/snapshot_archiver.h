@@ -6,7 +6,6 @@
 //      对象存储：SnapshotStore/WAL/ReplicaServer 公共 API 与磁盘格式零改动。
 // INVARIANT: 三个远端对象（state.bin → MANIFEST → ARCHIVE_META）齐全才算完整归档；
 //            ARCHIVE_META 是提交标记，半上传只会被 List 忽略、被 Fetch/Verify 报错。
-// 文档：docs/整合/28_Phase6完成报告.md §4；32_系统SLO与一致性契约.md（备份/PITR）。
 //===----------------------------------------------------------------------===//
 
 #pragma once

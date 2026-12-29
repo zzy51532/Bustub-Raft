@@ -54,14 +54,14 @@ S7 = REPO / "artifacts/ci/p5_s7"
 ROOT_CMAKE_SHA = "1e2e98878909077b08657945cac89c29b3e76ac64de8a662a1038fce923f3b99"
 CI_SHA = "0c45d61c04cdddae2ccd67fad61c0bbf06ef43a980a1ce7d372880833f8d5051"
 
-# U6：Phase 5 只允许这两个 CMakeLists 变（新增源文件 / options.cpp）
+# 只允许这两个 CMakeLists 变（新增源文件 / options.cpp）
 CMAKE_WHITELIST = {
     "src/bustub_replica/CMakeLists.txt",
     "tools/bustub-replica/CMakeLists.txt",
 }
 
-# U8：既有测试文件里直接使用 ReplicaServer 旧路径的 24 个（Phase 5 不迁移它们；
-# 其中 raft_p0_regression_test.cpp / multi_node_test.cpp 由 P0 改过内容，仍属旧路径）。
+# 既有测试文件里直接使用 ReplicaServer 旧路径的 24 个（不迁移它们；
+# 其中 raft_p0_regression_test.cpp / multi_node_test.cpp 曾改过内容，仍属旧路径）。
 LEGACY_REPLICA_TEST_FILES = sorted(
     [
         "test/recovery/append_batch_test.cpp",
@@ -91,7 +91,7 @@ LEGACY_REPLICA_TEST_FILES = sorted(
     ]
 )
 
-# Phase 5 新增的 6 个测试文件（其中 5 个也直接使用 ReplicaServer）
+# 新增的 6 个测试文件（其中 5 个也直接使用 ReplicaServer）
 P5_TEST_FILES = [
     "test/replica/replica_config_test.cpp",
     "test/replica/replica_builder_test.cpp",
@@ -108,7 +108,7 @@ P5_TEST_FILES_USING_REPLICA_SERVER = [
     "test/replica/replica_sql_e2e_test.cpp",
 ]
 
-# Phase 5 交付文件（14 个；doc22 §2.1 的 13 个 + S6 实际落地的 replica_sql_e2e_test.cpp）
+# 交付文件（14 个；含实际落地的 replica_sql_e2e_test.cpp）
 P5_FILES = [
     "src/include/bustub_replica/replica_app.h",
     "src/include/bustub_replica/replica_builder.h",
@@ -120,7 +120,7 @@ P5_FILES = [
     "scripts/linux/verify_phase5.sh",
 ] + P5_TEST_FILES
 
-# 相对 T18 新增的 12 个源码/工具/测试文件（= S7 static_checks.json added_vs_t18）
+# 相对基线新增的 12 个源码/工具/测试文件
 P5_ADDED = [
     "src/bustub_replica/replica_app.cpp",
     "src/bustub_replica/replica_builder.cpp",
@@ -136,7 +136,7 @@ P5_ADDED = [
     "tools/bustub-replica/options.h",
 ]
 
-# 相对 T18 变更的 17 个文件（= S7 static_checks.json changed_vs_t18）
+# 相对基线变更的 17 个文件
 P5_CHANGED = [
     "src/bustub_replica/CMakeLists.txt",
     "src/include/replication/config.h",
@@ -157,7 +157,7 @@ P5_CHANGED = [
     "tools/bustub-replica/main.cpp",
 ]
 
-# S7 之后 p5-win-testfix 的测试侧平台可移植修复（不改生产代码；见 doc24 §8）
+# 后续针对 Windows 的测试侧平台可移植修复（不改生产代码）
 WINTESTFIX_FILES = [
     "test/replica/replica_app_test.cpp",
     "test/replica/s4_lifecycle_regression_test.cpp",
@@ -174,7 +174,7 @@ EXPECT_NEW_TARGETS = {
     "s4_lifecycle_regression_test",
 }
 
-# S2 新增的 13 个 ReplicaConfig 字段（$3.3 字段表；旧 14 字段相对顺序不变）
+# 新增的 13 个 ReplicaConfig 字段（旧 14 字段相对顺序不变）
 NEW_CONFIG_FIELDS = [
     "peer_hosts",
     "bind_address",
@@ -417,7 +417,7 @@ check("D4 test/CMakeLists.txt 与 tools/CMakeLists.txt 未变（test GLOB 规则
       sha256(REPO / "test/CMakeLists.txt") == t18_map.get("test/CMakeLists.txt")
       and sha256(REPO / "tools/CMakeLists.txt") == t18_map.get("tools/CMakeLists.txt"))
 
-# ================================================================ E. 基线链（P0 / version / replicationd）
+# ================================================================ E. 基线链（version / replicationd）
 p0_bad = [p for p, h in p0_post.items() if not (REPO / p).is_file() or sha256(REPO / p) != h]
 check(f"E1 P0/T09/T14 冻结 {len(p0_post)} 文件 == S1 基线（U4/U5 哈希链）",
       not p0_bad and len(p0_post) == 8, f"bad={p0_bad[:3]}")
@@ -527,14 +527,14 @@ check("J2 新增文件 = 12 个 Phase 5 文件（无白名单外新增）", adde
 check("J3 变更集 ⊆ 17 个 P5/P0 变更 + 2 个 S7 后 Windows 测试修复（0 白名单外漂移）",
       not unexpected_changed and not missing_expected,
       f"changed={len(changed)}, unexpected={unexpected_changed}")
-# 白名单里的 2 个测试修复文件必须确实被改过（证明 S7 之后只有这 2 个测试文件动了）
+# 白名单里的 2 个测试修复文件必须确实被改过（证明后续只有这 2 个测试文件动了）
 testfix_hits = [p for p in WINTESTFIX_FILES if p in changed]
 check("J4 S7 后测试修复只落在 2 个测试文件（s4_lifecycle 改、replica_app_test 属 P5 新增；生产代码零改动）",
       set(changed) == set(P5_CHANGED) | {"test/replica/s4_lifecycle_regression_test.cpp"}
       and "test/replica/replica_app_test.cpp" in added,
       f"changed={len(changed)}, testfix_hits={testfix_hits}")
 
-# ================================================================ K. S7 终态记录
+# ================================================================ K. 终态记录
 after_records: dict[str, str] = {}
 for ln in read(S7 / "after.sha256").replace("\r\n", "\n").splitlines():
     h, sep, name = ln.partition("  ")
@@ -543,7 +543,7 @@ for ln in read(S7 / "after.sha256").replace("\r\n", "\n").splitlines():
 key_bad = [p for p, h in after_records.items() if not (REPO / p).is_file() or sha256(REPO / p) != h]
 check(f"K1 S7 终态 after.sha256 的 {len(after_records)} 个关键文件哈希仍一致（S7 后生产代码零漂移）",
       not key_bad and len(after_records) == 23, f"bad={key_bad[:3]}")
-# ci.sh 在 Phase 5 里是唯一"允许变化"的脚本：S1 基线 38 target → 最终 46 target。
+# ci.sh 是唯一"允许变化"的脚本：基线 38 target → 最终 46 target。
 ci_current = sha256(REPO / "scripts/linux/ci.sh")
 s1_ci = read(SNAP / "files/scripts/linux/ci.sh").replace("\r\n", "\n").splitlines()
 cur_ci = read(REPO / "scripts/linux/ci.sh").replace("\r\n", "\n").splitlines()
@@ -554,7 +554,7 @@ check("K2 ci.sh 仅按 S1→46 的计划变化（当前哈希 == S7 终态记录
               for ln in ci_diff),
       f"diff_lines={len(ci_diff)}", )
 
-# S7 后（Windows 4 例测试侧修复 + 本次两个门禁脚本）的最终清单差异：
+# 后续（Windows 4 例测试侧修复 + 本次两个门禁脚本）的最终清单差异：
 # 585 → 587 文件；changed 恰好 2 个测试文件；added 恰好 2 个脚本；missing 0；生产代码 0 变化。
 S7_MANIFEST = S7 / "source_manifest_final.sha256"
 if S7_MANIFEST.is_file():

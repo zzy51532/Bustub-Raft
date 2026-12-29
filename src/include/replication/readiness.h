@@ -5,9 +5,8 @@
 // CONTRACT: 进程存活 + 未 FENCE + Raft 已启动 + 有 leader/可服务，四项全真才 200，否则 503 + 稳定原因。
 //      失败原因优先级固定：进程不活 > FENCE > Raft 未启动 > 未选主（便于告警分类）。
 // 分层：本层只做纯判定（输入是纯数据）；`/readyz` 的 Facade 只读探针独立在 `replication/replica_probe.h`
-//      （P2-2a，ReplicaServer 的 friend class），本层不再依赖 `tcp_transport.h`；
+//      （ReplicaServer 的 friend class），本层不再依赖 `tcp_transport.h`；
 //      App 生命周期组合与路由注册在 `bustub_replica/replica_readiness.h`。
-// 文档：docs/整合/37_未完成项优先级与执行计划.md §2。
 //===----------------------------------------------------------------------===//
 
 #pragma once

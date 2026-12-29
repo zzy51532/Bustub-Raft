@@ -6,9 +6,9 @@
 //
 // Identification: test/replica/object_store_test.cpp
 //
-// Phase 6 S1：ObjectStore Port + LocalObjectStore 的单元测试。
+// ObjectStore Port + LocalObjectStore 的单元测试。
 //
-// 覆盖（与 docs/整合/25_Phase6实施计划.md §4.8 对齐）：
+// 覆盖：
 //   - URI 解析（file 绝对 / Windows 盘符 / 裸目录 / 空 / 相对 / 双斜杠 / query / `..` / s3）；
 //   - key 拒绝分支（绝对路径 / `..` / 反斜杠 / 保留字符 / Windows 设备名 / 超长 / 非 ASCII）；
 //   - Put/Get 二进制往返、空对象、覆盖写；
@@ -18,7 +18,7 @@
 //   - 失败 Put 不破坏旧对象（原子发布契约）、staging 清理；
 //   - CRC 不一致可检测（checksum 分类）；
 //   - MakeObjectStore：file 落地 / s3 明确 unsupported；UnsupportedObjectStore 显式失败。
-//   - 可选 S3 Adapter（Phase 6 S6 OPT / P3）：OFF（默认）时 MakeS3ObjectStore 明确
+//   - 可选 S3 Adapter：OFF（默认）时 MakeS3ObjectStore 明确
 //     unsupported；ON 时返回真实网络后端（aws-sdk-cpp 或 libcurl+SigV4），构造不联网、
 //     不读凭据；真实 I/O 的 e2e 在 s3_object_store_e2e_test（无 endpoint/凭据 GTEST_SKIP）。
 //
@@ -781,10 +781,10 @@ TEST(ObjectStoreTest, UnsupportedObjectStoreFailsEveryOperation) {
   EXPECT_EQ(ClassifyObjectStoreError(error), ObjectStoreError::kUnsupported);
 }
 
-// ─────────────────────── 可选 S3 Adapter（Phase 6 S6 OPT） ───────────────────────
+// ───────────────────────────── 可选 S3 Adapter ─────────────────────────────
 
 TEST(ObjectStoreTest, OptionalS3AdapterIsExplicitlyUnsupportedOrPlaceholder) {
-  // 名称沿用 Phase 6（门禁/历史证据按此名索引），P3 之后语义升级：
+  // 行为随构建开关变化：
   // OFF（默认构建 BUSTUB_ENABLE_S3=0）：工厂明确 unsupported，绝不伪造成功/静默降级到本地；
   // ON（BUSTUB_ENABLE_S3=1）：返回真实网络后端（aws-sdk-cpp 或 libcurl + SigV4），
   // 构造只做配置校验，不联网、不读凭据；I/O 行为由 e2e 测试覆盖（无 endpoint/凭据则 SKIP）。
@@ -874,7 +874,7 @@ TEST(ObjectStoreTest, ErrorClassificationHelpers) {
   EXPECT_EQ(ClassifyObjectStoreError(error), ObjectStoreError::kChecksum);
 }
 
-// ───────────────────── P4c：LocalObjectStore 真实错误路径（参数/形状/权限/发布） ─────────────────────
+// ───────────────────── LocalObjectStore 真实错误路径（参数/形状/权限/发布） ─────────────────────
 
 TEST(ObjectStoreTest, LocalStoreDerivesUriWhenNormalizedUriIsEmpty) {
   const auto root = TempDir("uri-fallback");
@@ -905,7 +905,7 @@ TEST(ObjectStoreTest, LocalStoreRejectsUnusableRoot) {
   EXPECT_NE(error.find("not a directory"), std::string::npos) << error;
 
   // Get/Exists/Delete：目标路径的 stat 在非目录 root 下失败。
-  // 平台差异（P0-3）：POSIX 报 ENOTDIR（io error，不是 not-found）；Windows 的 Win32 错误
+  // 平台差异：POSIX 报 ENOTDIR（io error，不是 not-found）；Windows 的 Win32 错误
   // 模型把"路径中间一级是普通文件"报成 ERROR_PATH_NOT_FOUND（映射到
   // errc::no_such_file_or_directory），所以 Windows 上这三个调用按 not-found 语义收口：
   // Get=not found、Exists=成功且 *exists=false、Delete=幂等成功。这里只按平台断言**真实**
@@ -1132,7 +1132,7 @@ TEST(ObjectStoreTest, LocalStoreReportsPermissionDenied) {
 
 #endif  // !defined(_WIN32)
 
-// ───────────────────── P4c：URI 解析 / 完整性校验的错误路径 ─────────────────────
+// ───────────────────── URI 解析 / 完整性校验的错误路径 ─────────────────────
 
 TEST(ObjectStoreTest, ParseRejectsUnsafeUriShapes) {
   const std::vector<std::pair<std::string, std::string>> cases = {
@@ -1178,7 +1178,7 @@ TEST(ObjectStoreTest, ParseRejectsUnsafeUriShapes) {
   EXPECT_NE(error.find("must not be null"), std::string::npos) << error;
 
   // file:///C:/... 的本地根合法性是平台相关的：
-  //   - Windows：盘符绝对路径合法 → MakeObjectStore 必须能构造（P0-3）；
+  //   - Windows：盘符绝对路径合法 → MakeObjectStore 必须能构造；
   //   - POSIX：`C:/...` 不以 '/' 开头，不是绝对路径 → 必须拒绝（不产生对象存储）。
   error.clear();
 #if defined(_WIN32)

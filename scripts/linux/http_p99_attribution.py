@@ -964,7 +964,7 @@ def run_trial(
         if result.get("loadgen_exit_code") is None and not result.get("loadgen_timed_out"):
             result["errors"].append("loadgen was not run")
 
-    # Deduplicate error strings while preserving order.
+    # 对错误信息去重，同时保持原有顺序。
     result["errors"] = list(dict.fromkeys(result["errors"]))
     result["valid"] = len(result["errors"]) == 0
     result["finished_at_utc"] = utc_now_iso()
@@ -1661,9 +1661,9 @@ def build_report(
         if fw_pool is not None and st_pool is not None:
             add(
                 f"2. **尾部位置**：epoll C=64 合并样本首次突发 p99={fmt_num(fw_pool, 3)} ms、稳态 p99={fmt_num(st_pool, 3)} ms，"
-                "与 phase 1 将慢请求集中在 `seq<C` 的诊断方向一致（见 `loadgen_*_C64_epoll_t*.csv` 的首行 seq 分布原始数据）。"
+                "与 epoll 后端将慢请求集中在 `seq<C` 的诊断方向一致（见 `loadgen_*_C64_epoll_t*.csv` 的首行 seq 分布原始数据）。"
                 if fw_pool > st_pool * 2
-                else f"2. **尾部位置**：本次 epoll C=64 合并首次突发 p99={fmt_num(fw_pool, 3)} ms、稳态 p99={fmt_num(st_pool, 3)} ms，未显示首次突发显著主导，不能照搬 phase 1 的首次突发归因。"
+                else f"2. **尾部位置**：本次 epoll C=64 合并首次突发 p99={fmt_num(fw_pool, 3)} ms、稳态 p99={fmt_num(st_pool, 3)} ms，未显示首次突发显著主导，不能照搬 epoll 后端的首次突发归因。"
             )
         add(
             "3. **仍不能唯一归因于服务端 epoll 实现**：本实验去掉的是 Python 客户端，但仍保留同一台 WSL2 主机、同一回环、"
@@ -1953,7 +1953,7 @@ def main() -> int:
                     f"end trial C={C} backend={backend} trial={trial_number} valid={trial_result['valid']} "
                     f"errors={len(trial_result['errors'])}"
                 )
-                # Persist partial results if interrupted mid-run.
+                # 若运行中途被打断，则持久化部分结果。
                 partial_summary = {
                     "tool": "http_p99_attribution.py",
                     "version": "1.0",
@@ -2021,7 +2021,7 @@ def main() -> int:
     aggregates, flat = aggregate_trials(trials, args.concurrency)
     add_pooled_stats(aggregates, trials, outdir, args.concurrency)
     pairs = {C: evaluate_h3_pair(flat, C) for C in args.concurrency}
-    # Add p99/limit comparison helper into pair dict for report text.
+    # 向 pair 字典加入 p99/limit 对比辅助数据，供报告文本使用。
     for pair in pairs.values():
         if pair.get("p99_limit_ms") and pair.get("epoll_p99_ms") is not None:
             pair["p99_ms_over_limit"] = round(pair["epoll_p99_ms"] / pair["p99_limit_ms"], 6)
@@ -2059,7 +2059,7 @@ def main() -> int:
     (outdir / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    # Refresh env with end state/loadavg and cleanup summary for auditability.
+    # 追加结束时的状态/loadavg 与清理摘要到 env，便于审计。
     append_env = (
         "\n--- end-of-run state ---\n"
         f"finished_at_utc={finished_at_utc}\n"

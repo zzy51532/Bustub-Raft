@@ -34,8 +34,8 @@
 #include "gtest/gtest.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_file.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 #if !defined(_WIN32)
@@ -107,8 +107,8 @@ auto RunCatchUp(const std::string &name, const std::vector<WalEntry> &entries, i
   leader_env.Config().peers = ports;
   leader_env.Config().election_timeout_ms = 120;
   leader_env.Config().heartbeat_ms = 20;
-  // 旧写法 SetWalFile + RecoverFromWal 由 Builder 的固定序列 + WithRecovery()（Build 内
-  // RecoverFromWal，顺带启动 WalWriter）等价完成。
+  // Builder 的固定序列 + WithRecovery()（Build 内 RecoverFromWal，顺带启动 WalWriter）
+  // 完成装配与恢复。
   leader_env.WithStorageEngine(&wal).WithTransport(&transport);
   if (!leader_env.Build()) {
     std::fprintf(stderr, "leader build failed: %s\n", leader_env.Error().c_str());

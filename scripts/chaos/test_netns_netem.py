@@ -38,7 +38,7 @@ class NetnsNetemCliTest(unittest.TestCase):
             self.assertEqual(node["ns_veth"], f"vab12n{i}")
             self.assertEqual(node["host_veth"], f"vab12h{i}")
             self.assertEqual(node["ip"], f"10.10.0.{i + 1}")
-            # IFNAMSIZ is 15 chars: all generated interface names must fit.
+            # IFNAMSIZ 为 15 个字符：所有生成的接口名都必须不超限。
             self.assertLessEqual(len(node["ns_veth"]), 15)
             self.assertLessEqual(len(node["host_veth"]), 15)
             self.assertLessEqual(len(node["ns"]), 15)

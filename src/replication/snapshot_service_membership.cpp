@@ -6,8 +6,8 @@
 //
 // Identification: src/replication/snapshot_service_membership.cpp
 //
-// M1 config-carrying snapshot send helpers (envelope prefix + chunk source).
-// Static snapshots keep sending raw state.bin bytes (envelope_prefix empty).
+// 携带配置的 snapshot 发送辅助函数（envelope 前缀 + 分块来源）。
+// 静态 snapshot 继续发送原始 state.bin 字节（envelope_prefix 为空）。
 //===----------------------------------------------------------------------===//
 
 #include <algorithm>

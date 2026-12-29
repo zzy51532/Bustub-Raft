@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/object_store.cpp
 //
-// Phase 6 S1：ObjectStore Port 的纯字符串部分——URI 解析、key 校验、
+// ObjectStore Port 的纯字符串部分——URI 解析、key 校验、
 // 错误分类、完整性校验、工厂（local 落地 / s3 明确 unsupported）。
 //
 // 本文件不碰文件系统（LocalObjectStore 才做 IO），便于单测逐条覆盖解析/拒绝分支。

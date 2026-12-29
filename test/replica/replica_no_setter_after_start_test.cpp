@@ -6,11 +6,11 @@
 //
 // Identification: test/replica/replica_no_setter_after_start_test.cpp
 //
-// Phase 5 S6：ReplicaApp 启动后"配置冻结"契约测试（doc22 §8.1 / C15-8）。
+// ReplicaApp 启动后"配置冻结"契约测试。
 //
 // 背景：ReplicaServer 的 20 个装配 setter 保留为兼容 API（61 API 冻结），
-// 运行期调用只允许"兼容 + 告警"，不允许改运行状态（doc22 §6.4）。本文件从
-// ReplicaApp（Phase 5 composition root）的角度验证这条契约：
+// 运行期调用只允许"兼容 + 告警"，不允许改运行状态。本文件从
+// ReplicaApp（composition root）的角度验证这条契约：
 //
 //   1. Start 成功后调用 SetStateMachine / SetTransport / SetSnapshotStore /
 //      SetClusterPorts：不抛异常、各打一条 setter_after_start 告警（op=<setter> +
@@ -222,9 +222,9 @@ auto MakeConfig(int port, const std::vector<int> &ports) -> replication::Replica
 
 }  // namespace
 
-// ── P4a：本文件**不迁移**到 ReplicaBuilder ──────────────────────────────────
+// ── 本文件**不迁移**到 ReplicaBuilder ───────────────────────────────────────
 // 两个用例的断言对象就是"ReplicaServer 20 个配置 setter 的兼容语义"：
-//   1) Start 之后调用 Set* 只告警、不改运行状态（C15-8 配置冻结 / A-25）；
+//   1) Start 之后调用 Set* 只告警、不改运行状态（配置冻结）；
 //   2) Start 之前调用 Set* 是合法装配顺序、不告警。
 // Builder 的固定装配序列发生在 Build（Start 之前）且每个 setter 只调用一次，无法表达
 // "运行期再次调用 setter"的兼容行为；因此保留旧 setter 路径（签名/行为未变），并局部
@@ -288,7 +288,7 @@ TEST(ReplicaNoSetterAfterStartTest, RuntimeSettersWarnWithoutChangingRunningStat
     Stage("set cluster ports done");
   });
 
-  // 每个 setter 各一条 setter_after_start 告警（C15-8：运行期 setter 只告警、不改行为）。
+  // 每个 setter 各一条 setter_after_start 告警（运行期 setter 只告警、不改行为）。
   EXPECT_EQ(capture.Count("setter_after_start"), std::size_t{4}) << capture.Text();
   EXPECT_GE(capture.Count("op=SetStateMachine"), std::size_t{1}) << capture.Text();
   EXPECT_GE(capture.Count("op=SetTransport"), std::size_t{1}) << capture.Text();

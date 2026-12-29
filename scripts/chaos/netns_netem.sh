@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
 #
-# netns_netem.sh — kernel-level network fault backend for the week-3 chaos lab.
+# netns_netem.sh — chaos 实验的内核级网络故障注入后端。
 #
-# Creates three network namespaces (one per Raft node) connected through a Linux
-# bridge with veth pairs, and injects faults with the kernel `tc` netem qdisc:
+# 创建三个网络命名空间（每个 Raft 节点一个），通过 Linux 网桥与 veth 对互联，
+# 并使用内核 `tc` netem qdisc 注入故障：
 #
 #   host (10.10.0.254/24 on bridge b<tag>)
-#     +-- v<tag>h0 --- b<tag> --- v<tag>h1 --- ...      (host side veths)
+#     +-- v<tag>h0 --- b<tag> --- v<tag>h1 --- ...      （宿主机侧 veth）
 #   ns c<tag>n0: v<tag>n0 10.10.0.1/24
 #   ns c<tag>n1: v<tag>n1 10.10.0.2/24
 #   ns c<tag>n2: v<tag>n2 10.10.0.3/24
 #
-# Faults:
-#   * `netem <tag> all <spec>` replaces the root qdisc of every node's
-#     namespace-side veth with `netem <spec>` (e.g. `delay 100ms 20ms` or
-#     `delay 10ms loss 5% reorder 10% duplicate 1%`).  This is egress from the
-#     node, so it applies to every packet a node sends (inter-node Raft traffic
-#     as well as replies to the host client).
-#   * `partition <tag> <node>` isolates one node from the other two nodes only,
-#     leaving host<->node management traffic (client, metrics, raftctl) intact.
-#     On the node's namespace-side veth a prio qdisc sends packets whose
-#     destination is one of the other two node IPs to a `netem loss 100%` band
-#     (u32 filter, `match ip dst`).  On the host-side veth of the same node a
-#     second prio qdisc sends packets whose source is one of the other two node
-#     IPs to `netem loss 100%` (u32 filter, `match ip src`).  Everything else
-#     (default prio band) is untouched.  `heal <tag> <node>` deletes both roots.
-#   * iptables/nft are not required (and are not installed on this WSL image).
+# 故障类型：
+#   * `netem <tag> all <spec>` 将每个节点命名空间侧 veth 的根 qdisc 替换为
+#     `netem <spec>`（例如 `delay 100ms 20ms` 或
+#     `delay 10ms loss 5% reorder 10% duplicate 1%`）。这是节点发出的出向流量，
+#     因此作用于节点发送的每一个包（包括节点间 Raft 流量
+#     以及对宿主机客户端的应答）。
+#   * `partition <tag> <node>` 仅将某个节点与另外两个节点隔离，
+#     保持宿主机<->节点的管理流量（客户端、metrics、raftctl）不受影响。
+#     在节点命名空间侧 veth 上，prio qdisc 将目的地址为另外两个节点 IP 的包
+#     送入 `netem loss 100%` 的 band（u32 过滤器，`match ip dst`）。
+#     在同一节点的宿主机侧 veth 上，第二个 prio qdisc 将源地址为另外两个节点 IP
+#     的包送入 `netem loss 100%` 的 band（u32 过滤器，`match ip src`）。
+#     其余流量（默认 prio band）不受影响。
+#     `heal <tag> <node>` 会删除这两个根 qdisc。
+#   * 不依赖 iptables/nft（本 WSL 镜像也未安装）。
 #
-# Naming: <tag> is 1-8 lowercase alphanumerics.  Interface names are <= 12 chars
-# (IFNAMSIZ limit 15).  Only one lab with a given tag/base subnet may exist.
+# 命名：<tag> 为 1-8 位小写字母或数字。接口名长度 <= 12 个字符
+# （IFNAMSIZ 上限为 15）。同一 tag/base 子网只能存在一个实验环境。
 #
 # Usage:
 #   netns_netem.sh describe <tag> [octet]
@@ -42,11 +42,11 @@
 #   netns_netem.sh dump <tag> [octet]
 #   netns_netem.sh selftest <tag> [octet]
 #
-# Exit codes: 0 ok, 1 operation failed, 2 usage error, 3 SKIP (environment does
-# not allow netns/tc netem: missing root/CAP_NET_ADMIN/ip/tc/kernel support).
+# 退出码：0 成功，1 操作失败，2 用法错误，3 SKIP（环境不支持
+# netns/tc netem：缺少 root/CAP_NET_ADMIN/ip/tc 或内核支持）。
 #
-# This script is called by scripts/chaos/run_chaos.py --network netns and can be
-# used standalone for feasibility checks (`probe`) and a quick `selftest`.
+# 本脚本由 scripts/chaos/run_chaos.py --network netns 调用，也可单独用于
+# 可行性检查（`probe`）和快速 `selftest`。
 #
 set -uo pipefail
 
@@ -85,7 +85,7 @@ valid_node() {
   [[ "${1:-}" =~ ^[0-2]$ ]] || { err "invalid node '$1' (need 0, 1 or 2)"; exit 2; }
 }
 
-# ---- deterministic naming (mirrored in run_chaos.py's describe parsing) ----------
+# ---- 确定性命名（与 run_chaos.py 解析 describe 输出的逻辑保持一致） ----------
 ns_name() { printf 'c%sn%s' "$TAG" "$1"; }
 ns_veth() { printf 'v%sn%s' "$TAG" "$1"; }
 host_veth() { printf 'v%sh%s' "$TAG" "$1"; }
@@ -93,7 +93,7 @@ br_name() { printf 'b%s' "$TAG"; }
 node_ip() { printf '%s.0.%s' "$BASE" "$(( $1 + 1 ))"; }
 host_ip() { printf '%s.0.254' "$BASE"; }
 
-# ---- describe -------------------------------------------------------------------
+# ---- describe（描述拓扑） ---------------------------------------------------------
 cmd_describe() {
   TAG="${1:-}"
   OCTET="${2:-$DEFAULT_OCTET}"
@@ -111,12 +111,12 @@ cmd_describe() {
   printf ']}\n'
 }
 
-# ---- probe ----------------------------------------------------------------------
+# ---- probe（环境探测） -----------------------------------------------------------
 cmd_probe() {
   need_root
   need_tools
   local pt="p$$"
-  # Keep probe names short and independent of any run tag.
+  # 探测用名称保持简短，且不依赖任何运行 tag。
   local pns="c${pt}n0"
   local pv="v${pt}n0" ph="v${pt}h0" pv2="v${pt}n1" ph2="v${pt}h1" pbr="b${pt}"
 
@@ -130,7 +130,7 @@ cmd_probe() {
     skip "ip netns exec failed (network namespace unusable)"
   fi
 
-  # veth + bridge creation (the topology setup needs both)
+  # 创建 veth + 网桥（拓扑搭建两者都需要）
   if ! "$IP_BIN" link add "$pv" type veth peer name "$ph" 2>/dev/null; then
     "$IP_BIN" netns del "$pns" 2>/dev/null
     skip "veth pair creation not supported"
@@ -141,7 +141,7 @@ cmd_probe() {
     skip "bridge creation not supported"
   fi
 
-  # tc netem on a veth (does not disturb host loopback/ethernet)
+  # 在 veth 上测试 tc netem（不影响宿主机的 loopback/以太网）
   local netem_ok=1 filter_ok=1
   if ! "$TC_BIN" qdisc replace dev "$ph" root netem delay 1ms 2>/dev/null ||
      ! "$TC_BIN" qdisc show dev "$ph" 2>/dev/null | grep -q 'qdisc netem'; then
@@ -158,7 +158,7 @@ cmd_probe() {
     fi
   fi
 
-  # cleanup probe resources (ignore errors)
+  # 清理探测资源（忽略错误）
   "$TC_BIN" qdisc del dev "$ph" root 2>/dev/null
   "$IP_BIN" link del "$pbr" 2>/dev/null
   "$IP_BIN" link del "$pv" 2>/dev/null
@@ -173,7 +173,7 @@ cmd_probe() {
   return 0
 }
 
-# ---- teardown -------------------------------------------------------------------
+# ---- teardown（拆除实验环境） -----------------------------------------------------
 cmd_teardown() {
   TAG="${1:-}"
   valid_tag "$TAG"
@@ -193,7 +193,7 @@ cmd_teardown() {
   return 0
 }
 
-# ---- setup ----------------------------------------------------------------------
+# ---- setup（搭建实验环境） --------------------------------------------------------
 cmd_setup() {
   TAG="${1:-}"
   OCTET="${2:-$DEFAULT_OCTET}"
@@ -205,7 +205,7 @@ cmd_setup() {
   local br hip i ns nv hv ip
   br="$(br_name)"; hip="$(host_ip)"
 
-  # Refuse to clobber an existing lab with the same names or route/subnet.
+  # 拒绝覆盖同名的已有实验环境，或与其路由/子网冲突。
   for i in 0 1 2; do
     if "$IP_BIN" netns list 2>/dev/null | awk '{print $1}' | grep -qx "$(ns_name "$i")"; then
       die "netns $(ns_name "$i") already exists; run 'netns_netem.sh teardown $TAG' first"
@@ -218,7 +218,7 @@ cmd_setup() {
     die "a route for $BASE.0.0/24 already exists; use another octet or clean up first"
   fi
 
-  # Roll back any partial setup on failure.
+  # 失败时回滚任何部分完成的设置。
   setup_fail() {
     err "setup failed: $*"
     cmd_teardown "$TAG" >/dev/null 2>&1 || true
@@ -240,18 +240,18 @@ cmd_setup() {
     "$IP_BIN" netns exec "$ns" "$IP_BIN" addr add "$ip/24" dev "$nv" 2>/dev/null ||
       setup_fail "addr $ip/24 on $nv in $ns failed"
     "$IP_BIN" netns exec "$ns" "$IP_BIN" link set "$nv" up 2>/dev/null || setup_fail "up $nv in $ns failed"
-    # Verify the namespace has a route to the host bridge address.
+    # 确认命名空间内存在通往宿主机网桥地址的路由。
     "$IP_BIN" netns exec "$ns" "$IP_BIN" route get "$hip" >/dev/null 2>&1 ||
       setup_fail "no route from $ns to host $hip"
   done
 
-  # Verify host-side reachability at the routing layer (no packets sent).
+  # 在路由层验证宿主机侧可达性（不发送数据包）。
   "$IP_BIN" route get "$(node_ip 0)" >/dev/null 2>&1 || setup_fail "host has no route to $(node_ip 0)"
   log "setup: tag=$TAG base=$BASE.0.0/24 bridge=$br host=$hip node_ips=$(node_ip 0),$(node_ip 1),$(node_ip 2) ok"
   return 0
 }
 
-# ---- netem on node egress -------------------------------------------------------
+# ---- 节点出向流量上的 netem -------------------------------------------------------
 cmd_netem() {
   TAG="${1:-}"
   local nodes="${2:-}"
@@ -274,7 +274,7 @@ cmd_netem() {
   return 0
 }
 
-# ---- clear node egress qdisc ----------------------------------------------------
+# ---- 清除节点出向 qdisc -----------------------------------------------------------
 cmd_clear() {
   TAG="${1:-}"
   local nodes="${2:-all}"
@@ -294,7 +294,7 @@ cmd_clear() {
   return 0
 }
 
-# ---- partition one node from the other two (host path preserved) ----------------
+# ---- 将单个节点与另外两个节点隔离（保留宿主路径） --------------------------------
 cmd_partition() {
   TAG="${1:-}"
   local target="${2:-}"
@@ -308,7 +308,7 @@ cmd_partition() {
   local i
   for i in 0 1 2; do [ "$i" -ne "$target" ] && peers+=("$(node_ip "$i")"); done
 
-  # Namespace-side egress: packets from the isolated node to the other nodes.
+  # 命名空间侧出向：从被隔离节点发往另外两个节点的包。
   "$IP_BIN" netns exec "$ns" "$TC_BIN" qdisc del dev "$nv" root 2>/dev/null || true
   "$IP_BIN" netns exec "$ns" "$TC_BIN" qdisc add dev "$nv" root handle 1: prio bands 4 \
     priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2>/dev/null ||
@@ -322,7 +322,7 @@ cmd_partition() {
     printf 'partition: node=%s side=ns dev=%s match=ip dst %s/32 action=netem loss 100%%\n' "$target" "$nv" "$p"
   done
 
-  # Host-side egress towards the isolated node: packets from the other nodes.
+  # 宿主机侧发往被隔离节点的出向：来自另外两个节点的包。
   "$TC_BIN" qdisc del dev "$hv" root 2>/dev/null || true
   "$TC_BIN" qdisc add dev "$hv" root handle 1: prio bands 4 \
     priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2>/dev/null ||
@@ -336,7 +336,7 @@ cmd_partition() {
     printf 'partition: node=%s side=host dev=%s match=ip src %s/32 action=netem loss 100%%\n' "$target" "$hv" "$p"
   done
 
-  # Verify the rules are really installed.
+  # 验证规则确实已安装。
   "$IP_BIN" netns exec "$ns" "$TC_BIN" qdisc show dev "$nv" 2>/dev/null | grep -q 'qdisc netem' &&
     "$IP_BIN" netns exec "$ns" "$TC_BIN" qdisc show dev "$nv" 2>/dev/null | grep -q 'loss 100%' ||
     die "partition: verification failed: netem loss 100% not present on $nv"
@@ -351,7 +351,7 @@ cmd_partition() {
   return 0
 }
 
-# ---- heal a partition (removes both roots for that node) -------------------------
+# ---- 解除隔离（移除该节点的两个根 qdisc） -----------------------------------------
 cmd_heal() {
   TAG="${1:-}"
   local target="${2:-}"
@@ -368,7 +368,7 @@ cmd_heal() {
   return 0
 }
 
-# ---- JSON dump of qdisc/filter config and tc counters ----------------------------
+# ---- 导出 qdisc/filter 配置与 tc 计数器的 JSON ------------------------------------
 cmd_dump() {
   TAG="${1:-}"
   OCTET="${2:-$DEFAULT_OCTET}"
@@ -399,7 +399,7 @@ cmd_dump() {
   return 0
 }
 
-# ---- selftest: standalone end-to-end sanity of the netns + tc backend ------------
+# ---- selftest：netns + tc 后端独立的端到端自检 ------------------------------------
 cmd_selftest() {
   TAG="${1:-}"
   OCTET="${2:-$DEFAULT_OCTET}"
@@ -468,7 +468,7 @@ for n in d["nodes"]:
   return 1
 }
 
-# ---- dispatch -------------------------------------------------------------------
+# ---- 命令分发 ---------------------------------------------------------------------
 [ "$#" -ge 1 ] || { usage >&2; exit 2; }
 cmd="$1"; shift
 case "$cmd" in

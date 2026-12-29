@@ -4,7 +4,7 @@
 //
 // snapshot_test.cpp
 //
-// P0-5（最小快照）：落后的副本不再逐条重放，而是一次 InstallSnapshot 把
+// 最小快照：落后的副本不再逐条重放，而是一次 InstallSnapshot 把
 // 已提交前缀整体装进去；装完之后继续走增量 AppendEntries。
 //
 //===----------------------------------------------------------------------===//
@@ -20,14 +20,14 @@
 #include "replication/snapshot_file.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_file.h"
-// P4b：ReplicaServer 装配统一走 ReplicaBuilder（test/support/replica_test_env.h）。
+// ReplicaServer 装配统一走 ReplicaBuilder（test/support/replica_test_env.h）。
 #include "../support/replica_test_env.h"
 
-// P4b 保留的局部 pragma（无法迁移的部分）：
+// 局部 pragma 豁免范围：
 //   - 本文件同时是 legacy 进程内 Raft harness `ReplicatedWal` 的回归测试；该类已标
 //     [[deprecated]]（仅测试/演示使用，生产 target 不链接），验证的是进程内同步复制
-//     语义，无法迁移到 ReplicaServer 的 socket 语义；
-//   - ReplicaServer 的 20 个配置 setter 在本文件迁移后已不再使用。
+//     语义，不覆盖 ReplicaServer 的 socket 语义；
+//   - ReplicaServer 的 20 个配置 setter 在本文件中不使用。
 // 因此只在本 TU 内局部关闭 deprecation 警告并注明。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
@@ -70,7 +70,7 @@ TEST(SnapshotTest, InstallSnapshotRestoresFreshFollower) {
     const int port = PickFreePort(19301 + i * 20);
     ASSERT_GT(port, 0);
     ports.push_back(port);
-    // P4b：ReplicaTestEnv 装配；这些节点只被动接收 AppendEntries（旧代码也只构造后 Start）。
+    // ReplicaTestEnv 装配；这些节点只被动接收 AppendEntries。
     auto env = std::make_unique<ReplicaTestEnv>(i, port);
     env->WithPeerNormalization(false);
     ASSERT_TRUE(env->Build()) << env->Error();
@@ -103,7 +103,7 @@ TEST(SnapshotTest, InstallSnapshotRestoresFreshFollower) {
   ASSERT_TRUE(file.Open(&error)) << error;
 
   {
-    // P4b：ReplicaTestEnv 装配（默认 WithRecovery(true) 在 Build 内 RecoverFromWal）。
+    // ReplicaTestEnv 装配（默认 WithRecovery(true) 在 Build 内 RecoverFromWal）。
     // 该节点只被动接收 InstallSnapshot / AppendEntries，保持旧语义（不配置 peers）。
     ReplicaTestEnv fresh_env{2, fresh_port};
     fresh_env.WithStorageEngine(&file).WithSnapshotFile(&snapshot_file).WithPeerNormalization(false);
@@ -154,7 +154,7 @@ TEST(SnapshotTest, InstallSnapshotRestoresFreshFollower) {
   WalFile reopened{wal_path};
   ASSERT_TRUE(reopened.Open(&error)) << error;
   SnapshotFile reopened_snapshot{snapshot_path};
-  // P4b：ReplicaTestEnv 装配，Build 内 RecoverFromWal（旧代码手工调用）。
+  // ReplicaTestEnv 装配，Build 内 RecoverFromWal。
   ReplicaTestEnv restarted_env{2, fresh_port};
   restarted_env.WithStorageEngine(&reopened).WithSnapshotFile(&reopened_snapshot).WithPeerNormalization(false);
   ASSERT_TRUE(restarted_env.Build()) << restarted_env.Error();

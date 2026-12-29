@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command orchestrator for the six-act e-commerce showcase (Step 7).
+"""One-command orchestrator for the six-act e-commerce showcase (Acts 1–6).
 
 Python 3 standard library only.  Runs the six independent showcase scripts in
 order, each as its own child process (``sys.executable``):
@@ -55,7 +55,7 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # never create scripts/demo/__pycache__
+sys.dont_write_bytecode = True  # 绝不创建 scripts/demo/__pycache__
 
 SCRIPT_PATH = Path(__file__).resolve()
 ROOT = SCRIPT_PATH.parents[2]
@@ -154,12 +154,12 @@ def _load_smoke_module():
 
 try:
     s = _load_smoke_module()
-except Exception as exc:  # pragma: no cover - only if the helper file is missing/broken
+except Exception as exc:  # pragma: no cover - 仅在辅助文件缺失/损坏时触发
     s = None
     _SMOKE_IMPORT_ERROR = exc
 
 
-# ── Small utilities ─────────────────────────────────────────────────────────
+# ── 小型辅助函数 ────────────────────────────────────────────────────────────
 def now_iso():
     return datetime.now().astimezone().isoformat(timespec="milliseconds")
 
@@ -243,7 +243,7 @@ def parse_last_json_object(stdout_text):
     return None, None
 
 
-# ── Child command construction ──────────────────────────────────────────────
+# ── 子进程命令构造 ──────────────────────────────────────────────────────────
 def build_act_command(act, opts, ci):
     script = DEMO_DIR / act["script"]
     cmd = [sys.executable, str(script)]
@@ -261,7 +261,7 @@ def build_act_command(act, opts, ci):
         cmd += ["--seed", str(opts["seed"]), "--out-root", out_root, "--timeout", f"{timeout:g}"]
         cmd += keep + ci_flag
     elif act["id"] == "pitr":
-        # PITR is pinned to the verified smoke ledger seed and to --timeout 60 (documented Step 8 runs).
+        # PITR 固定使用已验证的 smoke ledger 种子和 --timeout 60（文档中 Act 4 的运行配置）。
         cmd += ["--seed", str(PITR_SEED), "--profile", "smoke", "--out-root", out_root, "--timeout", f"{PITR_TIMEOUT:g}"]
         cmd += keep + ci_flag
     elif act["id"] == "ingress":
@@ -273,7 +273,7 @@ def build_act_command(act, opts, ci):
     elif act["id"] == "http":
         cmd += ["--out-root", out_root]
         cmd += ci_flag
-    else:  # pragma: no cover - defensive
+    else:  # pragma: no cover - 防御性处理
         raise ValueError(f"unknown act {act['id']!r}")
     return cmd
 
@@ -291,7 +291,7 @@ def act_wall_timeout(act_id, workload_timeout):
     }[act_id]
 
 
-# ── Child process plumbing ──────────────────────────────────────────────────
+# ── 子进程管道管理 ──────────────────────────────────────────────────────────
 class StreamPump(threading.Thread):
     """Copy one child pipe to its raw log file and optionally echo it line by line."""
 
@@ -331,7 +331,7 @@ def signal_group(proc, sig):
     try:
         if os.name == "posix":
             os.killpg(proc.pid, sig)
-        else:  # pragma: no cover - the showcase scripts target Linux/WSL2
+        else:  # pragma: no cover - showcase 脚本面向 Linux/WSL2
             proc.send_signal(sig)
     except (ProcessLookupError, PermissionError, OSError):
         pass
@@ -414,7 +414,23 @@ def _int_or_none(value):
 
 
 def extract_checks(act_id, parsed, child_run_dir):
-    """Normalize each script's native checks reporting into {passed,total,detail,source}."""
+    """Normalize one act's native checks reporting into {passed, total, detail, source}.
+
+    Source priority is act-specific:
+      * live / pitr / http: prefer counters already in parsed stdout JSON; fall back
+        to the act's summary JSON when those counters are missing.
+      * scale / fault / ingress: prefer the act's summary JSON when it has the
+        expected structure; otherwise fall back to parsed stdout JSON.
+
+    Counts come from each child script's own accounting. scale sums per-tier
+    counters plus top-level counters when present (the parsed-JSON fallback sums
+    tiers only); ingress sums per-run counters plus top-level counters; fault uses
+    summary totals (or the parsed final-attempt + top-level counters). aggregate()
+    adds these per-act totals across acts without cross-act, cross-tier or
+    cross-run de-duplication. Thus the six-act aggregate (785 in the current
+    baseline) is an aggregate orchestration-check count, not 785 distinct unit
+    tests. If no source yields integer counters, this returns None.
+    """
     base = None
     if isinstance(child_run_dir, str):
         base = Path(child_run_dir)
@@ -585,7 +601,7 @@ def act_extra_summary(act_id, parsed):
     return facts
 
 
-# ── One act ─────────────────────────────────────────────────────────────────
+# ── 单个 act 的执行 ─────────────────────────────────────────────────────────
 def run_one_act(order, act, opts, run_dir, ci, echo_lock):
     act_dir = run_dir / f"{order:02d}_{act['id']}"
     act_dir.mkdir(parents=True, exist_ok=True)
@@ -602,7 +618,7 @@ def run_one_act(order, act, opts, run_dir, ci, echo_lock):
         "command": cmd,
         "command_line": shlex.join(cmd),
         "dir": str(act_dir),
-        # --ci captures both streams into per-act logs; --pace inherits the terminal and writes none.
+        # --ci 将两个输出流写入各 act 的日志；--pace 继承终端且不写日志。
         "stdout_log": str(stdout_log) if ci else None,
         "stderr_log": str(stderr_log) if ci else None,
         "parsed_json": None,
@@ -642,9 +658,9 @@ def run_one_act(order, act, opts, run_dir, ci, echo_lock):
             for pump in pumps:
                 pump.start()
         else:
-            # --pace: children inherit the interactive terminal directly so terminal-aware
-            # children (the live dashboard) see a real TTY on stdout. No PIPE capture, no pump
-            # threads and no per-act stdout.log/stderr.log in this mode.
+            # --pace：子进程直接继承交互式终端，以便感知终端的子进程
+            # （如实时仪表盘）在 stdout 上看到真正的 TTY。此模式不捕获 PIPE，
+            # 不使用转发线程，也不为每个 act 写 stdout.log/stderr.log。
             proc = subprocess.Popen(
                 cmd,
                 cwd=str(ROOT),
@@ -681,8 +697,8 @@ def run_one_act(order, act, opts, run_dir, ci, echo_lock):
         for pump in pumps:
             pump.join(timeout=15.0)
         result["duration_ms"] = round((time.monotonic() - started_mono) * 1000, 2)
-        # In case the process exited before pumps were created / joined, make sure CI logs exist.
-        # --pace inherits the terminal instead and intentionally writes no child logs.
+        # 若进程在转发线程创建/join 之前就已退出，确保 CI 日志文件仍然存在。
+        # --pace 则继承终端，有意不写子进程日志。
         if ci:
             for path in (stdout_log, stderr_log):
                 if not path.exists():
@@ -690,7 +706,7 @@ def run_one_act(order, act, opts, run_dir, ci, echo_lock):
                         write_text(path, "")
                     except Exception:
                         pass
-    # Ensure log handles are fully flushed before reading.
+    # 读取前确保日志句柄已完全刷新。
     stdout_text = stdout_log.read_text(encoding="utf-8", errors="replace") if stdout_log.exists() else ""
     stderr_text = stderr_log.read_text(encoding="utf-8", errors="replace") if stderr_log.exists() else ""
     after_dirs = discover_run_dirs(opts["out_root"])
@@ -741,8 +757,8 @@ def run_one_act(order, act, opts, run_dir, ci, echo_lock):
         else:
             result["status"] = "PASS"
     else:
-        # Human mode: no JSON contract.  Prefer the child's JSON if it happens to be present;
-        # otherwise exit code is authoritative.
+        # 人类可读模式：没有 JSON 约定。若子进程恰好输出了 JSON 则优先采用；
+        # 否则以退出码为准。
         parsed, _ = parse_last_json_object(stdout_text)
         result["explicit_pass"] = explicit_pass(parsed)
         if parsed is not None:
@@ -766,7 +782,7 @@ def run_one_act(order, act, opts, run_dir, ci, echo_lock):
     return result
 
 
-# ── Master summaries ────────────────────────────────────────────────────────
+# ── 汇总摘要 ────────────────────────────────────────────────────────────────
 def skipped_act_record(order, act):
     return {
         "order": order,
@@ -981,7 +997,7 @@ def print_human_summary(summary):
         print(f"fatal: {summary.get('fatal_error')}")
 
 
-# ── CLI / main ──────────────────────────────────────────────────────────────
+# ── CLI / 主入口 ────────────────────────────────────────────────────────────
 def build_parser():
     parser = argparse.ArgumentParser(
         description=(
@@ -1095,7 +1111,7 @@ def main(argv=None):
             return 2
     ci = mode == "ci"
 
-    # Fail early with a clear message if any requested act's script is missing.
+    # 若任一请求的 act 缺少脚本，尽早以明确信息失败。
     missing = [act["script"] for act in ACTS if act["id"] in requested_ids and not (DEMO_DIR / act["script"]).is_file()]
     if missing:
         print(f"showcase_ecommerce: missing act script(s): {', '.join(missing)}", file=sys.stderr)
@@ -1209,7 +1225,7 @@ def main(argv=None):
                     proceed = False
                 if not proceed:
                     if not interrupted:
-                        interrupted = True  # user chose to quit: remaining acts are SKIPPED and overall FAIL
+                        interrupted = True  # 用户选择退出：其余 act 记为 SKIPPED，总体为 FAIL
                     emit_ci(f"[all] [{order}/{total}] {act_id} skipped (session ended before this act)")
                     log(f"[all] [{order}/{total}] {act_id} SKIPPED")
                     for extra_order, extra_id in enumerate(requested_ids[order - 1 :], start=order):
@@ -1244,7 +1260,7 @@ def main(argv=None):
                 break
     except KeyboardInterrupt:
         interrupted = True
-        # The signal arrived outside a child run (e.g. between acts); mark the rest as skipped.
+        # 信号在子进程运行之外到达（如 act 之间）；将其余 act 记为跳过。
         done = len(results)
         for extra_order, extra_id in enumerate(requested_ids[done:], start=done + 1):
             results.append(skipped_act_record(extra_order, ACTS_BY_ID[extra_id]))
@@ -1254,7 +1270,7 @@ def main(argv=None):
         summary["traceback"] = traceback.format_exc()
         emit_ci(f"[all] fatal error: {summary['fatal_error']}")
     finally:
-        # Any requested act without a result is recorded as skipped.
+        # 任何尚无结果的已请求 act 都记为跳过。
         while len(results) < len(requested_ids):
             order = len(results) + 1
             results.append(skipped_act_record(order, ACTS_BY_ID[requested_ids[order - 1]]))

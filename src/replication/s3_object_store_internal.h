@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/s3_object_store_internal.h
 //
-// P3：可选 S3 ObjectStore Adapter 的内部共享层（实现细节，不属于 61 条兼容 API）。
+// 可选 S3 ObjectStore Adapter 的内部共享层（实现细节，不属于公开兼容 API）。
 //
 // 这里放两个后端（aws-sdk-cpp / libcurl）共用的：
 //   - 环境变量配置解析与校验（`S3Config`）；
@@ -173,7 +173,7 @@ auto DefaultSharedCredentialsPath() -> std::string;
 /** 默认共享配置（config）文件路径（`$AWS_CONFIG_FILE` 优先；否则 ~/.aws/config）。 */
 auto DefaultAwsConfigPath() -> std::string;
 
-// ───────────────────────────── 后端工厂（P3） ─────────────────────────────
+// ────────────────────────────── 后端工厂 ──────────────────────────────
 
 /**
  * 构造真实后端对象（由 `s3_object_store.cpp` 按编译期宏二选一调用）。

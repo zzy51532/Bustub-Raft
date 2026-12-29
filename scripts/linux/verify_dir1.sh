@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 #
-# 方向一 P0-5（docs/整合/37 §2 P0-5）：`verify_dir1.sh` 静态门禁。
+# `verify_dir1.sh` 静态门禁。
 #
 # 只读、秒级（不构建、不启动进程）。检查项（每组一个 PASS/FAIL，失败打印明细）：
-#   S1 P0 交付/证据文件存在：P0-5 的可执行/源码文件 + docs/整合/37 + P0-1/P0-3、P0-2 的证据；
-#   S2 28+M6 崩溃点登记：crash_points_test.cpp 的 kPointStatus 表恰好 28 行、编号唯一、
-#      P/F/S/I/A 五类计数 = 6/6/5/7/4、等价覆盖 3 个（P-4/P-5/F-5）、doc34 逐类行数够、
-#      crash_points_test 用例 >= 28；M5 追加 membership_crash_points_test.cpp 的
-#      kMembershipPointStatus 表恰好 6 行（M-1..M-6 唯一）、doc34 M 类 >= 6 行；
+#   1) 交付/证据文件存在：恢复相关的可执行/源码文件与验收证据文件；
+#   2) 28+6 崩溃点登记：crash_points_test.cpp 的 kPointStatus 表恰好 28 行、编号唯一、
+#      P/F/S/I/A 五类计数 = 6/6/5/7/4、等价覆盖 3 个（P-4/P-5/F-5）、逐类登记行数够、
+#      crash_points_test 用例 >= 28；membership_crash_points_test.cpp 的
+#      kMembershipPointStatus 表恰好 6 行（M-1..M-6 唯一）、M 类 >= 6 行；
 #      CI TARGETS 含崩溃矩阵 8 个 target（新增 membership_crash_points_test）；
-#   S3 61 兼容 API 不变：ReplicaServer 公有声明 65 条 / 兼容 API 61 条，逐字等于
+#   3) 兼容 API 不变：ReplicaServer 公有声明中的兼容 API，逐字等于
 #      artifacts/ci/t16_s6/public_api_61.txt（忽略 [[deprecated]] 属性）；
-#   S4 disk 25 字节格式不变：artifacts/ci/p5_s1_baseline/disk_format.sha256 的 25 个
+#   4) disk 25 字节格式不变：artifacts/ci/p5_s1_baseline/disk_format.sha256 的 25 个
 #      WAL/Snapshot/HardState/SqlCommand/SQP5 文件 sha256 逐字节不变；
-#   S5 wire 常量不变：kMagic=0x314C5242、帧头 kProtocolVersion=3、帧头写入单处且顺序
+#   5) wire 常量不变：kMagic=0x314C5242、帧头 kProtocolVersion=3、帧头写入单处且顺序
 #      不变、version.h 的 kReplicationVersion=0.4.0 与 kProtocolVersion=4；
-#   S6 /readyz 统一：两个入口（ReplicaBuilder owned-runtime 与 tools/replicationd）都
+#   6) /readyz 统一：两个入口（ReplicaBuilder owned-runtime 与 tools/replicationd）都
 #      调用同一个 InstallReadinessRoute；判定输入含 进程存活/未 FENCE/Raft 已启动/有 leader
 #      四项；旧的手写 /readyz 路由已全部移除；replica_app_test 含正常/FENCE/未选主用例；
-#   S7 CI 接线：ci.sh TARGETS 含 recovery_e2e_test 及 readyz/恢复相关 target；
-#      ci.sh 接入本脚本（`dir1 static gate` 阶段）、崩溃矩阵门禁、P6 静态门禁；
+#   7) CI 接线：ci.sh TARGETS 含 recovery_e2e_test 及 readyz/恢复相关 target；
+#      ci.sh 接入本脚本（`dir1 static gate` 阶段）、崩溃矩阵门禁、对象存储/归档静态门禁；
 #      单测阶段前构建 `bustub-pitr` 并通过 BUSTUB_PITR_BIN 供 recovery_e2e_test 的 PITR
 #      进程级子用例使用。
 #
@@ -31,7 +31,6 @@
 # 退出码：0 = 全 PASS；1 = 有 FAIL；2 = 参数错误。
 #
 # 说明：本脚本不写任何文件；它只读取工作区（含 artifacts 基线）并做文本/哈希比较。
-# 回滚：删除本文件 + 还原 ci.sh（备份见 %TEMP%\p0_verify_backup\scripts\linux\ci.sh）。
 #
 set -uo pipefail
 
@@ -54,7 +53,7 @@ fail() {
   printf '[dir1] FAIL  %s\n' "$*"
 }
 
-# ───────────────────────────── S1 P0 文件存在 ─────────────────────────────
+# ───────────────────────────── 交付/证据文件存在 ─────────────────────────────
 
 p0_files=(
   "docs/整合/37_未完成项优先级与执行计划.md"
@@ -80,7 +79,7 @@ static_gate_p0_files() {
   fi
 }
 
-# ───────────────────────────── S2 28 崩溃点登记 ─────────────────────────────
+# ───────────────────────────── 28 崩溃点登记 ─────────────────────────────
 
 static_gate_crash_points() {
   python3 - "$ROOT" <<'PY'
@@ -167,7 +166,7 @@ PY
   fi
 }
 
-# ───────────────────────────── S3 61 API + S4 disk 25 ─────────────────────────────
+# ───────────────────────────── 61 API + disk 25 ─────────────────────────────
 
 static_gate_invariants() {
   python3 - "$ROOT" <<'PY'
@@ -211,8 +210,8 @@ def parse_sha_file(path):
     return entries
 
 
-# ── S3：disk 25（Phase 5 冻结的 WAL / SnapshotStore / SnapshotFile / HardState /
-#         SqlCommand / SQP5 文件 sha256；P0-2/P7 的 rebaseline 已在基线文件头登记）──
+# ── disk 25（冻结的 WAL / SnapshotStore / SnapshotFile / HardState /
+#         SqlCommand / SQP5 文件 sha256；基线更新已在基线文件头登记）──
 disk_sha = root / "artifacts/ci/p5_s1_baseline/disk_format.sha256"
 if not disk_sha.is_file():
     report("S3a disk 25 基线 artifacts/ci/p5_s1_baseline/disk_format.sha256 存在", False)
@@ -222,7 +221,7 @@ else:
     report(f"S3b disk 25 字节格式不变（{len(disk_map)} 个文件 sha256）", len(disk_map) == 25 and not bad,
            f"bad={bad[:3]}" if bad else f"files={len(disk_map)}")
 
-# ── S4：61 兼容 API（ReplicaServer 公有声明 65 条 = 61 兼容 + ctor/dtor/copy-ctor/copy-assign）──
+# ── 兼容 API（ReplicaServer 公有声明中的兼容方法；其余为 ctor/dtor/copy-ctor/copy-assign）──
 api_base_path = root / "artifacts/ci/t16_s6/public_api_61.txt"
 transport_h = root / "src/include/replication/tcp_transport.h"
 
@@ -307,10 +306,10 @@ PY
   fi
 }
 
-# ───────────────────────────── S5 wire 常量 ─────────────────────────────
+# ───────────────────────────── wire 常量 ─────────────────────────────
 
 static_gate_wire() {
-  # P1-S2（49b §3.4）：wire 编解码已搬到 wire_codec.cpp；本组断言条件不变，只重指读取路径。
+  # wire 编解码已搬到 wire_codec.cpp；本组断言条件不变，只重指读取路径。
   local transport="src/replication/wire_codec.cpp"
   local version="src/include/replication/version.h"
   local baseline="artifacts/ci/p5_s1_baseline/wire_constants.txt"
@@ -343,7 +342,7 @@ static_gate_wire() {
   [[ "$ok" == "1" ]] && pass "S5 wire 常量不变（kMagic/kProtocolVersion=3/帧头单处+顺序/版本 0.4.0+4）"
 }
 
-# ───────────────────────────── S6 /readyz 统一 ─────────────────────────────
+# ───────────────────────────── /readyz 统一 ─────────────────────────────
 
 static_gate_readyz() {
   local ok=1
@@ -387,7 +386,7 @@ static_gate_readyz() {
   [[ "$ok" == "1" ]] && pass "S6 /readyz 统一（同一判定/两入口接线/旧判定已删/三种状态有测试）"
 }
 
-# ───────────────────────────── S7 CI 接线 ─────────────────────────────
+# ───────────────────────────── CI 接线 ─────────────────────────────
 
 static_gate_ci() {
   local ci="$ROOT/scripts/linux/ci.sh"

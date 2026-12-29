@@ -6,23 +6,23 @@
 //
 // Identification: test/replica/replica_app_test.cpp
 //
-// Phase 5 S4：ReplicaApp 生命周期契约测试（doc22 §5 / §8.1）。
+// ReplicaApp 生命周期契约测试。
 //
 // 覆盖：
 //   1. Build 后状态 READY、不 bind 端口、不启动线程（App 拥有复用同端口的两个实例）；
 //   2. Start 五步顺序的可观测结果：RUNNING + 自有 registry 在 Start 第 4 步注册且只注册一次；
 //   3. 二次 Start 拒绝（kRunning / kStopped / kFailed 都不允许）、Stop 幂等、Stop 后端口释放；
-//   4. Start 失败回滚：①端口占用（S1 失败）②HTTP 占用（S3 失败，逆序关掉已启动的 Raft/server）；
+//   4. Start 失败回滚：①端口占用（第 1 步失败）②HTTP 占用（第 3 步失败，逆序关掉已启动的 Raft/server）；
 //   5. 析构自动 Shutdown：运行中的 App 直接离开作用域不挂起（看门狗）、未 Start 的 App 不占端口；
 //   6. Run() 的前置条件：非 RUNNING / 非 SQL 状态机都返回 2；SQL 模式 one-shot 写语句返回 0
 //      并在 Stop 时 join txn monitor。
-//   7. S6（P7 P0-1）：WithStartRaft(false) 的被动副本（外部 leader + 只收 AppendEntries）
+//   7. WithStartRaft(false) 的被动副本（外部 leader + 只收 AppendEntries）
 //      Start 后不选举，保持 replicationd 无 --peers 时的历史语义。
 //
 // 测试边界：所有 App 都由 ReplicaBuilder 构造，依赖对象声明在 App 之前（借用生命周期约定）；
 // 每个用例用独立端口段，避免与既有 socket 测试互相抢端口。
 //
-// 平台差异（S7 补）：Windows 的 SO_REUSEADDR 允许两个监听 socket 重复 bind 同一地址（后 bind 者接管），
+// 平台差异：Windows 的 SO_REUSEADDR 允许两个监听 socket 重复 bind 同一地址（后 bind 者接管），
 // 因此"先用 ReplicaServer/HttpServer 占住端口、再让 App bind 失败"在 Windows 上不成立；_WIN32 分支改用
 // SO_EXCLUSIVEADDRUSE 的原生 socket 独占端口（ExclusivePortBlocker），失败语义与 Linux 等价。
 //
@@ -166,7 +166,7 @@ auto PathToFileUri(const std::string &path) -> std::string {
   return "file://" + generic;
 }
 
-/** 轮询等待（20ms 一次，有限时长）；P0-5 /readyz 用例用。 */
+/** 轮询等待（20ms 一次，有限时长）；/readyz 用例用。 */
 auto WaitUntil(const std::function<bool()> &predicate, int timeout_ms) -> bool {
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
   while (std::chrono::steady_clock::now() < deadline) {
@@ -257,7 +257,7 @@ auto HttpGet(int port, const std::string &path, int *status) -> std::string {
 }
 
 /**
- * P0-5：owned-runtime SQL 配置（WAL/快照/hard state 全部由 Builder 创建；
+ * owned-runtime SQL 配置（WAL/快照/hard state 全部由 Builder 创建；
  * `metrics_port > 0` 时由 App 启动 HTTP，其中 `/readyz` 走生产装配的统一判定）。
  */
 auto MakeOwnedSqlConfig(const std::string &root, int port, int metrics_port) -> replication::ReplicaConfig {
@@ -314,7 +314,7 @@ class HangWatchdog {
 
 #if defined(_WIN32)
 /**
- * Windows 专用端口独占占位器（S7 平台适配）。
+ * Windows 专用端口独占占位器（平台适配）。
  *
  * 平台语义差异：Linux 下监听 socket 设了 SO_REUSEADDR（tcp_transport.cpp / http_server.cpp），第二个
  * bind 同端口仍会 EADDRINUSE；Windows 的 SO_REUSEADDR 却允许两个 socket 重复 bind 同一地址（后 bind
@@ -406,7 +406,7 @@ auto CountSamples(const std::string &rendered, const std::string &name) -> int {
 
 /**
  * 依赖脚手架：状态机/WAL/transport 声明在 builder_ 之前，App 在测试函数里更晚声明 → 借用方
- * （App）先析构，满足 C15-6 / R-TH-07。
+ * （App）先析构，保证借用方先于被借用的依赖销毁。
  */
 class AppHarness {
  public:
@@ -434,7 +434,7 @@ class AppHarness {
 }  // namespace
 
 // ────────────────────────────────────────────────────────────────────────────
-// 1. Build：READY、无网络副作用、App 自建 registry（S4 所有权）
+// 1. Build：READY、无网络副作用、App 自建 registry 并持有所有权
 // ────────────────────────────────────────────────────────────────────────────
 
 TEST(ReplicaAppTest, BuildLeavesAppReadyWithoutStarting) {
@@ -454,7 +454,7 @@ TEST(ReplicaAppTest, BuildLeavesAppReadyWithoutStarting) {
   EXPECT_EQ(app->Server().Port(), port);
   EXPECT_EQ(app->Server().Id(), 0);
 
-  // S4 所有权：没有 WithMetrics 时 App 拥有 registry（Build 创建并移交），Start 前尚未注册。
+  // 所有权：没有 WithMetrics 时 App 拥有 registry（Build 创建并移交），Start 前尚未注册。
   EXPECT_NE(app->Metrics(), nullptr);
   EXPECT_EQ(app->Deps().metrics, app->Metrics());
   EXPECT_TRUE(app->Metrics()->Render().empty()) << "SetMetrics 必须在 Start 第 4 步才发生";
@@ -489,7 +489,7 @@ TEST(ReplicaAppTest, StartRunsAndRegistersOwnedMetricsExactlyOnce) {
   EXPECT_STREQ(app->StateName(), "RUNNING");
   EXPECT_TRUE(app->Running());
 
-  // S4：SetMetrics 在 Start 第 4 步（HTTP 之后）只调用一次；同一 metric 只能有一个样本行。
+  // SetMetrics 在 Start 第 4 步（HTTP 之后）只调用一次；同一 metric 只能有一个样本行。
   const auto rendered = app->Metrics()->Render();
   EXPECT_EQ(CountSamples(rendered, "raft_term"), 1) << rendered;
   EXPECT_EQ(CountSamples(rendered, "raft_commit_index"), 1) << rendered;
@@ -523,7 +523,7 @@ TEST(ReplicaAppTest, StopIsIdempotentReleasesServerAndBlocksRestart) {
   app->Stop();
   EXPECT_EQ(app->State(), ReplicaAppState::kStopped);
   EXPECT_FALSE(app->Running());
-  // Stop 顺序 T5：server 被 reset；registry 仍在（声明顺序保证 registry 晚于 server 析构）。
+  // Stop 第 5 步：server 被 reset；registry 仍在（声明顺序保证 registry 晚于 server 析构）。
   EXPECT_FALSE(app->HasServer());
   EXPECT_NE(app->Metrics(), nullptr);
 
@@ -546,7 +546,7 @@ TEST(ReplicaAppTest, StopIsIdempotentReleasesServerAndBlocksRestart) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// 4. Start 失败回滚：S1 端口占用（server.Start 失败）
+// 4. Start 失败回滚：第 1 步端口占用（server.Start 失败）
 // ────────────────────────────────────────────────────────────────────────────
 
 TEST(ReplicaAppTest, StartFailureOnBoundPortRollsBackToFailed) {
@@ -555,7 +555,7 @@ TEST(ReplicaAppTest, StartFailureOnBoundPortRollsBackToFailed) {
 
 #if defined(_WIN32)
   // Windows 的 SO_REUSEADDR 允许重复 bind（见 ExclusivePortBlocker 注释）：用独占 socket 占住端口，
-  // 让 S1 的 bind 真正失败，保持"端口占用 → 回滚到 kFailed"的用例语义。
+  // 让第 1 步的 bind 真正失败，保持"端口占用 → 回滚到 kFailed"的用例语义。
   ExclusivePortBlocker blocker(port);
   ASSERT_TRUE(blocker.Start()) << blocker.Error();
 #else
@@ -591,7 +591,7 @@ TEST(ReplicaAppTest, StartFailureOnBoundPortRollsBackToFailed) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// 5. Start 失败回滚：S3 HTTP 启动失败（逆序关闭已启动的 Raft/server）
+// 5. Start 失败回滚：第 3 步 HTTP 启动失败（逆序关闭已启动的 Raft/server）
 // ────────────────────────────────────────────────────────────────────────────
 
 TEST(ReplicaAppTest, HttpStartFailureRollsBackStartedServer) {
@@ -604,7 +604,7 @@ TEST(ReplicaAppTest, HttpStartFailureRollsBackStartedServer) {
   // 占住 metrics 端口，让 App 的 HttpServer::Start 失败。
 #if defined(_WIN32)
   // 同 StartFailureOnBoundPortRollsBackToFailed：Windows 的 SO_REUSEADDR 会让 HttpServer blocker 与应用侧
-  // 重复 bind 成功，这里用独占 socket 占住 metrics 端口，让 S3 的 HttpServer::Start 真正失败。
+  // 重复 bind 成功，这里用独占 socket 占住 metrics 端口，让第 3 步的 HttpServer::Start 真正失败。
   ExclusivePortBlocker blocker(metrics_port);
   ASSERT_TRUE(blocker.Start()) << blocker.Error();
 #else
@@ -630,7 +630,7 @@ TEST(ReplicaAppTest, HttpStartFailureRollsBackStartedServer) {
   EXPECT_EQ(app->State(), ReplicaAppState::kFailed);
   EXPECT_NE(error.find("http"), std::string::npos) << error;
 
-  // 关键证据：S1/S2 已启动的 server 必须被逆序回滚关闭 → 数据端口立刻可重新 bind。
+  // 关键证据：第 1/2 步已启动的 server 必须被逆序回滚关闭 → 数据端口立刻可重新 bind。
   {
     replication::ReplicaServer probe{0, port};
     EXPECT_TRUE(probe.Start()) << "HTTP 失败后 server（Raft/accept）没有被回滚关闭";
@@ -693,7 +693,7 @@ TEST(ReplicaAppTest, DestructorBeforeStartDoesNotBindPort) {
 }
 
 TEST(ReplicaAppTest, StartWithRaftDisabledKeepsPassiveReplica) {
-  // P7 P0-1 / S6：replicationd 无 --peers 时是"被动副本"（外部 BusTub leader 只发
+  // replicationd 无 --peers 时是"被动副本"（外部 BusTub leader 只发
   // AppendEntries）。配置会被规范化为单节点 {port}，若 App 无条件 StartRaft 就会自己
   // 选成 leader；WithStartRaft(false) 必须保持"不选举"的历史行为。
   const int port = PickFreePort(28670);
@@ -769,8 +769,8 @@ TEST(ReplicaAppTest, SqlAppStartsTxnMonitorAndRunsOneShot) {
   config.db_path = (std::filesystem::path(dir) / "node.db").string();
 
   // 依赖声明在 App 之前（借用生命周期）。单节点要选出 leader 并提交 leader no-op，
-  // 必须挂真实 WAL 并启动组提交线程：S3 Builder 只负责装配（B7-11），恢复入口
-  // （B7-13 RecoverFromWal）S4 仍由调用方在 Start() 前执行（与 main.cpp 次序一致）。
+  // 必须挂真实 WAL 并启动组提交线程：Builder 只负责装配，恢复入口
+  // （RecoverFromWal）仍由调用方在 Start() 前执行（与 main.cpp 次序一致）。
   replication::WalFile wal_file((std::filesystem::path(dir) / "wal.log").string());
   std::string error;
   ASSERT_TRUE(wal_file.Open(&error)) << error;
@@ -792,7 +792,7 @@ TEST(ReplicaAppTest, SqlAppStartsTxnMonitorAndRunsOneShot) {
 
   auto app = builder.Build(&error);
   ASSERT_NE(app, nullptr) << error;
-  // S4：Builder 识别 SQL 状态机，App 的 txn monitor / Run 通过借用指针使用它。
+  // Builder 识别 SQL 状态机，App 的 txn monitor / Run 通过借用指针使用它。
   EXPECT_EQ(app->Deps().sql_state_machine, &state_machine);
 
   ASSERT_TRUE(app->Server().RecoverFromWal(&error)) << error;
@@ -808,13 +808,13 @@ TEST(ReplicaAppTest, SqlAppStartsTxnMonitorAndRunsOneShot) {
   options.wait_ms = 5000;
   EXPECT_EQ(app->Run(options), 0);
 
-  app->Stop();  // T2：txn monitor join 必须在 server Shutdown 之前完成
+  app->Stop();  // Stop 第 2 步：txn monitor join 必须在 server Shutdown 之前完成
   watchdog.Disarm();
   EXPECT_EQ(app->State(), ReplicaAppState::kStopped);
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// 9. Phase 7 P1：归档调度器随 App 启停（object_store_uri 非空时）
+// 9. 归档调度器随 App 启停（object_store_uri 非空时）
 // ────────────────────────────────────────────────────────────────────────────
 
 TEST(ReplicaAppTest, ArchiveCoordinatorStartsAndStopsWithApp) {
@@ -864,7 +864,7 @@ TEST(ReplicaAppTest, ArchiveCoordinatorStartsAndStopsWithApp) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// P0-5：/readyz 统一语义（进程存活 + 未 FENCE + Raft 已启动 + 有 leader）
+// /readyz 统一语义（进程存活 + 未 FENCE + Raft 已启动 + 有 leader）
 // ────────────────────────────────────────────────────────────────────────────
 
 TEST(ReplicaAppTest, ReadinessMatrixCoversAllFourConditions) {
@@ -914,7 +914,7 @@ TEST(ReplicaAppTest, ReadinessMatrixCoversAllFourConditions) {
   EXPECT_EQ(readiness.Body(), "process not alive\n");
 }
 
-// P2-2a：friend 探针收敛到 replica_probe.{h,cpp} 后，探针仍能读到 Raft 的三个只读信号。
+// friend 探针收敛到 replica_probe.{h,cpp} 后，探针仍能读到 Raft 的三个只读信号。
 TEST(ReplicaAppTest, ReplicaProbeReportsLeaderAndStarted) {
   const int port = PickFreePort(29100);
   ASSERT_GT(port, 0);

@@ -35,11 +35,11 @@ namespace bustub::replica {
 
 class ReplicaArchiveService;
 
-/** `Build()` 失败分类（Build 不抛异常；便于测试断言与日志分档，doc22 §4.1）。 */
+/** `Build()` 失败分类（Build 不抛异常；便于测试断言与日志分档）。 */
 enum class ReplicaBuildFailure {
   kNone = 0,
   kConfigMissing,         ///< 没有调用 WithConfig()
-  kConfigInvalid,         ///< ValidateConfig 拒绝（doc22 §3.4）
+  kConfigInvalid,         ///< ValidateConfig 拒绝
   kStateMachineMissing,   ///< 缺少状态机
   kStorageEngineMissing,  ///< 缺少 WAL 落盘后端（WalStorage）
   kTransportMissing,      ///< 缺少 RaftTransport
@@ -62,14 +62,14 @@ enum class ReplicaBuildFailure {
 };
 
 /**
- * ReplicaBuilder —— 唯一装配入口（doc22 §4）。
+ * ReplicaBuilder —— 唯一装配入口。
  *
- * 装配顺序固定：①必填依赖检查 ②`ValidateConfig` 校验 ③固定 setter 序列（doc22 §4.3）
+ * 装配顺序固定：①必填依赖检查 ②`ValidateConfig` 校验 ③固定 setter 序列
  * ④移交最小 `ReplicaApp`；`WithOwnedRuntime()` 时再按 config 创建全部运行时组件并统一做
  * `RecoverFromWal` / `LoadHardState`。
  * WHY: 固定顺序 + "Build 成功才返回非空"让所有失败点都在 Build 内收口——工具层不再有
  * 需要手工 `Shutdown` 的早退路径，也不会出现 setter 乱序造成的半装配对象。依赖借用：
- * 调用方保证它们活过 `ReplicaApp`（C15-6 / R-TH-07）；未调用 `WithMetrics()` 时 registry
+ * 调用方保证它们活过 `ReplicaApp`；未调用 `WithMetrics()` 时 registry
  * 由 Build 创建并移交 App（显式 `WithMetrics()` 仍是"借用 + Build 内注册"的兼容路径）。
  *
  * 失败语义：失败返回 `nullptr` + 非空 `error`，`LastFailure()` 给出分类；`ReplicaServer`
@@ -86,7 +86,7 @@ class ReplicaBuilder {
   ReplicaBuilder(ReplicaBuilder &&) = delete;
   auto operator=(ReplicaBuilder &&) -> ReplicaBuilder & = delete;
 
-  /** 配置（doc22 §3 的 ReplicaConfig）：只拷贝不校验，Build()/Validate() 才校验。 */
+  /** 配置（ReplicaConfig）：只拷贝不校验，Build()/Validate() 才校验。 */
   auto WithConfig(replication::ReplicaConfig config) -> ReplicaBuilder &;
 
   /** 必填：状态机（server 内 StateMachineHost 只借用，调用方保证活过 App）。 */
@@ -122,7 +122,7 @@ class ReplicaBuilder {
   // 装配步骤都在 Build 内完成。
   // WHY: 早退路径只能靠调用方纪律保证；收进 Build 后"返回非空 = 完整托管"成为类型级保证。
   //
-  // 借用契约不变：这些组件由调用方创建并保证活过 App（C15-6 / R-TH-07）。
+  // 借用契约不变：这些组件由调用方创建并保证活过 App。
 
   /** 可选：v2 快照存储（恢复输入；Builder 先挂上，再执行 RecoverFromWal）。 */
   auto WithSnapshotStore(replication::SnapshotStore *snapshot_store) -> ReplicaBuilder &;
@@ -155,9 +155,9 @@ class ReplicaBuilder {
 
   /**
    * 生产/工具路径：Build 按 config **创建并移交**全部运行时组件（SQL 状态机、分段 WAL、
-   * 快照存储、硬状态、TCP/Faulty transport、HTTP、SQL 服务），所有权归 `ReplicaApp`
-   * （doc22 §5.4）；Build 负责 WAL 恢复与硬状态加载（`RecoverFromWal`/`LoadHardState`
-   * 路径，R-TH-07）。
+   * 快照存储、硬状态、TCP/Faulty transport、HTTP、SQL 服务），所有权归 `ReplicaApp`。
+   * Build 负责 WAL 恢复与硬状态加载（`RecoverFromWal`/`LoadHardState`
+   * 路径）。
    *
    * 只支持 `state_machine == "sql"`（bustub-replica 工具唯一模式）；其他类型与嵌入式/
    * 测试路径使用显式依赖注入。WHY: owned 模式与显式 `WithStateMachine` / `WithStorageEngine`
@@ -189,7 +189,7 @@ class ReplicaBuilder {
  private:
   auto ValidateInputs(const replication::ReplicaConfig &config, std::string *error) -> bool;
   /**
-   * Phase 2B：构造 ReplicaServer 并经 friend 写入可选 SQL 入口的私有装配字段
+   * 构造 ReplicaServer 并经 friend 写入可选 SQL 入口的私有装配字段
    * （sql_ingress_port_/sql_ingress_workers_，默认关闭；Start() 时才 bind/listen）。
    * 构造抛异常时返回 nullptr 并写 error_message（调用方映射到 kServerCreateFailed）。
    */
@@ -197,7 +197,7 @@ class ReplicaBuilder {
       -> std::unique_ptr<replication::ReplicaServer>;
   /** owned runtime 的装配顺序；失败返回 nullptr 并填 error/分类。 */
   auto BuildOwnedRuntime(replication::ReplicaConfig config, std::string *error) -> std::unique_ptr<ReplicaApp>;
-  /** M1/M4：成员模式装配（把规范化后的 bootstrap/join 参数与 DynamicTcpTransport 注入 ReplicaServer）。 */
+  /** 成员模式装配（把规范化后的 bootstrap/join 参数与 DynamicTcpTransport 注入 ReplicaServer）。 */
   auto SetupMembership(replication::ReplicaServer &server, const replication::ReplicaConfig &config, std::string *error)
       -> bool;
   /**

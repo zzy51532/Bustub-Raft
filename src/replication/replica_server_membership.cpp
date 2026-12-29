@@ -6,9 +6,9 @@
 //
 // Identification: src/replication/replica_server_membership.cpp
 //
-// M1: private membership wiring for ReplicaServer (friend ReplicaBuilder) and the
-// inbound dispatch of the new admin RPCs (kMembershipStatus / kMembershipChange /
-// kJoin). Existing RPC branches in ServeConnection are untouched.
+// ReplicaServer 的私有成员管理装配（friend ReplicaBuilder），以及
+// 成员管理 admin RPC（kMembershipStatus / kMembershipChange / kJoin）的入站分发。
+// ServeConnection 中已有的 RPC 分支保持不变。
 //===----------------------------------------------------------------------===//
 
 #include "replication/tcp_transport.h"
@@ -51,7 +51,7 @@ void ReplicaServer::ConfigureMembership(const ReplicaConfig &config, DynamicTcpT
       bootstrap.join_port = port;
     }
   }
-  // M4：join 节点从空配置开始（只记 join seed，不消费 --peers 合成 bootstrap 成员）；
+  // join 节点从空配置开始（只记 join seed，不消费 --peers 合成 bootstrap 成员）；
   // 它在 Join 被 leader 接受、收到首个配置之前不竞选、不计入任何 quorum/复制目标。
   for (std::size_t id = 0; !join_mode && id < config.peers.size(); ++id) {
     if (config.peers[id] <= 0) {
@@ -72,7 +72,7 @@ void ReplicaServer::ConfigureMembership(const ReplicaConfig &config, DynamicTcpT
   }
   if (bootstrap.members.empty() && !join_mode && config.port > 0) {
     // 无 --peers 且无 --join：成员模式下的单节点 voter 集群（等价旧默认单节点语义）。
-    // M3：这是 provisional bootstrap（explicit_bootstrap=false）；磁盘已有配置链/快照
+    // 这是 provisional bootstrap（explicit_bootstrap=false）；磁盘已有配置链/快照
     // CONFIG 时以恢复结果为准，磁盘没有任何配置证据时恢复 FENCE 而不是静默错配置。
     bootstrap.explicit_bootstrap = false;
     MembershipMember self;

@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/s3_object_store_curl.cpp
 //
-// P3：`BUSTUB_ENABLE_S3=ON` 的**回退后端** —— libcurl + 仓库内 SigV4 签名。
+// `BUSTUB_ENABLE_S3=ON` 的**回退后端** —— libcurl + 仓库内 SigV4 签名。
 //
 // 只在配置阶段没有 aws-sdk-cpp、但 `find_package(CURL)` 成功时由 CMake 编入。
 // 依赖面：libcurl 开发包（curl/curl.h）+ 标准库；不依赖 OpenSSL 头（SHA-256/HMAC

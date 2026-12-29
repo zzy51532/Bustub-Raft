@@ -100,7 +100,7 @@ void CheckLeaseSafety(const ReplicaConfig &config, ConfigCheck *check) {
   }
 }
 
-/** M1 成员模式 flag 校验（默认关闭；关闭时 join 地址没有意义）。 */
+/** 成员模式 flag 校验（默认关闭；关闭时 join 地址没有意义）。 */
 void CheckMembershipConfig(const ReplicaConfig &config, ConfigCheck *check) {
   if (!config.membership_enabled) {
     if (!config.join_endpoint.empty()) {
@@ -126,7 +126,7 @@ void CheckMembershipConfig(const ReplicaConfig &config, ConfigCheck *check) {
   }
 }
 
-/** Phase 2B：可选 SQL 入口参数校验（默认关闭：sql_ingress_port=0 时 worker 数保持合法即可）。 */
+/** 可选 SQL 入口参数校验（默认关闭：sql_ingress_port=0 时 worker 数保持合法即可）。 */
 void CheckSqlIngressConfig(const ReplicaConfig &config, ConfigCheck *check) {
   if (config.sql_ingress_port < 0 || config.sql_ingress_port > 65535) {
     check->errors.push_back("sql_ingress_port must be in 0..65535");
@@ -309,7 +309,7 @@ auto ValidateConfig(const ReplicaConfig &config) -> ConfigCheck {
     CheckDirectory(ParentDirectory(config.db_path), "db_path parent directory", &check);
   }
 
-  // ── Phase 6：对象存储（可选；**只校验格式**，不探测目录、不做网络 IO）──────
+  // ── 对象存储（可选；**只校验格式**，不探测目录、不做网络 IO）──────
   // 语义：空 URI = 关闭归档能力；非空必须是可解析的 file://（本 build 支持）或
   // s3://（语法合法，但 ObjectStore 工厂在本 build 显式 unsupported，失败发生在
   // ReplicaBuilder 创建 ObjectStore 时，不在本函数里做"实现可用性"判断）。

@@ -22,11 +22,10 @@ namespace bustub::replication {
 /**
  * 客户端/控制面 RPC 的消息结构（Propose/Query/SQL/管理与观测）。
  *
- * T06 从 tcp_transport.h 抽出（doc12 步骤 2、doc14 §8-B2）：client_transport.h、
- * sql_replica_service.h 只需要这些消息类型，不应为了它们 include 整个
- * ReplicaServer/TcpTransport 头，否则会形成"消息消费方 → 传输实现"的反向依赖。
- * 字段顺序、默认值与迁移前逐字一致，wire 编解码（tcp_transport.cpp 的
- * Encode 与 Decode 函数）未做任何修改。
+ * 独立于 tcp_transport.h：client_transport.h、sql_replica_service.h 只需要这些
+ * 消息类型，不应为了它们 include 整个 ReplicaServer/TcpTransport 头，否则会形成
+ * "消息消费方 → 传输实现"的反向依赖。字段顺序与默认值保持稳定；wire 编解码
+ * （tcp_transport.cpp 的 Encode 与 Decode 函数）依赖这些字段布局。
  *
  * Raft 复制面 RPC（AppendEntries/RequestVote/Snapshot*）在 raft_messages.h；
  * 本头文件不依赖 Raft 状态，只用到 lsn_t（common/config.h）。
@@ -85,15 +84,15 @@ struct TakeSnapshotReply {
 };
 
 //===----------------------------------------------------------------------===//
-// SQL RPC 协议版本协商（方向一 C6）
+// SQL RPC 协议版本协商
 //
 // 背景：SQL RPC 体（SqlRequest/SqlReply）历史上没有版本字段，新旧 client/server
-// 混跑时会因编解码字段不一致而"静默错位"（doc11 §7.1 的 G2 缺口）。C6 增加连接级
+// 混跑时会因编解码字段不一致而"静默错位"。为此增加连接级
 // 版本协商，同时保持 wire 既有字段顺序 / magic / 帧头版本（tcp_transport.cpp 的
 // kProtocolVersion 仍是 3）完全不变：
 //
 //   v1 = legacy：没有 hello 握手；SqlRequest/SqlReply 体尾没有 protocol_version 字段。
-//        旧 server / 旧 client 只认这一版，行为与 C6 之前逐字节一致。
+//        旧 server / 旧 client 只认这一版，行为与旧协议逐字节一致。
 //   v2 = negotiated：连接上先发 MsgType::kProtocolHello（client 声明支持区间
 //        [min_version, max_version]），server 回 MsgType::kProtocolReply，其中
 //        agreed_version = min(client.max_version, server.max_version)（即"server 返回
@@ -158,8 +157,8 @@ struct SqlRequest {
   std::string txn_id;
   std::string sql;
   /**
-   * 协议版本（C6）：追加在结构体与编码体尾部，旧字段一个不挪。
-   * 默认 1 = legacy（编码时不写尾字段，与 C6 之前逐字节一致）；>=2 时编码器在体尾
+   * 协议版本：追加在结构体与编码体尾部，旧字段一个不挪。
+   * 默认 1 = legacy（编码时不写尾字段，与旧协议逐字节一致）；>=2 时编码器在体尾
    * 追加 u32。解码器"有就读、没有就按 1"，因此新 server 能接受旧 client 的请求。
    * client 侧由 TcpTransport 按连接协商结果覆写（不允许调用方随手伪造）。
    */
@@ -180,7 +179,7 @@ struct SqlReply {
   std::string output;
   std::string error;
   /**
-   * 协议版本（C6）：追加在结构体与编码体尾部。server 按请求的（已校验）版本回填：
+   * 协议版本：追加在结构体与编码体尾部。server 按请求的（已校验）版本回填：
    * legacy 连接/请求回 1（不写尾字段，旧 client 的"读完必须到 body 尾"解码仍通过），
    * 协商 v2 连接回 2（体尾追加 u32）。解码器对缺失字段按 1 处理。
    */

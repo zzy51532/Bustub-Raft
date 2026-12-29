@@ -4,22 +4,22 @@
 //
 // membership_sql_e2e_test.cpp
 //
-// M4 end-to-end: three real `bustub-replica --membership` SQL processes (owned
-// SQL runtime, DynamicTcpTransport) with real TCP SQL RPCs + real raftctl admin
-// commands:
-//   1. 3-voter SQL cluster: CREATE TABLE / INSERT / SELECT; request_id dedup;
-//      SQL follower read with a leader read_index;
-//   2. leader snapshot (config-carrying v2 snapshot) -> empty-disk learners
-//      100/101 join via --join, catch up and are promoted to 5 voters (simple);
-//   3. kill leader -> new leader keeps serving; ACKed rows survive; restart;
-//   4. --remove 100,101 -> 5 -> 3 voters; rows survive;
-//   5. learner 102 joins, --replace <leader>=102 (3 -> 3): old leader is retired
-//      (no SQL read/write including follower reads), restart stays retired;
-//   6. all along: already-ACKed SQL rows stay visible and consistent on the new
-//      leader after each membership change / leader kill / restart.
+// 端到端：三个真实 `bustub-replica --membership` SQL 进程（自有
+// SQL 运行时、DynamicTcpTransport），使用真实 TCP SQL RPC + 真实 raftctl 管理
+// 命令：
+//   1. 3-voter SQL 集群：CREATE TABLE / INSERT / SELECT；request_id 去重；
+//      带 leader read_index 的 SQL follower read；
+//   2. leader snapshot（携带 config 的 v2 snapshot）-> 空盘 learner
+//      100/101 通过 --join 加入、追上并 promote 为 5 voters（simple）；
+//   3. 杀掉 leader -> 新 leader 继续服务；已 ACK 的行保留；重启；
+//   4. --remove 100,101 -> 5 -> 3 voters；行保留；
+//   5. learner 102 加入，--replace <leader>=102（3 -> 3）：旧 leader 被 retired
+//      （无 SQL 读 / 写，包括 follower read），重启后保持 retired；
+//   6. 全程：在每次 membership 变更 / leader 被杀 / 重启后，新 leader 上
+//      已 ACK 的 SQL 行保持可见且一致。
 //
-// Run mode: POSIX only (fork/exec of build-linux/bin/bustub-replica + raftctl).
-// Windows skips this test (same policy as membership_e2e_test).
+// 运行模式：仅 POSIX（fork/exec build-linux/bin/bustub-replica + raftctl）。
+// Windows 跳过此测试（与 membership_e2e_test 策略一致）。
 //===----------------------------------------------------------------------===//
 
 #include <chrono>  // NOLINT
@@ -132,7 +132,7 @@ class Daemons {
   ~Daemons() { StopAll(); }
 
   auto Spawn(const std::vector<std::string> &args, const std::string &log_path) -> int {
-    std::fflush(nullptr);  // do not duplicate the parent's stdio buffers into the child
+    std::fflush(nullptr);  // 不要把父进程的 stdio 缓冲区复制到子进程
     const pid_t pid = fork();
     if (pid == 0) {
       (void)std::freopen("/dev/null", "r", stdin);
@@ -182,10 +182,10 @@ class Daemons {
 };
 
 /**
- * In-test SQL client: discovers the leader + ReplicaId -> port map from real
- * membership status RPCs, then sends SQL over the existing TcpTransport
- * (SQL protocol negotiation + v2 frames). Each call opens a fresh connection
- * so a killed/restarted node is picked up immediately.
+ * 测试内 SQL client：通过真实 membership status RPC 发现 leader 与
+ * ReplicaId -> port 映射，然后经现有 TcpTransport 发送 SQL
+ * （SQL 协议协商 + v2 帧）。每次调用都新建连接，
+ * 因此被杀死 / 重启的节点会立即被感知。
  */
 class SqlClient {
  public:
@@ -229,7 +229,7 @@ class SqlClient {
     return true;
   }
 
-  /** Send one logical SQL statement to the current leader, retrying on not_leader/timeout with the SAME request_id. */
+  /** 向当前 leader 发送一条逻辑 SQL 语句；遇到 not_leader/timeout 时用相同 request_id 重试。 */
   auto ExecuteOnLeader(const std::string &sql, SqlReply *reply, int timeout_ms, std::uint64_t fixed_request_id = 0)
       -> bool {
     const std::uint64_t request_id = fixed_request_id != 0 ? fixed_request_id : next_request_id_++;
@@ -247,7 +247,7 @@ class SqlClient {
     return false;
   }
 
-  /** Follower read: leader read_index first, then min_apply_index wait + local SQL on `follower_id`. */
+  /** follower read：先取 leader 的 read_index，再等待 min_apply_index 并在 `follower_id` 上执行本地 SQL。 */
   auto TryFollowerRead(int follower_id, const std::string &sql, SqlReply *reply, int timeout_ms) -> bool {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
     while (std::chrono::steady_clock::now() < deadline) {
@@ -279,7 +279,7 @@ class SqlClient {
     return false;
   }
 
-  /** Raw SQL RPC to a known id/port (used to probe retired nodes that are no longer in the config). */
+  /** 向已知 id/port 发送原始 SQL RPC（用于探测已不在 config 中的 retired 节点）。 */
   auto RawRequest(int replica_id, int port, const SqlRequest &request, SqlReply *reply) -> bool {
     return SendWithPorts(replica_id, port, request, reply);
   }
@@ -288,7 +288,7 @@ class SqlClient {
   auto ClientId() const -> const std::string & { return client_id_; }
 
  private:
-  /** One attempt against the currently discovered leader; *fatal = deterministic SQL error. */
+  /** 对当前发现的 leader 做一次尝试；*fatal = 确定性的 SQL 错误。 */
   auto TryLeaderOnce(const std::string &sql, std::uint64_t request_id, SqlReply *reply, bool *fatal) -> bool {
     *fatal = false;
     if (!Refresh()) {
@@ -328,7 +328,7 @@ class SqlClient {
     }
     TcpClientTransport client(&transport);
     SqlRequest outgoing = request;
-    outgoing.protocol_version = kSqlRpcProtocolVersionV1;  // negotiated by TcpTransport
+    outgoing.protocol_version = kSqlRpcProtocolVersionV1;  // 由 TcpTransport 协商
     return client.SqlQuery(id, outgoing, reply);
   }
 
@@ -439,7 +439,7 @@ class SqlE2eCluster {
     return args;
   }
 
-  /** Restart from disk with an empty --peers/--join: recovery must adopt the disk config (or stay retired). */
+  /** 以空 --peers/--join 从磁盘重启：恢复必须采用磁盘上的 config（或保持 retired）。 */
   auto RestartArgs(int id) const -> std::vector<std::string> {
     std::vector<std::string> args{replica_,           "--membership", "--id",
                                   std::to_string(id), "--port",       std::to_string(PortForId(id)),
@@ -694,11 +694,11 @@ class SqlE2eCluster {
     if (leader.port == 0 || !TakeLeaderSnapshot(leader)) {
       return false;
     }
-    // rev1 -> rev2 (learner 100); snapshot before join forces snapshot + log tail catch-up.
+    // rev1 -> rev2（learner 100）；加入前做 snapshot 以强制走 snapshot + 日志尾部追赶。
     if (!JoinLearner(100, seeds_[0].port, 2, {100}, {0, 1, 2})) {
       return false;
     }
-    // rev2 -> rev3 (learner 101).
+    // rev2 -> rev3（learner 101）。
     return JoinLearner(101, seeds_[1].port, 3, {100, 101}, {0, 1, 2});
   }
 
@@ -732,7 +732,7 @@ class SqlE2eCluster {
     if (rows.empty() || rows.find("three") == std::string::npos) {
       return false;
     }
-    // request_id dedup: resend the exact same (client_id, request_id) INSERT twice.
+    // request_id 去重：将完全相同的 (client_id, request_id) INSERT 重发两次。
     SqlReply first;
     SqlReply second;
     const std::uint64_t fixed_id = sql_client_.NextRequestId();
@@ -745,7 +745,7 @@ class SqlE2eCluster {
     if (rows4.empty() || rows4.find("dup") == std::string::npos) {
       return false;
     }
-    // Follower read (leader read_index -> follower min_apply_index local SQL) on a real voter follower.
+    // 在真实 voter follower 上做 follower read（leader read_index -> follower min_apply_index 本地 SQL）。
     const int leader_id = sql_client_.Refresh() ? sql_client_.LeaderId() : -1;
     int follower_id = -1;
     for (const int id : all) {
@@ -791,7 +791,7 @@ class SqlE2eCluster {
     if (rows5.empty() || rows5.find("one") == std::string::npos || rows5.find("after_kill") == std::string::npos) {
       return false;
     }
-    // Restart the killed node from disk (no --join/--peers): it recovers config + state and catches up.
+    // 从磁盘重启被杀的节点（不带 --join/--peers）：它恢复 config + 状态并追上。
     if (!SpawnNode(leader_id, RestartArgs(leader_id))) {
       return false;
     }
@@ -908,7 +908,7 @@ class SqlE2eCluster {
     if (!CheckRetiredSqlBlocked(old_leader_id, PortForId(old_leader_id))) {
       return false;
     }
-    // Restart the retired old leader from disk: it must stay retired and never campaign.
+    // 从磁盘重启 retired 的旧 leader：它必须保持 retired 且永不竞选。
     StopNode(old_leader_id);
     if (!SpawnNode(old_leader_id, RestartArgs(old_leader_id))) {
       return false;

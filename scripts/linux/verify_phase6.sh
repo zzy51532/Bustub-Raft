@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Phase 6 S6 验收（POSIX）：静态门禁 + 新单测 + PITR 本地 e2e。
+# 验收（POSIX）：静态门禁 + 新单测 + PITR 本地 e2e。
 #
 # 静态门禁（--static-only 只跑这些；不构建、不启动进程）：
-#   1) Phase 6 文件存在：ObjectStore / LocalObjectStore / SnapshotArchiver / WalArchive /
+#   1) 对象存储/归档文件存在：ObjectStore / LocalObjectStore / SnapshotArchiver / WalArchive /
 #      ReplicaArchiveService / 可选 S3 Adapter / PITR 脚本与 4 个新测试文件；
 #   2) 不变量 disk 25：WAL / SnapshotStore / SnapshotFile / HardState / SqlCommand / SQP5
 #      共 25 个文件 sha256 逐字节等于 artifacts/ci/p5_s1_baseline/disk_format.sha256；
@@ -192,7 +192,7 @@ def parse_sha_file(path):
     return entries
 
 
-# C. disk 25（Phase 5 冻结的 WAL / SnapshotStore / SnapshotFile / HardState / SqlCommand / SQP5）
+# C. disk 25（冻结的 WAL / SnapshotStore / SnapshotFile / HardState / SqlCommand / SQP5）
 disk_sha = root / "artifacts/ci/p5_s1_baseline/disk_format.sha256"
 if not disk_sha.is_file():
     report("C1 基线 artifacts/ci/p5_s1_baseline/disk_format.sha256 存在", False)
@@ -205,7 +205,7 @@ else:
         f"bad={bad[:3]}" if bad else f"files={len(disk_map)}",
     )
 
-# A. 61 API（ReplicaServer 公有声明，逐字等于 Phase 4 冻结基线）
+# A. 61 API（ReplicaServer 公有声明，逐字等于冻结基线）
 api_base_path = root / "artifacts/ci/t16_s6/public_api_61.txt"
 transport_h = root / "src/include/replication/tcp_transport.h"
 
@@ -267,9 +267,9 @@ else:
         if match:
             baseline.append(re.sub(r"\s+", " ", match.group(2)).strip())
 
-    # Phase 7 P4a：20 个 legacy setter 被标记 [[deprecated("use ReplicaBuilder/ReplicaApp")]]。
-    # `[[deprecated]]` 是属性（attribute），不是函数签名/兼容 API 的一部分；A2 仍强制
-    # "65 条公有声明 / 61 条兼容 API" 不变，这里只忽略该属性的文本差异，签名逐字比较不变。
+    # 20 个 legacy setter 被标记 [[deprecated("use ReplicaBuilder/ReplicaApp")]]。
+    # `[[deprecated]]` 是属性（attribute），不是函数签名/兼容 API 的一部分；这里仍强制
+    # 公有声明与兼容 API 集合不变；这里只忽略该属性的文本差异，签名逐字比较不变。
     def strip_deprecated_attribute(declaration):
         return re.sub(r"\[\[deprecated\([^]]*\)\]\]\s*", "", declaration).strip()
 

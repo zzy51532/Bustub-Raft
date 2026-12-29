@@ -6,10 +6,10 @@
 //
 // Identification: src/replication/socket_posix.cpp
 //
-// P1-S1（49b §3.3）：平台 socket 原语的 POSIX 实现。
+// 平台 socket 原语的 POSIX 实现。
 //
-// 函数体逐字来自拆分前 tcp_transport.cpp 的 POSIX（`#else`）分支，只去掉预处理指令；
-// 声明 / 常量 / RAII 在 socket_internal.h。Windows 对端见 socket_win32.cpp。
+// POSIX（`#else` 分支）实现；声明 / 常量 / RAII 在 socket_internal.h。
+// Windows 对端见 socket_win32.cpp。
 //
 //===----------------------------------------------------------------------===//
 

@@ -10,14 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// P1-S7（49b §3.9）：RaftNode 的快照安装 / SnapshotContext 回调 / FENCE 路径（从 raft_node.cpp 拆出）。
-// 11 个成员函数定义逐字搬自拆分前 raft_node.cpp 第 308-385 / 399-413 / 420-508 行：
-//   InstallSnapshot（v1 安装：内存 base → SnapshotFile → WAL reset，doc34 I-7 三阶段）；
-//   SnapshotTermAt / SnapshotBaseIndex / CompactRaftLog（快照上下文查询 + 日志 GC）；
-//   OnHigherTerm / OnSnapshotSent / AdoptLeader（安装期 term / match / leader 回调）；
-//   InstallBase / FenceInstall / InstallFenced / InstallFenceReason（v2 安装 base + FENCE）。
-// 只改文件位置：不改函数体 / 锁序（latch_ / apply_latch_）/ SnapshotService 交互 / 崩溃点钩子；
-// InstallBase 的 WAL reset 失败 → FenceInstall 路径（R-SNAP-03/04）仍集中在本文件可见。
+// RaftNode 快照安装、SnapshotContext 回调与 FENCE 路径；InstallBase 的 WAL reset 失败走
+// FenceInstall（失败即 fence 到重启）；快照安装与 Apply 使用 apply_latch_ 串行，日志 GC 走 CompactRaftLog。
 //
 //===----------------------------------------------------------------------===//
 
@@ -38,11 +32,11 @@
 
 namespace bustub::replication {
 using raft_internal::ApplyEntriesToStateMachine;
-using raft_internal::InvokeTestHook;  // P1-S4 起模板在 raft_node_internal.h
+using raft_internal::InvokeTestHook;  // 模板在 raft_node_internal.h
 
 auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply {
   SnapshotReply reply;
-  // 方向一 C3/C4：安装失败已 fence：拒绝任何后续安装（半安装状态只能靠重启恢复）。
+  // 安装失败已 fence：拒绝任何后续安装（半安装状态只能靠重启恢复）。
   if (install_fenced_.load(std::memory_order_acquire)) {
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
@@ -54,7 +48,7 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
     std::scoped_lock lock(latch_);
     reply.term = raft_state_.CurrentTerm();
     if (IsRetiredLocked()) {
-      reply.success = false;  // M3: retired nodes ignore snapshot installs and higher terms
+      reply.success = false;  // 已 retired 的节点忽略快照安装与更高任期
       return reply;
     }
     if (request.last_index <= 0 || request.entries.size() != static_cast<std::size_t>(request.last_index)) {
@@ -65,14 +59,30 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
       reply.success = true;  // 本地已经不比快照旧：幂等
       return reply;
     }
+    // 成员配置必须在任何内存状态变更之前完成校验：失败时不能推进 log base/commit_index_，
+    // 否则节点虽然已 fence，仍会留下“磁盘未变、内存已前移”的半安装状态。
+    MembershipConfig v1_config;
+    bool v1_saw_config = false;
+    bool v1_saw_self_member = false;
+    if (membership_enabled_) {
+      int invalid_index = 0;
+      std::string error;
+      if (!ComputeV1PrefixConfigLocked(request.entries, &v1_config, &v1_saw_config, &v1_saw_self_member,
+                                       &invalid_index, &error)) {
+        FenceInvalidV1PrefixLocked(invalid_index, error);
+        reply.term = raft_state_.CurrentTerm();
+        reply.success = false;
+        return reply;
+      }
+    }
     // 关键：前缀不再保留在内存里，只记住 base 的 index/term。
     log_.ResetToBase(request.last_index, request.last_term);
     commit_index_ = request.last_index;
     if (membership_enabled_) {
-      RebuildConfigsFromV1PrefixLocked(request.entries, request.last_index);
+      ApplyV1PrefixConfigLocked(v1_config, v1_saw_config, v1_saw_self_member, request.last_index);
     }
   }
-  // doc34 I-7（v1）：内存 base 已重置、SnapshotFile::Write 尚未开始（崩溃后磁盘仍是旧状态）。
+  // I-7（v1）：内存 base 已重置、SnapshotFile::Write 尚未开始（崩溃后磁盘仍是旧状态）。
   InvokeTestHook(deps_.test_hooks.on_install_stage, 1);
 
   // 快照落盘：前缀写进 SnapshotFile；WAL 只保留快照之后的尾部（v1 安装后尾部为空）。
@@ -84,7 +94,7 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
       return reply;
     }
   }
-  // doc34 I-7（v1）：SnapshotFile 已落盘、WAL reset 尚未开始。
+  // I-7（v1）：SnapshotFile 已落盘、WAL reset 尚未开始。
   InvokeTestHook(deps_.test_hooks.on_install_stage, 2);
   if (deps_.wal_writer != nullptr) {
     // base_index 必须先挪：Reset 会新建一个从 base+1 开始的段。
@@ -92,7 +102,7 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
       persist_errors_++;
       Logger::Event(LogLevel::kError, "install_fail",
                     {{"stage", "wal_reset"}, {"index", std::to_string(request.last_index)}});
-      // 方向一 C3/C4（doc34 I-7）：内存 log 已 ResetToBase、WAL 没重置 → 半安装。
+      // I-7：内存 log 已 ResetToBase、WAL 没重置 → 半安装。
       // 不得返回"失败但继续服务"：fence 到重启（重启从磁盘旧 WAL + 旧快照恢复）。
       FenceInstall("install snapshot wal reset failed at index " + std::to_string(request.last_index));
       std::scoped_lock lock(latch_);
@@ -100,7 +110,7 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
       return reply;
     }
   }
-  // doc34 I-7（v1）：WAL reset 已完成、reply.success 尚未发出（崩溃后重启自洽，重装幂等）。
+  // I-7（v1）：WAL reset 已完成、reply.success 尚未发出（崩溃后重启自洽，重装幂等）。
   InvokeTestHook(deps_.test_hooks.on_install_stage, 3);
 
   {
@@ -126,7 +136,7 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
 
 auto RaftNode::SnapshotTermAt(int index) -> int {
   std::scoped_lock lock(latch_);
-  // 快照 base 下标没有对应的日志条目，按原 SnapshotContext::term_at 回调约定返回 0。
+  // 快照 base 下标没有对应的日志条目，按 SnapshotContext::term_at 回调约定返回 0。
   return log_.BaseIndex() == index ? 0 : log_.TermAt(index);
 }
 
@@ -146,7 +156,7 @@ auto RaftNode::OnHigherTerm(int term) -> bool {
     // 并发的另一条路径已经把 term 抬到 >= reply.term：无需重复降级，视为已处理。
     return true;
   }
-  // P0-1 / B4（C4）：快照块回复里的更高 term 同样必须"抬 term = 降级"，并把 hard state
+  // 快照块回复里的更高 term 同样必须"抬 term = 降级"，并把 hard state
   // 的落盘结果返回给调用方；false 表示降级没落盘，发送方必须计 persist_errors 并让本轮失败。
   return StepDownLocked(term, -1);
 }
@@ -163,33 +173,33 @@ void RaftNode::OnSnapshotSent(int peer, int index) {
 auto RaftNode::AdoptLeader(int term, int leader_id) -> bool {
   std::scoped_lock lock(latch_);
   if (IsRetiredLocked()) {
-    return false;  // M3: retired nodes ignore snapshot chunks/terms (no term bump, no install)
+    return false;  // 已 retired 的节点忽略快照分块与任期（不提升任期，也不安装）
   }
   if (term < raft_state_.CurrentTerm()) {
     return false;
   }
   if (term > raft_state_.CurrentTerm()) {
-    // P0-1：更高任期统一降级（含清票、失效 lease、清 current_term_committed_、落盘）。
+    // 更高任期统一降级（含清票、失效 lease、清 current_term_committed_、落盘）。
     return StepDownLocked(term, leader_id);
   }
   // 同任期认 leader：不能清票——本任期可能已经投过别人，清票会破坏 §5.2 一任期一票。
-  // 但 leader 易失状态（current_term_committed_ / lease）必须清（R-INV-04）：
+  // 但 leader 易失状态（current_term_committed_ / lease）必须清：
   // 否则被同 term 快照 adopt 收编后仍对外报告"本任期已提交"。
   BecomeFollowerLocked(leader_id);
-  // R-SNAP-02：SnapshotService 只在 stage 起点或 term 变化时调用本回调，因此本回调的
-  // hard-state fsync 从"每块一次"降到"每个安装 stage ≤1 次（term 变化时再 +1）"。
+  // SnapshotService 只在 stage 起点或 term 变化时调用本回调，因此本回调的
+  // hard-state fsync 最多每个安装 stage 1 次（term 变化时再 +1），不会每块一次。
   return PersistHardStateLocked();
 }
 
 auto RaftNode::InstallBase(int index, int term) -> bool {
-  // R-SNAP-03：这是安装路径里唯一可能失败的落盘步骤（LogStore::ResetToBase 是纯内存操作，
+  // 这是安装路径里唯一可能失败的落盘步骤（LogStore::ResetToBase 是纯内存操作，
   // 不会失败）。先 Reset WAL（可能阻塞，必须在 latch_ 之外），成功之后才推进内存 base；
   // 失败时 log_/commit/persisted/last_applied/wal_base 全部保持原值（等价于回滚内存 base），
   // 由 SnapshotService 报 reply.success=false 并让上层重试。
   if (deps_.wal_writer != nullptr && !deps_.wal_writer->ResetAtBase(index, {}, nullptr)) {
     persist_errors_++;
     Logger::Event(LogLevel::kError, "install_fail", {{"stage", "wal_reset"}, {"index", std::to_string(index)}});
-    // 方向一 C3/C4（doc34 I-5）：本分支说明 restore 已经成功（状态机内存里已是新快照状态），
+    // I-5：本分支说明 restore 已经成功（状态机内存里已是新快照状态），
     // 但 WAL reset 失败 = 内存新、磁盘 base 旧。这不是"可重试的普通失败"：继续服务会继续
     // apply/响应读，重启后又按旧 base 恢复，必然错乱。必须 fence 到重启：
     //   - Propose / Query / AppendEntries / InstallSnapshot / ApplyCommitted 全部拒绝；
@@ -201,7 +211,7 @@ auto RaftNode::InstallBase(int index, int term) -> bool {
   std::scoped_lock lock(latch_);
   // 安装快照：base 必须推进到快照下标（本路径只处理快照比本地日志新的情况，见 InstallChunk 前置检查）。
   log_.ResetToBase(index, term);
-  // R-SNAP-01：提交点/应用点只允许前进。调用方（ReplicaServer::InstallSnapshotChunk）已持
+  // 提交点/应用点只允许前进。调用方（ReplicaServer::InstallSnapshotChunk）已持
   // apply_latch_，正常不会有更旧的 ACK 在途；这里仍按"只在 index > 当前值时设置"收口，
   // 杜绝任何路径把 commit_index_/last_applied_ 写回退（回退会让 ApplyCommitted 重复 apply）。
   commit_index_ = std::max(commit_index_, index);

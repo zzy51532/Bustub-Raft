@@ -10,15 +10,10 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// Phase 2B：可选 SQL 客户端事件驱动入口 —— 公开 API、选项夹取与 Linux 生命周期。
-//
-// 本 TU 负责 SqlIngressServer 的构造/析构、Start/Stop、可观测计数与 Linux 资源生命周期
-// （非阻塞 listener、epoll、eventfd、ThreadPool、reactor 线程的创建与回收）。epoll reactor
-// 与 SQL 协议状态机在 sql_ingress_reactor.cpp；共享类型在 sql_ingress_internal.h。
-//
-// Start 失败不留线程/fd；Stop 幂等、可从外部线程调用，先唤醒并 join reactor（其退出时销毁
-// ThreadPool：等待正在执行的 handler、join 全部 worker），再关闭 listener/epoll/eventfd。
-// 组件支持 Stop 后再次 Start；ReplicaServer 本身仍遵守一次性生命周期（Stop 后不可重启）。
+// 可选 SQL 客户端事件驱动入口：公开 API、选项夹取与 Linux 生命周期。
+// 本 TU 负责构造/析构、Start/Stop、可观测计数与 Linux 资源生命周期（listener、epoll、
+// eventfd、ThreadPool、reactor 线程）；reactor 与 SQL 协议状态机在 sql_ingress_reactor.cpp，
+// 共享类型在 sql_ingress_internal.h。
 //
 //===----------------------------------------------------------------------===//
 

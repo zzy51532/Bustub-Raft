@@ -21,7 +21,7 @@ namespace bustub::replication {
 /**
  * 生产侧（`LogManager`）对"可复制日志"的最小端口。
  *
- * P4b 引入本接口的唯一目的：把 legacy 的进程内 Raft harness `ReplicatedWal` 从生产
+ * 引入本接口的唯一目的：把 legacy 的进程内 Raft harness `ReplicatedWal` 从生产
  * 静态库 `bustub` 的链接依赖里摘出去。
  *
  *   - 生产代码（`src/recovery/log_manager.cpp`、`TransactionManager`）只依赖本头文件

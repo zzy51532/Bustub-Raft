@@ -4,9 +4,9 @@
 //
 // membership_joint_test.cpp
 //
-// M2 joint consensus tests: promote (batch 3->5, 1->3), joint commit/election/
-// CheckQuorum old+new majorities, ReadIndex/lease gates, promote error and
-// pending gates, and log truncation/config filtering behavior.
+// joint consensus 测试：promote（批量 3->5、1->3）、joint 提交 / 选举 /
+// CheckQuorum 旧 + 新多数派、ReadIndex / lease 门禁、promote 错误与
+// pending 门禁，以及日志截断 / config 过滤行为。
 //===----------------------------------------------------------------------===//
 
 #include "membership_test_support.h"
@@ -27,8 +27,8 @@ TEST(MembershipRaftTest, PromoteBatchThreeToFiveAutoCompletesAndIsIdempotent) {
         return current != nullptr && current->Propose("a=1", 1).success;
       },
       8000));
-  // Both learners must have replicated the leader's current log end (bootstrap
-  // already contains them as learners, so no Join/AddLearner is needed here).
+  // 两个 learner 必须都已复制到 leader 当前日志末端（bootstrap
+  // 已把它们包含为 learner，因此这里无需 Join/AddLearner）。
   ASSERT_TRUE(WaitUntil(
       [&] {
         RaftNode *current = cluster.Leader();
@@ -68,11 +68,11 @@ TEST(MembershipRaftTest, PromoteBatchThreeToFiveAutoCompletesAndIsIdempotent) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }
   ASSERT_TRUE(change.success) << change.error;
-  EXPECT_EQ(change.revision, 2);  // the joint config is the change entry
+  EXPECT_EQ(change.revision, 2);  // joint config 就是这次变更条目
   EXPECT_GT(change.config_index, 0);
 
-  // The leader must automatically append/commit C_new (rev3) and all nodes must
-  // converge on a stable simple config with voters {0,1,2,100,101}.
+  // leader 必须自动追加 / 提交 C_new（rev3），且所有节点必须
+  // 收敛到 voters 为 {0,1,2,100,101} 的稳定 simple config。
   ASSERT_TRUE(WaitUntil(
       [&] {
         RaftNode *current = cluster.Leader();
@@ -98,7 +98,7 @@ TEST(MembershipRaftTest, PromoteBatchThreeToFiveAutoCompletesAndIsIdempotent) {
     EXPECT_EQ(committed.VoterIds(), (std::vector<int>{0, 1, 2, 100, 101}));
     EXPECT_EQ(applied.VoterIds(), (std::vector<int>{0, 1, 2, 100, 101}));
     EXPECT_FALSE(status.has_pending_config);
-    // Promoted learners show up as voters in the leader's progress view.
+    // 被 promote 的 learner 在 leader 的 progress 视图中显示为 voter。
     for (const auto &peer : status.peers) {
       if (peer.id == 100 || peer.id == 101) {
         EXPECT_EQ(peer.role, static_cast<int>(MemberRole::kVoter));
@@ -111,8 +111,8 @@ TEST(MembershipRaftTest, PromoteBatchThreeToFiveAutoCompletesAndIsIdempotent) {
         return current != nullptr && current->Propose("b=2", 2).success;
       },
       8000));
-  // Repeating the promote after completion is an idempotent success and does not
-  // append another configuration revision.
+  // 完成后再重复 promote 是幂等成功，不会
+  // 追加新的 configuration revision。
   const auto before = cluster.Leader()->HandleMembershipStatus();
   const auto repeated = cluster.Leader()->HandleMembershipChange(request);
   EXPECT_TRUE(repeated.success) << repeated.error;
@@ -135,8 +135,8 @@ TEST(MembershipRaftTest, PromoteOneToThreeThenLeaderFailover) {
         return current != nullptr && current->Propose("x=1", 1).success;
       },
       8000));
-  // Add nodes 1 and 2 as learners one by one (empty-disk nodes adopt the config
-  // chain from the leader's replicated log).
+  // 逐个把节点 1 和 2 添加为 learner（空盘节点会从 leader 已复制的
+  // 日志中采纳 config 链）。
   for (const int id : {1, 2}) {
     MembershipChangeRequest add;
     add.op = kMembershipOpAddLearner;
@@ -187,8 +187,8 @@ TEST(MembershipRaftTest, PromoteOneToThreeThenLeaderFailover) {
       },
       8000));
 
-  // Isolate the old single-node leader: the two promoted voters must elect a new
-  // leader and keep serving writes.
+  // 隔离原来的单节点 leader：两个被 promote 的 voter 必须选出新
+  // leader 并继续处理写请求。
   cluster.Block(0, true);
   ASSERT_TRUE(WaitUntil(
       [&] {
@@ -216,7 +216,7 @@ TEST(MembershipRaftTest, JointCommitNeedsBothMajoritiesOldOnlyThenBoth) {
   ASSERT_TRUE(fake.FeedConfigEntry(1, 1, joint, 0));
   fake.SetPreVotePeers({1, 100});
   fake.SetVotePeers({1, 100});
-  fake.SetAckPeers({1});  // old majority only: self 0 + peer 1 = 2/3, new 2/5
+  fake.SetAckPeers({1});  // 仅旧侧多数派：self 0 + peer 1 = 2/3，新侧 2/5
   fake.Start();
   ASSERT_TRUE(WaitForRole(fake.Node(), Role::LEADER, 3000));
   for (int i = 0; i < 4; i++) {
@@ -226,8 +226,8 @@ TEST(MembershipRaftTest, JointCommitNeedsBothMajoritiesOldOnlyThenBoth) {
     EXPECT_TRUE(latest.joint);
     EXPECT_EQ(latest.revision, 2);
   }
-  // Both majorities: old {0,1}=2/3 AND new {0,1,100}=3/5 -> joint commits, then
-  // the leader auto-appends C_new and commits it under the new voter set.
+  // 两侧多数派：旧 {0,1}=2/3 且新 {0,1,100}=3/5 -> joint 提交，随后
+  // leader 自动追加 C_new 并在新 voter 集下提交它。
   fake.SetAckPeers({1, 100});
   ASSERT_TRUE(WaitUntil([&] { return StatusIsStableSimple(fake.Status(), 3, {0, 1, 2, 100, 101}); }, 3000));
   EXPECT_TRUE(fake.Node()->Propose("after=joint", 1).success);
@@ -243,7 +243,7 @@ TEST(MembershipRaftTest, JointCommitNeedsBothMajoritiesNewOnly) {
   ASSERT_TRUE(fake.FeedConfigEntry(1, 1, joint, 0));
   fake.SetPreVotePeers({1, 100});
   fake.SetVotePeers({1, 100});
-  fake.SetAckPeers({100, 101});  // new majority only: old self 0 = 1/3
+  fake.SetAckPeers({100, 101});  // 仅新侧多数派：旧侧 self 0 = 1/3
   fake.Start();
   ASSERT_TRUE(WaitForRole(fake.Node(), Role::LEADER, 3000));
   for (int i = 0; i < 4; i++) {
@@ -264,32 +264,32 @@ TEST(MembershipRaftTest, JointElectionPreVoteAndVoteNeedBothMajorities) {
   std::string error;
   ASSERT_TRUE(MakeJointConfig(stable, {100, 101}, 1, 1, &joint, &error)) << error;
   ASSERT_TRUE(fake.FeedConfigEntry(1, 1, joint, 0));
-  // No grants: PreVote fails without raising the term (term stays 1 from the AE).
+  // 无任何同意：PreVote 失败且不提升 term（term 仍为 AE 带来的 1）。
   fake.SetPreVotePeers({});
   fake.SetVotePeers({});
   fake.Start();
   std::this_thread::sleep_for(std::chrono::milliseconds(320));
   EXPECT_NE(fake.Node()->GetRole(), Role::LEADER);
   EXPECT_EQ(fake.Node()->Term(), 1);
-  // Old-voter majority only (self 0 + peer 1 = 2/3; new 2/5): PreVote fails, no term bump.
+  // 仅旧 voter 多数派（self 0 + peer 1 = 2/3；新侧 2/5）：PreVote 失败，term 不提升。
   fake.SetPreVotePeers({1});
   std::this_thread::sleep_for(std::chrono::milliseconds(320));
   EXPECT_NE(fake.Node()->GetRole(), Role::LEADER);
   EXPECT_EQ(fake.Node()->Term(), 1);
-  // New-voter majority only (self 0 + 100 + 101 = 3/5; old 1/3): PreVote fails, no term bump.
+  // 仅新 voter 多数派（self 0 + 100 + 101 = 3/5；旧侧 1/3）：PreVote 失败，term 不提升。
   fake.SetPreVotePeers({100, 101});
   std::this_thread::sleep_for(std::chrono::milliseconds(320));
   EXPECT_NE(fake.Node()->GetRole(), Role::LEADER);
   EXPECT_EQ(fake.Node()->Term(), 1);
-  // Both majorities pass PreVote; formal votes only from the old majority + self
-  // (self 0 + peer 1 = 2/3 old, 2/5 new) must NOT win.
+  // 两侧多数派均通过 PreVote；正式投票仅来自旧侧多数派 + self
+  // （self 0 + peer 1 = 2/3 旧，2/5 新）绝不能获胜。
   fake.SetPreVotePeers({1, 100});
   fake.SetVotePeers({1});
   ASSERT_TRUE(WaitUntil([&] { return fake.Node()->Term() >= 2; }, 2000));
   std::this_thread::sleep_for(std::chrono::milliseconds(150));
   EXPECT_NE(fake.Node()->GetRole(), Role::LEADER);
   EXPECT_GE(fake.Node()->Term(), 2);
-  // Formal votes from both majorities (self 0 + 1 + 100) win the election.
+  // 来自两侧多数派的正式投票（self 0 + 1 + 100）赢得选举。
   fake.SetVotePeers({1, 100});
   ASSERT_TRUE(WaitForRole(fake.Node(), Role::LEADER, 3000));
   EXPECT_GE(fake.Node()->Term(), 2);
@@ -298,8 +298,8 @@ TEST(MembershipRaftTest, JointElectionPreVoteAndVoteNeedBothMajorities) {
 
 TEST(MembershipRaftTest, JointLearnerNeverVotesOrCampaigns) {
   auto config = StableSimpleConfig(31000);
-  // Node 101 is a learner in the bootstrap; feed a joint that promotes only 100,
-  // so 101 remains a learner in both cores.
+  // 节点 101 在 bootstrap 中是 learner；喂入一个只 promote 100 的 joint，
+  // 使 101 在两侧 core 中都保持 learner。
   MembershipConfig joint;
   std::string error;
   ASSERT_TRUE(MakeJointConfig(config, {100}, 1, 1, &joint, &error)) << error;
@@ -310,8 +310,8 @@ TEST(MembershipRaftTest, JointLearnerNeverVotesOrCampaigns) {
   learner.Start();
   std::this_thread::sleep_for(std::chrono::milliseconds(320));
   EXPECT_EQ(learner.Node()->GetRole(), Role::FOLLOWER);
-  EXPECT_EQ(learner.Node()->Term(), 1);  // never campaigned, never bumped term
-  // Learner 101 also refuses to vote for an eligible candidate and does not bump term.
+  EXPECT_EQ(learner.Node()->Term(), 1);  // 从未竞选，也从未提升 term
+  // learner 101 也拒绝为合格 candidate 投票，且不提升 term。
   RequestVoteRequest vote;
   vote.term = 5;
   vote.candidate_id = 0;
@@ -339,7 +339,7 @@ TEST(MembershipRaftTest, CheckQuorumJointRequiresBothSides) {
     fake.Start();
     EXPECT_TRUE(WaitForRole(fake.Node(), Role::LEADER, 3000));
     const int term = fake.Node()->Term();
-    // Grace is 3*election_timeout = 240ms; wait well past grace + ack window.
+    // grace 为 3*election_timeout = 240ms；等待远超 grace + ack 窗口。
     const bool stepped_down = WaitUntil([&] { return fake.Node()->GetRole() != Role::LEADER; }, 800);
     if (expect_stay_leader) {
       EXPECT_FALSE(stepped_down);
@@ -348,14 +348,14 @@ TEST(MembershipRaftTest, CheckQuorumJointRequiresBothSides) {
       EXPECT_TRUE(stepped_down);
       EXPECT_NE(fake.Node()->GetRole(), Role::LEADER);
     }
-    EXPECT_EQ(fake.Node()->Term(), term);  // CheckQuorum step-down never bumps term
+    EXPECT_EQ(fake.Node()->Term(), term);  // CheckQuorum 退位从不提升 term
     fake.Stop();
   };
-  // old majority only (self 0 + 1 = 2/3; new 2/5) -> steps down
+  // 仅旧侧多数派（self 0 + 1 = 2/3；新侧 2/5）-> 退位
   run_case({1}, false);
-  // new majority only (self 0 + 100 + 101 = 3/5; old 1/3) -> steps down
+  // 仅新侧多数派（self 0 + 100 + 101 = 3/5；旧侧 1/3）-> 退位
   run_case({100, 101}, false);
-  // both sides (self 0 + 1 + 100) -> stays leader
+  // 两侧都有（self 0 + 1 + 100）-> 保持 leader
   run_case({1, 100}, true);
 }
 
@@ -363,7 +363,7 @@ TEST(MembershipRaftTest, PromoteRejectsUnknownUncaughtUpAndEmpty) {
   FakeRaftNode fake(StableSimpleConfig(31000), 0, 200, 20);
   fake.SetPreVotePeers({1});
   fake.SetVotePeers({1});
-  fake.SetAckPeers({1});  // voters ack; learners 100/101 never ack -> not caught up
+  fake.SetAckPeers({1});  // voter 会 ack；learner 100/101 从不 ack -> 未追上
   fake.Start();
   ASSERT_TRUE(WaitForRole(fake.Node(), Role::LEADER, 3000));
   const bool committed_ok = WaitUntil([&] { return fake.Node()->CurrentTermCommitted(); }, 2000);
@@ -392,7 +392,7 @@ TEST(MembershipRaftTest, PromoteRejectsUnknownUncaughtUpAndEmpty) {
   reply = try_promote({-3});
   EXPECT_FALSE(reply.success);
   EXPECT_EQ(reply.error, "invalid_promote_target");
-  // Promoting an already committed voter is an idempotent success (no new entry).
+  // promote 一个已提交的 voter 是幂等成功（不产生新条目）。
   const int before_log = fake.Status().log_last_index;
   const auto before_latest = DecodeStatusConfig(fake.Status().latest_config);
   reply = try_promote({0});
@@ -414,14 +414,14 @@ TEST(MembershipRaftTest, PromotePendingConcurrencyJointGateAndCompletion) {
   fake.Start();
   ASSERT_TRUE(WaitForRole(fake.Node(), Role::LEADER, 3000));
   ASSERT_TRUE(WaitUntil([&] { return fake.Node()->CurrentTermCommitted(); }, 2000));
-  // Stable simple read path & lease are available before the change.
+  // 变更前，稳定的 simple 读路径与 lease 均可用。
   ASSERT_TRUE(WaitUntil([&] { return fake.Node()->LeaseValid(); }, 1000));
   QueryRequest query;
   query.key = "k";
   auto query_reply = fake.Node()->Query(query);
   EXPECT_TRUE(query_reply.success);
   EXPECT_GE(query_reply.read_index, 0);
-  // Learners lag 0 (they acked the no-op); promote now passes the catch-up gate.
+  // learner 的 lag 为 0（它们已 ack no-op）；promote 现在能通过 catch-up 门禁。
   ASSERT_TRUE(WaitUntil(
       [&] {
         RaftNode *node = fake.Node();
@@ -429,7 +429,7 @@ TEST(MembershipRaftTest, PromotePendingConcurrencyJointGateAndCompletion) {
       },
       2000));
 
-  // Pause ACKs so the joint entry is appended (latest=joint) but cannot commit.
+  // 暂停 ACK，使 joint 条目被追加（latest=joint）但无法提交。
   fake.SetPauseAcks(true);
   MembershipChangeReply promote_reply;
   std::thread promote_thread([&] {
@@ -448,8 +448,8 @@ TEST(MembershipRaftTest, PromotePendingConcurrencyJointGateAndCompletion) {
       },
       1500);
   ASSERT_TRUE(joint_pending);
-  // While the joint / pending change is in flight: reads and lease are rejected,
-  // and no second configuration change (promote or add learner) is accepted.
+  // 当 joint / pending 变更在途时：读与 lease 被拒绝，
+  // 且不接受第二次 configuration 变更（promote 或 add learner）。
   EXPECT_FALSE(fake.Node()->LeaseValid());
   query_reply = fake.Node()->Query(query);
   EXPECT_FALSE(query_reply.success);
@@ -473,13 +473,13 @@ TEST(MembershipRaftTest, PromotePendingConcurrencyJointGateAndCompletion) {
   EXPECT_TRUE(promote_reply.success) << promote_reply.error;
   EXPECT_EQ(promote_reply.revision, 2);
   ASSERT_TRUE(WaitUntil([&] { return StatusIsStableSimple(fake.Status(), 3, {0, 1, 2, 100, 101}); }, 3000));
-  // Stable simple again: reads, lease and new writes work; C_new is the stable config.
+  // 再次稳定为 simple：读、lease 与新写入均正常；C_new 成为稳定 config。
   ASSERT_TRUE(WaitUntil([&] { return fake.Node()->LeaseValid(); }, 1500));
   query_reply = fake.Node()->Query(query);
   EXPECT_TRUE(query_reply.success);
   EXPECT_GE(query_reply.read_index, 0);
   EXPECT_TRUE(fake.Node()->Propose("after=promote", 7).success);
-  // A subsequent add-learner is allowed again (pending cleared).
+  // 后续的 add-learner 再次被允许（pending 已清除）。
   MembershipChangeRequest add_after;
   add_after.op = kMembershipOpAddLearner;
   add_after.node_id = 102;
@@ -492,7 +492,7 @@ TEST(MembershipRaftTest, PromotePendingConcurrencyJointGateAndCompletion) {
 }
 
 TEST(MembershipRaftTest, ReadIndexAndLeaseRejectPendingSimpleChange) {
-  // Stable simple config: voters {0,1,2}, learners {100,101}; elect with votes {1}.
+  // 稳定 simple config：voters {0,1,2}，learners {100,101}；用投票 {1} 选举。
   FakeRaftNode fake(StableSimpleConfig(31000), 0, 300, 20);
   fake.EnableLease(30, 5);
   fake.SetPreVotePeers({1});
@@ -507,8 +507,8 @@ TEST(MembershipRaftTest, ReadIndexAndLeaseRejectPendingSimpleChange) {
   auto reply = fake.Node()->Query(query);
   EXPECT_TRUE(reply.success);
 
-  // Pause ACKs, then start an add-learner change: latest becomes the simple rev2
-  // config (uncommitted) while committed stays rev1 -> pending simple config.
+  // 暂停 ACK，然后发起 add-learner 变更：latest 变为 simple rev2
+  // config（未提交），而 committed 保持 rev1 -> pending simple config。
   fake.SetPauseAcks(true);
   MembershipChangeReply add_reply;
   std::thread add_thread([&] {
@@ -527,7 +527,7 @@ TEST(MembershipRaftTest, ReadIndexAndLeaseRejectPendingSimpleChange) {
         return !latest.joint && latest.revision == 2 && committed.revision == 1 && status.has_pending_config;
       },
       1500));
-  // The config append must have invalidated the lease; reads must fail while pending.
+  // 追加 config 必须已使 lease 失效；pending 期间读必须失败。
   EXPECT_FALSE(fake.Node()->LeaseValid());
   reply = fake.Node()->Query(query);
   EXPECT_FALSE(reply.success);
@@ -544,7 +544,7 @@ TEST(MembershipRaftTest, ReadIndexAndLeaseRejectPendingSimpleChange) {
 }
 
 TEST(MembershipRaftTest, UncommittedJointTruncationRollsBackLatestConfig) {
-  // ---- Uncommitted joint truncated by a conflicting entry from a new leader ----
+  // ---- 未提交的 joint 被来自新 leader 的冲突条目截断 ----
   {
     RaftNode node;
     node.SetNodeId(0);
@@ -566,7 +566,7 @@ TEST(MembershipRaftTest, UncommittedJointTruncationRollsBackLatestConfig) {
     request.leader_id = 0;
     request.prev_log_index = 0;
     request.prev_log_term = 0;
-    request.leader_commit = 1;  // only index 1 ("a=1") is committed; joint@2 is not
+    request.leader_commit = 1;  // 只有 index 1（"a=1"）已提交；joint@2 未提交
     WalEntry first;
     first.index = 1;
     first.term = 1;
@@ -593,9 +593,9 @@ TEST(MembershipRaftTest, UncommittedJointTruncationRollsBackLatestConfig) {
       ASSERT_EQ(state_machine.applied.size(), 1U);
       EXPECT_EQ(state_machine.applied[0].payload, "a=1");
     }
-    // New leader (term 2) overwrites the uncommitted joint at index 2 while the
-    // committed prefix stays intact: latest must fall back to the retained
-    // committed config; committed/applied never roll back.
+    // 新 leader（term 2）覆盖 index 2 处未提交的 joint，同时
+    // 已提交前缀保持不变：latest 必须回退到保留的
+    // 已提交 config；committed/applied 绝不回滚。
     AppendEntriesRequest override_request;
     override_request.term = 2;
     override_request.leader_id = 1;
@@ -619,15 +619,15 @@ TEST(MembershipRaftTest, UncommittedJointTruncationRollsBackLatestConfig) {
       EXPECT_EQ(applied.revision, 1);
       EXPECT_FALSE(status.has_pending_config);
       EXPECT_EQ(node.LogSize(), 2);
-      ASSERT_EQ(state_machine.applied.size(), 1U);  // "b=2" is still uncommitted
+      ASSERT_EQ(state_machine.applied.size(), 1U);  // "b=2" 仍未提交
       EXPECT_EQ(state_machine.applied[0].payload, "a=1");
     }
   }
 }
 
 TEST(MembershipRaftTest, CommittedJointCNewTruncationRollsBackLatestToJoint) {
-  // ---- Committed joint + uncommitted C_new: C_new conflict rolls latest back to
-  //      the committed joint; committed config never regresses ----
+  // ---- 已提交 joint + 未提交 C_new：C_new 冲突将 latest 回滚到
+  //      已提交的 joint；committed config 永不倒退 ----
   {
     RaftNode node;
     node.SetNodeId(0);
@@ -652,7 +652,7 @@ TEST(MembershipRaftTest, CommittedJointCNewTruncationRollsBackLatestToJoint) {
     commit_joint.leader_id = 0;
     commit_joint.prev_log_index = 0;
     commit_joint.prev_log_term = 0;
-    commit_joint.leader_commit = 2;  // commit normal@1 + joint@2
+    commit_joint.leader_commit = 2;  // 提交 normal@1 + joint@2
     WalEntry first;
     first.index = 1;
     first.term = 1;
@@ -668,11 +668,11 @@ TEST(MembershipRaftTest, CommittedJointCNewTruncationRollsBackLatestToJoint) {
       const auto applied = DecodeConfigBlob(status.applied_config);
       EXPECT_TRUE(applied.joint);
       EXPECT_EQ(applied.revision, 2);
-      EXPECT_TRUE(status.has_pending_config);  // committed joint waiting for C_new => pending
+      EXPECT_TRUE(status.has_pending_config);  // 已提交的 joint 等待 C_new => pending
       ASSERT_EQ(state_machine.applied.size(), 1U);
       EXPECT_EQ(state_machine.applied[0].payload, "a=1");
     }
-    // Append uncommitted C_new (leader_commit stays 2).
+    // 追加未提交的 C_new（leader_commit 保持为 2）。
     AppendEntriesRequest append_c_new;
     append_c_new.term = 1;
     append_c_new.leader_id = 0;
@@ -699,8 +699,8 @@ TEST(MembershipRaftTest, CommittedJointCNewTruncationRollsBackLatestToJoint) {
       EXPECT_EQ(applied.revision, 2);
       EXPECT_TRUE(status.has_pending_config);
     }
-    // A new leader (term 2) with the same committed joint prefix overwrites the
-    // uncommitted C_new at index 3; latest must become the committed joint again.
+    // 具有相同已提交 joint 前缀的新 leader（term 2）覆盖
+    // index 3 处未提交的 C_new；latest 必须再次变为已提交的 joint。
     AppendEntriesRequest override_request;
     override_request.term = 2;
     override_request.leader_id = 1;
@@ -731,7 +731,7 @@ TEST(MembershipRaftTest, CommittedJointCNewTruncationRollsBackLatestToJoint) {
 }
 
 TEST(MembershipRaftTest, CNewWithoutJointParentRejectedByIncomingValidator) {
-  // ---- C_new without its joint parent is rejected by the incoming-log validator ----
+  // ---- 缺少 joint 父条目的 C_new 会被 incoming-log 校验器拒绝 ----
   {
     RaftNode node;
     node.SetNodeId(0);
@@ -755,7 +755,7 @@ TEST(MembershipRaftTest, CNewWithoutJointParentRejectedByIncomingValidator) {
     WalEntry entry;
     entry.index = 1;
     entry.term = 1;
-    entry.payload = EncodeMembershipEntry(c_new);  // skips the joint config
+    entry.payload = EncodeMembershipEntry(c_new);  // 跳过 joint config
     bad.entries = {entry};
     EXPECT_FALSE(node.AppendEntries(bad).success);
     EXPECT_EQ(node.LogSize(), 0);
@@ -766,11 +766,11 @@ TEST(MembershipRaftTest, CNewWithoutJointParentRejectedByIncomingValidator) {
 }
 
 TEST(MembershipRaftTest, PromotedLearnerLeaderDoesNotStepDownBeforeJointCommits) {
-  // A learner promoted by an uncommitted joint config is a voter in the latest
-  // config but still a learner in the committed simple config.  If it wins a
-  // joint-quorum election it must stay leader and drive joint + C_new to commit;
-  // the self-removal step-down check applies only when it is no longer a voter
-  // in both committed and latest configs.
+  // 被未提交 joint config promote 的 learner 在 latest config 中是 voter，
+  // 但在已提交 simple config 中仍是 learner。若它赢得 joint-quorum 选举，
+  // 它必须保持 leader 并推动 joint + C_new 提交；
+  // 仅当它在 committed 与 latest config 中都
+  // 不再是 voter 时，才适用 self-removal 退位检查。
   MembershipConfig stable;
   stable.revision = 1;
   for (int id = 0; id < 3; id++) {
@@ -787,7 +787,7 @@ TEST(MembershipRaftTest, PromotedLearnerLeaderDoesNotStepDownBeforeJointCommits)
   ASSERT_TRUE(fake.FeedConfigEntry(1, 1, joint, 0));
   fake.SetPreVotePeers({0, 1});
   fake.SetVotePeers({0, 1});
-  fake.SetAckPeers({0, 1});  // old {0,1}=2/3 and new {3,0,1}=3/5
+  fake.SetAckPeers({0, 1});  // 旧 {0,1}=2/3 且新 {3,0,1}=3/5
   fake.Start();
   ASSERT_TRUE(WaitForRole(fake.Node(), Role::LEADER, 3000));
   ASSERT_TRUE(WaitUntil([&] { return StatusIsStableSimple(fake.Status(), 3, {0, 1, 2, 3, 4}); }, 4000))
@@ -798,10 +798,10 @@ TEST(MembershipRaftTest, PromotedLearnerLeaderDoesNotStepDownBeforeJointCommits)
 }
 
 TEST(MembershipRaftTest, StaleTermVotesDoNotInstallLeaderAfterHigherTermVote) {
-  // A candidate can receive a higher-term RequestVote while its own formal
-  // RequestVote RPCs are in flight.  Those old-term granted votes must not
-  // install it as leader of the newer term (which produced a transient
-  // same-term dual-leader window in the membership-reconfig chaos run).
+  // candidate 在自身正式 RequestVote RPC 在途时，可能收到更高 term 的 RequestVote。
+  // 这些旧 term 的已授予投票绝不能
+  // 把它安装为更新 term 的 leader（这一缺陷曾在
+  // membership-reconfig chaos 运行中造成短暂的同 term 双 leader 窗口）。
   RaftNode node;
   node.SetNodeId(0);
   node.SetElectionTimeoutMs(40);

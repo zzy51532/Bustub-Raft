@@ -122,14 +122,14 @@ class LincheckCliTest(unittest.TestCase):
         self.assertEqual(fields["unknown"], "1")
         self.assertEqual(fields["failed"], "2")
 
-        # A failed write must not be visible to a read.
+        # 失败的写入不得对读操作可见。
         path = self.write_history("W a 0 10 failed\nR a 11 20\n", "failed_read.txt")
         self.assertEqual(self.run_lincheck(path).returncode, 1)
 
     def test_status_codes_mixed_capacity_256(self) -> None:
         lines = []
         for i in range(128):
-            # Every fourth write is unknown; marking it "may apply" lets the next read see it.
+            # 每四次写入中有一次为 unknown；标记为“可能生效”可让下一次读取看到它。
             status = " unknown" if i % 4 == 0 else ""
             lines.append(f"W v{i} {i * 10} {i * 10 + 4}{status}")
             lines.append(f"R v{i} {i * 10 + 5} {i * 10 + 8}")

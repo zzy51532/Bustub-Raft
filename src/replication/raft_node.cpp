@@ -47,7 +47,7 @@ namespace bustub::replication {
 /** 默认构造：RaftNode 拥有日志 log_、全部 Raft 状态与唯一 Raft 锁 latch_。 */
 RaftNode::RaftNode() : bound_log_(&log_) {}
 
-/** S4b：借用外部日志（S2 单测 / 显式装配）；其余 Raft 状态仍是本类直接成员。 */
+/** 借用外部日志（单测 / 显式装配）；其余 Raft 状态仍是本类直接成员。 */
 RaftNode::RaftNode(LogStore &log, RaftDeps deps) : bound_log_(&log), deps_(deps) {}
 
 auto RaftNode::State() -> RaftState & { return raft_state_; }
@@ -91,11 +91,11 @@ void RaftNode::SetClusterSize(int size) {
 }
 
 //===----------------------------------------------------------------------===//
-// 观测 / 配置 / lease（S5a：方法体自 ReplicaServer 迁入；临界区范围逐字保留）
+// 观测 / 配置 / lease（临界区范围保持不变）
 //===----------------------------------------------------------------------===//
 
 auto RaftNode::QuorumSize(int node_count) -> int {
-  // R-INV-15：n 个节点（含自己）的多数派阈值。非正输入按"只有自己"处理，避免除零/负数。
+  // n 个节点（含自己）的多数派阈值。非正输入按"只有自己"处理，避免除零/负数。
   const int n = node_count <= 0 ? 1 : node_count;
   return n / 2 + 1;
 }
@@ -110,7 +110,7 @@ auto RaftNode::QuorumAckedInCurrentTermLocked(int term, const std::vector<int> &
 }
 
 auto RaftNode::LeaseConfigSafeLocked() const -> bool {
-  // R-INV-14：lease 的时钟安全边界。RTT 上界取心跳周期：一轮多数派心跳必须在
+  // lease 的时钟安全边界。RTT 上界取心跳周期：一轮多数派心跳必须在
   // heartbeat_ms_ 内完成，否则 lease 窗口内可能已经产生新 leader。
   // 最大时钟漂移必须参与计算（否则 max_clock_drift_ms_ 是死配置）。
   if (lease_duration_ms_ < 1 || max_clock_drift_ms_ < 0 || heartbeat_ms_ < 1 || election_timeout_ms_ < 1) {
@@ -166,7 +166,7 @@ auto RaftNode::InMemoryLogSize() -> std::size_t {
 
 auto RaftNode::CurrentTermCommitted() -> bool {
   std::scoped_lock lock(latch_);
-  // R-INV-04：该标记只对"本任期的 leader"有意义。降级后即使清理路径有遗漏，
+  // 该标记只对"本任期的 leader"有意义。降级后即使清理路径有遗漏，
   // getter 也不能把 follower 上的过期 true 暴露给测试/调用方（它被当作读点契约）。
   return raft_state_.RoleValue() == Role::LEADER && current_term_committed_;
 }
@@ -174,7 +174,7 @@ auto RaftNode::CurrentTermCommitted() -> bool {
 void RaftNode::SetClusterPorts(std::vector<int> ports) {
   std::scoped_lock lock(latch_);
   if (membership_enabled_) {
-    return;  // M1：成员模式的拓扑由日志/快照配置驱动，忽略静态 peers 覆盖
+    return;  // 成员模式的拓扑由日志/快照配置驱动，忽略静态 peers 覆盖
   }
   cluster_ports_ = std::move(ports);
   const auto now = MonotonicNow();
@@ -188,18 +188,18 @@ void RaftNode::SetClusterPorts(std::vector<int> ports) {
 void RaftNode::SetHeartbeatMs(int ms) {
   std::scoped_lock lock(latch_);
   heartbeat_ms_ = ms;
-  RevalidateLeaseLocked();  // R-INV-14：心跳周期是 lease 安全边界里的 RTT 上界
+  RevalidateLeaseLocked();  // 心跳周期是 lease 安全边界里的 RTT 上界
 }
 
 void RaftNode::SetElectionTimeoutMs(int ms) {
   std::scoped_lock lock(latch_);
   election_timeout_ms_ = ms;
-  RevalidateLeaseLocked();  // R-INV-14：选举超时变小可能让 lease 边界失效
+  RevalidateLeaseLocked();  // 选举超时变小可能让 lease 边界失效
 }
 
 void RaftNode::SetLeaseReadEnabled(bool enabled) {
   std::scoped_lock lock(latch_);
-  // R-INV-14：非法 lease 配置必须拒绝开启，而不是先把开关打开再指望调用方自觉。
+  // 非法 lease 配置必须拒绝开启，而不是先把开关打开再指望调用方自觉。
   // void 签名是 61 API 兼容要求；调用方用 LeaseValid() 判断是否真的生效。
   if (enabled && !LeaseConfigSafeLocked()) {
     lease_read_enabled_ = false;
@@ -232,13 +232,13 @@ void RaftNode::SetMaxClockDriftMs(int ms) {
 
 auto RaftNode::LeaseValid() -> bool {
   std::scoped_lock lock(latch_);
-  // R-INV-14：运行时再校验一次安全边界——即使装配期顺序/运行期改配置让边界失效，
+  // 运行时再校验一次安全边界——即使装配期顺序/运行期改配置让边界失效，
   // lease 也绝不能对外报告"有效"。判定统一收敛到 LeaseValidLocked（含漂移余量）。
   return LeaseValidLocked();
 }
 
 auto RaftNode::LeaseValidLocked() const -> bool {
-  // R-INV-14 + 方向一 C5：lease 到期判定必须含 max_clock_drift 安全余量。
+  // lease 到期判定必须含 max_clock_drift 安全余量。
   //
   // lease_expiry_ 是本节点单调钟口径；对端可能在真实时间 `L + drift` 后才判本 lease 结束。
   // 本节点时钟若偏慢，真实时间会比自己的读数晚 drift；把漂移加在"已用时间"上
@@ -254,9 +254,9 @@ auto RaftNode::LeaseValidLocked() const -> bool {
     return false;
   }
   if (membership_enabled_) {
-    // M2: reads/lease are only served in a stable simple configuration; a config
-    // append/truncate or term change invalidates the lease (revision check +
-    // explicit InvalidateLeaseLocked on every latest-config change).
+    // 读请求 / lease 只在稳定的 simple 配置下提供；配置追加 / 截断或任期变化都会
+    // 使 lease 失效（revision 检查 + 每次最新配置变化时显式调用
+    // InvalidateLeaseLocked）。
     if (latest_config_.joint || committed_config_.joint || HasPendingConfigLocked() ||
         latest_config_.revision != lease_config_revision_ || !current_term_committed_ ||
         !latest_config_.IsVoter(node_id_)) {
@@ -295,8 +295,8 @@ auto RaftNode::PeerLastAckSeconds(int peer) -> double {
 
 //===----------------------------------------------------------------------===//
 // 持久化 / commit / apply / 日志 GC / v1 快照安装 / 启动恢复
-// （S5b：方法体自 ReplicaServer 迁入；锁结构 / 临界区范围 / 错误路径逐字保留，
-//   只把状态前缀换成 RaftNode 直接成员、ReplicaServer 成员依赖换成 deps_ 借来的指针）
+// （状态为 RaftNode 直接成员，ReplicaServer 成员依赖经 deps_ 借用；
+//   锁结构 / 临界区范围 / 错误路径保持不变）
 //===----------------------------------------------------------------------===//
 
 void RaftNode::SetNodeId(int node_id) {
@@ -310,7 +310,7 @@ auto RaftNode::NodeId() -> int {
 }
 
 auto RaftNode::MonotonicNow() const -> std::chrono::steady_clock::time_point {
-  // 方向一 C5：lease / 选举 deadline / 心跳节流统一走可注入单调钟（生产 = steady_clock）。
+  // lease / 选举 deadline / 心跳节流统一走可注入单调钟（生产 = steady_clock）。
   const auto &hooks = deps_.test_hooks;
   if (hooks.monotonic_now != nullptr) {
     return hooks.monotonic_now(hooks.monotonic_now_ctx);
@@ -319,9 +319,9 @@ auto RaftNode::MonotonicNow() const -> std::chrono::steady_clock::time_point {
 }
 
 //===----------------------------------------------------------------------===//
-// S5e：Facade 去别名后的访问器 / 命令
-// （ReplicaServer 删除引用别名、S6 解散过渡聚合结构后，原先直接读写 Raft 状态的内联代码与
-//   快照回调收敛到本段；每个方法都是原临界区的等价封装，不引入新锁、不改变临界区范围）
+// Facade 访问器 / 命令
+// （ReplicaServer 经这些方法访问 Raft 状态与快照回调；每个方法等价封装对应临界区，
+//   不引入新锁、不改变临界区范围）
 //===----------------------------------------------------------------------===//
 
 auto RaftNode::Latch() -> std::mutex & { return latch_; }
@@ -368,7 +368,7 @@ auto RaftNode::MetricRefs() -> RaftMetricRefs {
 
 auto RaftNode::ClusterPorts() -> std::vector<int> {
   std::scoped_lock lock(latch_);
-  // WHY 锁内复制：先复制 peer 表、释放锁后再注册，规避 registry 与 latch_ 的 ABBA（B6/LK15-01）。
+  // WHY 锁内复制：先复制 peer 表、释放锁后再注册，规避 registry 与 latch_ 的 ABBA。
   return cluster_ports_;
 }
 

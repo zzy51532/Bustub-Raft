@@ -4,14 +4,14 @@
 //
 // replica_builder_test.cpp
 //
-// Phase 5 S3：ReplicaBuilder 的装配契约测试（doc22 §4 / §8.1）。
+// ReplicaBuilder 的装配契约测试。
 //
 // 覆盖四类验收：
 //   1. 缺失依赖：config / state machine / storage engine / transport / SQL handler / HTTP；
-//   2. 成功构建：14 阶段装配（本步到 B10）、配置规范化、依赖移交、指标注册、SQL handler；
+//   2. 成功构建：14 阶段装配、配置规范化、依赖移交、指标注册、SQL handler；
 //   3. 配置非法：Build 必须被 ValidateConfig 拒绝，且不创建任何组件；
 //   4. 重复 Build：一次性构建器（kAlreadyBuilt），失败后仍可补齐依赖重试。
-//   5. S6（P7 P0-1）：WithRecovery() 把恢复收进 Build；WithPeerNormalization(false)
+//   5. WithRecovery() 把恢复收进 Build；WithPeerNormalization(false)
 //      保留工具层的"空 peers = 被动副本"语义。
 //
 // 测试边界：Build 不 bind 端口、不启动 accept/Raft/HTTP 线程，所以本文件不建 socket、
@@ -95,7 +95,7 @@ class MemoryWalStorage final : public replication::WalStorage {
 
   auto FsyncCount() const -> std::uint64_t override { return 0; }
 
-  /** S6：Build 是否执行了恢复（WithRecovery 的装配契约）。 */
+  /** Build 是否执行了恢复（WithRecovery 的装配契约）。 */
   auto RecoverCalls() const -> int { return recover_calls_; }
   void SetFailRecover(bool fail) { fail_recover_ = fail; }
 
@@ -143,7 +143,7 @@ auto MakeValidConfig(int node_id = 0, int port = 28100) -> replication::ReplicaC
   return config;
 }
 
-/** 多节点配置：测试 Build 对 peers[node_id]==0 的规范化（doc22 §4.3 B0）。 */
+/** 多节点配置：测试 Build 对 peers[node_id]==0 的规范化。 */
 auto MakeMultiNodeConfig(int node_id, int self_port, std::vector<int> peers) -> replication::ReplicaConfig {
   auto config = MakeValidConfig(node_id, self_port);
   config.peers = std::move(peers);
@@ -170,7 +170,7 @@ auto PathToFileUri(const std::string &path) -> std::string {
  * 全依赖脚手架：默认构造一套"合法配置 + 三个必填依赖 + metrics"。
  *
  * 依赖都声明在 builder_ 之前（App 只在测试函数作用域内先析构），满足借用生命周期
- * （C15-6/R-TH-07）。测试按需覆盖其中某一项来制造"缺失依赖"。
+ * （借用方先于被借用的依赖析构）。测试按需覆盖其中某一项来制造"缺失依赖"。
  */
 class BuilderHarness {
  public:
@@ -217,7 +217,7 @@ TEST(ReplicaBuilderTest, BuildsSingleNodeWithAllRequiredDependencies) {
   EXPECT_TRUE(harness.Builder().HasBuilt());
   EXPECT_EQ(harness.Builder().LastFailure(), ReplicaBuildFailure::kNone);
 
-  // B0：单节点 peers 为空 → {port}。
+  // 单节点 peers 为空 → {port}。
   ASSERT_EQ(app->Config().peers.size(), 1U);
   EXPECT_EQ(app->Config().peers[0], harness.Config().port);
 
@@ -343,7 +343,7 @@ TEST(ReplicaBuilderTest, BuildFailsWhenMetricsPortHasNoHttpServer) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// 3. 配置非法：Build 与 Validate 共用 ValidateConfig（doc22 §3.4）
+// 3. 配置非法：Build 与 Validate 共用 ValidateConfig
 // ────────────────────────────────────────────────────────────────────────────
 TEST(ReplicaBuilderTest, BuildFailsWhenConfigInvalid) {
   auto expect_invalid = [](replication::ReplicaConfig config) {
@@ -363,11 +363,11 @@ TEST(ReplicaBuilderTest, BuildFailsWhenConfigInvalid) {
   };
 
   auto bad_port = MakeValidConfig();
-  bad_port.port = 0;  // port must be in 1..65535
+  bad_port.port = 0;  // port 必须在 1..65535 内
   expect_invalid(bad_port);
 
   auto bad_node_id = MakeValidConfig();
-  bad_node_id.node_id = -1;  // node_id must be >= 0
+  bad_node_id.node_id = -1;  // node_id 必须 >= 0
   expect_invalid(bad_node_id);
 
   auto bad_bind = MakeValidConfig();
@@ -375,7 +375,7 @@ TEST(ReplicaBuilderTest, BuildFailsWhenConfigInvalid) {
   expect_invalid(bad_bind);
 
   auto bad_object_store_uri = MakeValidConfig();
-  bad_object_store_uri.object_store_uri = "file://relative/path";  // Phase 6：URI 只校验格式，非法仍拒绝
+  bad_object_store_uri.object_store_uri = "file://relative/path";  // URI 只校验格式，非法仍拒绝
   expect_invalid(bad_object_store_uri);
 
   auto bad_archive_prefix = MakeValidConfig();
@@ -389,7 +389,7 @@ TEST(ReplicaBuilderTest, BuildFailsWhenConfigInvalid) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// 3b. Phase 6 S5：ObjectStore 创建 + 注入 ReplicaApp（借用/所有权）
+// 3b. ObjectStore 创建 + 注入 ReplicaApp（借用/所有权）
 // ────────────────────────────────────────────────────────────────────────────
 TEST(ReplicaBuilderTest, BuildFailsWhenObjectStoreUriIsUnsupported) {
   auto config = MakeValidConfig();
@@ -543,7 +543,7 @@ TEST(ReplicaBuilderTest, FixedSetterSequenceRegistersMetrics) {
   auto app = harness.Builder().Build(&error);
   ASSERT_NE(app, nullptr) << error;
 
-  // SetMetrics 在 SetClusterPorts/SetTransport 之后由 Build 调用（B1/C15-9）：
+  // SetMetrics 在 SetClusterPorts/SetTransport 之后由 Build 调用：
   // 注册成功后 registry 里应同时出现 Raft 指标、节点标签和已挂载的 WAL 指标。
   const auto rendered = harness.Metrics().Render();
   EXPECT_NE(rendered.find("raft_term"), std::string::npos);
@@ -616,18 +616,18 @@ TEST(ReplicaBuilderTest, BuildDoesNotBindDataPort) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// S6（P7 P0-1）：恢复收进 Build + 工具路径的两个装配开关
+// 恢复收进 Build + 工具路径的两个装配开关
 // ────────────────────────────────────────────────────────────────────────────
 
 TEST(ReplicaBuilderTest, BuildRunsRecoveryOnlyWhenEnabled) {
-  // 默认（S3/S4 兼容）：Build 不恢复，调用方自己调 RecoverFromWal（既有嵌入式测试路径）。
+  // 默认：Build 不恢复，调用方自己调 RecoverFromWal（既有嵌入式测试路径）。
   BuilderHarness plain;
   std::string error;
   auto app = plain.Builder().Build(&error);
   ASSERT_NE(app, nullptr) << error;
   EXPECT_EQ(plain.Storage().RecoverCalls(), 0);
 
-  // S6：WithRecovery() 后 Build 内执行恢复（replicationd / 工具路径的"唯一失败点"）。
+  // WithRecovery() 后 Build 内执行恢复（replicationd / 工具路径的"唯一失败点"）。
   BuilderHarness recovering;
   recovering.Builder().WithRecovery();
   std::string recover_error;
@@ -652,7 +652,7 @@ TEST(ReplicaBuilderTest, BuildReportsRecoveryFailureAsKRecovery) {
 
 TEST(ReplicaBuilderTest, PeerNormalizationCanBeDisabledForPassiveNode) {
   // 被动副本（外部 leader）：--id 可以 > 0 且 peers 为空（不参与选举）。
-  // Builder 默认的 B0 规范化会把空 peers 补成 {port}，此时 node_id 越界；工具层自己
+  // Builder 默认规范化会把空 peers 补成 {port}，此时 node_id 越界；工具层自己
   // 解析 peers 时用 WithPeerNormalization(false) 保留空表语义。
   BuilderHarness passive(MakeValidConfig(/*node_id=*/3, /*port=*/28140));
   passive.Builder().WithPeerNormalization(false);

@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/s3_object_store_common.cpp
 //
-// P3：S3 Adapter 的共享层实现（配置解析 / 错误串 / key 映射 / 编码 / 重试 /
+// S3 Adapter 的共享层实现（配置解析 / 错误串 / key 映射 / 编码 / 重试 /
 // CRC / 原子落盘 / 时间 / 共享凭据文件解析）。
 //
 // 只依赖标准库与仓库内 `file_util`，默认 OFF 构建也编译（因此可被单测覆盖）；
@@ -136,7 +136,7 @@ auto ParseEndpoint(const std::string &raw, ParsedEndpoint *parsed, std::string *
     }
   }
 
-  // host / IPv6 / port
+  // host / IPv6 / 端口
   std::string host;
   std::string port_text;
   if (!authority.empty() && authority.front() == '[') {
@@ -407,7 +407,7 @@ auto LoadConfig(const ObjectStoreUri &parsed, S3Config *config, std::string *err
   return true;
 }
 
-// ───────────────────────────── key / prefix ─────────────────────────────
+// ───────────────────────────── key / 前缀 ─────────────────────────────
 
 auto FullObjectKey(const S3Config &config, const std::string &relative_key) -> std::string {
   if (config.root_prefix.empty()) {

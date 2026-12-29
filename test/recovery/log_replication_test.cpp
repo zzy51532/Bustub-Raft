@@ -34,9 +34,9 @@
 #include "storage/table/tuple.h"
 #include "type/value_factory.h"
 
-// P4b：本文件回归的是 legacy 的进程内 Raft harness `ReplicatedWal`（已标 [[deprecated]]：
+// 本文件回归的是 legacy 的进程内 Raft harness `ReplicatedWal`（已标 [[deprecated]]：
 // 仅测试保留，生产 target 不链接）。它把 BusTub LogManager 的 WAL 记录接到进程内 Raft，
-// 语义无法机械迁移到 ReplicaServer 的 socket 语义，因此测试保留，并在本 TU 内局部关闭
+// 语义不适用于 ReplicaServer 的 socket 语义，因此测试保留，并在本 TU 内局部关闭
 // deprecation 警告。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
@@ -193,7 +193,7 @@ TEST(LogReplicationTest, RestartedFollowerCatchesUp) {
     last_lsn = log_manager.AppendLogRecord(record.get());
     ASSERT_NE(last_lsn, INVALID_LSN);
   }
-  EXPECT_EQ(wal.LogSize(victim), 5);  // it missed everything after the 5th entry
+  EXPECT_EQ(wal.LogSize(victim), 5);  // 第 5 条之后的条目全部缺失
   EXPECT_EQ(wal.LogSize(leader), 20);
 
   Step("reconnect the follower; one more append should pull it back in sync");

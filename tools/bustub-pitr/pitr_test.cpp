@@ -6,15 +6,15 @@
 //
 // Identification: tools/bustub-pitr/pitr_test.cpp
 //
-// Phase 7 P2b：`bustub-pitr restore` 内核自测（不依赖 gtest、不启动 replicationd）。
+// `bustub-pitr restore` 内核自测（不依赖 gtest、不启动 replicationd）。
 //
-// 覆盖（任务要求 + 与 scripts/linux/pitr_restore.sh 退出码对齐）：
+// 覆盖（与 scripts/linux/pitr_restore.sh 退出码对齐）：
 //   1) --target-index 精确恢复：布局 snap/snap-<N>/、raft/CURRENT、WAL 区间
 //      (snapshot, target]、hard_state term/voted_for、PITR_INFO/PITR_WAL_META；
 //   2) --snapshot-index 只恢复快照（不重放 WAL）；
 //   3) --snapshot-index 钉死 base + --target-index 重放；
 //   4) --target-time：WalTimeline 时间→index（含"落在两条记录之间"）、
-//      ISO-8601 UTC 参数解析；timeline 由**归档集合**提供（P0-2：
+//      ISO-8601 UTC 参数解析；timeline 由**归档集合**提供（
 //      manifest 记录 size/crc/index_range/sha256，FetchFrom 校验后使用）；
 //   5) 缺 timeline → 明确报错（退出码 3，消息含 timeline，不猜）；--timeline 本地
 //      文件可兜底；timeline 损坏（校验和/结构）→ 3；timeline 对象缺失 → 3；
@@ -248,7 +248,7 @@ auto BuildFixture(const std::string &root, int snapshot_index, int wal_first, in
  * 把夹具发布到 file:// 对象存储的 `<prefix>/snapshots/... + <prefix>/wal/...`。
  *
  * 走生产同一条 C++ 路径：`SnapshotArchiver::ArchiveGeneration` +
- * `wal_archive::CopyTo`（P0-2：timeline 与 WAL 段同一次上传，manifest 记录
+ * `wal_archive::CopyTo`（timeline 与 WAL 段同一次上传，manifest 记录
  * timeline 指纹并最后发布；不再"手工 Put" timeline）。
  */
 auto PublishArchive(const Fixture &fixture, const std::string &prefix, bool with_wal, bool with_timeline,
@@ -290,7 +290,7 @@ auto MakeOptions(const Fixture &fixture, const std::string &prefix, const std::s
 }
 
 //===----------------------------------------------------------------------===//
-// P0-2 辅助：归档 manifest 的 timeline 指纹 / 半上传注入
+// 辅助：归档 manifest 的 timeline 指纹 / 半上传注入
 //===----------------------------------------------------------------------===//
 
 /** 夹具 timeline 文本的期望指纹（与 CopyTo 写 manifest 的口径一致）。 */
@@ -950,7 +950,7 @@ void TestCorruptArchiveMetaRejected(const std::string &root) {
   const auto fixture = BuildFixture(root, 4, 1, 8);
   std::string error;
   Check(PublishArchive(fixture, "case-bad-meta", true, true, &error), "publish archive: " + error);
-  // P4c：破坏远端快照归档的提交标记（ARCHIVE_META version 不受支持）→ 必须拒绝恢复。
+  // 破坏远端快照归档的提交标记（ARCHIVE_META version 不受支持）→ 必须拒绝恢复。
   const auto meta_path = PathJoin(
       PathJoin(PathJoin(PathJoin(fixture.store_root, "case-bad-meta"), "snapshots"), "snap-4"), "ARCHIVE_META");
   auto meta = ReadText(meta_path);
@@ -972,7 +972,7 @@ void TestTamperedWalManifestRejected(const std::string &root) {
   const auto fixture = BuildFixture(root, 4, 1, 8);
   std::string error;
   Check(PublishArchive(fixture, "case-bad-manifest", true, true, &error), "publish archive: " + error);
-  // P4c：远端 wal manifest 里**段**的 sha256 被改一位 → FetchFrom 的段校验必须失败（退出码 6）。
+  // 远端 wal manifest 里**段**的 sha256 被改一位 → FetchFrom 的段校验必须失败（退出码 6）。
   // 注意：manifest 现在也记录 timeline 指纹，这里必须定位到 `segment=` 行之后的 sha256，
   // 否则会命中 timeline 的 sha256（那是"归档集合里的 timeline 损坏" = 退出码 3）。
   const auto manifest_path = PathJoin(PathJoin(PathJoin(fixture.store_root, "case-bad-manifest"), "wal"),

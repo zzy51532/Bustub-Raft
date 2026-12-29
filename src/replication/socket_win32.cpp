@@ -6,10 +6,10 @@
 //
 // Identification: src/replication/socket_win32.cpp
 //
-// P1-S1（49b §3.3）：平台 socket 原语的 Windows（winsock2）实现。
+// 平台 socket 原语的 Windows（winsock2）实现。
 //
-// 函数体逐字来自拆分前 tcp_transport.cpp 的 Windows（`#ifdef _WIN32`）分支，
-// 只去掉预处理指令；声明 / 常量 / RAII 在 socket_internal.h。
+// Windows（winsock2，`#ifdef _WIN32` 分支）实现；
+// 声明 / 常量 / RAII 在 socket_internal.h。
 // POSIX 对端见 socket_posix.cpp。
 //
 //===----------------------------------------------------------------------===//

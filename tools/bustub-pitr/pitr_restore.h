@@ -6,7 +6,7 @@
 // CONTRACT: 退出码 0/2/3/4/5/6/7 与 scripts/linux/pitr_restore.sh / pitr_truncate_wal.py 逐值对齐（2 用法或对象存储不可用、
 //      3 归档/timeline 非法或自检失败、4 target<=快照、5 WAL 缺段、6 WAL 损坏、7 WAL 在 target 前结束）。
 // 输出：`<out>/snap/snap-<N>/{MANIFEST,state.bin}`、`<out>/raft/{CURRENT,wal-*.log,hard_state.bin}`、PITR_INFO/WAL_META；
-//      只读对象存储、只写输出目录，不改 wire/disk 格式。文档：docs/整合/25_Phase6实施计划.md、docs/整合/37_未完成项优先级与执行计划.md。
+//      只读对象存储、只写输出目录，不改 wire/disk 格式。
 //===----------------------------------------------------------------------===//
 
 #pragma once

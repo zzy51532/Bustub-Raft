@@ -6,91 +6,88 @@
 //
 // Identification: tools/chaos-client/chaos_client.cpp
 //
-// Week-1/3 chaos workload client.  It reuses TcpTransport/TcpClientTransport
-// (the real wire protocol) and drives one key "k" from concurrent writer and
-// reader threads.  Two modes are supported:
-//   * --mode kv (default):
-//       write: Propose payload "k=c<writer>-<seq>" with a process-unique value;
-//       read:  Query("k") (linearizable read on the leader).
-//   * --mode sql (bustub-replica, real TCP):
+// 混沌负载客户端。复用 TcpTransport/TcpClientTransport
+// （真实 wire 协议），由并发 writer 与 reader 线程驱动同一个 key "k"。
+// 支持两种模式：
+//   * --mode kv（默认）：
+//       写入：Propose 载荷 "k=c<writer>-<seq>"，值在进程内唯一；
+//       读取：Query("k")（在 leader 上做线性一致读）。
+//   * --mode sql（bustub-replica，真实 TCP）：
 //       register: write = UPDATE kv SET v='<value>' WHERE k=1,
 //                 read  = SELECT v FROM kv WHERE k=1;
-//       dedup (--sql-workload dedup): every op is
-//                 INSERT INTO dedup VALUES (<request_id>, '<v>') where the
-//                 unique request_id is also the primary key.  Retries reuse the
-//                 same (client_id, request_id, sql), so a write that committed
-//                 but timed out is deduplicated by the server instead of being
-//                 applied twice.  --sql-replay N re-sends N already successful
-//                 requests with their original request_id and --sql-verify runs
-//                 a final SELECT (e.g. SELECT COUNT(*) FROM dedup).
-//     The SQL register workload needs a fixed-width initial value because the
-//     BusTub in-place UPDATE rejects tuple size changes ("Tuple size mismatch"):
-//     generated values are "c<writer>-<seq>" padded with 'x' to the same length
-//     as --initial (e.g. --initial init00000000).
-//       orders (--sql-workload orders --order-plan FILE): FILE is a CSV with
-//                 the exact header
-//                 "event_id,order_id,order_kind,channel,amount" followed by
-//                 one integer row per logical write event.  The plan must be
-//                 non-empty, every row must contain exactly 5 integers and
-//                 event_id values must be unique.  Plan row `i` is one
-//                 logical INSERT handled by writer `i % writers`:
+//       dedup（--sql-workload dedup）：每个操作都是
+//                 INSERT INTO dedup VALUES (<request_id>, '<v>')，其中
+//                 唯一的 request_id 同时是主键。重试复用
+//                 相同的 (client_id, request_id, sql)，因此已提交但超时的写入
+//                 由服务端去重，而不是被应用两次。--sql-replay N 用原 request_id
+//                 重发 N 个已成功的请求，--sql-verify 运行
+//                 最终 SELECT（例如 SELECT COUNT(*) FROM dedup）。
+//     SQL register 负载需要固定宽度的初始值，因为
+//     BusTub 原地 UPDATE 拒绝元组大小变化（"Tuple size mismatch"）：
+//     生成的值是 "c<writer>-<seq>"，用 'x' 填充到与 --initial 相同的长度
+//     （例如 --initial init00000000）。
+//       orders（--sql-workload orders --order-plan FILE）：FILE 是一个 CSV，表头必须精确为
+//                 "event_id,order_id,order_kind,channel,amount"，其后
+//                 每个逻辑写事件一行整数。plan 必须
+//                 非空，每行必须恰好包含 5 个整数，且
+//                 event_id 值必须唯一。plan 第 `i` 行是一个
+//                 由 writer `i % writers` 处理的逻辑 INSERT：
 //                   INSERT INTO order_events VALUES
 //                       (<event_id>, <order_id>, <order_kind>, <channel>, <amount>)
-//                 with request_id = event_id and this process's client_id, so
-//                 retry attempts (and --sql-replay) re-send the exact same
-//                 (client_id, request_id, sql) and are deduplicated server-side
-//                 instead of creating a second row.  --ops is ignored (the
-//                 write count is the number of plan rows) and --initial is
-//                 unused.  --sql-setup runs once before the writes and
-//                 --sql-verify runs at the end as in the other SQL workloads.
-//                 With --readers R > 0, R reader threads run concurrently with
-//                 the writers and alternately issue the read-only queries
+//                 其中 request_id = event_id，并使用本进程的 client_id，因此
+//                 重试（以及 --sql-replay）会重发完全相同的
+//                 (client_id, request_id, sql)，由服务端去重，
+//                 而不是产生第二行。--ops 被忽略
+//                 （写入次数就是 plan 行数），--initial
+//                 不使用。--sql-setup 在写入前运行一次，
+//                 --sql-verify 在末尾运行，与其他 SQL 负载相同。
+//                 当 --readers R > 0 时，R 个 reader 线程与
+//                 writer 并发运行，交替发出只读查询
 //                   SELECT COUNT(*) FROM order_events
 //                   SELECT SUM(amount) FROM order_events
-//                 through the leader read-index retry path.  After all writer
-//                 threads have finished, every reader performs one final COUNT
-//                 and one final SUM observation before exiting.  Reader
-//                 observations are appended to reads.jsonl (one JSON object per
-//                 observation, with reader, seq, kind, phase, status, attempts,
-//                 node, port, term, read_index, start_ns, end_ns, client_id,
-//                 request_id, sql, sql_output, value and error); a value is an
-//                 integer only when the query succeeded and its output parsed
-//                 as an integer (the SUM of an empty table is NULL -> null).
-//                 Readers are never added to history.jsonl; summary.json keeps
-//                 the existing write fields and adds order_plan_rows plus
+//                 走 leader read-index 重试路径。所有 writer
+//                 线程结束后，每个 reader 在退出前各执行一次最终 COUNT
+//                 和一次最终 SUM 观测。reader
+//                 观测追加到 reads.jsonl（每个观测一个 JSON 对象，
+//                 包含 reader、seq、kind、phase、status、attempts、
+//                 node、port、term、read_index、start_ns、end_ns、client_id、
+//                 request_id、sql、sql_output、value 和 error）；只有查询成功
+//                 且输出解析为整数时，value 才是
+//                 整数（空表的 SUM 是 NULL -> null）。
+//                 reader 从不写入 history.jsonl；summary.json 保留
+//                 既有写入字段，并增加 order_plan_rows 以及
 //                 reader_observations / reader_ok / reader_failed /
 //                 reader_unknown / reader_retries / reader_max_attempts /
-//                 reader_final_count_ok / reader_final_sum_ok.
-//   * --hosts h0,h1,... overrides the per-node host (default 127.0.0.1) so the
-//     client can reach nodes running in network namespaces (--network netns).
+//                 reader_final_count_ok / reader_final_sum_ok。
+//   * --hosts h0,h1,... 覆盖各节点 host（默认 127.0.0.1），以便
+//     客户端访问运行在网络命名空间中的节点（--network netns）。
 //
-// Every logical operation produces exactly one JSONL line (history.jsonl) with
-// monotonic start/end timestamps, its final status, attempts and the node that
-// answered.  Retries of one logical operation (leader discovery, explicit
-// not_leader rejections, transport errors) only increase `attempts`; they never
-// add a second history line.
+// 每个逻辑操作恰好产生一行 JSONL（history.jsonl），包含
+// 单调的 start/end 时间戳、最终状态、attempts 以及应答的节点。一个逻辑操作的重试
+// （leader 发现、显式 not_leader 拒绝、传输错误）只增加 `attempts`，绝不
+// 追加第二条 history 行。
 //
-// history.txt is the extended lincheck format (backward compatible):
-//   W <value> <start_ms> <end_ms>                       (ok write)
-//   W <value> <start_ms> <end_ms> failed|unknown        (failed/unknown write)
-//   R <value> <start_ms> <end_ms>                       (ok read; "~" = empty)
-// Reads with status failed/unknown have no observation value and are omitted
-// from history.txt (they stay in history.jsonl for statistics).  failed writes
-// are known not to have taken effect (explicit server rejections only);
-// unknown writes may or may not have taken effect (a transport error/timeout
-// happened on at least one attempt).  Under no faults all writes and reads are
-// ok and history.txt is byte-for-byte the old four-column format.
+// history.txt 是扩展的 lincheck 格式（向后兼容）：
+//   W <value> <start_ms> <end_ms>                       （ok 写入）
+//   W <value> <start_ms> <end_ms> failed|unknown        （failed/unknown 写入）
+//   R <value> <start_ms> <end_ms>                       （ok 读取；"~" = 空）
+// 状态为 failed/unknown 的读取没有观测值，不会写入
+// history.txt（它们保留在 history.jsonl 中用于统计）。failed 写入
+// 确定未生效（仅限显式的服务端拒绝）；
+// unknown 写入可能生效也可能未生效（至少一次尝试
+// 遇到传输错误/超时）。无故障时所有写入和读取都是
+// ok，history.txt 逐字节保持旧的四列格式。
 //
-// Failure handling per logical operation:
-//   * not_leader (ProposeReply/QueryReply success=false), connection errors and
-//     timeouts invalidate the cached leader, re-discover the leader and retry
-//     until the per-operation deadline (--timeout-ms from the operation start).
-//   * final status: "ok" on success; "unknown" if any attempt ended in a
-//     transport error/timeout and no attempt succeeded (the write may have
-//     committed); "failed" if every attempt was an explicit server rejection
-//     (or no leader was ever reached).
+// 每个逻辑操作的失败处理：
+//   * not_leader（ProposeReply/QueryReply success=false）、连接错误和
+//     超时会使缓存的 leader 失效，重新发现 leader 并重试，
+//     直到单操作 deadline（从操作开始计时的 --timeout-ms）。
+//   * 最终状态：成功为 "ok"；若任意一次尝试以
+//     传输错误/超时结束且没有任何尝试成功，则为 "unknown"（写入可能
+//     已提交）；若每次尝试都是显式的服务端拒绝
+//     （或从未触达 leader），则为 "failed"。
 //
-// Usage:
+// 用法：
 //   chaos-client --ports P0,P1,P2 --writers W --readers R --ops N --out-dir DIR
 //                [--seed S] [--timeout-ms T] [--initial VALUE]
 //                [--op-delay-ms D] [--key k] [--hosts H0,H1,H2]
@@ -99,8 +96,8 @@
 //                [--sql-verify SQL] [--sql-replay N]
 //                [--sql-ingress-ports I0,I1,...]
 //
-// Exit code: 0 when every operation finished (unknown/failed included, see
-// stats), 2 on argument/fatal I/O errors.
+// 退出码：所有操作结束时为 0（含 unknown/failed，见
+// 统计），参数错误/致命 I/O 错误为 2。
 //
 //===----------------------------------------------------------------------===//
 
@@ -214,8 +211,8 @@ struct Options {
   int writers{2};
   int readers{2};
   int ops{100};
-  std::string ops_raw;   // --ops as given on the command line (for deferred validation)
-  bool ops_valid{true};  // --ops parses as an integer in [1, 10000000]
+  std::string ops_raw;   // 命令行给出的 --ops 原值（延迟校验）
+  bool ops_valid{true};  // --ops 能否解析为 [1, 10000000] 内的整数
   std::string out_dir;
   std::uint64_t seed{7};
   int timeout_ms{5000};
@@ -280,8 +277,8 @@ auto ParseOptions(int argc, char **argv, Options *options) -> bool {
       }
       options->readers = static_cast<int>(number);
     } else if (arg == "--ops") {
-      // Validated after all arguments are parsed: --ops is ignored by the
-      // orders workload, so an out-of-range value must not reject orders mode.
+      // 所有参数解析完后再校验：orders 负载会忽略 --ops，
+      // 因此越界值不应拒绝 orders 模式。
       options->ops_raw = value;
       options->ops_valid = ParseInt64(value, &number) && number >= 1 && number <= 10000000;
       if (options->ops_valid) {
@@ -485,12 +482,12 @@ auto JsonEscape(const std::string &text) -> std::string {
 struct OpSpec {
   int op_id{0};
   bool is_write{false};
-  int worker_index{0};          // writer index for writes, reader index for reads
-  std::string value;            // candidate value ("c<writer>-<seq>") for writes
-  std::string payload;          // "key=value" sent through Propose for writes
-  std::string sql;              // SQL mode statement for this logical operation
-  std::string client_id;        // SQL mode client id (fixed across retries)
-  std::uint64_t request_id{0};  // SQL mode request id (fixed across retries)
+  int worker_index{0};          // 写入时为 writer 下标，读取时为 reader 下标
+  std::string value;            // 写入的候选值（"c<writer>-<seq>"）
+  std::string payload;          // 写入时经 Propose 发送的 "key=value"
+  std::string sql;              // 本逻辑操作在 SQL 模式下的语句
+  std::string client_id;        // SQL 模式 client id（重试间保持不变）
+  std::uint64_t request_id{0};  // SQL 模式 request id（重试间保持不变）
 };
 
 struct OpResult {
@@ -504,12 +501,12 @@ struct OpResult {
   bool found{false};
   int read_index{-1};
   bool has_value{false};
-  std::string value;  // read result
+  std::string value;  // 读取结果
   int64_t start_ns{0};
   int64_t end_ns{0};
   bool ambiguous{false};
   std::string error;
-  std::string sql_output;  // raw SqlReply.output in SQL mode
+  std::string sql_output;  // SQL 模式下原始的 SqlReply.output
 };
 
 auto ToJsonLine(const OpSpec &spec, const OpResult &result, bool sql_mode) -> std::string {
@@ -558,12 +555,12 @@ auto HistoryLine(const OpSpec &spec, const OpResult &result, int64_t origin_ns) 
   std::string line = std::string(spec.is_write ? "W " : "R ") + (value.empty() ? std::string{"~"} : value) + " " +
                      std::to_string(start_ms) + " " + std::to_string(end_ms);
   if (spec.is_write && result.status != "ok") {
-    line += " " + result.status;  // extended lincheck status column: failed | unknown
+    line += " " + result.status;  // 扩展的 lincheck 状态列：failed | unknown
   }
   return line;
 }
 
-/** Writes are always part of history.txt (ok / failed / unknown); only ok reads are observations. */
+/** 写入总是进入 history.txt（ok / failed / unknown）；只有 ok 的读取才是观测。 */
 auto IncludeInHistory(const OpSpec &spec, const OpResult &result) -> bool {
   return spec.is_write || result.status == "ok";
 }
@@ -579,7 +576,7 @@ void InvalidateLeader(SharedState *shared, int node) {
   shared->leader.compare_exchange_strong(expected, -1);
 }
 
-/** One sweep of QueryStats over all nodes; returns a LEADER's node index or -1. */
+/** 对所有节点扫一遍 QueryStats；返回某个 LEADER 的节点下标，找不到返回 -1。 */
 auto FindLeaderOnce(ClientTransport *client, int node_count, SharedState *shared) -> int {
   const int start = shared->round_robin.fetch_add(1, std::memory_order_relaxed) % node_count;
   for (int offset = 0; offset < node_count; offset++) {
@@ -593,8 +590,8 @@ auto FindLeaderOnce(ClientTransport *client, int node_count, SharedState *shared
 }
 
 /**
- * Return the cached leader or discover one, polling until `deadline_ns`.
- * A single discovery sweep is serialized; waiters reuse the result.
+ * 返回缓存的 leader 或发现一个 leader，轮询直到 `deadline_ns`。
+ * 同一时刻只执行一轮发现扫描；等待者复用其结果。
  */
 auto GetLeader(ClientTransport *client, int node_count, SharedState *shared, int64_t deadline_ns) -> int {
   const int cached = shared->leader.load(std::memory_order_relaxed);
@@ -619,7 +616,7 @@ auto GetLeader(ClientTransport *client, int node_count, SharedState *shared, int
   }
 }
 
-/** Aggregate reader counters for --sql-workload orders (guarded by RunContext::reads_mu). */
+/** --sql-workload orders 的 reader 聚合计数器（由 RunContext::reads_mu 保护）。 */
 struct ReaderStats {
   int64_t observations{0};
   int64_t ok{0};
@@ -633,28 +630,28 @@ struct ReaderStats {
 
 struct RunContext {
   ClientTransport *client{nullptr};
-  ClientTransport *sql_client{nullptr};  // optional second transport for --sql-ingress-ports (null => client)
+  ClientTransport *sql_client{nullptr};  // --sql-ingress-ports 的可选第二 transport（null 表示复用 client）
   int node_count{0};
   std::vector<int> ports;
-  std::vector<int> sql_ports;            // SQL endpoint per node for result/observation "port" (empty => ports)
+  std::vector<int> sql_ports;            // 每个节点的 SQL endpoint，用于结果/观测的 "port"（空表示使用 ports）
   SharedState shared;
   std::string key;
   int timeout_ms{5000};
   int op_delay_ms{0};
   int64_t origin_ns{0};
   bool sql_mode{false};
-  std::string client_id;       // base client id of this process
-  std::string read_client_id;  // read-only SQL client id (register reads / orders readers)
+  std::string client_id;       // 本进程的基础 client id
+  std::string read_client_id;  // 只读 SQL client id（register 读取 / orders reader）
   std::ofstream jsonl;
   std::ofstream history;
-  std::ofstream reads_jsonl;  // orders mode: reader observations
+  std::ofstream reads_jsonl;  // orders 模式：reader 观测
   std::mutex out_mu;
   std::mutex reads_mu;
   std::vector<OpResult> results;
   ReaderStats reader_stats;
 };
 
-/** Field 0 of line 0 of a single-column SELECT output ("value\t\n" -> "value"). */
+/** 单列 SELECT 输出第 0 行第 0 个字段（"value\t\n" -> "value"）。 */
 auto ParseSqlValue(const std::string &output) -> std::string {
   const auto line_end = output.find('\n');
   std::string line = output.substr(0, line_end == std::string::npos ? output.size() : line_end);
@@ -677,7 +674,7 @@ auto ParseSqlInteger(const std::string &output, bool *ok) -> int64_t {
   return *ok ? static_cast<int64_t>(value) : std::numeric_limits<int64_t>::min();
 }
 
-/** One row of an --order-plan CSV: one logical order_events INSERT event. */
+/** --order-plan CSV 的一行：一个逻辑 order_events INSERT 事件。 */
 struct OrderEventRow {
   int64_t event_id{0};
   int64_t order_id{0};
@@ -687,7 +684,7 @@ struct OrderEventRow {
 };
 
 constexpr const char *kOrderPlanHeader = "event_id,order_id,order_kind,channel,amount";
-constexpr std::size_t kMaxOrderPlanRows = 10000000;  // same cap as --ops
+constexpr std::size_t kMaxOrderPlanRows = 10000000;  // 与 --ops 相同的上限
 
 auto TrimOrderPlanField(const std::string &field) -> std::string {
   std::size_t begin = 0;
@@ -702,9 +699,9 @@ auto TrimOrderPlanField(const std::string &field) -> std::string {
 }
 
 /**
- * Parse one CSV integer field: optional sign followed by decimal digits and
- * nothing else (after trimming surrounding spaces/tabs).  Values are inserted
- * into SQL in canonical decimal form via std::to_string(int64_t).
+ * 解析一个 CSV 整数字段：可选符号后跟十进制数字，此外别无他物
+ * （先去首尾空格/制表符）。值通过 std::to_string(int64_t) 以规范十进制形式
+ * 插入 SQL。
  */
 auto ParseOrderPlanInteger(const std::string &field, int64_t *out) -> bool {
   const std::string text = TrimOrderPlanField(field);
@@ -724,10 +721,10 @@ auto ParseOrderPlanInteger(const std::string &field, int64_t *out) -> bool {
 }
 
 /**
- * Load and validate an --order-plan CSV:
- *   header: event_id,order_id,order_kind,channel,amount   (exact, CRLF and UTF-8 BOM tolerated)
- *   rows:   exactly 5 integers each; blank lines are ignored; event_id is unique; >= 1 data row.
- * On failure returns false with a human-readable reason (including the 1-based line number).
+ * 加载并校验 --order-plan CSV：
+ *   表头：event_id,order_id,order_kind,channel,amount   （必须精确匹配，容忍 CRLF 与 UTF-8 BOM）
+ *   行：   每行恰好 5 个整数；忽略空行；event_id 唯一；至少 1 行数据。
+ * 失败时返回 false 并给出人类可读的原因（包含从 1 开始的行号）。
  */
 auto LoadOrderPlan(const std::string &path, std::vector<OrderEventRow> *rows, std::string *error) -> bool {
   std::ifstream in{path};
@@ -747,7 +744,7 @@ auto LoadOrderPlan(const std::string &path, std::vector<OrderEventRow> *rows, st
     if (!header_seen) {
       if (line_no == 1 && line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF &&
           static_cast<unsigned char>(line[1]) == 0xBB && static_cast<unsigned char>(line[2]) == 0xBF) {
-        line.erase(0, 3);  // tolerate a UTF-8 BOM in front of the header
+        line.erase(0, 3);  // 容忍表头前的 UTF-8 BOM
       }
       if (line != kOrderPlanHeader) {
         *error = "line " + std::to_string(line_no) + ": expected header " + kOrderPlanHeader;
@@ -757,7 +754,7 @@ auto LoadOrderPlan(const std::string &path, std::vector<OrderEventRow> *rows, st
       continue;
     }
     if (TrimOrderPlanField(line).empty()) {
-      continue;  // tolerate blank lines (including the trailing newline)
+      continue;  // 容忍空行（包括末尾换行）
     }
     std::vector<std::string> fields;
     std::size_t start = 0;
@@ -812,7 +809,7 @@ auto LoadOrderPlan(const std::string &path, std::vector<OrderEventRow> *rows, st
   return true;
 }
 
-/** SQL for one plan row: five numeric values, no extra columns. */
+/** 一行 plan 对应的 SQL：五个数值，无额外列。 */
 auto OrderInsertSql(const OrderEventRow &row) -> std::string {
   return "INSERT INTO order_events VALUES (" + std::to_string(row.event_id) + ", " + std::to_string(row.order_id) +
          ", " + std::to_string(row.order_kind) + ", " + std::to_string(row.channel) + ", " +
@@ -833,9 +830,9 @@ struct SqlCallResult {
 };
 
 /**
- * Issue one SQL RPC through the cached/rediscovered leader until success, an explicit
- * deterministic server rejection (e.g. node fenced), or the deadline.  not_leader /
- * not_ready replies are retried and their leader hint is followed.
+ * 通过缓存或重新发现的 leader 发出一次 SQL RPC，直到成功、收到显式且确定性的
+ * 服务端拒绝（例如节点被 fence），或到达 deadline。not_leader /
+ * not_ready 应答会重试，并跟随其中的 leader hint。
  */
 void ExecuteSqlRetrying(RunContext *ctx, const SqlRequest &request, int64_t deadline_ns, SqlCallResult *out) {
   *out = SqlCallResult{};
@@ -877,7 +874,7 @@ void ExecuteSqlRetrying(RunContext *ctx, const SqlRequest &request, int64_t dead
           InvalidateLeader(&ctx->shared, leader);
         }
       } else {
-        // Explicit, deterministic server-side rejection: retrying cannot help.
+        // 显式、确定性的服务端拒绝：重试无济于事。
         out->rejected = true;
         out->error = reply.error.empty() ? "sql_rejected" : reply.error;
         return;
@@ -1056,7 +1053,7 @@ void RunWorker(int worker_index, bool is_write, const std::vector<int> &op_ids, 
   }
 }
 
-/** One read-only aggregate observation made by an orders-mode reader thread. */
+/** orders 模式 reader 线程做出的一次只读聚合观测。 */
 struct ReaderObservation {
   int reader{0};
   int64_t seq{0};
@@ -1079,7 +1076,7 @@ struct ReaderObservation {
   std::string error;
 };
 
-/** reads.jsonl line; 64-bit integers (value, request_id, timestamps) are printed in full. */
+/** reads.jsonl 的一行；64 位整数（value、request_id、时间戳）完整打印。 */
 auto ReaderObservationToJson(const ReaderObservation &obs) -> std::string {
   std::ostringstream out;
   out << "{";
@@ -1110,7 +1107,7 @@ auto ReaderObservationToJson(const ReaderObservation &obs) -> std::string {
   return out.str();
 }
 
-/** Append one observation to reads.jsonl and update the reader summary counters. */
+/** 向 reads.jsonl 追加一条观测，并更新 reader 汇总计数器。 */
 void RecordReaderObservation(RunContext *ctx, const ReaderObservation &obs) {
   const std::string line = ReaderObservationToJson(obs);
   std::lock_guard<std::mutex> lock(ctx->reads_mu);
@@ -1137,12 +1134,12 @@ void RecordReaderObservation(RunContext *ctx, const ReaderObservation &obs) {
 }
 
 /**
- * Execute one read-only aggregate query through the existing retrying SQL RPC
- * path (leader read index, fresh stable request id for this logical read).
- * A read is "ok" only when the server replied success; "unknown" means at
- * least one attempt ended in a transport error/timeout without success, and
- * "failed" means every attempt was an explicit server rejection (or no leader
- * was reached).  `value` is set only for ok outputs that parse as an integer.
+ * 通过既有的重试 SQL RPC 路径执行一次只读聚合查询
+ * （leader read index，本次逻辑读取使用新的稳定 request id）。
+ * 只有服务端回复成功时读取才是 "ok"；"unknown" 表示至少一次尝试
+ * 因传输错误/超时结束且没有成功，"failed" 表示每次尝试
+ * 都是显式服务端拒绝（或从未触达 leader）。
+ * 只有解析为整数的 ok 输出才会设置 `value`。
  */
 auto ExecuteOrdersRead(RunContext *ctx, int reader_index, int64_t seq, bool is_sum, bool final_phase,
                        std::atomic<std::uint64_t> *next_read_request_id) -> ReaderObservation {
@@ -1192,12 +1189,12 @@ auto ExecuteOrdersRead(RunContext *ctx, int reader_index, int64_t seq, bool is_s
 }
 
 /**
- * Orders-mode reader loop.  While any writer is still running it alternates
- * COUNT(*) / SUM(amount) live observations; once writers_done is set (after
- * every writer thread was joined) it always issues one final COUNT(*) followed
- * by one final SUM(amount), so the last observations of every reader include
- * all completed writes.  Each read is bounded by --timeout-ms inside
- * ExecuteSqlRetrying, so a reader exits even when writers failed or timed out.
+ * orders 模式 reader 循环。只要还有 writer 在运行，就交替执行
+ * COUNT(*) / SUM(amount) 实时观测；一旦 writers_done 被置位
+ * （在所有 writer 线程 join 之后），总是先发出一次最终 COUNT(*)，
+ * 再一次最终 SUM(amount)，因此每个 reader 的最终观测都包含
+ * 全部已完成的写入。每次读取都在 ExecuteSqlRetrying 内受
+ * --timeout-ms 约束，所以即使 writer 失败或超时，reader 也能退出。
  */
 void RunOrdersReader(int reader_index, RunContext *ctx, const std::atomic<bool> *writers_done,
                      std::atomic<std::uint64_t> *next_read_request_id) {
@@ -1225,7 +1222,7 @@ auto GeneratedValue(int writer, int seq) -> std::string {
   return "c" + std::to_string(writer) + "-" + std::to_string(seq);
 }
 
-/** SQL register value: generated value padded with 'x' to the fixed width of --initial. */
+/** SQL register 值：生成值用 'x' 填充到 --initial 的固定宽度。 */
 auto SqlRegisterValue(int writer, int seq, const std::string &initial) -> std::string {
   std::string value = GeneratedValue(writer, seq);
   if (value.size() < initial.size()) {
@@ -1234,7 +1231,7 @@ auto SqlRegisterValue(int writer, int seq, const std::string &initial) -> std::s
   return value;
 }
 
-/** True when `initial` has the exact form "c<writer>-<seq>" for a writer we use. */
+/** 当 `initial` 精确符合我们使用的某个 writer 的 "c<writer>-<seq>" 形式时返回 true。 */
 auto CollidesWithGenerated(const std::string &initial, int writers) -> bool {
   if (initial.size() < 4 || initial[0] != 'c') {
     return false;
@@ -1274,9 +1271,9 @@ auto main(int argc, char **argv) -> int {
     const bool orders_mode = sql_mode && options.sql_workload == "orders";
     const bool register_mode = sql_mode && options.sql_workload == "register";
 
-    // --sql-workload orders: load and validate the event plan before touching
-    // any output file or replica.  The plan rows are the logical writes, so
-    // --ops is ignored and total_ops is the plan length.
+    // --sql-workload orders：在触碰任何输出文件或副本之前
+    // 先加载并校验事件 plan。plan 行就是逻辑写入，因此
+    // --ops 被忽略，total_ops 为 plan 长度。
     std::vector<OrderEventRow> order_plan;
     if (orders_mode) {
       std::string plan_error;
@@ -1288,9 +1285,9 @@ auto main(int argc, char **argv) -> int {
     }
     const int total_ops = orders_mode ? static_cast<int>(order_plan.size()) : options.ops;
 
-    // Refuse an --initial value that collides with one of our generated write
-    // values: lincheck's value-based reasoning would be ambiguous otherwise.
-    // The orders workload never generates values, so --initial is unused there.
+    // 拒绝与生成的写入值冲突的 --initial 值：
+    // 否则 lincheck 基于值的推理会产生歧义。
+    // orders 负载从不生成值，因此那里不使用 --initial。
     if (!orders_mode && !options.initial.empty() &&
         CollidesWithGenerated(options.initial, std::max(options.writers, 1))) {
       std::fprintf(stderr, "chaos-client: --initial must differ from generated values like %s\n",
@@ -1298,8 +1295,8 @@ auto main(int argc, char **argv) -> int {
       return 2;
     }
     if (register_mode) {
-      // BusTub's in-place UPDATE rejects tuple size changes, so every generated
-      // register value must have exactly the same width as --initial.
+      // BusTub 的原地 UPDATE 拒绝元组大小变化，因此每个生成的
+      // register 值必须与 --initial 宽度完全一致。
       const std::string max_value = GeneratedValue(std::max(options.writers - 1, 0), total_ops);
       if (max_value.size() > options.initial.size()) {
         std::fprintf(stderr,
@@ -1319,15 +1316,15 @@ auto main(int argc, char **argv) -> int {
       return 2;
     }
 
-    // Decide the write/read kind of every logical slot.  With both roles
-    // present the mix is ceil(N/2) writes + floor(N/2) reads, shuffled by seed.
-    // The orders workload has no per-slot kinds: every plan row is one INSERT
-    // and its aggregate reads are issued by dedicated reader threads.
+    // 决定每个逻辑槽位的写/读类型。当两种角色都存在时，
+    // 混合比例为 ceil(N/2) 次写入 + floor(N/2) 次读取，按 seed 洗牌。
+    // orders 负载没有逐槽位类型：每个 plan 行是一次 INSERT，
+    // 其聚合读取由专用 reader 线程发出。
     std::vector<int> kinds;
     if (!orders_mode) {
       kinds.assign(static_cast<std::size_t>(total_ops), 0);
       if (dedup_mode) {
-        std::fill(kinds.begin(), kinds.end(), 1);  // every op is an INSERT
+        std::fill(kinds.begin(), kinds.end(), 1);  // 每个操作都是 INSERT
       } else if (options.writers > 0 && options.readers > 0) {
         const int write_count = (total_ops + 1) / 2;
         for (int i = 0; i < write_count; i++) {
@@ -1354,11 +1351,11 @@ auto main(int argc, char **argv) -> int {
     std::vector<std::vector<int>> reader_ops(static_cast<std::size_t>(options.readers));
     std::vector<int> write_seq(static_cast<std::size_t>(options.writers), 0);
     if (orders_mode) {
-      // orders: plan row `op_id` is one logical INSERT handled by writer
-      // `op_id % writers`.  request_id = event_id and client_id is fixed for
-      // the whole process, so every retry (and --sql-replay) re-sends the
-      // identical (client_id, request_id, sql) triple and the server dedups it
-      // instead of inserting a second row.
+      // orders：plan 第 `op_id` 行是一个逻辑 INSERT，由 writer
+      // `op_id % writers` 处理。request_id = event_id，且 client_id 对整个进程
+      // 固定，因此每次重试（以及 --sql-replay）都重发完全相同的
+      // (client_id, request_id, sql) 三元组，服务端据此去重，
+      // 而不是插入第二行。
       for (int op_id = 0; op_id < total_ops; op_id++) {
         const OrderEventRow &row = order_plan[static_cast<std::size_t>(op_id)];
         const int writer = op_id % options.writers;
@@ -1385,7 +1382,7 @@ auto main(int argc, char **argv) -> int {
           spec.is_write = true;
           spec.worker_index = writer;
           if (dedup_mode) {
-            // The unique logical request id doubles as the primary key of `dedup`.
+            // 唯一的逻辑 request id 同时用作 `dedup` 的主键。
             spec.value = "d" + std::to_string(op_id);
             spec.client_id = client_id;
             spec.request_id = ++next_write_request_id;
@@ -1422,8 +1419,8 @@ auto main(int argc, char **argv) -> int {
     }
     TcpClientTransport client{&transport};
 
-    // Optional SQL ingress endpoint: only constructed when --sql-ingress-ports is
-    // given, so the default path keeps a single transport exactly as before.
+    // 可选的 SQL ingress endpoint：仅在给出 --sql-ingress-ports 时
+    // 构造，因此默认路径保持与之前完全相同的单一 transport。
     std::unique_ptr<TcpTransport> ingress_transport;
     std::unique_ptr<TcpClientTransport> ingress_client;
     if (!options.sql_ingress_ports.empty()) {
@@ -1454,7 +1451,7 @@ auto main(int argc, char **argv) -> int {
       return 2;
     }
     if (orders_mode) {
-      // Always present for orders mode (empty when --readers 0).
+      // orders 模式始终存在（--readers 0 时为空）。
       ctx.reads_jsonl.open(out_dir / "reads.jsonl", std::ios::out | std::ios::trunc);
       if (!ctx.reads_jsonl.is_open()) {
         std::fprintf(stderr, "chaos-client: cannot open reads.jsonl in %s\n", options.out_dir.c_str());
@@ -1462,9 +1459,9 @@ auto main(int argc, char **argv) -> int {
       }
     }
 
-    // SQL setup statements run once through the normal retrying SQL RPC path
-    // before any workload thread starts.  They use a dedicated client id so the
-    // workload's request_id sequence stays contiguous from 1.
+    // SQL setup 语句在任何负载线程启动前，经正常的重试 SQL RPC 路径
+    // 运行一次。它们使用专用 client id，以便
+    // 负载的 request_id 序列从 1 开始保持连续。
     std::uint64_t next_setup_request_id = 0;
     std::size_t setup_done = 0;
     for (const std::string &statement : options.sql_setup) {
@@ -1489,9 +1486,9 @@ auto main(int argc, char **argv) -> int {
     ctx.origin_ns = NowNs();
 
     const int64_t wall_start_ns = ctx.origin_ns;
-    // Orders mode: readers run concurrently with the writers and stop once
-    // `writers_done` is set (after every writer thread has been joined).  They
-    // are spawned first so even a very short write plan gets live observations.
+    // orders 模式：reader 与 writer 并发运行，一旦 `writers_done` 置位
+    // （所有 writer 线程 join 之后）就停止。它们先被
+    // 启动，以便即使很短的写入 plan 也能获得实时观测。
     std::atomic<bool> writers_done{false};
     std::atomic<std::uint64_t> next_reader_request_id{1};
     std::vector<std::thread> threads;
@@ -1543,9 +1540,9 @@ auto main(int argc, char **argv) -> int {
       return 2;
     }
 
-    // SQL post-workload checks: replay successful writes with their original
-    // (client_id, request_id, sql) to exercise server-side dedup, then run the
-    // optional verification query (e.g. SELECT COUNT(*) FROM dedup).
+    // SQL 负载后检查：用原始 (client_id, request_id, sql) 重放成功的写入，
+    // 以检验服务端去重，然后运行
+    // 可选的校验查询（例如 SELECT COUNT(*) FROM dedup）。
     int replay_requested = 0;
     int replay_successes = 0;
     int replay_attempts_total = 0;
@@ -1607,8 +1604,8 @@ auto main(int argc, char **argv) -> int {
       }
     }
 
-    // Rewrite both outputs deterministically in op_id order (the incremental
-    // files above exist for live observers such as scripts/chaos/run_chaos.py).
+    // 按 op_id 顺序确定性地重写两份输出（上面的增量
+    // 文件供 scripts/chaos/run_chaos.py 等实时观察者使用）。
     const std::filesystem::path jsonl_tmp = out_dir / "history.jsonl.tmp";
     const std::filesystem::path history_tmp = out_dir / "history.txt.tmp";
     std::ofstream jsonl_out{jsonl_tmp, std::ios::out | std::ios::trunc};
@@ -1704,8 +1701,8 @@ auto main(int argc, char **argv) -> int {
       summary << ",\n  \"sql_verify_success\": " << (verify_success ? "true" : "false");
     }
     if (orders_mode) {
-      // The existing write fields above describe the plan INSERTs
-      // (history.jsonl); the reader_* fields below describe reads.jsonl.
+      // 上面的既有写入字段描述 plan INSERT
+      // （history.jsonl）；下面的 reader_* 字段描述 reads.jsonl。
       summary << ",\n  \"order_plan\": \"" << JsonEscape(options.order_plan) << "\"";
       summary << ",\n  \"order_plan_rows\": " << total_ops;
       summary << ",\n  \"reader_observations\": " << ctx.reader_stats.observations;

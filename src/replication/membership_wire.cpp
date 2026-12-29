@@ -6,8 +6,8 @@
 //
 // Identification: src/replication/membership_wire.cpp
 //
-// M1 membership admin message codecs. Kept out of wire_codec.cpp so the frozen
-// frame format/constants and the existing 42 codec pairs stay byte-identical.
+// 成员管理消息编解码。单独放在 wire_codec.cpp 之外，以确保冻结的
+// 帧格式/常量与既有 42 对编解码保持逐字节一致。
 //===----------------------------------------------------------------------===//
 
 #include <cstdint>
@@ -145,10 +145,10 @@ void PutLeaderFields(int leader_id, const std::string &leader_host, int leader_p
   body->PutI32(leader_port);
 }
 
-// M4: append-only capability block (shared layout by JoinReply / MembershipStatusReply;
-// JoinRequest sends the same 5 u32 values followed by two zero flag bytes). A block is
-// emitted only when `protocol_version != 0`; legacy peers therefore see the exact M1-M3
-// bytes, and new encoders can still produce legacy-format replies for tests.
+// 只追加的能力块（JoinReply / MembershipStatusReply 共享布局；
+// JoinRequest 发送相同的 5 个 u32 值，随后跟两个零标志字节）。仅当
+// `protocol_version != 0` 时才发出该块；因此 legacy peer 看到的是与旧版完全一致的
+// 字节，而新编码器仍可为测试生成 legacy 格式的回复。
 constexpr std::uint32_t kCapabilityBlockVersion = 1;
 
 struct CapabilityBlock {
@@ -217,7 +217,7 @@ auto DecodeJoinRequest(const std::vector<char> &body, JoinRequest *request) -> b
     return false;
   }
   if (reader.AtEnd()) {
-    return true;  // M1-M3 JoinRequest: no capability announcement
+    return true;  // legacy JoinRequest：没有能力通告
   }
   CapabilityBlock block;
   if (!GetCapabilityBlock(&reader, &block) || !reader.AtEnd()) {
@@ -265,7 +265,7 @@ auto DecodeJoinReply(const std::vector<char> &body, JoinReply *reply) -> bool {
     return false;
   }
   if (reader.AtEnd()) {
-    return true;  // legacy reply
+    return true;  // legacy 回复
   }
   CapabilityBlock block;
   if (!GetCapabilityBlock(&reader, &block) || !reader.AtEnd()) {
@@ -285,15 +285,15 @@ auto EncodeMembershipChangeRequest(const MembershipChangeRequest &request, ByteW
   body->PutI32(request.node_id);
   PutString(request.host, body);
   body->PutI32(request.port);
-  // M2: append-only promote id list. When empty we emit the exact M1 bytes so
-  // existing messages remain byte-identical; decoders accept both forms.
+  // 只追加的 promote id 列表。为空时发出与旧版完全一致的字节，
+  // 使既有消息保持逐字节一致；解码器接受两种形式。
   if (!request.node_ids.empty() || !request.replace_ids.empty()) {
     body->PutU32(static_cast<std::uint32_t>(request.node_ids.size()));
     for (const int id : request.node_ids) {
       body->PutI32(id);
     }
   }
-  // M3: append-only replace target list (paired with node_ids = old ids).
+  // 只追加的 replace 目标列表（与 node_ids = 旧 id 配对）。
   if (!request.replace_ids.empty()) {
     body->PutU32(static_cast<std::uint32_t>(request.replace_ids.size()));
     for (const int id : request.replace_ids) {
@@ -325,7 +325,7 @@ auto DecodeMembershipChangeRequest(const std::vector<char> &body, MembershipChan
     request->node_ids.push_back(id);
   }
   if (reader.AtEnd()) {
-    return true;  // M1/M2 request without the M3 replace list
+    return true;  // 不含 replace 列表的 legacy 请求
   }
   std::uint32_t replace_count = 0;
   if (!reader.GetU32(&replace_count) || replace_count > kMaxWirePeers) {
@@ -458,7 +458,7 @@ auto DecodeMembershipStatusReply(const std::vector<char> &body, MembershipStatus
     reply->peers.push_back(std::move(peer));
   }
   if (reader.AtEnd()) {
-    return true;  // M1-M3 reply without the capability block
+    return true;  // 不含能力块的 legacy 回复
   }
   CapabilityBlock block;
   if (!GetCapabilityBlock(&reader, &block) || !reader.AtEnd()) {

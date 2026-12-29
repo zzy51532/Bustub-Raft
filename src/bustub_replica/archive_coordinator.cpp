@@ -6,12 +6,12 @@
 //
 // Identification: src/bustub_replica/archive_coordinator.cpp
 //
-// Phase 7 P1：归档调度器实现（详见头文件注释）。
+// 归档调度器实现（详见头文件注释）。
 //
 // 全部本地操作都是**只读扫描**：
 //   - SnapshotStore 目录：只枚举 `snap-<index>/{MANIFEST,state.bin}` 完整代；
 //   - WAL 归档目录：只枚举 `wal-<start>.log` 段文件（不解析段内容，
-//     段内容校验由 Phase 6 的 `wal_archive::CopyTo` 负责）。
+//     段内容校验由 `wal_archive::CopyTo` 负责）。
 // 真正的上传全部委托给 `ReplicaArchiveService`（它自己就是幂等的）。
 //
 //===----------------------------------------------------------------------===//
@@ -637,7 +637,7 @@ auto ArchiveCoordinator::StatePath() const -> std::string {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// P1-3：指标注册 / 可控时钟 / lag 采样
+// 指标注册 / 可控时钟 / lag 采样
 // ────────────────────────────────────────────────────────────────────────────
 
 void ArchiveCoordinator::SetEpochMillisClockForTesting(EpochMillisClock clock) {
@@ -796,7 +796,7 @@ auto ArchiveCoordinator::ProcessItemWithRetries(const WorkItem &item, std::strin
     {
       std::lock_guard<std::mutex> guard(mutex_);
       retries_++;
-      retries_counter_.Inc();  // P1-3：与 Status().retries 同点更新
+      retries_counter_.Inc();  // 与 Status().retries 同点更新
       updated_at_ms_ = EpochMillisLocked();
       RefreshLagLocked(updated_at_ms_);
       PersistStateLocked();
@@ -909,7 +909,7 @@ auto ArchiveCoordinator::ProcessSnapshot(int requested_index, std::string *error
   }
   {
     std::lock_guard<std::mutex> guard(mutex_);
-    snapshot_count_ = static_cast<int>(generations.size());  // P1-3：本地完整代数
+    snapshot_count_ = static_cast<int>(generations.size());  // 本地完整代数
   }
   if (generations.empty()) {
     if (skipped != nullptr) {
@@ -939,7 +939,7 @@ auto ArchiveCoordinator::ProcessSnapshot(int requested_index, std::string *error
   if (!remote_archives.empty() && remote_archives.back().index > new_last) {
     new_last = remote_archives.back().index;
   }
-  // P1-3 `archive_bytes_total`：本轮新上传的快照代字节数（远端归档对象的真实大小；
+  // `archive_bytes_total`：本轮新上传的快照代字节数（远端归档对象的真实大小；
   // 幂等跳过的代不算），用归档前记录的 last_index 界定"新"。
   std::uint64_t archived_bytes = 0;
   for (const auto &info : remote_archives) {
@@ -992,8 +992,8 @@ auto ArchiveCoordinator::ProcessWal(int requested_index, std::string *error, boo
     std::lock_guard<std::mutex> guard(mutex_);
     last_index = last_wal_index_;
   }
-  // P0-2：升级/历史归档补齐。段已经归档过、但远端 manifest 还没有 timeline 指纹
-  // （P0-2 之前上传的归档，或先在旧版本完成上传）时，重新归档一次把 timeline
+  // 升级/历史归档补齐。段已经归档过、但远端 manifest 还没有 timeline 指纹
+  // （早于 timeline 指纹机制的归档，或先在旧版本完成上传）时，重新归档一次把 timeline
   // 纳入集合；manifest 一旦记录 timeline 就不再重复（后续 timeline 增长随新段
   // 同批上传，保证归档集合里的 timeline 覆盖所有已归档 index）。
   const bool segments_pending =
@@ -1031,7 +1031,7 @@ auto ArchiveCoordinator::ProcessWal(int requested_index, std::string *error, boo
     if (manifest.last_index > new_last) {
       new_last = manifest.last_index;
     }
-    // P1-3 `archive_bytes_total`：`CopyTo` 每次成功都会重新上传整份段集合（新段轮），
+    // `archive_bytes_total`：`CopyTo` 每次成功都会重新上传整份段集合（新段轮），
     // timeline 治愈轮只上传 timeline；manifest 自身字节不计（最小口径）。
     if (segments_pending) {
       archived_bytes += manifest.total_bytes;
@@ -1074,7 +1074,7 @@ void ArchiveCoordinator::RecordWorkSuccess(const WorkItem &item, bool skipped, b
   const auto now_ms = EpochMillisLocked();
   last_error_.clear();
   updated_at_ms_ = now_ms;
-  // P1-3：只有"实际归档了内容"的成功动作才推进成功时间戳；幂等跳过只刷新 lag 采样，
+  // 只有"实际归档了内容"的成功动作才推进成功时间戳；幂等跳过只刷新 lag 采样，
   // 让 lag 反映"距离最近一次真正归档多久"。
   if (snapshot_archived || wal_archived) {
     last_success_at_ms_ = now_ms;
@@ -1091,7 +1091,7 @@ void ArchiveCoordinator::RecordWorkFailure(const WorkItem &item, const std::stri
       cycles_++;
     }
     failures_++;
-    failures_counter_.Inc();  // P1-3：与 Status().failures 同点更新
+    failures_counter_.Inc();  // 与 Status().failures 同点更新
     last_error_ = error;
     const auto now_ms = EpochMillisLocked();
     updated_at_ms_ = now_ms;

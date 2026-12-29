@@ -1,5 +1,5 @@
 //===----------------------------------------------------------------------===//
-//                         Snapshot service
+//                         快照服务
 //===----------------------------------------------------------------------===//
 
 #include "replication/snapshot_service.h"
@@ -22,7 +22,7 @@ constexpr std::uint64_t kMaxSnapshotChunkBytes = 64U * 1024U;
 void SnapshotService::SetChunkBudget(int chunks) { chunk_budget_.store(chunks < 1 ? 1 : chunks); }
 
 void SnapshotService::NotifyTestStage(SnapshotTestStage stage) {
-  // 方向一 C4：S-1/S-4、I-1…I-6 崩溃点探针（默认 nullptr = 生产零行为变化）。
+  // S-1/S-4、I-1…I-6 崩溃点探针（默认 nullptr = 生产零行为变化）。
   if (context_.test_stage != nullptr) {
     context_.test_stage(stage);
   }
@@ -32,14 +32,14 @@ auto SnapshotService::TakeSnapshot() -> int {
   if (host_ == nullptr || store_ == nullptr || !host_->HasStateMachine()) {
     return -1;
   }
-  // 方向一 C3/C4：安装失败已 fence → 禁止再生成快照（内存状态机可能是半安装状态，
+  // 安装失败已 fence → 禁止再生成快照（内存状态机可能是半安装状态，
   // 一旦序列化成正式代，重启会按它恢复并造成永久错误）。只能重启恢复。
   if (context_.is_fenced && context_.is_fenced()) {
     Logger::Event(LogLevel::kError, "snapshot_fail", {{"stage", "fenced"}});
     return -1;
   }
   std::scoped_lock take_lock(take_latch_);
-  // R-SNAP-10：标号（last_applied/term）与序列化出来的状态必须来自同一个时刻。
+  // 标号（last_applied/term）与序列化出来的状态必须来自同一个时刻。
   // 装配了 apply_guard 时，整个"读标号 → 序列化 → 落盘"都在 apply_mutex_ 内完成，
   // ApplyCommitted 无法把一批新日志插进标号与内容之间。
   // 锁序：take_latch_ → apply_guard(apply_mutex_) → latch_ → StateMachineHost::latch_；
@@ -55,11 +55,11 @@ auto SnapshotService::TakeSnapshot() -> int {
   // 不属于"标号与内容一致"必须串行的部分（RaftNode::apply_mutex_ 的契约：锁内不做阻塞 IO）。
   // 只有真正写入了新一代快照才回收，与旧行为一致（幂等早退/失败不触发回收）。
   //
-  // 方向一 C4：**保存失败不 CompactTo/CompactWal** 是硬约束——序列化/发布任何一步失败都
+  // **保存失败不 CompactTo/CompactWal** 是硬约束——序列化/发布任何一步失败都
   // 返回 -1 且 `saved_new=false`，这里不会进入回收分支；否则"快照没写成却把 WAL 前缀删了"
-  // 会让重启失去唯一真相（I12/SLO-C5 破坏）。
+  // 会让重启失去唯一真相。
   if (saved_new && result > 0) {
-    // doc34 S-4：快照代已发布、日志/WAL 尚未回收（崩溃后靠"快照 base 跳过 WAL 前缀"恢复）。
+    // S-4：快照代已发布、日志/WAL 尚未回收（崩溃后靠"快照 base 跳过 WAL 前缀"恢复）。
     NotifyTestStage(SnapshotTestStage::kTakePublished);
     if (context_.compact_raft_log) {
       context_.compact_raft_log(result);
@@ -82,7 +82,8 @@ auto SnapshotService::TakeSnapshotImpl(bool *saved_new) -> int {
     return up_to;
   }
   const int term = (context_.base_index && up_to == context_.base_index()) ? 0 : context_.term_at(up_to);
-  // M1：成员模式快照必须带 applied_config 的规范化 CONFIG；拿不到就不发布（不能在成员模式
+  // 成员模式快照必须带 applied_config 的规范化 CONFIG；拿不到就不发布（返回 -1），
+  // 避免生成缺少配置的正式快照代。
   Logger::Event(LogLevel::kInfo, "snapshot_start", {{"index", std::to_string(up_to)}, {"term", std::to_string(term)}});
   const bool with_config = MembershipMode();
   std::vector<char> applied_config;
@@ -99,12 +100,12 @@ auto SnapshotService::TakeSnapshotImpl(bool *saved_new) -> int {
   const auto temp_path =
       (std::filesystem::path(store_->Directory()) / ("take-" + std::to_string(up_to) + ".bin")).string();
   bool saved = false;
-  // doc34 S-1：开始序列化 `take-<index>.bin`（文件形态；崩溃只留下"不是正式代"的残留）。
+  // S-1：开始序列化 `take-<index>.bin`（文件形态；崩溃只留下"不是正式代"的残留）。
   NotifyTestStage(SnapshotTestStage::kTakeBeforeSerialize);
   if (host_->SerializeToFile(temp_path)) {
     std::error_code fs_error;
     bytes = static_cast<std::uint64_t>(std::filesystem::file_size(temp_path, fs_error));
-    // doc34 S-1：`take-<index>.bin` 已完整写出、尚未发布成正式代。
+    // S-1：`take-<index>.bin` 已完整写出、尚未发布成正式代。
     NotifyTestStage(SnapshotTestStage::kTakeAfterSerialize);
     saved = !fs_error && bytes > 0 &&
             (with_config ? store_->SaveFromFileWithConfig(up_to, term, temp_path, applied_config, &error)
@@ -120,7 +121,7 @@ auto SnapshotService::TakeSnapshotImpl(bool *saved_new) -> int {
       return -1;
     }
     bytes = state.size();
-    // doc34 S-1（内存路径）：状态已序列化到内存、尚未发布成正式代。
+    // S-1（内存路径）：状态已序列化到内存、尚未发布成正式代。
     NotifyTestStage(SnapshotTestStage::kTakeAfterSerialize);
     saved = with_config ? store_->SaveWithConfig(up_to, term, state, applied_config, &error)
                         : store_->Save(up_to, term, state, &error);
@@ -153,7 +154,7 @@ auto SnapshotService::LoadForSend(int *index, int *term, std::string *state_path
   if (store_ == nullptr || host_ == nullptr || !host_->HasStateMachine()) {
     return false;
   }
-  // 方向一 C3/C4：fence 期间本节点不得再向 peer 发送快照（节点不可继续服务；等重启）。
+  // fence 期间本节点不得再向 peer 发送快照（节点不可继续服务；等重启）。
   if (context_.is_fenced && context_.is_fenced()) {
     return false;
   }
@@ -300,7 +301,7 @@ auto SnapshotService::SendSnapshotChunks(int peer, int index, int term, const st
 }
 
 auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply {
-  // R-SNAP-01：调用方 ReplicaServer::InstallSnapshotChunk 持有 apply_latch_（与 v1 InstallSnapshot
+  // 调用方 ReplicaServer::InstallSnapshotChunk 持有 apply_latch_（与 v1 InstallSnapshot
   // 一致），因此下面所有 SaveFromFile / RestoreFromFile / install_base / SetPosition 都与 follower
   // 的 AppendEntries/Apply 互斥。本类不持有该锁，也不得在持 snapshot_stage_latch_ 时回调 service
   // 公有方法（回调契约见 snapshot_service.h）。
@@ -309,7 +310,7 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
   if (store_ == nullptr || host_ == nullptr || !context_.adopt_leader || !context_.last_log_index) {
     return reply;
   }
-  // 方向一 C3/C4：fence 期间拒绝继续安装（半安装状态只能重启恢复；继续装会把内存状态
+  // fence 期间拒绝继续安装（半安装状态只能重启恢复；继续装会把内存状态
   // 推得更远、并可能与 leader 的重发交错）。返回 success=false 让 leader 重试/等重启。
   if (context_.is_fenced && context_.is_fenced()) {
     reply.term = context_.current_term ? context_.current_term() : request.term;
@@ -318,12 +319,12 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
   const auto current_term = [this, &request]() {
     return context_.current_term ? context_.current_term() : request.term;
   };
-  // B4 残留（C5）：任何返回路径都要带出本节点当前 term。旧实现只在"正常路径"赋值，
-  // adopt_leader 失败时 reply.term 还是默认 0，发送方学不到 follower 的更高 term。
+  // 任何返回路径都要带出本节点当前 term：adopt_leader 失败时 reply.term 也要是真实 term，
+  // 而不是默认 0，否则发送方学不到 follower 的更高 term。
   reply.term = current_term();
 
-  // ---- R-SNAP-02：adopt_leader 只在 stage 起点（offset == 0）或 term 变化时调用 ----
-  // adopt_leader 会 fsync hard state（term/vote）。旧实现每个 chunk 都调一次，
+  // ---- adopt_leader 只在 stage 起点（offset == 0）或 term 变化时调用 ----
+  // adopt_leader 会 fsync hard state（term/vote），每个 chunk 都调一次代价很大：
   // 1MB 快照（64KB/块）≈16 次 hard-state fsync，而且都落在 follower 的 apply_latch_ 里，
   // 放大 ACK 延迟（无认证时还是 DoS 放大点）。同 term 的后续块只做一次不落盘的
   // current_term() 比较，确认期间没有发生选举 / 没看到更高 term。
@@ -336,7 +337,7 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
       return reply;
     }
   } else if (!context_.adopt_leader(request.term, request.leader_id)) {
-    // C5：adopt 失败（term 不够新 / hard state 落盘失败）时先带出真实 term 再返回。
+    // adopt 失败（term 不够新 / hard state 落盘失败）时先带出真实 term 再返回。
     reply.term = current_term();
     return reply;
   } else {
@@ -370,7 +371,7 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
     snapshot_stage_path_ = path;
     snapshot_stage_index_ = request.last_index;
     snapshot_stage_bytes_ = 0;
-    // doc34 I-1/I-2：staging 文件已建立（stage 起点），正式 store / 本地日志都未变。
+    // I-1/I-2：staging 文件已建立（stage 起点），正式 store / 本地日志都未变。
     NotifyTestStage(SnapshotTestStage::kInstallStageStart);
   }
   if (request.offset != snapshot_stage_bytes_) {
@@ -397,12 +398,12 @@ auto SnapshotService::InstallChunk(const SnapshotChunkRequest &request) -> Snaps
   snapshot_stage_bytes_ += request.data.size();
   reply.success = true;
   reply.next_offset = snapshot_stage_bytes_;
-  // doc34 I-1：某一块已写入 `incoming-<index>.part`（未到收尾段）。
+  // I-1：某一块已写入 `incoming-<index>.part`（未到收尾段）。
   NotifyTestStage(SnapshotTestStage::kInstallChunkWritten);
   if (snapshot_stage_bytes_ < request.total_bytes) {
     return reply;
   }
-  // doc34 I-2：staging 已完整、restore 尚未调用。
+  // I-2：staging 已完整、restore 尚未调用。
   NotifyTestStage(SnapshotTestStage::kInstallBeforeRestore);
   std::string state_path = snapshot_stage_path_;
   std::string config;

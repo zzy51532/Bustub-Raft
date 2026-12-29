@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 #
-# demo.sh — week-3 chaos quick demo / calibration.
+# demo.sh — chaos 快速演示 / 校准。
 #
-# 1. Negative calibration: feed lincheck known-bad / known-uncertain histories
-#    so the checker's exit codes and messages can be inspected directly:
-#      * W a 0 10 / R ~ 11 20            -> stale read after a committed write: exit 1
-#      * W a 0 10 unknown / R ~ 11 20    -> unknown write may not have applied: exit 0 (skip branch)
-#      * W a 0 10 unknown / R b 11 20    -> impossible under both branches: exit 1
-# 2. Real run: `run_chaos.py --scenario isolate-leader --seed 7` (proxy backend,
-#    default ops=100), printing the RTO/lincheck summary and report path.
+# 1. 反向校准：向 lincheck 喂入已知错误 / 已知不确定的历史记录
+#    以便直接检查校验器的退出码与提示信息：
+#      * W a 0 10 / R ~ 11 20            -> 已提交写入之后的过期读：退出码 1
+#      * W a 0 10 unknown / R ~ 11 20    -> 未知写入可能未生效：退出码 0（跳过该分支）
+#      * W a 0 10 unknown / R b 11 20    -> 两个分支下都不可能：退出码 1
+# 2. 实际运行：`run_chaos.py --scenario isolate-leader --seed 7`（proxy 后端，
+#    默认 ops=100），打印 RTO/lincheck 摘要与报告路径。
 #
 # Usage:
 #   bash scripts/chaos/demo.sh [--out-root DIR] [--build-dir build-linux] [--seed 7] [--skip-run]
 #
-# Everything is written under --out-root (default: fresh /var/tmp/chaos-demo.XXXXXX);
-# nothing is written under the repository artifacts/ directory.
+# 所有产物均写入 --out-root（默认新建 /var/tmp/chaos-demo.XXXXXX）；
+# 不会写入仓库的 artifacts/ 目录。
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

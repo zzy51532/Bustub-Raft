@@ -172,7 +172,7 @@ def http_status(url: str, timeout: float = 1.5) -> int | None:
         code = exc.code
         exc.close()
         return int(code)
-    except Exception:  # noqa: BLE001 - connection refused/timeout/etc.
+    except Exception:  # noqa: BLE001 - 连接被拒/超时等
         return None
 
 
@@ -467,7 +467,7 @@ def evaluate_convergence(statuses: list[dict], node_ports: list[int]) -> tuple[b
         if s.get("log") != s.get("commit"):
             reasons.append(f"node {s['port']} log={s.get('log')} != commit={s.get('commit')}")
     if len(leaders) == 1:
-        # raftctl --status prints `leader=<node id>` (ReplicaStats.leader_id), not a port.
+        # raftctl --status 输出的是 `leader=<node id>`（ReplicaStats.leader_id），不是端口。
         leader_id = node_ports.index(leaders[0]) if leaders[0] in node_ports else None
         for s in reachable:
             if leader_id is None or s.get("leader") != leader_id:
@@ -488,7 +488,7 @@ def read_jsonl(path: Path) -> list[dict]:
                 try:
                     ops.append(json.loads(line))
                 except json.JSONDecodeError:
-                    break  # ignore a trailing partial line while the writer is active
+                    break  # 写入方仍活跃时忽略末尾不完整的行
     except OSError:
         return ops
     return ops
@@ -863,7 +863,7 @@ class Orchestrator:
             "cleanup_warnings": [],
         }
 
-    # ---- argument-derived knobs -------------------------------------------------
+    # ---- 由参数派生的可调项 -----------------------------------------------------
     def _op_delay_ms(self) -> int:
         if self.args.op_delay_ms is not None:
             return int(self.args.op_delay_ms)
@@ -901,7 +901,7 @@ class Orchestrator:
             return NETEM_JITTER_DEFAULT_MS
         return DELAY_JITTER_DEFAULT_MS
 
-    # ---- small helpers ----------------------------------------------------------
+    # ---- 小型辅助函数 -----------------------------------------------------------
     def event(self, name: str, **fields) -> None:
         entry = {"event": name, "t_wall": iso_now(), "t_mono_ns": time.monotonic_ns()}
         entry.update(fields)
@@ -924,7 +924,7 @@ class Orchestrator:
         if not condition:
             raise Failure(stage, message)
 
-    # ---- proxy control / status observation helpers ----------------------------
+    # ---- 代理控制与状态观测辅助函数 ----------------------------------------------
     def post_proxy_fault(self, link: tuple[int, int], payload: dict) -> dict:
         info = self.proxies[link]
         url = f"http://127.0.0.1:{info['control']}/fault"
@@ -1105,7 +1105,7 @@ class Orchestrator:
         if fs_note:
             self.report["limitations"].append(fs_note.strip())
 
-    # ---- prepare -----------------------------------------------------------------
+    # ---- 准备阶段 ----------------------------------------------------------------
     def prepare(self) -> None:
         if self.args.scenario == "membership-reconfig":
             import membership_reconfig
@@ -1113,7 +1113,7 @@ class Orchestrator:
             return
         self.work_dir.mkdir(parents=True, exist_ok=False)
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        # Remove stale artifacts of a previous run that targeted the same --out dir.
+        # 清除此前针对同一 --out 目录运行所遗留的旧产物。
         for pattern in ("history.jsonl", "history.txt", "summary.json", "history*.txt", "history.jsonl.tmp",
                         "history.txt.tmp", "proxy_state_final.json", "netns_state_final.json", "verification.json",
                         "report.md", "report.json"):
@@ -1159,7 +1159,7 @@ class Orchestrator:
                    proxy_listen={f"{i}->{j}": proxy_listen[(i, j)] for (i, j) in LINKS},
                    proxy_control={f"{i}->{j}": proxy_control[(i, j)] for (i, j) in LINKS})
 
-        # 1) start all 6 proxies first
+        # 1) 先启动全部 6 个代理
         logs = self.work_dir / "logs"
         for (i, j) in LINKS:
             link = f"{i}->{j}"
@@ -1197,7 +1197,7 @@ class Orchestrator:
         self.event("proxies_started", count=len(LINKS))
         self.report["checks"]["proxies_started"] = {"ok": True, "detail": f"{len(LINKS)} proxies answering /state in pass mode"}
 
-        # 2) start the 3 nodes through the proxies
+        # 2) 通过代理启动 3 个节点
         for i in range(NODE_COUNT):
             (self.work_dir / f"node{i}" / "wal").mkdir(parents=True, exist_ok=True)
             (self.work_dir / f"node{i}" / "snap").mkdir(parents=True, exist_ok=True)
@@ -1214,7 +1214,7 @@ class Orchestrator:
             self.event("node_started", node=i, pid=child.pid, port=node_ports[i], metrics_port=metrics_ports[i])
             time.sleep(0.02)
 
-        # 3) wait /readyz == 200 on all 3 nodes
+        # 3) 等待 3 个节点的 /readyz 均返回 200
         t0 = time.monotonic()
         deadline = time.monotonic() + 30.0
         last_codes: dict[str, int | None] = {}
@@ -1238,7 +1238,7 @@ class Orchestrator:
                                            "codes": last_codes, "elapsed_ms": ready_elapsed_ms}
         self.event("readyz_ok", codes=last_codes)
 
-        # 4) wait for a stable, query-ready leader (implies no-op committed in current term)
+        # 4) 等待一个稳定且可查询的 leader（意味着当前任期已提交 no-op）
         t0 = time.monotonic()
         leader_port = self._wait_stable_leader(timeout_s=25.0, settle_s=0.5)
         stable_ms = round((time.monotonic() - t0) * 1000, 1)
@@ -1250,7 +1250,7 @@ class Orchestrator:
         }
         self.event("leader_stable", node=leader_id, port=leader_port, elapsed_ms=stable_ms)
 
-    # ---- netns backend -----------------------------------------------------------
+    # ---- netns 后端 -------------------------------------------------------------
     def _netns_log(self, text: str) -> None:
         try:
             self.netns_log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1329,11 +1329,11 @@ class Orchestrator:
             "final_dump": None, "files": [],
         }
         if self.args.scenario in PARTITION_SCENARIOS:
-            # A tc blackhole (100% loss) keeps TCP connections open, so an isolated peer makes each
-            # Raft round wait up to kAppendTimeoutMs (500 ms) serially.  Raise the election timeout
-            # above that stall (config file, product-supported tuning) so the majority keeps quorum
-            # while the isolated peer still receives no votes/heartbeat replies.  The proxy backend
-            # resets connections (fast RPC failure) and keeps the defaults.
+            # tc 黑洞（100% 丢包）保持 TCP 连接不关闭，因此被隔离的对端会让每一轮
+            # Raft 串行等待最多 kAppendTimeoutMs（500 ms）。将选举超时调高到
+            # 该停顿之上（配置文件，产品支持的调参方式），使多数派保持法定人数，
+            # 同时被隔离的对端仍收不到投票/心跳应答。proxy 后端会
+            # 重置连接（RPC 快速失败），因此沿用默认值。
             timing_path = self.work_dir / "netns_timing.conf"
             timing_path.write_text(
                 f"election_timeout_ms={NETNS_PARTITION_ELECTION_TIMEOUT_MS}\n"
@@ -1356,7 +1356,7 @@ class Orchestrator:
         self.event("ports_allocated", nodes=node_ports, metrics=metrics_ports, hosts=self.ports["hosts"],
                    network="netns", netns_tag=tag)
 
-        # Start the 3 nodes inside their network namespaces.
+        # 在各自的网络命名空间内启动 3 个节点。
         logs = self.work_dir / "logs"
         for i in range(NODE_COUNT):
             for sub in ("wal", "snap"):
@@ -1374,7 +1374,7 @@ class Orchestrator:
                        netns=self.netns_nodes[i]["ns"], ip=self.netns_nodes[i]["ip"])
             time.sleep(0.02)
 
-        # Wait /readyz == 200 on all 3 nodes (HTTP over the bridge host IP).
+        # 等待 3 个节点的 /readyz 均返回 200（经由网桥宿主机 IP 的 HTTP）。
         t0 = time.monotonic()
         deadline = time.monotonic() + 30.0
         last_codes: dict[str, int | None] = {}
@@ -1484,7 +1484,7 @@ class Orchestrator:
             time.sleep(0.1)
         raise Failure("leader_stable", f"no stable query-ready leader within {timeout_s:.0f}s: {last_note}")
 
-    # ---- workload ----------------------------------------------------------------
+    # ---- 负载 --------------------------------------------------------------------
     def _client_cmd(self) -> list[str]:
         args = self.args
         cmd = [str(self.bins["chaos-client"]),
@@ -1558,7 +1558,7 @@ class Orchestrator:
     def _evaluate_workload(self, exit_code: int | None, allow_unknown: bool = False,
                            allow_failed: bool = False) -> list[dict]:
         ops = read_jsonl(self.out_dir / "history.jsonl")
-        # A complete run writes ops sorted by op_id; sort defensively for reporting.
+        # 完整运行会按 op_id 排序写出 ops；为稳妥起见报告前再排序一次。
         ops.sort(key=lambda op: op.get("op_id", 0))
         stats = compute_op_stats(ops)
         self.report["operations"] = stats
@@ -1571,7 +1571,7 @@ class Orchestrator:
                 summary = {"error": str(exc)}
         history_path = self.out_dir / "history.txt"
         history_txt_lines = count_history_lines(history_path)
-        # history.txt: every write (ok / failed / unknown) + every ok read; failed/unknown reads are omitted.
+        # history.txt：每次写入（ok / failed / unknown）+ 每次成功的读；失败/未知的读不写入。
         expected_lines = stats["writes_total"] + stats["reads_ok"]
         consistent = history_txt_lines == expected_lines
         self.report["checks"]["workload"] = {
@@ -1585,7 +1585,7 @@ class Orchestrator:
                    failed=stats["failed"], unknown=stats["unknown"], retries=stats["retries"],
                    elapsed_ms=round((time.monotonic_ns() - self.client_start_ns) / 1e6, 1))
 
-        # Run lincheck before raising so the report always carries its verdict/output.
+        # 在抛出异常前先运行 lincheck，确保报告始终包含其判定与输出。
         origin_ns = None
         if isinstance(summary, dict):
             origin_ns = summary.get("origin_ns")
@@ -1638,7 +1638,7 @@ class Orchestrator:
             raise Failure("lincheck", lin["note"])
         return ok_ops
 
-    # ---- scenarios ---------------------------------------------------------------
+    # ---- 场景 --------------------------------------------------------------------
     def scenario_healthy(self) -> None:
         self._start_workload()
         assert self.client is not None
@@ -1678,7 +1678,7 @@ class Orchestrator:
         old_child = self.nodes[old_leader]["child"]
         self.require(old_child.alive(), "kill_setup", f"leader node {old_leader} is not running before the kill")
 
-        # Record the kill instant as close to the SIGKILL as possible.
+        # 尽可能在紧邻 SIGKILL 的时刻记录 kill 时间点。
         self.kill_wall = iso_now()
         self.kill_ns = time.monotonic_ns()
         exit_code = old_child.kill_sigkill()
@@ -1693,7 +1693,7 @@ class Orchestrator:
         }
         self.report["fault"] = fault
 
-        # Wait for workload completion while opportunistically observing the new leader.
+        # 等待负载完成，同时顺带观察新的 leader。
         wait_s = max(30.0, self._client_timeout_ms() / 1000.0 * 2 + 20.0)
         deadline = time.monotonic() + wait_s
         client_rc = None
@@ -1710,7 +1710,7 @@ class Orchestrator:
         self.client_rc = client_rc
         self._observe_new_leader()
 
-        # Ensure new leader is elected and query-ready (poll after workload if not seen yet).
+        # 确保新 leader 已选出且可查询（若尚未观察到，则在负载结束后轮询）。
         leader_deadline = time.monotonic() + 30.0
         while self.new_leader_ready_ns is None:
             self._observe_new_leader()
@@ -1732,7 +1732,7 @@ class Orchestrator:
         ok_ops = self._evaluate_workload(client_rc)
         self._fill_rto(fault, ok_ops, old_leader, new_leader)
 
-        # Restart the old leader on the same data directories and wait for catch-up.
+        # 在相同数据目录上重启旧 leader，并等待其追平。
         self.event("old_leader_restarting", node=old_leader, port=leader_port)
         restart_wall = iso_now()
         restart_ns = time.monotonic_ns()
@@ -1780,7 +1780,7 @@ class Orchestrator:
         }
         self._check_invariants("invariant")
 
-    # ---- SQL dedup scenario (--backend sql --scenario dedup) ----------------------
+    # ---- SQL 去重场景（--backend sql --scenario dedup） --------------------------
     def _evaluate_dedup_workload(self, exit_code: int | None) -> None:
         ops = read_jsonl(self.out_dir / "history.jsonl")
         ops.sort(key=lambda op: op.get("op_id", 0))
@@ -2000,7 +2000,7 @@ class Orchestrator:
         }
         self._check_invariants("invariant")
 
-    # ---- week-2 fault scenarios ---------------------------------------------------
+    # ---- proxy 故障场景 ---------------------------------------------------------
     def _safe_proxy_snapshot(self) -> dict:
         snapshot: dict[str, dict] = {}
         for link in LINKS:
@@ -2044,7 +2044,7 @@ class Orchestrator:
             time.sleep(0.03)
         self.require(rejected_total >= 1, "fault_injection",
                      f"no rejected reconnect observed on cut links of node {minority} within 5s; states={evidence}")
-        time.sleep(0.1)  # let in-flight bytes settle before the frozen-bytes baseline
+        time.sleep(0.1)  # 让在途字节稳定下来，再取冻结字节数基线
         settled = {self.proxies[link]["link"]: self.proxy_state(link) for link in links}
         for link in links:
             name = self.proxies[link]["link"]
@@ -2127,7 +2127,7 @@ class Orchestrator:
         settled_all = self.all_proxy_states()
 
         if minority_was_leader:
-            # The isolated old leader must not answer a linearizable read (stale read check).
+            # 被隔离的旧 leader 不得应答线性一致读（过期读检查）。
             q_ok, q_out, q_rc = self.ctl.query_on(self.ports["nodes"][minority], "k", timeout=12.0)
             fault["isolated_leader_query_probe"] = {
                 "rejected": not q_ok, "exit_code": q_rc, "output": q_out,
@@ -2219,8 +2219,8 @@ class Orchestrator:
             "majority_leader_ready_after_cut_ms": round((poll_state["ready_ns"] - cut["cut_ns"]) / 1e6, 1),
         })
 
-        # A stale leader should step down (CheckQuorum) once cut off; wait a bounded time for that
-        # so the minority propose probe hits a non-leader and fails fast without appending entries.
+        # 过期 leader 被切断后应退位（CheckQuorum）；在有限时间内等待这一状态，
+        # 以便少数派 propose 探测命中非 leader 并快速失败、不追加日志。
         if minority_was_leader and fault["minority_stepped_down_ns"] is None:
             step_deadline = time.monotonic() + 5.0
             while time.monotonic() < step_deadline and fault["minority_stepped_down_ns"] is None:
@@ -2345,7 +2345,7 @@ class Orchestrator:
                      + "; ".join(reasons))
         self._check_invariants("invariant")
 
-    # ---- week-3 kernel netem/tc scenarios (--network netns) ------------------------
+    # ---- 内核 netem/tc 场景（--network netns） -------------------------------
     @staticmethod
     def _netem_qdiscs(node: dict, side: str) -> list[dict]:
         return [q for q in (node.get(f"{side}_qdisc") or [])
@@ -2546,8 +2546,8 @@ class Orchestrator:
         self._start_workload()
         wait_s = max(60.0, self._client_timeout_ms() / 1000.0 * 3 + 20.0)
         client_rc = self._finish_workload(wait_s)
-        # Real packet loss can legitimately leave a small number of ambiguous writes; they are
-        # recorded as unknown and branched by lincheck.  Explicit failures are not allowed.
+        # 真实丢包合法地可能留下少量结果不明的写入；它们
+        # 记为 unknown 并由 lincheck 分支处理。不允许出现显式失败。
         self._evaluate_workload(client_rc, allow_unknown=True, allow_failed=False)
         statuses, conv_ok, reasons = self._wait_converged(timeout_s=40.0)
         self._record_convergence(statuses, conv_ok, reasons, prefix="")
@@ -2839,7 +2839,7 @@ class Orchestrator:
         self.report["netns"]["dump_after_heal"] = after
         heal_problems = self._netns_check_partition(after, minority)
         if heal_problems:
-            # After heal only the "minority must carry rules" half is expected to fail; check rules gone directly.
+            # heal 之后预期只有“少数派必须带规则”这一半失败；直接检查规则已被清除。
             cleared = []
             for node in after.get("nodes") or []:
                 if node.get("id") == minority:
@@ -3052,8 +3052,8 @@ class Orchestrator:
                     problems.append(f"{name}: delay_max_ms={st['delay_max_ms']} > delay+jitter={delay + jitter}")
                 if st["delay_min_ms"] is None or st["delay_min_ms"] < delay - 1e-6:
                     problems.append(f"{name}: delay_min_ms={st['delay_min_ms']} < delay={delay}")
-        # Raft is leader-driven: steady traffic uses the leader's outbound proxy to each follower
-        # (request c2s + response s2c on the same proxy), so a 3-node cluster needs >= 2 delayed links.
+        # Raft 由 leader 驱动：稳定流量走 leader 到各 follower 的出向代理
+        # （同一代理上的请求 c2s + 应答 s2c），因此 3 节点集群至少需要 >= 2 条延迟链路。
         if delayed_links < 2:
             problems.append(f"only {delayed_links} links forwarded delayed traffic "
                             "(expected >= 2: leader outbound to each follower)")
@@ -3166,11 +3166,11 @@ class Orchestrator:
                        if ok else "; ".join(reasons)),
         }
 
-    # ---- finalization -------------------------------------------------------------
+    # ---- 收尾 --------------------------------------------------------------------
     def collect_artifacts_and_cleanup(self) -> None:
         report = self.report
         warnings = report["cleanup_warnings"]
-        # Kernel netns backend: snapshot final qdisc/filter/tc state before teardown.
+        # 内核 netns 后端：在拆除前快照最终的 qdisc/filter/tc 状态。
         if self.network == "netns" and self.netns_active:
             try:
                 final_dump = self._netns_dump()
@@ -3180,7 +3180,7 @@ class Orchestrator:
                     handle.write("\n")
             except Exception as exc:  # noqa: BLE001
                 warnings.append(f"netns_state_final.json: {exc}")
-        # Snapshot proxy states while the proxies are still alive.
+        # 趁代理仍存活时快照其状态。
         proxy_states: dict = {}
         for info in self.proxies.values():
             try:
@@ -3198,7 +3198,7 @@ class Orchestrator:
             except Exception as exc:  # noqa: BLE001
                 warnings.append(f"proxy_state_final.json: {exc}")
 
-        # Stop every child process group (already-dead ones are no-ops).
+        # 停止每个子进程组（已退出的进程组为空操作）。
         exit_codes: dict = {}
         for child in reversed(self.children):
             try:
@@ -3208,7 +3208,7 @@ class Orchestrator:
             exit_codes[child.name] = child.proc.poll()
         report["child_exit_codes"] = exit_codes
 
-        # Tear down the network namespaces/bridge/qdiscs after the node processes are gone.
+        # 节点进程退出后拆除网络命名空间/网桥/qdisc。
         if self.network == "netns" and self.netns_active and self.netns.get("tag"):
             try:
                 teardown = self._netns_call("teardown", self.netns["tag"], timeout=60.0)
@@ -3220,7 +3220,7 @@ class Orchestrator:
             except Exception as exc:  # noqa: BLE001
                 warnings.append(f"netns teardown: {exc}")
 
-        # Copy logs out of the work dir before it may be deleted.
+        # 在工作目录可能被删除之前，将日志复制出来。
         try:
             if self.work_dir.is_dir():
                 src_logs = self.work_dir / "logs"
@@ -3833,7 +3833,7 @@ def parse_args(argv=None) -> argparse.Namespace:
         bad("need --writers >= 0, --readers >= 0 and at least one thread")
     if args.ops < 1 or args.ops > 10_000_000:
         bad("--ops must be in [1, 10000000]")
-    # backend / network / scenario compatibility
+    # backend / network / scenario 兼容性检查
     if args.network == "netns" and args.backend == "sql":
         bad("--network netns is KV-only (bustub-replica peers dial 127.0.0.1); use --network proxy for SQL")
     if args.scenario == "loss-reorder-dup" and args.network != "netns":
@@ -3959,7 +3959,7 @@ def main(argv=None) -> int:
     finally:
         try:
             orch.collect_artifacts_and_cleanup()
-        except Exception as exc:  # noqa: BLE001 - cleanup must never mask the run result
+        except Exception as exc:  # noqa: BLE001 - 清理绝不能掩盖运行结果
             orch.report["cleanup_warnings"].append(f"cleanup crashed: {type(exc).__name__}: {exc}")
             traceback.print_exc()
         orch.write_report()

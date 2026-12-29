@@ -4,7 +4,7 @@
 //
 // metrics_test.cpp
 //
-// P1：指标与健康检查。
+// 指标与健康检查。
 //   1) /metrics 能抓到 raft_/tcp_/wal_ 指标；
 //   2) /healthz 永远 200，/readyz 在有 leader 后变 200；
 //   3) Propose 之后 raft_appends_total 增长、延迟直方图有样本；
@@ -26,8 +26,8 @@
 #include "replication/metrics.h"
 #include "replication/state_machine.h"
 #include "replication/tcp_transport.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 #if !defined(_WIN32)
@@ -147,7 +147,7 @@ TEST(MetricsTest, HttpEndpointsAndCounters) {
   MetricsRegistry registry;
   TcpTransport transport{std::vector<int>{node_port}};
   KvStateMachine state_machine;
-  // P4b：装配走 ReplicaTestEnv（ReplicaBuilder）：SetStateMachine/SetClusterPorts/SetTransport/
+  // 装配走 ReplicaTestEnv（ReplicaBuilder）：SetStateMachine/SetClusterPorts/SetTransport/
   // 超时参数/SetMetrics 全部变成 Config 字段 + With*。
   ReplicaTestEnv env{0, node_port};
   env.Config().peers = std::vector<int>{node_port};
@@ -202,7 +202,7 @@ TEST(MetricsTest, HttpEndpointsAndCounters) {
   EXPECT_NE(body.find("raft_propose_latency_seconds_count{node=\"0\"}"), std::string::npos);
   EXPECT_NE(body.find("tcp_connections{node=\"0\"}"), std::string::npos);
   EXPECT_NE(body.find("wal_fsync_total{node=\"0\"}"), std::string::npos);
-  // U11 新增：apply lag / RPC 指标 / WAL append / propose 失败计数。
+  // 新增指标：apply lag / RPC 指标 / WAL append / propose 失败计数。
   EXPECT_NE(body.find("raft_apply_lag{node=\"0\"}"), std::string::npos) << body;
   EXPECT_NE(body.find("raft_rpc_requests_total{node=\"0\",type=\"propose\"}"), std::string::npos) << body;
   EXPECT_NE(body.find("raft_rpc_errors_total{node=\"0\",type=\"propose\"}"), std::string::npos);

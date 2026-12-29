@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# D2/C2 分层检查：生产核心不允许反向依赖 legacy 测试 harness（replicated_wal）。
+# 分层检查：生产核心不允许反向依赖 legacy 测试 harness（replicated_wal）。
 #
-# P4b 起 `ReplicatedWal`（[[deprecated]]）编在独立 `bustub_legacy_replication`，不在生产库；
-# P2-4 又把源码移入 `src/legacy/replication/` + `src/include/legacy/replication/`，由
+# `ReplicatedWal`（[[deprecated]]）编在独立 `bustub_legacy_replication`，不在生产库；
+# 源码位于 `src/legacy/replication/` + `src/include/legacy/replication/`，由
 # BUSTUB_ENABLE_LEGACY_REPLICATION 控制构建。允许 include 该 legacy 头的只有 harness 自身
 # 与 test/ 下的 legacy 回归；`src/` 下的生产代码（含 recovery/log_manager）一律不得依赖。
 #
-# Phase 5 S3 追加第 3 条：下层（src/replication、src/include/replication）不得反向
+# 第 3 条：下层（src/replication、src/include/replication）不得反向
 # include 上层组合根 `bustub_replica/*`（依赖方向只能是 bustub_replica → replication）。
 set -euo pipefail
 
@@ -45,7 +45,7 @@ legacy 只允许在 test/ 的 8 个 legacy 回归里 include）" >&2
   fi
 done < <(grep -rlF "replicated_wal.h" src 2>/dev/null || true)
 
-# 3) Phase 5 S3：下层不得反向依赖上层组合根（doc22 §2.4）
+# 3) 下层不得反向依赖上层组合根
 #    依赖方向只能是 bustub_replica → replication；`src/replication` / `src/include/replication`
 #    里出现 `#include "bustub_replica/..."` 就是把组合根塞回了下层，会造成循环层依赖。
 while IFS= read -r file; do

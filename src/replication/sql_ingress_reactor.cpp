@@ -10,7 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// Phase 2B：SqlIngressServer 的 epoll reactor 线程与 SQL 客户端协议状态机。
+// SqlIngressServer 的 epoll reactor 线程与 SQL 客户端协议状态机。
 //
 // 本 TU 只包含 Linux epoll 实现（非 Linux 平台编译为空 TU）：
 //   - 流式有界组帧（12 字节帧头 → 校验 magic/version/body≤8 MiB → 按声明长度读 body）；

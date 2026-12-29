@@ -6,7 +6,7 @@
 //
 // Identification: test/recovery/recovery_determinism_test.cpp
 //
-// 方向一 C4（docs/整合/33 W4、docs/整合/34 §8）：**恢复确定性**。
+// **恢复确定性**。
 //
 // 恢复是"磁盘为真相"的确定性过程：同一份磁盘状态，在任何一次重启里都必须装出同一份
 // 内存状态（同样 base / log / commit / applied / 状态机字节），且失败时只能 FENCE
@@ -339,7 +339,7 @@ TEST(RecoveryDeterminismTest, NormalRecoveryReplaysSnapshotAndWalTail) {
   EXPECT_FALSE(restarted.Kv().Has("k5")) << "未提交的尾部不能进状态机";
   EXPECT_FALSE(restarted.Kv().Has("k6"));
 
-  // leader 追认提交点后，尾部才被 apply（doc34 §0-4）。
+  // leader 追认提交点后，尾部才被 apply。
   ASSERT_TRUE(node.AppendEntries(MakeAppendEntries(1, 6, 1, 6, {})).success);
   EXPECT_EQ(node.LastApplied(), 6);
   EXPECT_EQ(restarted.Kv().Get("k5"), "v5");

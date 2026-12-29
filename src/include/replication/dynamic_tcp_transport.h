@@ -6,11 +6,11 @@
 //
 // Identification: src/include/replication/dynamic_tcp_transport.h
 //
-// M1 dynamic outbound transport: RPCs are keyed by ReplicaId and resolved through
-// a mutable ReplicaId -> Endpoint table (sparse ids, learners, endpoint updates).
-// The legacy TcpTransport (fixed port array, public API) is untouched; static mode
-// keeps using it. One-shot `*At(host, port, ...)` helpers serve the Join RPC and
-// raftctl endpoints without changing any existing wire message.
+// 动态出站传输：RPC 以 ReplicaId 为键，并通过
+// 可变的 ReplicaId -> Endpoint 表解析（稀疏 id、learner、endpoint 更新）。
+// 旧版 TcpTransport（固定端口数组、公开 API）保持不变；静态模式
+// 继续使用它。一次性的 `*At(host, port, ...)` 辅助函数服务于 Join RPC 与
+// raftctl endpoint，不改变任何既有 wire 消息。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -36,7 +36,7 @@ class DynamicTcpTransport : public RaftTransport {
   DynamicTcpTransport(const DynamicTcpTransport &) = delete;
   auto operator=(const DynamicTcpTransport &) -> DynamicTcpTransport & = delete;
 
-  // ---- RaftTransport (peer == ReplicaId) ----
+  // ---- RaftTransport（peer == ReplicaId） ----
   auto SendAppendEntries(int peer, const AppendEntriesRequest &request, AppendEntriesReply *reply) -> bool override;
   auto RequestVote(int peer, const RequestVoteRequest &request, RequestVoteReply *reply) -> bool override;
   auto InstallSnapshotChunk(int peer, const SnapshotChunkRequest &request, SnapshotChunkReply *reply) -> bool override;
@@ -56,7 +56,7 @@ class DynamicTcpTransport : public RaftTransport {
   auto EndpointCount() const -> std::size_t;
   auto HasEndpoint(int id) const -> bool;
 
-  // ---- one-shot clients (fresh connection per call; optional kAuth first) ----
+  // ---- 一次性客户端（每次调用新建连接；可选先发 kAuth） ----
   auto QueryStatsAt(const std::string &host, int port, ReplicaStats *stats) -> bool;
   auto MembershipStatusAt(const std::string &host, int port, MembershipStatusReply *reply) -> bool;
   auto MembershipChangeAt(const std::string &host, int port, const MembershipChangeRequest &request,

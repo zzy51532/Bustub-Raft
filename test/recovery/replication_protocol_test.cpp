@@ -21,8 +21,8 @@
 
 #include "gtest/gtest.h"
 #include "replication/tcp_transport.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 #if !defined(_WIN32)
@@ -257,7 +257,7 @@ using bustub::replica::test::ReplicaTestEnv;
 
 TEST(ReplicationProtocolTest, StatusFrameRoundTrip) {
   constexpr int kPort = 19701;
-  // P4b：ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
+  // ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
   ReplicaTestEnv env{0, kPort};
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
@@ -280,7 +280,7 @@ TEST(ReplicationProtocolTest, StatusFrameRoundTrip) {
 
 TEST(ReplicationProtocolTest, BadMagicClosesConnectionButServerSurvives) {
   constexpr int kPort = 19702;
-  // P4b：ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
+  // ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
   ReplicaTestEnv env{0, kPort};
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
@@ -311,7 +311,7 @@ TEST(ReplicationProtocolTest, BadMagicClosesConnectionButServerSurvives) {
 
 TEST(ReplicationProtocolTest, OversizeFrameRejectedWithoutAllocating) {
   constexpr int kPort = 19703;
-  // P4b：ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
+  // ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
   ReplicaTestEnv env{0, kPort};
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
@@ -338,7 +338,7 @@ TEST(ReplicationProtocolTest, OversizeFrameRejectedWithoutAllocating) {
 
 TEST(ReplicationProtocolTest, HugeEntryCountRejected) {
   constexpr int kPort = 19704;
-  // P4b：ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
+  // ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
   ReplicaTestEnv env{0, kPort};
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
@@ -359,7 +359,7 @@ TEST(ReplicationProtocolTest, HugeEntryCountRejected) {
 
 TEST(ReplicationProtocolTest, FollowerReportsXLenWhenLogIsTooShort) {
   constexpr int kPort = 19705;
-  // P4b：ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
+  // ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
   ReplicaTestEnv env{0, kPort};
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
@@ -381,7 +381,7 @@ TEST(ReplicationProtocolTest, FollowerReportsXLenWhenLogIsTooShort) {
 
 TEST(ReplicationProtocolTest, FollowerReportsXTermOnTermConflict) {
   constexpr int kPort = 19706;
-  // P4b：ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
+  // ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
   ReplicaTestEnv env{0, kPort};
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
@@ -409,7 +409,7 @@ TEST(ReplicationProtocolTest, FollowerReportsXTermOnTermConflict) {
 
 TEST(ReplicationProtocolTest, FollowerAppendsOnMatchAndAdvancesCommit) {
   constexpr int kPort = 19707;
-  // P4b：ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
+  // ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
   ReplicaTestEnv env{0, kPort};
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
@@ -436,7 +436,7 @@ TEST(ReplicationProtocolTest, FollowerAppendsOnMatchAndAdvancesCommit) {
 
 TEST(ReplicationProtocolTest, StaleTermRequestIsRejected) {
   constexpr int kPort = 19708;
-  // P4b：ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
+  // ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
   ReplicaTestEnv env{0, kPort};
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
@@ -464,7 +464,7 @@ TEST(ReplicationProtocolTest, StaleTermRequestIsRejected) {
 
 TEST(ReplicationProtocolTest, StopIsIdempotent) {
   constexpr int kPort = 19709;
-  // P4b：ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
+  // ReplicaTestEnv 装配（Build 只装配，Start 仍由用例自己控制）。
   ReplicaTestEnv env{0, kPort};
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
@@ -476,7 +476,7 @@ TEST(ReplicationProtocolTest, StopIsIdempotent) {
 
 TEST(ReplicationProtocolTest, BackpressureRejectsBeyondConnectionCap) {
   constexpr int kPort = 19710;
-  // P4b：背压上限走 ReplicaConfig（旧 SetMaxConnections(4)），装配走 ReplicaTestEnv。
+  // 背压上限走 ReplicaConfig，装配走 ReplicaTestEnv。
   ReplicaTestEnv env{0, kPort};
   env.Config().max_connections = 4;
   ASSERT_TRUE(env.Build()) << env.Error();

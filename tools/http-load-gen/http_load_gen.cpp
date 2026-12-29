@@ -4,28 +4,26 @@
 //
 // http_load_gen.cpp
 //
-// Standalone closed-loop HTTP/1.1 load generator (POSIX, C++17, no libbustub).
+// 独立的闭环 HTTP/1.1 负载生成器（POSIX、C++17，不依赖 libbustub）。
 //
-// Workload matches scripts/linux/http_server_bench.py's normal scenario:
-//   * one fresh TCP connection per request, Connection: close;
-//   * request bytes:
+// 负载与 scripts/linux/http_server_bench.py 的 normal 场景一致：
+//   * 每个请求新建一条 TCP 连接，Connection: close；
+//   * 请求字节：
 //       GET /healthz HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n
-//   * C closed-loop worker threads, N measured requests total;
-//   * W sequential warmup requests first, excluded from all statistics;
-//   * per-request latency is measured from after the complete request has been
-//     written to reading EOF, in milliseconds;
-//   * success requires a complete HTTP/1.1 status 200 response whose framing /
-//     Content-Length is valid and whose body is exactly "ok\n".
+//   * C 个闭环 worker 线程，共 N 个计入测量的请求；
+//   * 先发 W 个串行 warmup 请求，不计入任何统计；
+//   * 单请求延迟从完整请求写出后开始计时，到读到 EOF 为止，单位为毫秒；
+//   * 成功要求收到完整的 HTTP/1.1 200 响应，且 framing /
+//     Content-Length 合法、body 恰好为 "ok\n"。
 //
-// Sequence assignment: the first min(C, N) requests are assigned one per worker
-// as sequence numbers 0..min(C, N)-1 (the initial in-flight wave). Remaining
-// sequence numbers come from one shared atomic counter. This mirrors the
-// Python harness, where sequence numbers 0..C-1 acquire the concurrency
-// semaphore first and seq < C defines the first wave.
+// 序号分配：前 min(C, N) 个请求按 worker 各分一个，序号为 0..min(C, N)-1
+// （初始的在途波次）。剩余序号来自一个共享原子计数器。
+// 这与 Python harness 一致：在后者中序号 0..C-1 先获取并发
+// 信号量，seq < C 定义第一波。
 //
-// Every connect/send/read shares one monotonic per-request deadline
-// (--timeout-ms); sockets are non-blocking and waited on with poll(). Failures
-// are categorized as connect, send, recv, timeout, eof, or bad_response.
+// 每次 connect/send/read 共享同一个单调的 per-request deadline
+// （--timeout-ms）；socket 为非阻塞，用 poll() 等待。失败
+// 归类为 connect、send、recv、timeout、eof 或 bad_response。
 //===----------------------------------------------------------------------===//
 
 #include <algorithm>
@@ -355,10 +353,10 @@ struct Result {
   double connect_ms = 0.0;
 };
 
-// Classifies a response read until EOF on a Connection: close exchange.
-// "eof" means EOF arrived before a complete header block or before the
-// Content-Length body was complete; "bad_response" means a complete read did
-// not match HTTP/1.1 status 200, valid headers/framing, and body "ok\n".
+// 对 Connection: close 交换中读到 EOF 的响应进行分类。
+// "eof" 表示在完整 header 块之前或 Content-Length body 完整之前就到达了 EOF；
+// "bad_response" 表示完整读取的内容不满足 HTTP/1.1 状态 200、
+// 合法 header/framing 且 body 为 "ok\n"。
 ErrorKind ValidateResponse(const std::string &raw) {
   if (raw.empty()) {
     return ErrorKind::kEof;

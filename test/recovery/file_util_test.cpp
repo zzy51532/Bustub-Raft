@@ -6,7 +6,7 @@
 //
 // Identification: test/recovery/file_util_test.cpp
 //
-// C4 回归：落盘公共件（file_util）。之前 SyncFile 重复 2 份、SyncDirectory 4 份、
+// 回归：落盘公共件（file_util）。之前 SyncFile 重复 2 份、SyncDirectory 4 份、
 // WriteFileSynced 内联在多处；这个测试钉住公共件的语义：
 //   1) 原子写：写 tmp → fsync → rename → 父目录 fsync，读回内容一致、tmp 不残留；
 //   2) 覆盖写：目标文件已存在时内容被完整替换；

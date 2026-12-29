@@ -36,7 +36,7 @@
 #include "wire_codec_internal.h"
 
 namespace bustub::replication {
-// P1-S1（49b §3.3）：平台 socket 原语搬到 tcp_internal；显式 using 保持原调用点逐字不变。
+// 平台 socket 原语定义在 tcp_internal；显式 using 保持原调用点逐字不变。
 using tcp_internal::CloseSocket;
 using tcp_internal::ConnectSocket;
 using tcp_internal::EnsureWinsock;
@@ -54,8 +54,8 @@ using tcp_internal::ShutdownSocket;
 using tcp_internal::Socket;
 using tcp_internal::SocketTimeoutScope;
 using tcp_internal::WaitReadable;
-// P1-S2（49b §3.4）：wire 编解码（帧 + 42 组 Encode/Decode + FillAppendEntries）搬到
-// tcp_internal；显式 using 保持原调用点逐字不变。
+// wire 编解码（帧 + 42 组 Encode/Decode + FillAppendEntries）定义在 tcp_internal；
+// 显式 using 保持原调用点逐字不变。
 using tcp_internal::ByteWriter;
 using tcp_internal::ConstantTimeEquals;
 using tcp_internal::DecodeAppendReply;
@@ -273,7 +273,7 @@ auto TcpTransport::Connect(int follower) -> std::uintptr_t {
     return 0;
   }
   sockets_[follower].Reset(static_cast<std::uintptr_t>(connection));
-  // C6：新连接上的 SQL 协议版本未知（0），首次 SqlQuery 时再协商；老连接复用已有结果。
+  // 新连接上的 SQL 协议版本未知（0），首次 SqlQuery 时再协商；老连接复用已有结果。
   sql_protocol_versions_[follower] = 0;
   if (!auth_token_.empty()) {
     ByteWriter auth_body;
@@ -316,7 +316,7 @@ auto TcpTransport::EnsureSqlProtocolVersion(int node, std::uintptr_t connection_
   std::vector<char> reply_body;
   if (!ReadFrame(connection, &reply_type, &reply_body) || reply_type != MsgType::kProtocolReply) {
     // 老 server 不认识 kProtocolHello：按旧行为直接关连接。重建连接并回退 legacy v1
-    // （v1 编码与 C6 之前逐字节一致，老 server 的严格解码可以继续工作）。
+    // （v1 编码与旧版逐字节一致，老 server 的严格解码可以继续工作）。
     sockets_[node].Reset();
     version_slot = 0;
     const auto reconnected = Connect(node);
@@ -636,7 +636,7 @@ auto TcpTransport::SqlQuery(int node, const SqlRequest &request, SqlReply *reply
     rpc_scope.Fail();
     return false;
   }
-  // C6：首次使用本连接前做版本协商；老 server 会回退 v1，新 server 协商 v2。
+  // 首次使用本连接前做版本协商；老 server 会回退 v1，新 server 协商 v2。
   // 回退路径会重建连接，因此必须使用返回的 socket，不能继续用上面的 socket_value。
   const auto negotiated_socket = EnsureSqlProtocolVersion(node, socket_value, reply);
   if (negotiated_socket == 0) {
@@ -665,7 +665,7 @@ auto TcpTransport::SqlQuery(int node, const SqlRequest &request, SqlReply *reply
     rpc_scope.Fail();
     return false;
   }
-  // C6：应答版本必须与本连接协商版本一致；否则明确报错（不静默使用错位解析结果）。
+  // 应答版本必须与本连接协商版本一致；否则明确报错（不静默使用错位解析结果）。
   if (static_cast<std::uint32_t>(negotiated) != reply->protocol_version) {
     reply->success = false;
     reply->error = "sql rpc protocol version mismatch: connection negotiated v" + std::to_string(negotiated) +

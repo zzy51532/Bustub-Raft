@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/dynamic_tcp_transport.cpp
 //
-// M1 dynamic outbound transport keyed by ReplicaId (see dynamic_tcp_transport.h).
+// 以 ReplicaId 为键的动态出站传输（见 dynamic_tcp_transport.h）。
 //===----------------------------------------------------------------------===//
 
 #include "replication/dynamic_tcp_transport.h"

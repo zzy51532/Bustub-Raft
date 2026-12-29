@@ -6,12 +6,12 @@
 //
 // Identification: src/replication/s3_object_store.cpp
 //
-// Phase 6 S6（OPT）/ P3：可选 S3 ObjectStore Adapter 的编译期开关与工厂。
+// 可选 S3 ObjectStore Adapter 的编译期开关与工厂。
 //
 // 默认构建（`BUSTUB_ENABLE_S3=0`）**不引入任何第三方依赖、不联网、不读凭据**：
 //   - `MakeS3ObjectStore("s3://...")` 恒返回 nullptr + `unsupported: ...`
 //     （错误串含 `BUSTUB_ENABLE_S3=0` 与 external AWS SDK 提示；明确不可用，绝不静默降级）；
-//   - 默认工厂 `MakeObjectStore` 的 s3 分支保持 Phase 6 的 fail-fast 语义不变。
+//   - 默认工厂 `MakeObjectStore` 的 s3 分支保持 fail-fast 语义不变。
 //
 // `BUSTUB_ENABLE_S3=1` 时：
 //   - CMake 在**配置阶段**二选一（优先 aws-sdk-cpp，否则 libcurl），都找不到直接
@@ -68,8 +68,8 @@ auto Unsupport(const std::string &detail) -> std::string {
   return std::string(kObjectUnsupportedPrefix) + detail;
 }
 
-// 默认构建（OFF）的错误文案：Phase 6 的静态门禁（verify_phase6.sh S4g/S4h）依赖这两段
-// 字面量，P3 保留不动 —— OFF 就必须是"明确不可用"，而不是"看起来可用"。
+// 默认构建（OFF）的错误文案：静态门禁依赖这两段
+// 字面量，必须保持不动 —— OFF 就必须是"明确不可用"，而不是"看起来可用"。
 constexpr const char *kS3DisabledReason =
     "s3 object store is not available in this build (BUSTUB_ENABLE_S3=0; the default build ships LocalObjectStore "
     "only, S3 support requires an external AWS SDK or libcurl development package and -DBUSTUB_ENABLE_S3=ON)";

@@ -4,7 +4,7 @@
 //
 // http_server_io_lifecycle_test.cpp
 //
-// T17-T19 and T21: fd churn, reconnect/fd-reuse safety, Stop() with active clients and Start/Stop lifecycle.
+// 覆盖 fd 高频创建/关闭、重连时的 fd 复用安全性、存在活跃客户端时的 Stop()，以及 Start/Stop 生命周期。
 //
 //===----------------------------------------------------------------------===//
 
@@ -58,8 +58,8 @@ TEST(HttpServerIoTest, ChurnDoesNotLeakDescriptors) {
     if (!SendAll(connection.fd.Get(), kPartialRequest)) {
       ++connect_failures;
     }
-    connection.fd.Reset();  // RAII close while the header is still incomplete
-    // Pace the churn slightly so connect() never overflows the listen(..., 8) accept queue.
+    connection.fd.Reset();  // 请求头尚未完整时通过 RAII 关闭连接
+    // 稍作限速，避免 connect() 把 listen(..., 8) 的 accept 队列撑满。
     SleepMs(1);
     if ((i + 1) % 50 == 0) {
       const ProbeOutcome probe = RunProbe(port, "/healthz", kProbeTimeoutMs);
@@ -68,7 +68,7 @@ TEST(HttpServerIoTest, ChurnDoesNotLeakDescriptors) {
       }
     }
   }
-  // Give the loop a brief, bounded window to reap the final close events.
+  // 给事件循环一个有界的时间窗口，回收最后一批关闭事件。
   int fds_after = -1;
   int delta = 0;
   for (int attempt = 0; attempt < 200; ++attempt) {
@@ -114,7 +114,7 @@ auto RunReconnectWorker(int port, int worker, int iterations, FailureRecorder *f
     const std::string path = want_alpha ? "/alpha" : "/beta";
     const std::string expected = want_alpha ? "alpha-body\n" : "beta-body\n";
     if ((i + worker) % 7 == 0) {
-      // Early close: frees the server-side fd while its response may be in flight.
+      // 提前关闭：在响应可能仍在发送途中时就释放服务端 fd。
       ConnectResult connection = ConnectLoopback(port, kProbeTimeoutMs);
       if (!connection.fd) {
         failures->Fail("worker " + std::to_string(worker) + " connect failed: " + std::strerror(connection.error));
@@ -182,7 +182,7 @@ TEST(HttpServerIoTest, StopWithActiveClientsReturnsPromptlyAndRejectsNewWork) {
   std::string error;
   ASSERT_TRUE(server.Start(&error)) << error;
 
-  // A: slow partial header. B: slow reader waiting on a large response. C: normal request.
+  // A：缓慢发送的不完整请求头。B：等待大响应的慢速读取方。C：正常请求。
   ConnectResult slow_a = ConnectLoopback(port, kProbeTimeoutMs);
   ASSERT_TRUE(slow_a.fd) << std::strerror(slow_a.error);
   ASSERT_TRUE(SendAll(slow_a.fd.Get(), kPartialRequest));
@@ -190,7 +190,7 @@ TEST(HttpServerIoTest, StopWithActiveClientsReturnsPromptlyAndRejectsNewWork) {
   ConnectResult slow_reader = ConnectLoopback(port, 5000, 4096);
   ASSERT_TRUE(slow_reader.fd) << std::strerror(slow_reader.error);
   ASSERT_TRUE(SendAll(slow_reader.fd.Get(), "GET /large HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"));
-  SleepMs(120);  // both A and B accepted; B's response is queued and partially written.
+  SleepMs(120);  // A 和 B 都已被 accept；B 的响应已入队并写出了一部分
 
   const ProbeOutcome completed = RunProbe(port, "/healthz", kProbeTimeoutMs);
   ASSERT_TRUE(completed.ok) << completed.error;
@@ -213,8 +213,8 @@ TEST(HttpServerIoTest, StopWithActiveClientsReturnsPromptlyAndRejectsNewWork) {
   const bool returned_in_bound = stop_returned.load(std::memory_order_acquire);
   const double waited_ms = SteadyMsSince(wait_start);
 
-  // If Stop returned, the server must already have closed both active connections; if it
-  // did not, close the clients so the stopper thread can be joined before asserting.
+  // 如果 Stop 已返回，服务端此时必须已经关闭两个活跃连接；如果它还没返回，
+  // 就先关闭客户端，确保在断言之前能 join stopper 线程。
   RecvResult a_closed;
   RecvResult b_closed;
   if (returned_in_bound) {
@@ -244,22 +244,22 @@ TEST(HttpServerIoTest, StopWithActiveClientsReturnsPromptlyAndRejectsNewWork) {
     EXPECT_TRUE(b_closed.eof || b_closed.error != 0) << "B still open";
   }
 
-  // Repeated Stop() is safe and bounded.
+  // 重复调用 Stop() 是安全的，且耗时有界。
   const auto second_start = Clock::now();
   server.Stop();
   const double second_ms = SteadyMsSince(second_start);
   RecordProperty("secondStopElapsedMs", std::to_string(second_ms));
   EXPECT_LE(second_ms, static_cast<double>(kStopBoundMs));
 
-  // The listener is closed: a new request fails quickly instead of hanging.
+  // 监听器已关闭：新请求会快速失败，而不是挂起。
   const ProbeOutcome after_stop = RunProbe(port, "/healthz", 500);
   EXPECT_FALSE(after_stop.ok) << "request after Stop() unexpectedly succeeded";
   EXPECT_FALSE(after_stop.timed_out) << "request after Stop() hung for 500 ms";
-  server.Stop();  // still idempotent
+  server.Stop();  // 仍然幂等
 }
 
 TEST(HttpServerIoTest, LifecycleStartStopAndBindFailureSemantics) {
-  // Stop before Start is safe, and Start after Stop works; repeated Stop is idempotent.
+  // 在 Start 之前调用 Stop 是安全的，Stop 之后也能再次 Start；重复 Stop 保持幂等。
   for (const HttpIoBackend backend : {HttpIoBackend::kEpoll, HttpIoBackend::kBlocking}) {
     SCOPED_TRACE(static_cast<int>(backend));
     const int port = PickFreeLoopbackPort();
@@ -267,7 +267,7 @@ TEST(HttpServerIoTest, LifecycleStartStopAndBindFailureSemantics) {
     HttpServer server{port, MakeOptions(backend, std::chrono::milliseconds{5000}, std::chrono::milliseconds{5000})};
     RouteHealth(&server);
     server.Stop();
-    server.Stop();  // safe before Start
+    server.Stop();  // Start 之前调用也安全
 
     std::string error;
     ASSERT_TRUE(server.Start(&error)) << error;
@@ -276,7 +276,7 @@ TEST(HttpServerIoTest, LifecycleStartStopAndBindFailureSemantics) {
     EXPECT_EQ(probe.response.status, 200);
     EXPECT_EQ(probe.response.body, "ok\n");
 
-    // Duplicate Start while running fails and leaves the running server untouched.
+    // 运行期间重复 Start 会失败，且不影响正在运行的服务端。
     std::string duplicate_error;
     EXPECT_FALSE(server.Start(&duplicate_error));
     EXPECT_FALSE(duplicate_error.empty()) << "duplicate Start should report an error";
@@ -286,9 +286,9 @@ TEST(HttpServerIoTest, LifecycleStartStopAndBindFailureSemantics) {
     EXPECT_EQ(probe.response.body, "ok\n");
 
     server.Stop();
-    server.Stop();  // repeated Stop after a running server
+    server.Stop();  // 运行过的服务端再次 Stop
 
-    // Start after Stop rebinds the same port and serves again.
+    // Stop 之后再次 Start 会重新绑定同一端口并恢复服务。
     error.clear();
     ASSERT_TRUE(server.Start(&error)) << error;
     probe = RunProbe(port, "/healthz", kProbeTimeoutMs);
@@ -298,14 +298,14 @@ TEST(HttpServerIoTest, LifecycleStartStopAndBindFailureSemantics) {
     server.Stop();
   }
 
-  // A never-started server is safe to destroy.
+  // 从未 Start 过的服务端可以安全析构。
   {
     HttpServer never_started{PickFreeLoopbackPort()};
     RouteHealth(&never_started);
   }
 
-  // Occupied port: Start fails with the historical error text; once the port is released,
-  // the same server object can Start successfully.
+  // 端口被占用：Start 失败并返回历史错误文案；端口释放后，
+  // 同一个服务端对象可以成功 Start。
   {
     const int port = PickFreeLoopbackPort();
     ASSERT_GT(port, 0);

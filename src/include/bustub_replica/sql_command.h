@@ -1,5 +1,5 @@
 //===----------------------------------------------------------------------===//
-//                         BusTub replication: SQL command envelope
+//                         BusTub 复制层：SQL 命令信封
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -18,8 +18,8 @@ inline constexpr std::size_t kSqlCommandMaxBytes = 4U * 1024U * 1024U;
 /**
  * 一条被 Raft 复制的 SQL 命令。
  *
- * 这是 Phase 0 的“日志格式”最小版本：命令级复制，而不是复制 SQL 文本之外的
- * 优化器/执行器行为。payload 是自描述的定长头 + SQL 字节 + CRC。
+ * 当前为 version 3 的命令信封：version/kind/origin_node/request_id/txn_op/txn_id/
+ * client_id/sql（kFence 时保存原因）；编码使用长度前缀与 CRC，v2 仅保留解码兼容。
  */
 enum class SqlCommandKind : std::uint8_t {
   kSql = 1,

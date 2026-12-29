@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# 在线快照备份 MVP（目标 B 短周期项）。
+# 在线快照备份。
 #
 # 步骤：通过 raftctl 让 leader 立即打一代快照 → 校验 MANIFEST/CRC →
 #       把不可变的 snap-<index> 世代复制到备份目录 → 写 backup.meta。

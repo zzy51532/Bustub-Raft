@@ -3,11 +3,11 @@
 // 定位：归档调度器（后台单线程 + 有界队列；周期扫描本地快照代 / WAL 归档段并旁路上传）。
 // WHY: 旁路 + 独立线程让对象存储的慢/失败不反压 Raft 数据面；状态持久化 + 幂等重试支持跨重启续传。
 // CONTRACT: 公开 API 返回 bool + `std::string *error`，不抛异常；队列满返回 false 不阻塞；失败按
-//      `retry_backoff_ms * 2^n` 退避；`Stop(true)` 排空队列并跑最后一轮扫描后 join，`Stop(false)` 立即退出。
+//      `retry_backoff_ms * 2^n` 退避；`Stop(true)` 排空队列并跑最后一轮扫描后 join；`Stop(false)` 丢弃排队项，
+//      不跑最后一轮扫描，但等待当前工作项结束后才退出（当前工作项不可抢占）。
 // INVARIANT: 只读本地目录 + 对象存储 I/O，**不写** SnapshotStore/WalLog、不改数据面/wire/disk；WAL 归档把 timeline
 //      随段严格校验上传，**manifest 最后发布**（原子发布点：远端 manifest 存在 = 段 + timeline 完整），PITR
 //      只从归档集合恢复；RPO lag 冻结。
-// 文档：docs/整合/25_Phase6实施计划.md §5.5、docs/整合/37_未完成项优先级与执行计划.md。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -146,7 +146,7 @@ class ArchiveCoordinator {
    * 停止 worker 并 join（幂等；未启动时只是清理，不报错）。
    *
    * @param flush true（默认）= 先排空队列 + 执行最后一轮扫描再退出（App Stop 用）；
-   *              false = 丢弃排队项、尽快退出（App Start 失败回滚用）。
+   *              false = 丢弃排队项、不跑最后一轮扫描；等待正在执行的工作项结束后 join（App Start 失败回滚用）。
    */
   void Stop(bool flush = true);
 

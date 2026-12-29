@@ -10,9 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// P1-S3（49b §3.5）：ReplicaServer 装配 / 生命周期 / Facade 转发（从 tcp_transport.cpp 拆出）。
-// 50 个成员函数定义（ctor/dtor + 48 个方法）逐字搬自拆分前 tcp_transport.cpp 第 151-734 行；
-// 只改文件位置，不改函数体 / 锁序 / 调用点。类声明仍在 tcp_transport.h（零 diff）。
+// ReplicaServer 的装配、生命周期与 Facade 转发；类声明位于 tcp_transport.h。
 //
 //===----------------------------------------------------------------------===//
 
@@ -47,14 +45,14 @@
 #include "wire_codec_internal.h"
 
 namespace bustub::replication {
-// P1-S3（49b §3.5）：从 tcp_transport.cpp 拆出；显式 using 保持原调用点逐字不变。
+// 平台 socket / 线程归属符号在 tcp_internal；显式 using 保持原调用点逐字不变。
 using tcp_internal::CloseSocket;
 using tcp_internal::EnsureWinsock;
 using tcp_internal::kInvalidSocket;
 using tcp_internal::ShutdownSocket;
 using tcp_internal::Socket;
 using tcp_internal::tls_server_thread;
-// P1-S2（49b §3.4）：wire 符号在 tcp_internal；ctor 里以 `&FillAppendEntries` 引用。
+// wire 符号在 tcp_internal；ctor 里以 `&FillAppendEntries` 引用。
 using tcp_internal::FillAppendEntries;
 
 //===----------------------------------------------------------------------===//
@@ -62,17 +60,17 @@ using tcp_internal::FillAppendEntries;
 //===----------------------------------------------------------------------===//
 
 ReplicaServer::ReplicaServer(int id, int port) : id_(id), port_(port) {
-  // S5b：节点 id 同步给 RaftNode（MajorityIndexLocked / ResetElectionDeadlineLocked 的 id*47ms
+  // 节点 id 同步给 RaftNode（MajorityIndexLocked / ResetElectionDeadlineLocked 的 id*47ms
   // 偏置与多数派下标计算需要它；与 id_ 恒等，装配期注入一次）。
   raft_node_.SetNodeId(id);
-  // S5c：停机标志借给 RaftNode（follower 侧 AppendEntries 入口快速失败用；所有权仍在本类，C15-6）。
+  // 停机标志借给 RaftNode（follower 侧 AppendEntries 入口快速失败用；所有权仍在本类）。
   raft_node_.Deps().stopping = &stopping_;
   SnapshotContext context;
   context.last_applied = [this] { return raft_node_.LastApplied(); };
   context.term_at = [this](int index) { return raft_node_.SnapshotTermAt(index); };
   context.base_index = [this] { return raft_node_.SnapshotBaseIndex(); };
   context.compact_raft_log = [this](int index) {
-    // 回调契约恒返回 true（与迁移前一致）；真正的 CompactTo 在 RaftNode 的锁内完成。
+    // 回调契约恒返回 true；真正的 CompactTo 在 RaftNode 的锁内完成。
     raft_node_.CompactRaftLog(index);
     return true;
   };
@@ -85,7 +83,7 @@ ReplicaServer::ReplicaServer(int id, int port) : id_(id), port_(port) {
   context.adopt_leader = [this](int term, int leader_id) { return raft_node_.AdoptLeader(term, leader_id); };
   context.last_log_index = [this] { return raft_node_.LogSize(); };
   context.install_base = [this](int index, int term) -> bool { return raft_node_.InstallBase(index, term); };
-  // R-SNAP-10：TakeSnapshot 的"读 last_applied/term → 序列化 → 落盘"必须与 ApplyCommitted 串行，
+  // TakeSnapshot 的"读 last_applied/term → 序列化 → 落盘"必须与 ApplyCommitted 串行，
   // 否则快照标号可能落后于被序列化的实际状态（非幂等状态机恢复后直接错）。
   // 借用 RaftNode 的 apply_mutex_（与 apply 同一把锁）；锁序 take_latch_ → apply_mutex_ → latch_，
   // 见 raft_node.h 字段注释。
@@ -93,10 +91,10 @@ ReplicaServer::ReplicaServer(int id, int port) : id_(id), port_(port) {
     std::scoped_lock apply_lock(raft_node_.ApplyMutex());
     fn();
   };
-  // 方向一 C3/C4：安装失败（restore 后 WAL reset 失败）后 fence 到重启；fence 期间
+  // 安装失败（restore 后 WAL reset 失败）后 fence 到重启；fence 期间
   // SnapshotService 拒绝继续生成/发送/安装快照（否则会把半安装状态固化进正式代）。
   context.is_fenced = [this] { return raft_node_.InstallFenced(); };
-  // M1：成员模式快照回调（静态模式下 membership_enabled 为 false，行为零变化）。
+  // 成员模式快照回调（静态模式下 membership_enabled 为 false，行为零变化）。
   context.membership_enabled = [this] { return raft_node_.MembershipEnabled(); };
   context.applied_config = [this] { return raft_node_.AppliedConfigBytes(); };
   context.install_base_with_config = [this](int index, int term, const std::string &config) {
@@ -117,23 +115,23 @@ ReplicaServer::ReplicaServer(int id, int port) : id_(id), port_(port) {
   snapshot_metrics.persist_errors = raft_node_.MetricRefs().persist_errors;
   snapshot_service_->SetMetrics(snapshot_metrics);
 
-  // S5b：把本类拥有、而 RaftNode 只借用的依赖同步过去（v1 InstallSnapshot / RecoverFromWal 用）。
+  // 把本类拥有、而 RaftNode 只借用的依赖同步过去（v1 InstallSnapshot / RecoverFromWal 用）。
   // 唯一双写入口：snapshot_service_ 在构造期创建；其余依赖在各自装配 setter 里同步。
   raft_node_.Deps().snapshot_service = snapshot_service_.get();
   raft_node_.Deps().install_snapshots_total = &install_snapshots_total_;
 
-  // S5d：leader 循环 / 客户端路径 / Raft 线程方法体迁入 RaftNode 后新增的借用钩子。
-  // 所有权与实现仍在本类：生命周期互斥量、线程归属 thread_local 标记（B6/T05）、wire 侧的
-  // FillAppendEntries 与快照发送耗时 Histogram 都不迁移。
+  // leader 循环 / 客户端路径 / Raft 线程方法体在 RaftNode；此处提供其借用的钩子。
+  // 所有权仍在 Facade：生命周期互斥量、线程归属 thread_local 标记、wire 侧的
+  // FillAppendEntries 与快照发送耗时 Histogram 均由本类持有。
   raft_node_.Deps().snapshot_send_latency = &snapshot_send_latency_;
   raft_node_.Deps().fill_append_entries = &FillAppendEntries;
   raft_node_.Deps().lifecycle_latch = &lifecycle_latch_;
   raft_node_.Deps().is_server_thread = [this] { return tls_server_thread == this; };
   raft_node_.Deps().mark_server_thread = [this] {
-    tls_server_thread = this;  // B6/T05：raft 线程归属标记（迁移前在 RaftLoop 第一行）
+    tls_server_thread = this;  // raft 线程归属标记
   };
   raft_node_.Deps().raft_start_allowed = [this] {
-    // 调用方（RaftNode::StartRaft）已持 lifecycle_latch_：与迁移前的拒绝条件逐字一致。
+    // 调用方（RaftNode::StartRaft）已持 lifecycle_latch_：拒绝条件保持一致。
     return !(lifecycle_ == Lifecycle::kStopping || lifecycle_ == Lifecycle::kTerminated || shutdown_done_.load());
   };
 }
@@ -145,7 +143,7 @@ ReplicaServer::~ReplicaServer() {
 }
 
 auto ReplicaServer::Start() -> bool {
-  // B6/T05：Start 只允许成功一次。状态迁移全部在 lifecycle_latch_ 下做：
+  // 生命周期契约：Start 只允许成功一次。状态迁移全部在 lifecycle_latch_ 下做：
   //   - 重复 Start / Step 之后 Start 返回 false + 告警，不碰 socket、更不会把
   //     std::thread 赋给 joinable 线程（std::terminate）；
   //   - Start 失败（端口占用等）从 kStarting 回到 kStopped，允许换配置后重试。
@@ -190,7 +188,7 @@ auto ReplicaServer::Start() -> bool {
     CloseSocket(listener);
     return fail_start();
   }
-  // Phase 2B：可选事件驱动 SQL 入口（sql_ingress_port_ > 0 才启用；默认 0 = 完全沿用原路径）。
+  // 可选事件驱动 SQL 入口（sql_ingress_port_ > 0 才启用；默认 0 = 完全沿用主端口路径）。
   // 在主 listener 已成功 bind/listen 之后、accept 线程启动之前启动：任何失败都关闭主 listener
   // 并回到 kStopped（可重试），不留下半启动线程。ingress handler 捕获 this 并调用 HandleSql；
   // Stop() 会先停入口再拆主监听/worker（见 Stop）。
@@ -235,11 +233,11 @@ auto ReplicaServer::Start() -> bool {
 
 void ReplicaServer::Stop() {
   if (tls_server_thread == this) {
-    // 禁止在 worker/accept/raft 线程里停自己：join 自己 = 永久挂起（C15-6 第 3 条）。
+    // 禁止在 worker/accept/raft 线程里停自己：join 自己 = 永久挂起。
     Logger::Event(LogLevel::kError, "lifecycle_reject", {{"op", "stop"}, {"reason", "from_own_thread"}});
     return;
   }
-  // B6/T05：停机标志先置位（不需要持锁）：Propose/Query/Apply 入口快速失败，
+  // 停机标志先置位（不需要持锁）：Propose/Query/Apply 入口快速失败，
   // 避免 Stop() join worker 时它们还在等 10s/2s 超时。
   stopping_.store(true);
   // 幂等：析构、测试、信号处理都可能从不同线程调 Stop()；第二次进来必须什么都不做，
@@ -251,7 +249,7 @@ void ReplicaServer::Stop() {
   lifecycle_ = Lifecycle::kStopping;
   stopped_ = true;  // 先置位：并发/重入的 Stop 立刻返回，不再碰线程字段
   stop_ = true;
-  // Phase 2B：先停可选 SQL ingress（join 其 reactor + worker 池），保证 handler 回调（捕获 this、
+  // 先停可选 SQL ingress（join 其 reactor + worker 池），保证 handler 回调（捕获 this、
   // 经 HandleSql 访问 Raft/状态机）全部结束后再拆主监听与连接线程。默认未启用时为 nullptr 空操作。
   if (sql_ingress_ != nullptr) {
     sql_ingress_->Stop();
@@ -291,11 +289,11 @@ void ReplicaServer::Stop() {
     }
     connections_.clear();
   }
-  lifecycle_ = Lifecycle::kTerminated;  // Stop 后不可重启（C15-6）
+  lifecycle_ = Lifecycle::kTerminated;  // Stop 后不可重启
 }
 
 void ReplicaServer::WarnSetterAfterStart(const char *setter) {
-  // S4-B0-1/C3（A-25）：C15-8 要求配置在 Start() 前冻结；运行期 setter 只做兼容 + 告警，
+  // 配置应在 Start() 前冻结；运行期 setter 只做兼容 + 告警，
   // 绝不在这里 assert / 返回失败 / 丢弃配置（既有测试依赖 Start 后 SetTransport 仍生效）。
   // 注意锁序：只短暂持 lifecycle_latch_ 读状态，随后立刻释放，再进入 setter 自己的 latch_；
   // 不能反过来（setter 持 latch_ 再取 lifecycle_latch_），否则与 Stop() 持 lifecycle_latch_
@@ -315,11 +313,8 @@ auto ReplicaServer::ConnectionCount() -> size_t {
   return connections_.size();
 }
 
-// S5b：启动恢复方法体已迁到 RaftNode（快照优先顺序 / 锁内写回段 / WAL writer 启动顺序逐字保留），
-// Facade 只保留一行转发。
 auto ReplicaServer::RecoverFromWal(std::string *error) -> bool { return raft_node_.RecoverFromWal(error); }
 
-// S5b：hard state 恢复方法体已迁到 RaftNode，Facade 只保留一行转发。
 auto ReplicaServer::LoadHardState(std::string *error) -> bool { return raft_node_.LoadHardState(error); }
 
 void ReplicaServer::SetWalStorage(WalStorage *wal_storage) {
@@ -329,13 +324,13 @@ void ReplicaServer::SetWalStorage(WalStorage *wal_storage) {
   if (wal_storage_ != nullptr) {
     wal_writer_ = std::make_unique<WalWriter>(wal_storage_);
   }
-  // S5b：CompactWal / WalFsyncCount / v1 InstallSnapshot / RecoverFromWal 已迁到 RaftNode，
+  // CompactWal / WalFsyncCount / v1 InstallSnapshot / RecoverFromWal 在 RaftNode，
   // 同步它借用的两个指针（仍是同一对象：wal_writer_ 由本类拥有并负责生命周期）。
   raft_node_.Deps().wal_storage = wal_storage_;
   raft_node_.Deps().wal_writer = wal_writer_.get();
 }
 
-// P4a：SetWalFile 是 SetWalStorage 的兼容别名，两者都已标 [[deprecated]]；别名内部的
+// SetWalFile 是 SetWalStorage 的兼容别名，两者都已标 [[deprecated]]；别名内部的
 // 转发属于实现细节（不是新的调用点），这里局部关闭 deprecation 警告。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
@@ -353,10 +348,8 @@ void ReplicaServer::SetWalFile(WalFile *wal_file) { SetWalStorage(wal_file); }
 #pragma warning(pop)
 #endif
 
-// S5b：WAL GC 方法体已迁到 RaftNode（不持 latch_，只做 WAL IO），Facade 只保留一行转发。
 auto ReplicaServer::CompactWal(int upto_index) -> bool { return raft_node_.CompactWal(upto_index); }
 
-// S5b：fsync 计数方法体已迁到 RaftNode，Facade 只保留一行转发。
 auto ReplicaServer::WalFsyncCount() const -> std::uint64_t { return raft_node_.WalFsyncCount(); }
 
 void ReplicaServer::SetSnapshotStore(SnapshotStore *snapshot_store) {
@@ -366,7 +359,7 @@ void ReplicaServer::SetSnapshotStore(SnapshotStore *snapshot_store) {
   if (snapshot_service_ != nullptr) {
     snapshot_service_->SetStore(snapshot_store);
   }
-  // S5b：RecoverFromWal（v2 快照恢复）已迁到 RaftNode，同步借用指针（同一对象）。
+  // RecoverFromWal（v2 快照恢复）在 RaftNode；同步借用指针（同一对象）。
   raft_node_.Deps().snapshot_store = snapshot_store_;
 }
 
@@ -377,7 +370,7 @@ void ReplicaServer::SetStateMachine(StateMachine *state_machine) {
   if (snapshot_service_ != nullptr) {
     snapshot_service_->SetHost(state_machine_host_.get());
   }
-  // S5b：ApplyCommitted / RecoverFromWal / v1 InstallSnapshot 已迁到 RaftNode，同步宿主指针（同一对象）。
+  // ApplyCommitted / RecoverFromWal / v1 InstallSnapshot 在 RaftNode；同步宿主指针（同一对象）。
   raft_node_.Deps().state_machine_host = state_machine_host_.get();
 }
 
@@ -395,16 +388,23 @@ auto ReplicaServer::HandleSql(const SqlRequest &request) -> SqlReply {
       return reply;
     }
   }
-  // 方向一 C3/C4：安装快照失败（restore 之后 WAL reset 失败）已 fence：本节点内存状态机
+  // 成员配置链非法会置位成员 fatal fence，并同时置位安装 fence 以复用拒绝入口；
+  // 先报告成员 fence，避免把它误写成 install_base 失败。
+  if (raft_node_.MembershipFenced()) {
+    reply.success = false;
+    reply.error = "node fenced: membership config invalid: " + raft_node_.MembershipFenceReason();
+    return reply;
+  }
+  // 安装快照失败（restore 之后 WAL reset 失败）已 fence：本节点内存状态机
   // 可能是"新快照状态"，但日志/WAL base 未推进（半安装），继续执行 SQL 会把错误状态暴露给
   // 客户端甚至写进本地状态机。这里统一拒绝（不区分读写），只能重启恢复。
-  // 说明：不改 ReplicaServer 的 61 兼容 API（这是既有公有方法的方法体收口）。
+  // 说明：不改 ReplicaServer 的既有兼容 API（这是既有公有方法的方法体收口）。
   if (raft_node_.InstallFenced()) {
     reply.success = false;
     reply.error = "node fenced: install_base failed: " + raft_node_.InstallFenceReason();
     return reply;
   }
-  // M4：成员模式下只有当前配置里的成员可以服务 SQL。retired（已被移除）与还没入群的
+  // 成员模式下只有当前配置里的成员可以服务 SQL。retired（已被移除）与还没入群的
   // join 节点不服务任何读写（包括 allow_follower_read 的本地读——否则被移除的旧 leader
   // 仍可能用旧 min_apply_index 返回过期数据）。错误用 not_leader + not_member：
   // 旧客户端会按 not_leader 重试其它端口，明确错误码可被 raftctl/日志识别。
@@ -423,7 +423,6 @@ auto ReplicaServer::HandleSql(const SqlRequest &request) -> SqlReply {
   return sql_handler_(request);
 }
 
-// S5a：观测方法体已迁到 RaftNode，Facade 只保留一行转发。
 auto ReplicaServer::LastApplied() -> int { return raft_node_.LastApplied(); }
 
 auto ReplicaServer::CurrentTermCommitted() -> bool { return raft_node_.CurrentTermCommitted(); }
@@ -440,7 +439,7 @@ auto ReplicaServer::LoadSnapshotForSend(int *index, int *term, std::string *stat
 auto ReplicaServer::SendSnapshotToPeer(int peer) -> bool { return snapshot_service_->SendToPeer(peer); }
 
 auto ReplicaServer::InstallSnapshotChunk(const SnapshotChunkRequest &request) -> SnapshotChunkReply {
-  // R-SNAP-01：分块安装（v2）必须和 v1 InstallSnapshot 一样整条与 follower 的
+  // 分块安装（v2）必须和 v1 InstallSnapshot 一样整条与 follower 的
   // AppendEntries/Apply 互斥。否则 InstallChunk 在最后一块里的 SaveFromFile/RestoreFromFile/
   // install_base 会和另一条连接上的 Apply() 交错：本地日志可能被快照覆盖掉刚 ACK 的条目，
   // 状态机被"恢复"与"增量 apply"穿插。
@@ -454,7 +453,7 @@ auto ReplicaServer::InstallSnapshotChunk(const SnapshotChunkRequest &request) ->
   return snapshot_service_->InstallChunk(request);
 }
 
-// S5b：v1 全量安装快照方法体已迁到 RaftNode（全程持 apply_latch_，与 Apply() 串行），
+// v1 全量安装快照方法体在 RaftNode（全程持 apply_latch_，与 Apply() 串行），
 // Facade 只保留一行转发。
 auto ReplicaServer::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply {
   return raft_node_.InstallSnapshot(request);
@@ -463,9 +462,9 @@ auto ReplicaServer::InstallSnapshot(const SnapshotRequest &request) -> SnapshotR
 namespace {
 
 /**
- * M4 membership observability: change outcome counters + gauges derived from
- * MembershipMetricSnapshot (disabled/static nodes report enabled=0 and zeros).
- * Kept out of SetMetrics so the long-standing registration function stays compact.
+ * 成员观测：变更结果计数器 + 由 MembershipMetricSnapshot 派生的 gauge
+ * （禁用/静态节点上报 enabled=0 与全零值）。
+ * 不放进 SetMetrics，使长期存在的注册函数保持紧凑。
  */
 void RegisterMembershipMetrics(MetricsRegistry *metrics, const std::string &node_label, RaftNode *raft_node,
                                const RaftMetricRefs &raft_metrics) {
@@ -508,7 +507,7 @@ void ReplicaServer::SetMetrics(MetricsRegistry *metrics) {
     return;
   }
   const std::string node_label = "node=\"" + std::to_string(id_) + "\"";
-  // S5e：Raft 指标对象的借用视图（地址与迁移前 `&xxx_` 相同；Raft 指标对象常驻 RaftNode 不重建）。
+  // Raft 指标对象的借用视图（地址与 `&xxx_` 相同；Raft 指标对象常驻 RaftNode 不重建）。
   const auto raft_metrics = raft_node_.MetricRefs();
   metrics_->RegisterGauge("raft_term", node_label, [this] { return static_cast<double>(Term()); });
   metrics_->RegisterGauge("raft_role", node_label, [this] { return static_cast<double>(static_cast<int>(GetRole())); });
@@ -571,7 +570,7 @@ void ReplicaServer::SetMetrics(MetricsRegistry *metrics) {
     }
   }
 
-  // B6/LK15-01：注册指标时禁止持有 latch_。
+  // 注册指标时禁止持有 latch_。
   // /metrics 的 Render() 持 registry 锁回调 gauge，gauge（PeerMatchIndex 等）内部再取 latch_，
   // 即 registry → latch_；本函数若持 latch_ 调 Register*（latch_ → registry）就是 ABBA 死锁。
   // 因此先在锁内把 peer 表复制成局部量，释放 latch_ 后再注册；gauge lambda 本身无需持锁注册。
@@ -592,7 +591,7 @@ void ReplicaServer::SetMetrics(MetricsRegistry *metrics) {
   }
 }
 
-// S5a：观测方法体已迁到 RaftNode（同一把 latch_、同一临界区），Facade 只保留一行转发。
+// 观测方法体在 RaftNode（同一把 latch_、同一临界区），Facade 只保留一行转发。
 auto ReplicaServer::PeerMatchIndex(int peer) -> int { return raft_node_.PeerMatchIndex(peer); }
 
 auto ReplicaServer::PeerNextIndex(int peer) -> int { return raft_node_.PeerNextIndex(peer); }
@@ -619,7 +618,7 @@ void ReplicaServer::SetAuthToken(std::string token) {
   auth_token_ = std::move(token);
 }
 
-// S5a：lease 配置 / 判定方法体已迁到 RaftNode，Facade 只保留一行转发 + 既有生命周期告警。
+// lease 配置 / 判定方法体在 RaftNode，Facade 只保留一行转发 + 既有生命周期告警。
 void ReplicaServer::SetLeaseReadEnabled(bool enabled) {
   WarnSetterAfterStart("SetLeaseReadEnabled");
   raft_node_.SetLeaseReadEnabled(enabled);
@@ -637,8 +636,8 @@ void ReplicaServer::SetMaxClockDriftMs(int ms) {
 
 auto ReplicaServer::LeaseValid() -> bool { return raft_node_.LeaseValid(); }
 
-// S5d：Raft 线程启停方法体已迁到 RaftNode（线程对象 raft_thread_ 仍由 RaftNode 拥有），
-// Facade 只保留一行转发；生命周期互斥 / 线程归属标记通过 RaftDeps 借用（B6/T05 语义不变）。
+// Raft 线程启停方法体在 RaftNode（线程对象 raft_thread_ 由 RaftNode 拥有），
+// Facade 只保留一行转发；生命周期互斥 / 线程归属标记通过 RaftDeps 借用（语义不变）。
 void ReplicaServer::StartRaft() { raft_node_.StartRaft(); }
 
 void ReplicaServer::StopRaft() { raft_node_.StopRaft(); }
@@ -651,13 +650,13 @@ void ReplicaServer::Shutdown() {
   }
   // 幂等 + 不可并发：shutdown_latch_ 串行化并发调用；第二个调用等第一个跑完后直接返回，
   // 不会 double join / 对已关闭 fd double close。shutdown_done_ 让析构里的第二次调用
-  // 直接返回——此时 wal_log/hard_state/snapshot_store 可能已经先于 server 析构（R-TH-07）。
+  // 直接返回——此时 wal_log/hard_state/snapshot_store 可能已经先于 server 析构。
   std::scoped_lock shutdown_lock(shutdown_latch_);
   if (shutdown_done_.load()) {
     return;
   }
   // 先置 stopping_：停机中的 Propose/Query/ReplicateOnce/Apply 入口立即失败，
-  // 不再发 RPC、不再写 WAL，也不会让 Stop() 的 join 等满 10s（C15-6/LK15-15）。
+  // 不再发 RPC、不再写 WAL，也不会让 Stop() 的 join 等满 10s。
   stopping_.store(true);
   StopRaft();  // 先不再选举/发心跳，避免停机过程中还把日志写出去
   Stop();      // 再关监听与连接（join 所有 worker，之后的写都已完成）
@@ -667,14 +666,9 @@ void ReplicaServer::Shutdown() {
   shutdown_done_.store(true);
 }
 
-// S5a：观测方法体已迁到 RaftNode，Facade 只保留一行转发。
 auto ReplicaServer::GetRole() -> Role { return raft_node_.GetRole(); }
 
 auto ReplicaServer::LeaderId() -> int { return raft_node_.LeaderId(); }
-
-// S6：S5b/S5d 的私有转发已删除（RaftLoop / StartElection / ReplicateOnce /
-// ResetElectionDeadlineLocked / MajorityIndexLocked / AdvanceCommitLocked 只由 RaftNode
-// 内部调用，ReplicaServer 侧无调用者；RaftNode 的 friend 一并删除）。
 
 auto ReplicaServer::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
   return raft_node_.Propose(payload, lsn);
@@ -682,11 +676,8 @@ auto ReplicaServer::Propose(const std::string &payload, lsn_t lsn) -> ProposeRep
 
 auto ReplicaServer::Query(const QueryRequest &request) -> QueryReply { return raft_node_.Query(request); }
 
-// S6：S5b/S5c 的私有转发已删除（PersistHardStateLocked / BecomeFollowerLocked / StepDownLocked
-// 只由 RaftNode 内部调用，ReplicaServer 侧无调用者）。
-
-// S5c：follower 侧投票方法体已迁到 RaftNode（PreVote 分支 / 先 fsync 再 granted=true /
-// 落盘失败回滚 voted_for 的语义逐字保留），Facade 只保留一行转发。
+// follower 侧投票方法体在 RaftNode（PreVote 分支 / 先 fsync 再 granted=true /
+// 落盘失败回滚 voted_for），Facade 只保留一行转发。
 auto ReplicaServer::Vote(const RequestVoteRequest &request) -> RequestVoteReply { return raft_node_.Vote(request); }
 
 auto ReplicaServer::SetPeerFaults(const PeerFaultsRequest &request) -> PeerFaultsReply {
@@ -737,7 +728,6 @@ void ReplicaServer::ReapWorkers() {
   }
 }
 
-// S5a：观测方法体已迁到 RaftNode，Facade 只保留一行转发。
 auto ReplicaServer::LogSize() -> int { return raft_node_.LogSize(); }
 
 auto ReplicaServer::InMemoryLogSize() -> std::size_t { return raft_node_.InMemoryLogSize(); }

@@ -10,10 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// P1-S3（49b §3.5）：ReplicaServer 服务线程 / 入站 RPC 分发（从 tcp_transport.cpp 拆出）。
-// 3 个成员函数定义（Apply / ServeLoop / ServeConnection）逐字搬自拆分前 tcp_transport.cpp
-// 第 735-1054 行；只改文件位置，不改函数体 / 锁序 / 调用点。
-// 每连接一线程、认证、C6 协议协商入口、全部 RPC 分发都在这里。
+// ReplicaServer 的服务线程与入站 RPC 分发：每连接一线程，包含认证、SQL RPC 协议版本协商和 RPC 分发。
 //
 //===----------------------------------------------------------------------===//
 
@@ -44,7 +41,7 @@
 #include "wire_codec_internal.h"
 
 namespace bustub::replication {
-// P1-S3（49b §3.5）：从 tcp_transport.cpp 拆出；显式 using 保持原调用点逐字不变。
+// 平台 socket / 线程归属符号在 tcp_internal；显式 using 保持原调用点逐字不变。
 using tcp_internal::CloseSocket;
 using tcp_internal::kAcceptPollMs;
 using tcp_internal::kInvalidSocket;
@@ -54,7 +51,7 @@ using tcp_internal::SetSocketTimeouts;
 using tcp_internal::Socket;
 using tcp_internal::tls_server_thread;
 using tcp_internal::WaitReadable;
-// P1-S2（49b §3.4）：wire 符号在 tcp_internal；显式 using 保持原调用点逐字不变。
+// wire 符号在 tcp_internal；显式 using 保持原调用点逐字不变。
 using tcp_internal::ByteWriter;
 using tcp_internal::ConstantTimeEquals;
 using tcp_internal::DecodeAppendRequest;
@@ -86,15 +83,15 @@ using tcp_internal::WriteFrame;
 // ReplicaServer：服务线程 / 入站 RPC 分发
 //===----------------------------------------------------------------------===//
 
-// S5c：follower 侧 AppendEntries 方法体已迁到 RaftNode（RaftNode::AppendEntries；doc12 目标名），
-// 锁结构（apply_latch_ 全程 / latch_ 短持 / 锁外 WAL 组提交 / 结尾 ApplyCommitted）逐字保留；
+// follower 侧 AppendEntries 方法体在 RaftNode（RaftNode::AppendEntries）；
+// 锁结构（apply_latch_ 全程 / latch_ 短持 / 锁外 WAL 组提交 / 结尾 ApplyCommitted）保持不变；
 // 这里只保留一行转发，ServeConnection 的调用面与锁时序都不变。
 auto ReplicaServer::Apply(const AppendEntriesRequest &request) -> AppendEntriesReply {
   return raft_node_.AppendEntries(request);
 }
 
 void ReplicaServer::ServeLoop() {
-  tls_server_thread = this;  // B6/T05：标记线程归属（accept 线程不得回调 Stop/Shutdown）
+  tls_server_thread = this;  // 标记线程归属（accept 线程不得回调 Stop/Shutdown）
   while (!stop_) {
     sockaddr_in peer{};
     int peer_length = sizeof(peer);
@@ -117,7 +114,7 @@ void ReplicaServer::ServeLoop() {
     // 背压：连接数超过上限时明确回 busy 再关闭，而不是无限 accept 之后把线程数撑爆。
     if (ConnectionCount() >= max_connections_.load()) {
       ByteWriter busy;
-      busy.PutU8(1);  // reason: too many connections
+      busy.PutU8(1);  // 原因：连接数过多
       WriteFrame(connection, MsgType::kBusy, busy);
       rejected_++;
       rejected_total_.Inc();
@@ -141,7 +138,7 @@ void ReplicaServer::ServeLoop() {
 }
 
 void ReplicaServer::ServeConnection(std::uintptr_t connection_value) {
-  tls_server_thread = this;  // B6/T05：worker 线程不得回调本 server 的 Stop/StopRaft/Shutdown
+  tls_server_thread = this;  // worker 线程不得回调本 server 的 Stop/StopRaft/Shutdown
   const auto connection = static_cast<Socket>(connection_value);
   std::string required_token;
   {
@@ -158,7 +155,7 @@ void ReplicaServer::ServeConnection(std::uintptr_t connection_value) {
       return;
     }
   }
-  // C6：SQL RPC 协议会话状态（每连接独立；未 hello 按 legacy v1，hello 后版本必须一致）。
+  // SQL RPC 协议会话状态（每连接独立；未 hello 按 legacy v1，hello 后版本必须一致）。
   std::uint32_t sql_session_version = kSqlRpcProtocolVersionV1;
   bool sql_protocol_negotiated = false;
   /** 给 kSqlQuery 写一个"明确错误"应答：encode_version 决定是否带 v2 尾字段。 */
@@ -180,7 +177,7 @@ void ReplicaServer::ServeConnection(std::uintptr_t connection_value) {
     requests_++;
     requests_total_.Inc();
     if (type == MsgType::kProtocolHello) {
-      // C6：连接级版本协商。畸形 / 无交集 / 重复协商都回明确错误，然后关连接
+      // 连接级版本协商。畸形 / 无交集 / 重复协商都回明确错误，然后关连接
       // （不能假装成功继续，否则后续 SqlRequest 的版本语义不可判定 = 静默错位）。
       ProtocolHelloRequest hello;
       ProtocolHelloReply hello_reply;
@@ -334,7 +331,7 @@ void ReplicaServer::ServeConnection(std::uintptr_t connection_value) {
       continue;
     }
     if (type == MsgType::kSqlQuery) {
-      // C6：版本判定（不匹配必须回明确错误；错误应答按本连接协商版本编码）。
+      // 版本判定（不匹配必须回明确错误；错误应答按本连接协商版本编码）。
       SqlRequest request;
       if (!DecodeSqlRequest(body, &request)) {
         // 畸形请求：给明确错误（老 client 解 legacy 应答也读得懂 error）；然后关连接。

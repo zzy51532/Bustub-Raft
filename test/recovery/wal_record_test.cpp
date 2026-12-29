@@ -6,9 +6,9 @@
 //
 // Identification: test/recovery/wal_record_test.cpp
 //
-// C3 回归：记录格式单一实现后，WalFile（'WAL1'）与 WalLog（'WALR'）的字节必须与
-// 重构前完全一致。golden fixture 是重构前用旧代码写出的十六进制（term=7、lsn=42、
-// payload="hello"），重构后逐字节比对。
+// 回归：记录格式单一实现后，WalFile（'WAL1'）与 WalLog（'WALR'）的字节必须与
+// 既有格式完全一致。golden fixture 是旧代码写出的十六进制（term=7、lsn=42、
+// payload="hello"），逐字节比对。
 //
 //===----------------------------------------------------------------------===//
 

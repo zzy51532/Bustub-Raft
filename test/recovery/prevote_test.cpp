@@ -34,8 +34,8 @@
 
 #include "gtest/gtest.h"
 #include "replication/tcp_transport.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 #if !defined(_WIN32)
@@ -234,7 +234,7 @@ TEST(PreVoteTest, FailedPreVoteDoesNotBumpTerm) {
 
   std::vector<int> ports{own_port, dead_a, dead_b};
   TcpTransport transport{ports};
-  // P4b：ReplicaTestEnv 装配（peers/超时参数/transport 全部走 Config + WithTransport）。
+  // ReplicaTestEnv 装配（peers/超时参数/transport 全部走 Config + WithTransport）。
   ReplicaTestEnv env{0, own_port};
   env.Config().peers = ports;
   env.Config().election_timeout_ms = 80;
@@ -265,7 +265,7 @@ TEST(PreVoteTest, PreVoteRoundPrecedesRealVote) {
 
   std::vector<int> ports{own_port, peer.port};
   TcpTransport transport{ports};
-  // P4b：ReplicaTestEnv 装配（peers/超时参数/transport 全部走 Config + WithTransport）。
+  // ReplicaTestEnv 装配（peers/超时参数/transport 全部走 Config + WithTransport）。
   ReplicaTestEnv env{0, own_port};
   env.Config().peers = ports;
   env.Config().election_timeout_ms = 80;

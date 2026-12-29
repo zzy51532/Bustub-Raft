@@ -1,5 +1,5 @@
 //===----------------------------------------------------------------------===//
-//                    BusTub replication: SQL state machine snapshots
+//                    BusTub 复制层：SQL 状态机快照
 //===----------------------------------------------------------------------===//
 // 快照序列化与整库恢复（从 sql_state_machine.cpp 拆出的独立实现单元，便于阅读与门禁控制）。
 //
@@ -7,13 +7,13 @@
 //   SQP6 = "SQP6" + version(6) + client_count + per-client 去重窗口 + completed_txns + db_size + DAT1 db；
 //   SQP5 = 全局 request 表 + completed_txns + engine database blob；
 //   SQP3/SQP4 = catalog + 物理 db（SQP3 还带 index DDL），SQLS2 = 逻辑 SQL dump fallback。
-// CONTRACT: 恢复是“先完整解析、再持锁原子替换”的两段式：解析失败不碰内存状态，落库失败才 FENCE。
+// CONTRACT: 恢复分两段：先在锁外完整解析/校验；再持锁中止活动事务并破坏性替换数据库。
+//           解析失败不碰内存状态；替换/落库失败或旧 SQLS2 重放失败则 FENCE，旧状态不可恢复。
 // CONTRACT: 文件快照对 SQP6/SQP5 按块流式恢复（数据库落临时文件，不整份进内存）；更旧格式整份读回
 //           内存后交给 Restore 分派。两条路径与旧实现一一对应，不要合并。
 //
 // 阅读：SerializeHeaderLocked → Serialize/SerializeToFile 写；Restore 只按 magic 分派，
 //       每个 RestoreSqpN/RestoreSqls2 只解析一代格式。
-// 文档：docs/代码阅读地图.md（主链）、docs/整合/34_崩溃矩阵与恢复语义.md（checkpoint/restore）。
 
 #include "bustub_replica/sql_state_machine.h"
 

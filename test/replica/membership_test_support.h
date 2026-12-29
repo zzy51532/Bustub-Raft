@@ -6,9 +6,9 @@
 //
 // Identification: test/replica/membership_test_support.h
 //
-// Shared M2 test doubles for membership joint-consensus tests: scriptable
-// single-node fake transport, recording/flaky WAL state, and the multi-node
-// persistent cluster used for crash/restart recovery tests.
+// membership joint-consensus 测试共享的测试替身：可脚本化的
+// 单节点假 transport、记录型 / 可故障注入的 WAL 状态，以及用于
+// 崩溃重启恢复测试的多节点持久化集群。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -202,7 +202,7 @@ auto FindStableLeader(InMemoryCluster &cluster, int timeout_ms) -> RaftNode * {
   return nullptr;
 }
 
-/** Stable simple bootstrap: voters {0,1,2} + learners {100,101} (rev1 index0). */
+/** 稳定的 simple bootstrap：voters {0,1,2} + learners {100,101}（rev1 index0）。 */
 auto FiveMemberBootstrap(int base_port) -> std::vector<MembershipMember> {
   std::vector<MembershipMember> members;
   for (int id = 0; id < 3; id++) {
@@ -242,9 +242,9 @@ auto DecodeConfigBlob(const std::vector<char> &blob) -> MembershipConfig {
 }
 
 /**
- * A single real RaftNode driven by a scriptable in-memory transport. Used for
- * deterministic joint-quorum tests: which peers grant PreVotes / votes / AppendEntries
- * acks can be switched at runtime without relying on real election timing.
+ * 由可脚本化的内存 transport 驱动的单个真实 RaftNode。用于
+ * 确定性的 joint-quorum 测试：哪些 peer 同意 PreVote / 投票 / AppendEntries
+ * ACK 可在运行时切换，不依赖真实选举时序。
  */
 class FakeRaftNode {
  public:
@@ -260,9 +260,9 @@ class FakeRaftNode {
         std::scoped_lock lock(mutex_);
         granted = request.pre_vote ? (prevote_peers_.count(peer) != 0) : (vote_peers_.count(peer) != 0);
       }
-      // PreVote replies must never carry a term that looks "higher" than the
-      // proposed term, otherwise the candidate would mistake a denial for a
-      // higher-term peer and bump its term.
+      // PreVote 回复绝不能携带看起来比 proposed term 更高的 term，
+      // 否则 candidate 会把一次拒绝误认为来自更高 term 的 peer
+      // 并提升自己的 term。
       reply->term = request.pre_vote ? 0 : request.term;
       reply->granted = granted;
       return true;
@@ -277,7 +277,7 @@ class FakeRaftNode {
         ack = ack_peers_.count(peer) != 0;
       }
       if (paused || !ack) {
-        return false;  // dropped RPC: no ACK, no match/next progress
+        return false;  // 丢弃 RPC：无 ACK，match / next 不推进
       }
       reply->term = request.term;
       reply->success = true;
@@ -329,8 +329,8 @@ class FakeRaftNode {
   }
 
   /**
-   * Feed a scripted joint config entry as if it came from a fake leader (used
-   * to put the node into "latest = joint, uncommitted" without real peers).
+   * 像来自假 leader 一样喂入一条脚本化的 joint config entry（用于在无真实 peer 的
+   * 情况下把节点置入 "latest = joint, uncommitted" 状态）。
    */
   auto FeedConfigEntry(int index, int term, const MembershipConfig &candidate, int leader_commit = 0, int leader_id = 2)
       -> bool {
@@ -340,7 +340,7 @@ class FakeRaftNode {
     request.prev_log_index = index - 1;
     request.prev_log_term = term;
     if (index > 1) {
-      // Only used for the first config entry at index 1 in these tests.
+      // 在这些测试中仅用于 index 1 处的首个 config entry。
       return false;
     }
     request.prev_log_term = 0;
@@ -414,7 +414,7 @@ auto StatusIsRetired(const MembershipStatusReply &status) -> bool {
   return !latest.Empty() && !latest.IsMember(status.node_id);
 }
 
-/** State machine double that records exactly which payloads were applied. */
+/** 状态机测试替身：精确记录哪些 payload 被应用。 */
 class RecordingStateMachine final : public StateMachine {
  public:
   void Apply(const WalEntry &entry) override { applied.push_back(entry); }
@@ -428,7 +428,7 @@ class RecordingStateMachine final : public StateMachine {
   std::vector<WalEntry> applied;
 };
 
-/** WalStorage double whose appends can be made to fail (WAL fsync failure injection). */
+/** WalStorage 测试替身：其 append 可被置为失败（WAL fsync 故障注入）。 */
 class FlakyWalStorage final : public WalStorage {
  public:
   auto Append(const WalEntry &, std::string *error) -> bool override {
@@ -465,10 +465,10 @@ class FlakyWalStorage final : public WalStorage {
 };
 
 /**
- * Multi-node in-process cluster with real WAL + HardState files, used for
- * crash/restart and recovery tests. Nodes are replaced generation by generation;
- * inbound calls hold a shared_ptr to the generation so a crashed node is never
- * destroyed while another node's Raft thread is still calling it.
+ * 使用真实 WAL + HardState 文件的多节点进程内集群，用于
+ * 崩溃重启与恢复测试。节点按 generation 逐代替换；
+ * 入站调用持有该 generation 的 shared_ptr，因此已崩溃节点绝不会在
+ * 另一节点的 Raft 线程仍调用它时被销毁。
  */
 class PersistentCluster {
  public:
@@ -534,7 +534,7 @@ class PersistentCluster {
     }
   }
 
-  /** Simulate a crash: unlink from the cluster, stop Raft, drain inbound calls, close WAL. */
+  /** 模拟崩溃：从集群摘除、停止 Raft、排空入站调用、关闭 WAL。 */
   void Crash(int id) {
     std::shared_ptr<Generation> generation;
     {
@@ -604,7 +604,7 @@ class PersistentCluster {
     blocked_[id] = blocked;
   }
 
-  /** Drive a node through AppendEntries as a scripted leader (deterministic WAL contents). */
+  /** 以脚本化 leader 身份通过 AppendEntries 驱动节点（确定性的 WAL 内容）。 */
   auto ScriptAppend(int id, int leader_id, int term, const std::vector<std::string> &payloads, int leader_commit)
       -> bool {
     RaftNode *node = Node(id);

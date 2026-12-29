@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# P5 验收：故障注入 + 强制崩溃 + soak。
+# 验收：故障注入 + 强制崩溃 + soak。
 #
 #   1) fault_injection_test：WAL/快照/安装失败时，不能回 ACK、不能回收日志、不能改状态机；
 #   2) crash_matrix_test：在 fsync 前/后 fork 子进程直接 _Exit(9)，恢复语义必须自洽；

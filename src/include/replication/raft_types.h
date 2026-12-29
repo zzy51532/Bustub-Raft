@@ -18,7 +18,7 @@
 
 namespace bustub::replication {
 
-/** Raft role of a replica. */
+/** 副本的 Raft 角色。 */
 enum class Role : std::uint8_t { FOLLOWER = 0, CANDIDATE = 1, LEADER = 2 };
 
 /** 日志/指标/CLI 共用的角色名；未知值返回 "UNKNOWN"。 */

@@ -56,11 +56,11 @@ KIND_NAMES = {1: "normal", 2: "flash", 3: "presale", 4: "bulk", 5: "refund"}
 CHANNEL_NAMES = {1: "App", 2: "小程序", 3: "网页", 4: "客服后台"}
 CHANNEL_IDS = (1, 2, 3, 4)
 
-# Refund is a deterministic partial refund: percentage of the original amount,
-# rounded down, always at least 1 cent and strictly below the original amount.
+# 退款为确定性的部分退款：按原金额的百分比计算，
+# 向下取整，至少 1 分且严格小于原金额。
 REFUND_PCTS = (20, 25, 30, 35, 40, 50)
 
-# Positive order rules per kind: fixed count, integer-cent range, channel weights.
+# 每种类型的正常订单规则：固定数量、整数分金额范围、渠道权重。
 POSITIVE_KIND_RULES = {
     1: {"count": 20, "min_amount": 2000, "max_amount": 9999, "channel_weights": (35, 25, 25, 15)},
     2: {"count": 160, "min_amount": 500, "max_amount": 4999, "channel_weights": (45, 35, 15, 5)},
@@ -68,7 +68,7 @@ POSITIVE_KIND_RULES = {
     4: {"count": 10, "min_amount": 30000, "max_amount": 99999, "channel_weights": (15, 10, 40, 35)},
 }
 
-# Profiles are fixed-count mixtures.  Only "smoke" is defined today.
+# Profile 是固定数量的组合。目前仅定义了 "smoke"。
 PROFILES = {
     "smoke": {
         "total": 220,
@@ -96,7 +96,7 @@ class OrderEvent:
         return (self.event_id, self.order_id, self.order_kind, self.channel, self.amount)
 
 
-# ── Deterministic generation ────────────────────────────────────────────────
+# ── 确定性生成 ──────────────────────────────────────────────────────────────
 def _profile_spec(profile):
     if profile not in PROFILES:
         known = ", ".join(sorted(PROFILES))
@@ -138,8 +138,8 @@ def generate_rows(profile=DEFAULT_PROFILE, seed=DEFAULT_SEED):
     refund_count = counts[REFUND_KIND]
     rng = random.Random(seed)
 
-    # Positions 1..refund_count are always non-refund, which guarantees a pool
-    # of earlier, unused non-refund orders for every refund.
+    # 位置 1..refund_count 始终为非退款订单，从而保证每笔退款都有
+    # 更早且未被使用的非退款订单可供引用。
     refund_positions = sorted(rng.sample(range(refund_count + 1, total + 1), refund_count))
     refund_set = set(refund_positions)
     non_refund_positions = [event_id for event_id in range(1, total + 1) if event_id not in refund_set]
@@ -222,7 +222,7 @@ def build_ledger(rows, profile, seed):
         "totals": {
             "count": len(rows),
             "gross_amount": gross_amount,
-            # Signed sum of refund rows (negative); net = gross + refund_amount.
+            # 退款行的带符号总和（负值）；net = gross + refund_amount。
             "refund_amount": refund_amount,
             "net_amount": net_amount,
             "event_id_sum": event_id_sum,
@@ -233,7 +233,7 @@ def build_ledger(rows, profile, seed):
     }
 
 
-# ── CSV / JSON I/O ──────────────────────────────────────────────────────────
+# ── CSV / JSON 读写 ─────────────────────────────────────────────────────────
 def write_plan_csv(path, rows):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -306,7 +306,7 @@ def load_ledger_json(path):
     return doc
 
 
-# ── Validation / verification ───────────────────────────────────────────────
+# ── 校验 / 验证 ─────────────────────────────────────────────────────────────
 def validate_plan_semantics(rows):
     """Validate the model invariants on rows sorted by event_id.
 
@@ -427,7 +427,7 @@ def compare_ledgers(actual, expected):
     return mismatches
 
 
-# ── Subcommands ─────────────────────────────────────────────────────────────
+# ── 子命令 ──────────────────────────────────────────────────────────────────
 def cmd_generate(args):
     rows = generate_rows(args.profile, args.seed)
     validate_plan_semantics(rows)

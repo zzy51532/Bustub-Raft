@@ -6,9 +6,9 @@
 //
 // Identification: src/replication/readiness.cpp
 //
-// 方向一 P0-5：`/readyz` 统一判定（纯函数）。
-// P2-2a（49c §3 方案 A2）：Facade 只读探针已拆到独立 TU `replica_probe.cpp`，本文件只留纯判定，
-// 不再 include 640 行的 `tcp_transport.h`（依赖方向：probe → transport，判定层不反向依赖 Facade）。
+// `/readyz` 统一判定（纯函数）。
+// Facade 只读探针已拆到独立 TU `replica_probe.cpp`，本文件只留纯判定，
+// 不再 include `tcp_transport.h`（依赖方向：probe → transport，判定层不反向依赖 Facade）。
 // 语义/优先级见 readiness.h 文件头。
 //
 //===----------------------------------------------------------------------===//

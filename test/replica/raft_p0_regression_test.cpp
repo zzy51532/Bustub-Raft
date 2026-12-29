@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/raft_p0_regression_test.cpp
 //
-// P0 回归：leader 收到更高 term 的 RequestVote 必须完整降级。
+// 回归：leader 收到更高 term 的 RequestVote 必须完整降级。
 //
 // 背景：Vote() 曾经只改 current_term_/voted_for_，不降级 role_/leader_id_、
 // 不清 current_term_committed_、不失效 lease。被分区隔离的旧 leader 收到新
@@ -22,8 +22,8 @@
 //      普通 follower 收到更高 term 投票后 role 仍是 FOLLOWER、leader 仍是 -1，
 //      Propose 失败、lease 不可用。
 //
-// 以下 4 个用例专门覆盖 doc14 §3.5 / 审核 B4（R-INV-04）里"没走 StepDownLocked
-// 的 7 条手写降级路径"中此前完全没有回归测试的几条（修复前它们都不断言失败）：
+// 以下 4 个用例专门覆盖"没走 StepDownLocked 的 7 条手写降级路径"中此前完全没有
+// 回归测试的几条（修复前它们都不断言失败）：
 //   3) CheckQuorumStepDownClearsTermCommitment：CheckQuorum 同 term 退位后
 //      current_term_committed_/lease 必须清零（路径 #1）。
 //   4) SameTermAppendEntriesStepsDownLeaderAndClearsCommit：同 term AE 让 leader
@@ -53,7 +53,7 @@
 #include "replication/state_machine.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_file.h"
-// P4a：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
 // 不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
@@ -156,13 +156,13 @@ auto PickFreePort(int base_port) -> int {
 }
 
 /**
- * P4a：leader/lease 时序在 Build 之前写进 ReplicaTestEnv 的配置。
+ * leader/lease 时序在 Build 之前写进 ReplicaTestEnv 的配置。
  *
  * 旧写法是在 ReplicaServer 上逐个调用 SetElectionTimeoutMs/SetHeartbeatMs/
  * SetLeaseDurationMs/SetMaxClockDriftMs/SetLeaseReadEnabled；这些 setter 已标
- * [[deprecated]]，改由 ReplicaBuilder 的固定 setter 序列（doc22 §4.3 B7）统一装配。
+ * [[deprecated]]，改由 ReplicaBuilder 的固定 setter 序列统一装配。
  *
- * R-INV-14：lease 安全边界要求 lease_duration + max_clock_drift + RTT 上界 < election_timeout。
+ * lease 安全边界要求 lease_duration + max_clock_drift + RTT 上界 < election_timeout。
  * 这里沿用既有测试的安全组合 20 + 10 + 5 = 35ms；注意 ReplicaBuilder::Build 会调用
  * ValidateConfig，它按 20ms 的 RTT 余量校验（比 Raft 运行时的 heartbeat 余量更严格），
  * 因此 election_timeout 必须 > 50ms（本文件用 60ms）。
@@ -182,7 +182,7 @@ void ConfigureLeaseLeader(ReplicaTestEnv *env, int election_timeout_ms) {
  * 降级前 CurrentTermCommitted()/LeaseValid() 都为 true，降级后才可能观察到清理效果。
  * 返回 leader 的 term；任一前置条件不成立返回 -1（调用方用 ASSERT_GT 报告）。
  *
- * P4a：时序/transport 已在 Build 前配置好，本函数只负责 StartRaft + 等待。
+ * 时序/transport 已在 Build 前配置好，本函数只负责 StartRaft + 等待。
  */
 auto BringUpCommittedLeader(ReplicaTestEnv *env) -> int {
   auto &server = env->Server();
@@ -205,7 +205,7 @@ TEST(RaftP0RegressionTest, LeaderStepsDownOnHigherTermRequestVote) {
   ReplicaTestEnv env{0, ports[0]};
   env.Config().peers = ports;
   env.WithTransport(peers.Transport());
-  // R-INV-14：安全 lease 配置：20 + 10 + 5 = 35ms < 60ms 选举超时。
+  // 安全 lease 配置：20 + 10 + 5 = 35ms < 60ms 选举超时。
   ConfigureLeaseLeader(&env, 60);
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
@@ -278,7 +278,7 @@ TEST(RaftP0RegressionTest, LeaderStepsDownOnHigherTermRequestVote) {
 
 // 兜底用例：不依赖"先构造出 leader"，直接验证 Vote 返回后的可观测状态。
 TEST(RaftP0RegressionTest, HigherTermVoteOnFollowerKeepsNoLeader) {
-  // P4a：旧写法是裸 `ReplicaServer server{1, 25411}` + SetLeaseReadEnabled(true)。
+  // 旧写法是裸 `ReplicaServer server{1, 25411}` + SetLeaseReadEnabled(true)。
   // ReplicaBuilder 要求状态机/WAL/transport 必填，这里用测试环境的内存替身（都不参与
   // 本用例断言），配置仍然是"term 0 的 follower"。peers 里必须出现 node_id=1 那一项
   // （否则 Build 的 ValidateConfig 会判越界）；本用例不 StartRaft，端口只占位。
@@ -312,10 +312,10 @@ TEST(RaftP0RegressionTest, HigherTermVoteOnFollowerKeepsNoLeader) {
 }
 
 // ---------------------------------------------------------------------------
-// 以下用例覆盖 §3.5 / 审核 B4（R-INV-04）里"未走 StepDownLocked"的降级路径。
+// 以下用例覆盖"未走 StepDownLocked"的降级路径。
 // ---------------------------------------------------------------------------
 
-// doc14 §3.5 第 1 条：CheckQuorum 超时退位是同 term 降级。
+// CheckQuorum 超时退位是同 term 降级。
 // 修复前只 SetRole(FOLLOWER)+失效 lease，current_term_committed_ 残留 true，
 // follower 仍对外报告"本任期已提交"。
 TEST(RaftP0RegressionTest, CheckQuorumStepDownClearsTermCommitment) {
@@ -324,7 +324,7 @@ TEST(RaftP0RegressionTest, CheckQuorumStepDownClearsTermCommitment) {
   ReplicaTestEnv env{0, ports[0]};
   env.Config().peers = ports;
   env.WithTransport(peers.Transport());
-  // P4a：旧写法用 50ms 选举超时；ReplicaBuilder::Build 的 ValidateConfig 按 20ms RTT 余量
+  // 旧写法用 50ms 选举超时；ReplicaBuilder::Build 的 ValidateConfig 按 20ms RTT 余量
   // 校验 lease 安全边界（20 + 10 + 20 = 50 不满足 < election_timeout），50ms 会被拒绝，
   // 因此改用 60ms（与文件其它用例一致）。CheckQuorum 宽限仍是 3×election_timeout。
   ConfigureLeaseLeader(&env, 60);
@@ -354,7 +354,7 @@ TEST(RaftP0RegressionTest, CheckQuorumStepDownClearsTermCommitment) {
   server.StopRaft();
 }
 
-// doc14 §3.5 第 7 条：同 term 的 AppendEntries 让 leader 退位也是"同 term 降级"。
+// 同 term 的 AppendEntries 让 leader 退位也是"同 term 降级"。
 // Apply() 是 RPC 入口的私有实现，这里用真实 socket 发一条线上报文走到它。
 TEST(RaftP0RegressionTest, SameTermAppendEntriesStepsDownLeaderAndClearsCommit) {
   const int port = PickFreePort(25851);
@@ -445,7 +445,7 @@ TEST(RaftP0RegressionTest, SnapshotAdoptSameTermClearsLeaderContract) {
   const std::vector<int> ports{26051, 26052, 26053};
   AlwaysOnlinePeers peers;
   const auto snapshot_dir = std::filesystem::temp_directory_path() / "bustub_raft_p0_regression_snap";
-  // P4a：ReplicaTestEnv 默认在 Build 内执行 RecoverFromWal；先清掉上次运行残留的快照目录，
+  // ReplicaTestEnv 默认在 Build 内执行 RecoverFromWal；先清掉上次运行残留的快照目录，
   // 避免恢复出一代旧状态影响本用例的 adopt 断言（旧写法不恢复，所以没这个问题）。
   std::filesystem::remove_all(snapshot_dir);
   SnapshotStore store{snapshot_dir.string()};
@@ -480,11 +480,11 @@ TEST(RaftP0RegressionTest, SnapshotAdoptSameTermClearsLeaderContract) {
 }
 
 //===----------------------------------------------------------------------===//
-// P0/T09 定向测试（doc17 T09 C1–C4）：
-//   T-03 并发 Propose + 重启对账（P0-2 / R-INV-05）
-//   T-04 非幂等计数器 + 并发 apply（R-INV-08，exactly-once）
-//   T-05 非幂等状态机 + 并发快照（R-SNAP-10）
-//   T-15 单节点 + fake WAL 失败（R-INV-06 / R-INV-09）
+// 定向测试（并发与崩溃恢复边界）：
+//   并发 Propose + 重启对账（内存日志顺序 == WAL 物理顺序）
+//   非幂等计数器 + 并发 apply（exactly-once）
+//   非幂等状态机 + 并发快照（快照标号不落后于内容）
+//   单节点 + fake WAL 失败（失败回滚内存日志；self 进度只认 persisted_index_）
 // 这些路径此前没有任何覆盖；KV 幂等 + 串行 Propose 会把缺陷全部掩盖。
 //===----------------------------------------------------------------------===//
 
@@ -531,7 +531,7 @@ class CounterStateMachine final : public StateMachine {
   int counter_{0};
 };
 
-/** 记录每次 Apply 的 payload 顺序（T-03 用来和 WAL 恢复出来的顺序逐条对账）。 */
+/** 记录每次 Apply 的 payload 顺序（重启对账用例用来和 WAL 恢复出来的顺序逐条对账）。 */
 class RecordingStateMachine final : public StateMachine {
  public:
   void Apply(const WalEntry &entry) override {
@@ -585,7 +585,7 @@ class RecordingStateMachine final : public StateMachine {
   std::vector<std::string> applied_;
 };
 
-/** P4a：单节点 leader 的集群 ports/transport/时序在 Build 之前写进 ReplicaTestEnv 配置。 */
+/** 单节点 leader 的集群 ports/transport/时序在 Build 之前写进 ReplicaTestEnv 配置。 */
 void ConfigureSingleNode(ReplicaTestEnv *env, int port, int election_timeout_ms = 60) {
   env->Config().node_id = 0;
   env->Config().port = port;
@@ -603,8 +603,8 @@ auto StartSingleNode(ReplicaTestEnv *env) -> bool {
 
 }  // namespace
 
-// T-03（doc17 T09 C4）：4 线程 × 200 条并发 Propose 全部成功后关停，
-// 重读 WAL / 重启恢复必须与状态机 apply 顺序逐条一致（P0-2：内存日志顺序 == WAL 物理顺序）。
+// 并发 Propose 重启对账：4 线程 × 200 条并发 Propose 全部成功后关停，
+// 重读 WAL / 重启恢复必须与状态机 apply 顺序逐条一致（内存日志顺序 == WAL 物理顺序）。
 TEST(RaftP0RegressionTest, ConcurrentProposeKeepsWalOrderAcrossRestart) {
   const auto dir = std::filesystem::temp_directory_path() / "bustub_t09_t03";
   std::filesystem::remove_all(dir);
@@ -623,7 +623,7 @@ TEST(RaftP0RegressionTest, ConcurrentProposeKeepsWalOrderAcrossRestart) {
     ReplicaTestEnv env;
     ConfigureSingleNode(&env, port);
     env.WithStorageEngine(&wal).WithStateMachine(&machine).WithTransport(&transport);
-    // P4a：ReplicaTestEnv 默认 WithRecovery(true)，Build 内先 RecoverFromWal（启动 WalWriter
+    // ReplicaTestEnv 默认 WithRecovery(true)，Build 内先 RecoverFromWal（启动 WalWriter
     // IO 线程），否则 Propose/start 里的 Append 全部失败。
     ASSERT_TRUE(env.Build()) << env.Error();
     auto &server = env.Server();
@@ -671,7 +671,7 @@ TEST(RaftP0RegressionTest, ConcurrentProposeKeepsWalOrderAcrossRestart) {
   // 恢复对账：新 server 从同一份 WAL 装回来的 LastIndex 必须与 apply 条数一致。
   WalFile reopened{wal_path};
   ASSERT_TRUE(reopened.Open(&error)) << error;
-  // P4a：原来是裸 ReplicaServer + SetWalStorage + RecoverFromWal；改为 Builder 装配（默认
+  // 原来是裸 ReplicaServer + SetWalStorage + RecoverFromWal；改为 Builder 装配（默认
   // WithRecovery(true) 在 Build 内执行恢复），断言对象仍是装配出来的 ReplicaServer。
   ReplicaTestEnv restored_env;
   restored_env.Config().node_id = 0;
@@ -683,7 +683,7 @@ TEST(RaftP0RegressionTest, ConcurrentProposeKeepsWalOrderAcrossRestart) {
   restored_env.Server().Shutdown();
 }
 
-// T-04（doc17 T09 C3）：非幂等计数器 + 4 线程并发 Propose：
+// 非幂等计数器 + 4 线程并发 Propose（exactly-once）：
 // counter == CommitIndex() 且 LastApplied == CommitIndex（apply exactly-once）。
 TEST(RaftP0RegressionTest, ConcurrentProposeAppliesExactlyOnce) {
   const int port = 25461;
@@ -723,8 +723,8 @@ TEST(RaftP0RegressionTest, ConcurrentProposeAppliesExactlyOnce) {
   server.Shutdown();
 }
 
-// T-05（doc17 T09 C1）：非幂等状态机 + 后台持续 Propose，主线程并发 TakeSnapshot 10 次。
-// 每次快照恢复到新状态机后的计数必须等于快照标号（标号落后于内容 = R-SNAP-10）。
+// 非幂等状态机 + 后台持续 Propose，主线程并发 TakeSnapshot 10 次。
+// 每次快照恢复到新状态机后的计数必须等于快照标号（快照标号必须等于内容对应的 applied 时刻）。
 TEST(RaftP0RegressionTest, ConcurrentSnapshotMatchesNonIdempotentState) {
   const auto dir = std::filesystem::temp_directory_path() / "bustub_t09_t05";
   std::filesystem::remove_all(dir);
@@ -768,7 +768,7 @@ TEST(RaftP0RegressionTest, ConcurrentSnapshotMatchesNonIdempotentState) {
     ASSERT_TRUE(restored.Restore(state.data(), state.size()));
     EXPECT_EQ(restored.Counter(), stored_index)
         << "round " << round << "：快照内容（计数器=" << restored.Counter() << "）与标号（" << stored_index
-        << "）不一致 —— TakeSnapshot 没有和 apply 串行（R-SNAP-10）";
+        << "）不一致 —— TakeSnapshot 没有和 apply 串行";
     EXPECT_EQ(server.SnapshotIndex(), stored_index);
   }
 
@@ -778,9 +778,9 @@ TEST(RaftP0RegressionTest, ConcurrentSnapshotMatchesNonIdempotentState) {
   server.Shutdown();
 }
 
-// T-15（doc17 T09 C2）：单节点 + 故障 WAL（第 2 次 AppendBatch 失败 = Propose 的落盘失败）。
-// R-INV-09：self 进度只认 persisted_index_ → 未持久化条目不推进 commit；
-// R-INV-06：失败必须回滚内存日志，且 Propose 不得返回成功。
+// 单节点 + 故障 WAL（第 2 次 AppendBatch 失败 = Propose 的落盘失败）。
+// self 进度只认 persisted_index_ → 未持久化条目不推进 commit；
+// 失败必须回滚内存日志，且 Propose 不得返回成功。
 TEST(RaftP0RegressionTest, SingleNodeCommitRequiresFsync) {
   const auto dir = std::filesystem::temp_directory_path() / "bustub_t09_t15";
   std::filesystem::remove_all(dir);
@@ -802,22 +802,22 @@ TEST(RaftP0RegressionTest, SingleNodeCommitRequiresFsync) {
   ReplicaTestEnv env;
   ConfigureSingleNode(&env, port);
   env.WithStorageEngine(&faulty).WithStateMachine(&machine).WithTransport(&transport);
-  // P4a：原 SetWalStorage/SetStateMachine/SetClusterPorts/SetTransport/时序 setter 由 Builder
+  // 原 SetWalStorage/SetStateMachine/SetClusterPorts/SetTransport/时序 setter 由 Builder
   // 装配；默认 WithRecovery(true) 在 Build 内 RecoverFromWal（启动 WalWriter IO 线程）。
   ASSERT_TRUE(env.Build()) << env.Error();
   auto &server = env.Server();
   server.StartRaft();
   ASSERT_TRUE(WaitUntil([&server] { return server.GetRole() == Role::LEADER; }, 5000));
   ASSERT_TRUE(WaitUntil([&server] { return server.CurrentTermCommitted(); }, 5000))
-      << "no-op 落盘成功后必须能提交（R-INV-09：self 进度用 persisted_index_）";
+      << "no-op 落盘成功后必须能提交（self 进度用 persisted_index_）";
 
   const int committed_before = server.CommitIndex();
   const int log_before = server.LogSize();
   const auto reply = server.Propose("not-durable", 1);
   EXPECT_FALSE(reply.success) << "WAL fsync 失败时 Propose 不能返回成功";
-  EXPECT_EQ(server.CommitIndex(), committed_before) << "未持久化条目不得推进 commit（R-INV-09）";
+  EXPECT_EQ(server.CommitIndex(), committed_before) << "未持久化条目不得推进 commit";
   EXPECT_EQ(server.LastApplied(), committed_before);
-  EXPECT_EQ(server.LogSize(), log_before) << "R-INV-06：WAL 失败后内存日志必须回滚";
+  EXPECT_EQ(server.LogSize(), log_before) << "WAL 失败后内存日志必须回滚";
   EXPECT_EQ(server.PersistErrors(), 1);
   server.Shutdown();
 }

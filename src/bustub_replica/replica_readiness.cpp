@@ -6,7 +6,7 @@
 //
 // Identification: src/bustub_replica/replica_readiness.cpp
 //
-// 方向一 P0-5：ReplicaApp 级别 `/readyz` 装配实现（统一判定 + 路由注册）。
+// ReplicaApp 级别 `/readyz` 装配实现（统一判定 + 路由注册）。
 // 契约与语义见 replica_readiness.h 文件头。
 //
 //===----------------------------------------------------------------------===//

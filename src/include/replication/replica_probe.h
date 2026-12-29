@@ -1,12 +1,12 @@
 //===----------------------------------------------------------------------===//
 //                         BusTub — src/include/replication/replica_probe.h
 // 定位：`/readyz` 的 Facade 内部只读探针（ReplicaServer 的 friend class，结果是纯数据）。
-// WHY: P0-5 的探针原先是 friend 自由函数声明在 tcp_transport.h 私有段、实现留在 readiness.cpp，
-//      纯判定层因此反向 include 640 行的 Facade 头；P2-2a（49c §3 方案 A2）把它收敛到独立文件，
-//      依赖方向变为 probe → transport，且**不新增 ReplicaServer 公有 API**（61 兼容 API 冻结）。
+// WHY: 探针原先是 friend 自由函数声明在 tcp_transport.h 私有段、实现留在 readiness.cpp，
+//      纯判定层因此反向 include 整个 Facade 头；收敛到独立文件后，
+//      依赖方向变为 probe → transport，且**不新增 ReplicaServer 公有 API**（61 个兼容 API 冻结）。
 // CONTRACT: 只能在 ReplicaServer 存活期间调用（与其它只读 API 同一生命周期契约：
 //      server 已 Shutdown/reset 之后不可用）；每次 Collect() 只读原子量/字段，不改变任何状态。
-// 文档：docs/整合/_drafts/49c_readability_p2.md §3；`/readyz` 语义见 replication/readiness.h。
+// `/readyz` 语义见 replication/readiness.h。
 //===----------------------------------------------------------------------===//
 
 #pragma once

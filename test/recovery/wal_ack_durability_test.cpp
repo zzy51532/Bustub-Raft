@@ -6,27 +6,27 @@
 //
 // Identification: test/recovery/wal_ack_durability_test.cpp
 //
-// 方向一 C2（W1/W2 写路径持久性）验收测试：
+// 写路径持久性验收测试：
 //
-//   1. ACK 四条件（docs/整合/32 §3.1）：
-//        W1 只看 LEADER 角色；
-//        W2 只有 leader WAL write+fsync 成功才算"该条存在"（失败回滚内存日志 + index=0）；
-//        W3 多数派 match 未过该下标不 ACK；
-//        W4 返回 success 前状态机必须 apply 到该下标（apply 失败返回 false）。
+//   1. ACK 四条件：
+//        仅 LEADER 角色可 ACK；
+//        leader 只有 WAL write+fsync 成功才算"该条存在"（失败回滚内存日志 + index=0）；
+//        多数派 match 未过该下标不 ACK；
+//        返回 success 前状态机必须 apply 到该下标（apply 失败返回 false）。
 //   2. follower AppendEntries：只有 WAL 成功才 ACK；失败回滚内存日志（F-1/F-2 路径）、
 //      reply.success=false / match_index=0，leader 侧 match/next 不推进。
 //      （WAL 失败用 test 侧 ToggleFailingWalStorage 注入；不改变生产磁盘格式。）
 //   3. 重启恢复：ACK 过的条目重启后仍在 WAL，重新当选后重新 apply（commit/applied 不持久化）。
 //   4. 崩溃点探针：P-1/P-2/P-3/F-1/F-2/F-3 通过 RaftDeps::test_hooks + WalWriter IO hook
 //      接入 test/support/crash_point 的 Hook（src/** 不 include crash_point.h）；用
-//      CrashHarness 真崩（fork+exec+_exit）后按 docs/整合/34 的"期望恢复状态"断言。
+//      CrashHarness 真崩（fork+exec+_exit）后按"期望恢复状态"断言。
 //
 // 边界：
 //   - 本文件不改 wire/disk 格式，也不改 61 API；所有注入点都是测试侧：
 //       * 状态机异常：CountingStateMachine（apply 失败路径）；
 //       * WAL 追加失败：ToggleFailingWalStorage 装饰器；
 //       * 崩溃探针：RaftDeps::test_hooks（默认 nullptr）+ WalWriter::SetIoTestHook。
-//   - 崩溃真崩依赖 POSIX fork/exec：Windows 上对应用例 GTEST_SKIP（doc33 §5.3）。
+//   - 崩溃真崩依赖 POSIX fork/exec：Windows 上对应用例 GTEST_SKIP。
 //
 //===----------------------------------------------------------------------===//
 
@@ -77,8 +77,7 @@ constexpr const char *kChildPointEnv = "BUSTUB_C2_CRASH_POINT";
 constexpr const char *kChildDirEnv = "BUSTUB_C2_CRASH_DIR";
 constexpr const char *kChildTestFilter = "WalAckDurabilityTest.CrashPointChildWorkload";
 constexpr const char *kWindowsSkipNote =
-    "Windows：crash harness 需要 POSIX fork/exec（当前实现未提供 CreateProcess 分支）；"
-    "按 doc33 §5.3 登记平台差异";
+    "Windows：crash harness 需要 POSIX fork/exec（当前实现未提供 CreateProcess 分支）";
 
 auto GetEnv(const char *name) -> std::string {
   const char *value = std::getenv(name);
@@ -153,14 +152,14 @@ void FillEntriesFromLog(const LogStore &log, int from_index, AppendEntriesReques
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 测试替身：可注入 apply 异常的状态机（W4）+ 可开关失败的 WAL 装饰器（W2 follower）
+// 测试替身：可注入 apply 异常的状态机（apply 失败不得 ACK）+ 可开关失败的 WAL 装饰器（follower WAL 失败不得 ACK）
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * 计数/可注入异常的状态机。
  *
  * - `ThrowOnPayload(p)`：apply 到 payload == p 时抛 std::runtime_error，用来验证
- *   ApplyCommitted 的失败返回与 Propose 不 ACK（ACK W4）；
+ *   ApplyCommitted 的失败返回与 Propose 不 ACK（apply 失败不得 ACK）；
  * - 其余时候按顺序记录已 apply 的条目（可断言"ACK 后状态机已可见"）。
  *
  * RaftNode 的 apply 由 apply_mutex_ 串行化，这里的 mutex 只为跨线程读断言安全。
@@ -456,7 +455,7 @@ auto IsFollowerCrashPoint(CrashPointId point) -> bool {
 }  // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
-// W2 基础：WalWriter::Append 的返回值语义 = "write+fsync 完成"
+// 写路径持久性基础：WalWriter::Append 的返回值语义 = "write+fsync 完成"
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST(WalAckDurabilityTest, WalWriterAppendReturnsOnlyAfterFsync) {
@@ -486,7 +485,7 @@ TEST(WalAckDurabilityTest, WalWriterAppendReturnsOnlyAfterFsync) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ACK W1：非 LEADER 不得 ACK
+// ACK 角色约束：非 LEADER 不得 ACK
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST(WalAckDurabilityTest, ProposeRequiresLeaderRole) {
@@ -499,8 +498,8 @@ TEST(WalAckDurabilityTest, ProposeRequiresLeaderRole) {
   ASSERT_EQ(rig.Node()->GetRole(), Role::FOLLOWER);
 
   const auto reply = rig.Node()->Propose("not-leader-write", 1);
-  EXPECT_FALSE(reply.success) << "W1：非 LEADER 不得 ACK";
-  EXPECT_EQ(rig.Node()->LogSize(), 0) << "W1 拒绝发生在内存日志/WAL 之前";
+  EXPECT_FALSE(reply.success) << "非 LEADER 不得 ACK";
+  EXPECT_EQ(rig.Node()->LogSize(), 0) << "拒绝发生在内存日志/WAL 之前";
   EXPECT_EQ(rig.Node()->PersistErrors(), 0);
   rig.Shutdown();
 }
@@ -525,13 +524,13 @@ TEST(WalAckDurabilityTest, ProposeAckImpliesPersistCommitAndApply) {
   ASSERT_TRUE(reply.success) << "单节点 leader 的写应当成功（term=" << reply.term << "）";
   EXPECT_EQ(reply.term, rig.Node()->Term());
 
-  // W3：多数派（单节点 = 自己）已提交到该下标；W4：状态机已 apply 到该下标。
+  // 多数派（单节点 = 自己）已提交到该下标；状态机已 apply 到该下标。
   EXPECT_GE(rig.Node()->CommitIndex(), reply.index);
   EXPECT_GE(rig.Node()->LastApplied(), reply.index);
-  EXPECT_TRUE(machine.HasPayload("ack-me")) << "W4：ACK 前状态机必须已可见";
+  EXPECT_TRUE(machine.HasPayload("ack-me")) << "ACK 前状态机必须已可见";
   EXPECT_EQ(machine.AppliedCount(), static_cast<std::size_t>(rig.Node()->LastApplied()));
 
-  // W2：ACK 返回时 WAL 已经落盘（独立句柄立刻 recover 得到全部记录）。
+  // ACK 返回时 WAL 已经落盘（独立句柄立刻 recover 得到全部记录）。
   std::vector<WalEntry> entries;
   WalFile reader{rig.WalPath()};
   std::string error;
@@ -539,13 +538,13 @@ TEST(WalAckDurabilityTest, ProposeAckImpliesPersistCommitAndApply) {
   ASSERT_TRUE(reader.Recover(&entries, &error)) << error;
   ASSERT_EQ(entries.size(), static_cast<std::size_t>(rig.Node()->LogSize()));
   ASSERT_FALSE(entries.empty());
-  EXPECT_EQ(entries.back().payload, "ack-me") << "W2：ACK 返回时 leader WAL 已 fsync";
+  EXPECT_EQ(entries.back().payload, "ack-me") << "ACK 返回时 leader WAL 已 fsync";
 
   rig.Shutdown();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ACK W2：leader WAL 失败不得 ACK；内存日志回滚 + index=0 + match/next 夹回
+// ACK 持久性：leader WAL 失败不得 ACK；内存日志回滚 + index=0 + match/next 夹回
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST(WalAckDurabilityTest, ProposeWalFailureNeverAcksAndRollsBackMemoryLog) {
@@ -563,14 +562,14 @@ TEST(WalAckDurabilityTest, ProposeWalFailureNeverAcksAndRollsBackMemoryLog) {
 
   rig.FailingStorage()->SetAppendsFail(true);
   const auto reply = rig.Node()->Propose("will-fail", 11);
-  EXPECT_FALSE(reply.success) << "W2：WAL append/fsync 失败绝不能 ACK";
-  EXPECT_EQ(reply.index, 0) << "W2：失败回复的 index 不能指向不存在的条目";
-  EXPECT_EQ(rig.Node()->LogSize(), before_index) << "W2/R-INV-06：内存日志必须回滚到本条之前";
+  EXPECT_FALSE(reply.success) << "WAL append/fsync 失败绝不能 ACK";
+  EXPECT_EQ(reply.index, 0) << "失败回复的 index 不能指向不存在的条目";
+  EXPECT_EQ(rig.Node()->LogSize(), before_index) << "内存日志必须回滚到本条之前";
   EXPECT_GE(rig.Node()->PersistErrors(), 1);
   EXPECT_EQ(rig.Node()->CommitIndex(), before_index) << "失败的条目不参与提交（commit 仍停在 no-op）";
   EXPECT_FALSE(machine.HasPayload("will-fail")) << "未持久化的条目不应当被 apply";
 
-  // 恢复磁盘后重试：同一逻辑写入可以成功（W2 失败语义 = 该条不算存在，可重试）。
+  // 恢复磁盘后重试：同一逻辑写入可以成功（WAL 失败语义 = 该条不算存在，可重试）。
   rig.FailingStorage()->SetAppendsFail(false);
   const auto retry = rig.Node()->Propose("will-succeed", 12);
   ASSERT_TRUE(retry.success) << "WAL 恢复后重试应当成功";
@@ -586,7 +585,7 @@ TEST(WalAckDurabilityTest, ProposeWalFailureNeverAcksAndRollsBackMemoryLog) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ACK W3：leader 本地已持久化，但没有多数派 commit 时不得 ACK
+// ACK 多数派约束：leader 本地已持久化，但没有多数派 commit 时不得 ACK
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST(WalAckDurabilityTest, ProposeWithoutMajorityNeverAcks) {
@@ -612,7 +611,7 @@ TEST(WalAckDurabilityTest, ProposeWithoutMajorityNeverAcks) {
 
   ProposeReply reply;
   std::thread propose_thread([&]() { reply = rig.Node()->Propose("no-majority", 21); });
-  // 等到 Propose 已经持久化本地日志、且确实没有提交（W2 成立、W3 不成立）。
+  // 等到 Propose 已经持久化本地日志、且确实没有提交（已持久化，但多数派尚未确认）。
   ASSERT_TRUE(WaitUntil(
       [&]() {
         return rig.Node()->LogSize() >= 2 && rig.Node()->CommitIndex() < rig.Node()->LogSize();
@@ -620,7 +619,7 @@ TEST(WalAckDurabilityTest, ProposeWithoutMajorityNeverAcks) {
       3000));
   const int commit_seen = rig.Node()->CommitIndex();
   const int local_last = rig.Node()->LogSize();
-  EXPECT_LT(commit_seen, local_last) << "W3：没有多数派时 commit 不得越过本节点最后一条";
+  EXPECT_LT(commit_seen, local_last) << "没有多数派时 commit 不得越过本节点最后一条";
 
   // 提前结束等待：用更高 term 的 AppendEntries 让本节点退位（Propose 的等待循环会立即失败返回）。
   AppendEntriesRequest step_down;
@@ -631,18 +630,18 @@ TEST(WalAckDurabilityTest, ProposeWithoutMajorityNeverAcks) {
   if (propose_thread.joinable()) {
     propose_thread.join();
   }
-  EXPECT_FALSE(reply.success) << "W3：多数派未确认前绝不能 ACK";
+  EXPECT_FALSE(reply.success) << "多数派未确认前绝不能 ACK";
   EXPECT_GT(reply.index, 0) << "超时/退位失败回复仍允许带 index>0（该条可能后续被提交）";
   EXPECT_LE(commit_seen, reply.index - 1);
 
   rig.Shutdown();
   std::vector<WalEntry> entries;
   ASSERT_TRUE(rig.RecoverEntries(&entries));
-  EXPECT_GE(entries.size(), 2U) << "W2 已持久化的本地日志不受 W3 失败影响";
+  EXPECT_GE(entries.size(), 2U) << "已持久化的本地日志不受多数派确认失败影响";
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ACK W4：状态机 apply 失败时不得 ACK；恢复后可以重新应用并成功
+// ACK 状态机应用约束：状态机 apply 失败时不得 ACK；恢复后可以重新应用并成功
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST(WalAckDurabilityTest, ProposeApplyFailureNeverAcksThenRecovers) {
@@ -658,8 +657,8 @@ TEST(WalAckDurabilityTest, ProposeApplyFailureNeverAcksThenRecovers) {
 
   machine.ThrowOnPayload("boom");
   const auto reply = rig.Node()->Propose("boom", 31);
-  EXPECT_FALSE(reply.success) << "W4：apply 失败不得 ACK";
-  EXPECT_GE(rig.Node()->ApplyErrors(), 1) << "G1：apply 失败必须有可观测计数";
+  EXPECT_FALSE(reply.success) << "apply 失败不得 ACK";
+  EXPECT_GE(rig.Node()->ApplyErrors(), 1) << "apply 失败必须有可观测计数";
   EXPECT_EQ(static_cast<int>(machine.AppliedCount()), applied_before)
       << "apply 异常后 last_applied_ 不推进（不假装成功）";
   EXPECT_LT(rig.Node()->LastApplied(), reply.index);
@@ -676,7 +675,7 @@ TEST(WalAckDurabilityTest, ProposeApplyFailureNeverAcksThenRecovers) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// follower W2：只有 WAL 成功才 ACK；失败回滚内存日志、match_index=0；重发幂等成功
+// follower 持久性：只有 WAL 成功才 ACK；失败回滚内存日志、match_index=0；重发幂等成功
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST(WalAckDurabilityTest, FollowerAckRequiresWalSuccessAndRollsBack) {
@@ -701,9 +700,9 @@ TEST(WalAckDurabilityTest, FollowerAckRequiresWalSuccessAndRollsBack) {
 
   rig.FailingStorage()->SetAppendsFail(true);
   const auto failed = node->AppendEntries(request);
-  EXPECT_FALSE(failed.success) << "W2-follower：WAL 失败绝不能 ACK";
+  EXPECT_FALSE(failed.success) << "follower WAL 失败绝不能 ACK";
   EXPECT_EQ(failed.match_index, 0) << "失败回复不得回报 match，leader 侧 match/next 不推进";
-  EXPECT_EQ(node->LogSize(), 0) << "W2-follower：内存日志必须回滚到请求之前（F-1 语义）";
+  EXPECT_EQ(node->LogSize(), 0) << "follower 内存日志必须回滚到请求之前（F-1 语义）";
   EXPECT_GE(node->PersistErrors(), 1);
   EXPECT_EQ(static_cast<int>(machine.AppliedCount()), 0);
 
@@ -729,7 +728,7 @@ TEST(WalAckDurabilityTest, FollowerAckRequiresWalSuccessAndRollsBack) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// follower W2：冲突截断后 WAL 失败 —— 必须回滚内存日志（F-2），且 persisted 进度夹回
+// follower 持久性：冲突截断后 WAL 失败 —— 必须回滚内存日志（F-2），且 persisted 进度夹回
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST(WalAckDurabilityTest, FollowerConflictRewindFailureRollsBackMemoryLog) {
@@ -783,7 +782,7 @@ TEST(WalAckDurabilityTest, FollowerConflictRewindFailureRollsBackMemoryLog) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// follower W2 对 leader 的影响：ACK=false 时 leader 的 match/next 不推进
+// follower 持久性对 leader 的影响：ACK=false 时 leader 的 match/next 不推进
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST(WalAckDurabilityTest, FollowerWalFailureDoesNotAdvanceLeaderMatch) {
@@ -826,7 +825,7 @@ TEST(WalAckDurabilityTest, FollowerWalFailureDoesNotAdvanceLeaderMatch) {
   ProposeReply reply;
   std::thread propose_thread([&]() { reply = leader.Node()->Propose("follower-wal-fail", 41); });
 
-  // W2：follower ACK=false ⇒ leader 的 match 不得推进；follower 内存日志也不得留下未持久条目。
+  // follower 持久性：ACK=false ⇒ leader 的 match 不得推进；follower 内存日志也不得留下未持久条目。
   const bool match_stalled = WaitUntil(
       [&]() {
         return follower.Node()->PersistErrors() >= 1 && leader.Node()->PeerMatchIndex(1) == 1 &&
@@ -838,7 +837,7 @@ TEST(WalAckDurabilityTest, FollowerWalFailureDoesNotAdvanceLeaderMatch) {
                              << ", follower_log=" << follower.Node()->LogSize() << "）";
   EXPECT_LT(leader.Node()->CommitIndex(), 2) << "match 未推进 ⇒ 该条不得被提交";
   EXPECT_EQ(leader.Node()->PeerMatchIndex(1), 1);
-  EXPECT_LE(leader.Node()->PeerNextIndex(1), 2) << "W2-follower：失败回包只能让 next 回退，不得推进";
+  EXPECT_LE(leader.Node()->PeerNextIndex(1), 2) << "follower 失败回包只能让 next 回退，不得推进";
 
   // 恢复 follower 的 WAL：Propose 的重试循环应把 match 推上去并成功 ACK。
   follower.FailingStorage()->SetAppendsFail(false);
@@ -897,7 +896,7 @@ TEST(WalAckDurabilityTest, RestartRecoversAckedWalTailAndReapplies) {
   EXPECT_EQ(rig.Node()->LastApplied(), 0) << "重启后不得提前 apply 未重新确认的尾部";
   EXPECT_EQ(static_cast<int>(restored_machine.AppliedCount()), 0);
 
-  // 重新当选：no-op 提交后，旧尾部按序重新 apply（docs/整合/34 §0-4 语义）。
+  // 重新当选：no-op 提交后，旧尾部按序重新 apply。
   rig.StartRaft();
   ASSERT_TRUE(rig.WaitLeaderCommitted(6000)) << "重启后应能重新当选";
   ASSERT_TRUE(WaitUntil(
@@ -976,7 +975,7 @@ TEST(WalAckDurabilityTest, CrashPointChildWorkload) {
 //
 // 父进程用 CrashHarness 跑同一测试二进制的子进程工作负载；子进程在 RaftNode 的
 // test hook 指令边界调用 crash_point::Hit → _exit(9)（等价 kill -9，跳过析构/close/flush）。
-// 父进程收尸后在同一目录用真实 WalFile 恢复，按 docs/整合/34 的"期望恢复状态"断言。
+// 父进程收尸后在同一目录用真实 WalFile 恢复，按"期望恢复状态"断言。
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST(WalAckDurabilityTest, CrashPointsP2P3F2F3RecoverAsDocumented) {
@@ -1026,7 +1025,7 @@ TEST(WalAckDurabilityTest, CrashPointsP2P3F2F3RecoverAsDocumented) {
     std::vector<WalEntry> entries;
     ASSERT_TRUE(RecoverWalAt(dir, &entries)) << "崩溃点 " << test_case.name << " 后 WAL 必须可恢复";
     EXPECT_EQ(entries.size(), test_case.expected_records)
-        << test_case.name << " 的期望恢复状态见 docs/整合/34 §2（P/F 类表格）";
+        << test_case.name << " 的恢复记录数与崩溃矩阵期望不符";
     if (test_case.expect_crash_payload) {
       ASSERT_FALSE(entries.empty());
       EXPECT_EQ(entries.back().payload, "crash-me") << "P-3：fsync 已成功的条目恢复后必须存在";

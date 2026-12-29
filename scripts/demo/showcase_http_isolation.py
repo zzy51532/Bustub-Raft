@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E-commerce showcase Step 10: /healthz isolation under slow HTTP clients.
+"""E-commerce showcase Act 6/6: /healthz isolation under slow HTTP clients.
 
 Thin stdlib orchestrator around the verified ``scripts/linux/http_server_bench.py``.
 It runs two fresh functional isolation scenarios into one evidence directory:
@@ -51,10 +51,8 @@ CAVEATS = [
     "functional isolation of /healthz, not BusTub SQL query concurrency or production capacity.",
     "Local WSL2 single-host loopback (127.0.0.1); latencies are client-side wall-clock "
     "measurements from a few functional trials, not a throughput ranking.",
-    "Co-resident workload: another agent's 128-client SQL benchmarks were running on the "
-    "same WSL2 host during this run; absolute latencies are reported as-is.",
     "slow-probe covers blocking and epoll; slow-reader is epoll-only by harness design "
-    "(blocking is the Phase 0 pathology baseline and is not a valid slow-reader target).",
+    "(blocking is the blocking-pathology baseline and is not a valid slow-reader target).",
     "Only fresh evidence from this run directory is aggregated; prior artifacts/http-experiment "
     "numbers are not merged.",
 ]
@@ -140,8 +138,8 @@ def validate_slow_probe(summary: dict | None, trials: int, probes: int, recovery
             errs.append(f"trials valid={block.get('trials_valid')}/{block.get('trials_total')} expected {trials}/{trials}")
         if block.get("trials_with_all_recovery_probes_ok") != trials:
             errs.append(f"trials with all recovery probes ok={block.get('trials_with_all_recovery_probes_ok')}/{trials}")
-        # The blocking backend is the Phase 0 control: its hold probes are expected
-        # to stall behind slow client A. Only epoll must keep answering during the hold.
+        # 阻塞式后端是对照基线：其 hold 探针预期会
+        # 被慢客户端 A 阻塞。只有 epoll 在 hold 期间必须持续应答。
         if backend == "epoll" and block.get("trials_with_all_hold_probes_ok") != trials:
             errs.append(f"trials with all hold probes ok={block.get('trials_with_all_hold_probes_ok')}/{trials}")
         rows = block.get("trials") or []
@@ -328,7 +326,7 @@ def main(argv: list[str]) -> int:
         summaries[scenario] = load_json(outdir / f"summary_{scenario}.json")
         print(f"[isolation] {scenario} harness exit={runs[scenario]['returncode']} duration={runs[scenario]['duration_s']}s", file=sys.stderr, flush=True)
 
-    # ---- compact scenario views ----
+    # ---- 紧凑的场景视图 ----
     probe_summary, reader_summary = summaries["slow-probe"], summaries["slow-reader"]
     probe_view = {}
     probe_by = ((probe_summary or {}).get("slow_probe") or {}).get("by_backend") or {}
@@ -376,7 +374,7 @@ def main(argv: list[str]) -> int:
         "resources": compact_resources(rblock),
     }
 
-    # ---- gates ----
+    # ---- 门禁检查 ----
     checks: list[dict] = []
     def add(name: str, ok: bool, detail: str = "") -> None:
         checks.append({"name": name, "ok": bool(ok), "detail": detail})
@@ -459,7 +457,7 @@ def main(argv: list[str]) -> int:
     summary_path = run_dir / "isolation_summary.json"
     summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # ---- human / CI output ----
+    # ---- 人类可读 / CI 输出 ----
     probe_txt = []
     for backend in PROBE_BACKENDS:
         v = probe_view[backend]
@@ -474,12 +472,12 @@ def main(argv: list[str]) -> int:
     rv = reader_view["epoll"]
     rr = rv["readers"]
     human = [
-        "=== E-commerce showcase Step 10: /healthz slow-client isolation ===",
+        "=== E-commerce showcase Act 6/6: /healthz slow-client isolation ===",
         f"overall: {'PASS' if passed else 'FAIL'} ({checks_passed}/{len(checks)} checks) exit_code={exit_code} duration={summary['tool']['duration_s']}s",
         f"run_dir: {rel(run_dir)}",
         f"slow-probe: harness_exit={runs['slow-probe']['returncode']} passed={probe_s_exit and probe_exit_ok and probe_ok.get('blocking', False) and probe_ok.get('epoll', False)}",
         *probe_txt,
-        "  note: blocking is the Phase 0 control (hold probes starve behind client A); epoll is the isolation target that must answer while A is held.",
+        "  note: blocking is the control (hold probes starve behind client A); epoll is the isolation target that must answer while A is held.",
         f"slow-reader: harness_exit={runs['slow-reader']['returncode']} passed={reader_ok}",
         f"  epoll: trials={rv['trials_valid']}/{rv['trials_total']} passed={rv['trials_passed']}/{rv['trials_total']} hold={rv['hold']['ok']}/{rv['hold']['total']} p50={fmt_num(rv['hold']['latency_ms']['p50'])}ms max={fmt_num(rv['hold']['latency_ms']['max'])}ms recovery={rv['recovery']['ok']}/{rv['recovery']['total']}",
         f"         readers: sent={rr['sent']} closed_by_peer={rr['closed_by_peer']} released={rr['released_after_timeout']} truncated={rr['truncated']} complete_blob={rr['blob_body_complete']} bytes_median={rr['bytes_received_median']}",

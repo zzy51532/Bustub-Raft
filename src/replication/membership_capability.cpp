@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/membership_capability.cpp
 //
-// M4 membership capability negotiation / gate (pure functions, no IO, no locks).
+// 成员能力协商 / 门禁（纯函数，无 IO、无锁）。
 //===----------------------------------------------------------------------===//
 
 #include "replication/membership_capability.h"
@@ -29,8 +29,8 @@ auto SetError(std::string *error, const std::string &message) -> bool {
 auto RequiredCapabilitiesForOp(int op) -> std::uint32_t {
   switch (op) {
     case kMembershipOpAddLearner:
-      // Adding a learner only appends a simple config entry and may later need a
-      // config-carrying snapshot to catch the learner up.
+      // 添加 learner 只追加一条简单配置条目，之后可能需要
+      // 携带配置的 snapshot 来让该 learner 追平。
       return kMembershipCapConfig | kMembershipCapSnapshotConfig;
     case kMembershipOpPromote:
       return kMembershipCapConfig | kMembershipCapJoint | kMembershipCapSnapshotConfig;
@@ -38,7 +38,7 @@ auto RequiredCapabilitiesForOp(int op) -> std::uint32_t {
     case kMembershipOpReplace:
       return kMembershipCapabilitiesCurrent;
     default:
-      // Unknown ops are rejected before the gate; be conservative.
+      // 未知 op 会在门禁之前被拒绝；这里采取保守策略。
       return kMembershipCapabilitiesCurrent;
   }
 }
