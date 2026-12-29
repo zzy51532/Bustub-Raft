@@ -187,9 +187,11 @@ struct RecoveryDiagnostics {
  * 网络、装配、SQL、生命周期仍留在 ReplicaServer。
  * 所有权：RaftState、日志、per-peer 进度、指标对象、raft 线程对象全部归本类，全仓唯一一份；
  * ReplicaServer 以成员持有本类，只经访问器 / 命令访问同一份内存，不存在第二份状态。
- * 锁约定：除 atomic 外全部 Raft 字段由 latch_ 保护（全仓唯一，doc15 C15-1）；持锁时禁止
- * RPC / WAL fsync / StateMachineHost 调用 / 文件 IO（E1/E2 例外见 tcp_transport.h）。
- * WHY：状态与锁同属一个对象后，Facade 没有绕过锁直接读字段的路径，"忘加锁"在结构上不可能。
+ * 锁约定：Raft 可变字段的受控读写路径由 latch_ 保护（全仓唯一，doc15 C15-1）；但与锁无关的访问器
+ * 仍然存在：State()/Log()/Deps() 直接返回内部引用，NextIndex()/MatchIndex()/LastAck() 仅供诊断观测，
+ * 测试用 SetCommitIndex()/SetLastApplied() 也不加锁，调用方需遵守各自约定。
+ * 持锁时禁止 RPC / WAL fsync / StateMachineHost 调用 / 文件 IO（E1/E2 例外见 tcp_transport.h）。
+ * WHY：状态与锁同属一个对象后，主要读写逻辑集中在 RaftNode；暴露的访问器由调用方遵守约定。
  * 装配：默认构造自己拥有 log_；`RaftNode(LogStore &, RaftDeps)` 借用外部日志（单测 / 显式装配）。
  * 纯函数（MajorityIndex / AdvanceCommitIndex / ResetElectionDeadline）不依赖成员状态，可独立单测。
  */
@@ -788,7 +790,7 @@ class RaftNode {
   /**
    * R-INV-14：leader lease 的时钟安全边界（调用方必须持有 latch_）。
    *
-   * 要求 `lease_duration + max_clock_drift + RTT <= election_timeout`（严格小于），
+   * 要求 `lease_duration + max_clock_drift + RTT < election_timeout`（严格小于），
    * RTT 上界取 `heartbeat_ms_`（一轮心跳必须在心跳周期内完成）。不满足时：
    *   - `SetLeaseReadEnabled(true)` 直接拒绝开启（保持关闭并告警）；
    *   - `LeaseValid()` 恒 false，`ReplicateOnce` 不续约；
@@ -920,7 +922,10 @@ class RaftNode {
   std::vector<int> match_index_;
   /** leader 当选后先提交一条 no-op；提交前 commit_index 不能用于线性一致读。 */
   bool current_term_committed_{false};
-  /** leader lease 读（默认关闭）：lease_valid = term 匹配且未过期且当前任期已提交。 */
+  /**
+   * 是否启用 leader lease 读快路径（默认关闭）；开启时经 LeaseConfigSafeLocked() 校验，
+   * 有效性由 LeaseValidLocked() 判定。
+   */
   bool lease_read_enabled_{false};
   int lease_duration_ms_{150};
   int max_clock_drift_ms_{20};

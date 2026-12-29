@@ -10,11 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// P1-S6（49b §3.8）：RaftNode 的读路径（从 raft_node.cpp 拆出）。
-// Query 成员函数定义（153 行）逐字搬自拆分前 raft_node.cpp 第 895-1047 行：
-//   ReadIndex 心跳 / lease 快路径 / last_applied 等待 / read_index 回填。
-// 只改文件位置，不改函数体 / 锁序 / 租约判定 / 回填语义；lease 配置与校验方法留在
-// raft_node.cpp（49b §2.3：观测 / 配置 / lease 归 raft_node.cpp）。
+// RaftNode 读路径（Query）：ReadIndex 心跳、lease 快路径、等待 last_applied
+// 并回填 read_index。
 //
 //===----------------------------------------------------------------------===//
 

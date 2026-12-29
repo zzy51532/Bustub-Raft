@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A/B showcase: main SQL listener vs optional event-driven SQL ingress (64 / 128 clients).
+"""Act 5/6 A/B showcase: main SQL listener vs optional event-driven SQL ingress (64 / 128 clients).
 
 Python 3 standard library only.  This script is self-contained orchestration that
 imports helper functions read-only from ``showcase_ecommerce_scale.py`` (which in

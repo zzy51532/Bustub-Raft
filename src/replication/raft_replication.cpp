@@ -10,10 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// P1-S6（49b §3.8）：RaftNode 的复制 / 写路径（从 raft_node.cpp 拆出）。
-// 5 个成员函数定义逐字搬自拆分前 raft_node.cpp 第 387-405 / 412-612 / 620-893 行：
-//   MajorityIndexLocked / AdvanceCommitLocked / AppendEntries / ReplicateOnce / Propose。
-// 只改文件位置，不改函数体 / 锁序 / ACK 判定 / commit 推进 / apply 调用点 / 崩溃点钩子。
+// RaftNode 复制与写路径：多数派下标计算、commit 推进、AppendEntries、
+// ReplicateOnce 与 Propose。
 //
 //===----------------------------------------------------------------------===//
 

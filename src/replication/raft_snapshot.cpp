@@ -10,14 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// P1-S7（49b §3.9）：RaftNode 的快照安装 / SnapshotContext 回调 / FENCE 路径（从 raft_node.cpp 拆出）。
-// 11 个成员函数定义逐字搬自拆分前 raft_node.cpp 第 308-385 / 399-413 / 420-508 行：
-//   InstallSnapshot（v1 安装：内存 base → SnapshotFile → WAL reset，doc34 I-7 三阶段）；
-//   SnapshotTermAt / SnapshotBaseIndex / CompactRaftLog（快照上下文查询 + 日志 GC）；
-//   OnHigherTerm / OnSnapshotSent / AdoptLeader（安装期 term / match / leader 回调）；
-//   InstallBase / FenceInstall / InstallFenced / InstallFenceReason（v2 安装 base + FENCE）。
-// 只改文件位置：不改函数体 / 锁序（latch_ / apply_latch_）/ SnapshotService 交互 / 崩溃点钩子；
-// InstallBase 的 WAL reset 失败 → FenceInstall 路径（R-SNAP-03/04）仍集中在本文件可见。
+// RaftNode 快照安装、SnapshotContext 回调与 FENCE 路径；InstallBase 的 WAL reset 失败走
+// FenceInstall（R-SNAP-03/04）；快照安装与 Apply 使用 apply_latch_ 串行，日志 GC 走 CompactRaftLog。
 //
 //===----------------------------------------------------------------------===//
 

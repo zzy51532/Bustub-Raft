@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E-commerce showcase Step 10: /healthz isolation under slow HTTP clients.
+"""E-commerce showcase Act 6/6: /healthz isolation under slow HTTP clients.
 
 Thin stdlib orchestrator around the verified ``scripts/linux/http_server_bench.py``.
 It runs two fresh functional isolation scenarios into one evidence directory:

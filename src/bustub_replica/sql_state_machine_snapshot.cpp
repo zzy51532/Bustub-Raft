@@ -7,7 +7,8 @@
 //   SQP6 = "SQP6" + version(6) + client_count + per-client 去重窗口 + completed_txns + db_size + DAT1 db；
 //   SQP5 = 全局 request 表 + completed_txns + engine database blob；
 //   SQP3/SQP4 = catalog + 物理 db（SQP3 还带 index DDL），SQLS2 = 逻辑 SQL dump fallback。
-// CONTRACT: 恢复是“先完整解析、再持锁原子替换”的两段式：解析失败不碰内存状态，落库失败才 FENCE。
+// CONTRACT: 恢复分两段：先在锁外完整解析/校验；再持锁中止活动事务并破坏性替换数据库。
+//           解析失败不碰内存状态；替换/落库失败或旧 SQLS2 重放失败则 FENCE，旧状态不可恢复。
 // CONTRACT: 文件快照对 SQP6/SQP5 按块流式恢复（数据库落临时文件，不整份进内存）；更旧格式整份读回
 //           内存后交给 Restore 分派。两条路径与旧实现一一对应，不要合并。
 //

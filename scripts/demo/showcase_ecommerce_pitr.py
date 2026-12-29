@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E-commerce showcase Step 8: daily reconciliation + "wrong batch -> PITR restore".
+"""E-commerce showcase Act 4/6: daily reconciliation + "wrong batch -> PITR restore".
 
 Python 3 standard library only.  The orchestrator drives the real binaries in
 ``build-linux/bin`` (bustub-replica, bustub-sql-client, raftctl, bustub-pitr)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Formal e-commerce concurrency ladder (Step 4) with server telemetry (Step 5).
+"""Formal e-commerce concurrency ladder (Act 2/6) with server telemetry.
 
 Python 3 standard library only.  For each tier (default 8, 32, 64 client
 threads) this orchestrator:
@@ -1408,7 +1408,7 @@ def validate_database(tier_dir, raft_ports, model_info, node_entries, checks):
     return database
 
 
-# ── Step 5 derived telemetry ────────────────────────────────────────────────
+# ── Act 2 derived telemetry ────────────────────────────────────────────────
 def _node_leader(sample):
     nodes = sample.get("nodes", {})
     leaders = [
@@ -1854,7 +1854,7 @@ def run_tier(cfg, args, run_dir, temp_root, model_info):
             {"node": entry["node"], "pid": entry["pid"], "metrics_port": metrics_ports[entry["node"]]}
             for entry in node_entries
         ]
-        # Step 5 "before" snapshot: post-DDL, converged, before any workload row.
+        # Act 2 "before" snapshot: post-DDL, converged, before any workload row.
         before_sample, before_raws = capture_sample("before", 0, targets, None)
 
         workload, during_samples, during_raws = run_workload(tier_dir, cfg, raft_ports, args, targets)

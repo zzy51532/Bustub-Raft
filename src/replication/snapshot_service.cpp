@@ -82,7 +82,8 @@ auto SnapshotService::TakeSnapshotImpl(bool *saved_new) -> int {
     return up_to;
   }
   const int term = (context_.base_index && up_to == context_.base_index()) ? 0 : context_.term_at(up_to);
-  // M1：成员模式快照必须带 applied_config 的规范化 CONFIG；拿不到就不发布（不能在成员模式
+  // M1：成员模式快照必须带 applied_config 的规范化 CONFIG；拿不到就不发布（返回 -1），
+  // 避免生成缺少配置的正式快照代。
   Logger::Event(LogLevel::kInfo, "snapshot_start", {{"index", std::to_string(up_to)}, {"term", std::to_string(term)}});
   const bool with_config = MembershipMode();
   std::vector<char> applied_config;

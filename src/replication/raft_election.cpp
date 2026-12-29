@@ -10,13 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// P1-S5（49b §3.7）：RaftNode 的选举路径（从 raft_node.cpp 拆出）。
-// 10 个成员函数定义逐字搬自拆分前 raft_node.cpp 第 387-391 / 418-583 / 793-1088 行：
-//   ResetElectionDeadlineLocked / BecomeFollowerLocked / StepDownLocked / BecomeCandidateLocked /
-//   Vote / StartRaft / RaftStarted / StopRaft / RaftLoop / StartElection。
-// 只改文件位置，不改函数体 / 锁序 / timer 常量 / 调用点；CheckQuorum 退位在 RaftLoop 内、
-// PreVote 两阶段在 Vote / StartElection 内，随宿主函数整体搬迁。纯函数 ResetElectionDeadline
-// （static thread_local rng）按 §3.7 留在 raft_node.cpp，本文件只放调用方。
+// RaftNode 选举路径：选举超时与角色转换、PreVote / RequestVote 拉票、
+// RaftLoop 心跳与 CheckQuorum 退位、StartElection。
 //
 //===----------------------------------------------------------------------===//
 
@@ -444,7 +439,6 @@ auto RaftNode::StartElection() -> bool {
     }
   }
   if (!prevote_ok) {
-    // R-INV-04：预投票失败也走统一降级；leader_id 保留"最后已知 leader"（不伪造新 leader）。
     return false;  // 预投票都没过：不抬 term、不写盘
   }
 

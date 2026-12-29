@@ -68,6 +68,7 @@ auto SqlReplicaService::Handle(const replication::SqlRequest &request) -> replic
   replication::SqlReply reply;
   reply.term = consensus_->Term();
   reply.leader_id = consensus_->LeaderId();
+  // request_read_index 是两步读的取读点请求，不执行 SQL；它和只读 SQL 一起按读请求统计。
   const bool read_only = request.request_read_index || IsReadOnlySql(request.sql);
   if (state_machine_->Fenced()) {
     metrics_.fence_total.Inc();
@@ -218,6 +219,8 @@ auto SqlReplicaService::Handle(const replication::SqlRequest &request) -> replic
     return reply;
   }
 
+  // 两步读的第 1 步：只向共识层取读点并返回 read_index/applied_index，不执行 SQL；
+  // 客户端拿这个读点后再做第 2 步的 follower 读。
   if (request.request_read_index) {
     const auto query_reply = consensus_->Query();
     reply.term = query_reply.term;
@@ -233,6 +236,8 @@ auto SqlReplicaService::Handle(const replication::SqlRequest &request) -> replic
   }
 
   if (IsReadOnlySql(request.sql)) {
+    // Follower 读不走共识读：min_apply_index>0 时轮询等待本地 apply 追平
+    // （最多 2 秒，每 10 ms 一次），超时返回 not_ready；未给读点则本地执行并标 stale。
     const bool follower_policy =
         request.read_policy == replication::SqlReadPolicy::kFollowerReadIndex || request.min_apply_index > 0;
     if (follower_policy) {
@@ -271,6 +276,7 @@ auto SqlReplicaService::Handle(const replication::SqlRequest &request) -> replic
       return reply;
     }
 
+    // 显式旧读：不取 ReadIndex，直接执行本地状态机并在回复中标记 stale。
     if (request.read_policy == replication::SqlReadPolicy::kLeaderStale) {
       const auto result = state_machine_->ExecuteLocalSql(request.sql);
       reply.success = result.ok;
@@ -284,6 +290,8 @@ auto SqlReplicaService::Handle(const replication::SqlRequest &request) -> replic
       return reply;
     }
 
+    // Query 返回后复核领导权和 term：等待期间本节点可能已被新 leader 取代；
+    // 过期的读点不能当作当前 leader 的成功读。
     const auto query_reply = consensus_->Query();
     if (!query_reply.success || !consensus_->IsLeader() || consensus_->Term() != query_reply.term) {
       reply.term = query_reply.term;
@@ -330,6 +338,8 @@ auto SqlReplicaService::Handle(const replication::SqlRequest &request) -> replic
   reply.error = result.ok ? "" : result.output;
   reply.txn_id = state_machine_->CurrentTxnId();
   finish(result.ok);
+  // Propose 已返回成功但本机 leader 执行失败：本机已被 FENCE，不能向客户端报成功；
+  // 再尝试提交一条 kFence 日志，让 follower 按同一日志顺序也进入 FENCE。
   if (!result.ok) {
     SqlCommand fence;
     fence.kind = SqlCommandKind::kFence;

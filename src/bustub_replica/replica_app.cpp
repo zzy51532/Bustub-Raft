@@ -195,7 +195,7 @@ ReplicaApp::~ReplicaApp() {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Start（doc22 §5.2 五步：server.Start → StartRaft → HTTP → SetMetrics → txn monitor）
+// Start（doc22 §5.2）：依次启动 server、Raft、HTTP、指标/事务监控与归档协调器；各步失败走 RollbackStart 逆序回滚。
 // ────────────────────────────────────────────────────────────────────────────
 
 auto ReplicaApp::Start(std::string *error) -> bool {

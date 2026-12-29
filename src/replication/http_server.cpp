@@ -290,8 +290,9 @@ auto StartBlocking(HttpServerImpl &impl, int port, std::string *error) -> bool {
 // One event-loop thread owns epoll_fd, wake_fd, the listener and every Connection.
 // Level-triggered epoll is used everywhere (no EPOLLET):
 //   * connection starts in kReadingHeader with EPOLLIN only;
-//   * once "\r\n\r\n" is buffered the handler runs inline (routes latch is released
-//     before the handler is invoked) and the complete response is queued;
+//   * once "\r\n\r\n" is buffered the resolved handler runs inline if no handler
+//     thread pool is configured, or is submitted to handler_pool otherwise
+//     (routes latch is released before invocation); the complete response is queued;
 //   * the interest switches to EPOLLOUT only while kWritingResponse has bytes left;
 //   * after the final byte is sent (or on timeout/error/EOF) the connection is erased,
 //     closing its fd. Events that raced with the close carry the old unique token and

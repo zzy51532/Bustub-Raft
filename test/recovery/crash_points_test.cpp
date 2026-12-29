@@ -1634,10 +1634,12 @@ TEST(CrashPointsTest, A3_CrashAfterApplyBeforeAckIsIdempotentOnRetry) {
   EXPECT_EQ(rig.Kv().Size(), 3U) << "A-3：重放幂等";
 }
 
-// A-4（P0 红线）：客户端已收到 ACK 之后（任意时刻）崩溃 → 已 ACK 写必须可读。
+// A-4（P0 红线）：已 ACK 的写在崩溃恢复后必须可读。
 //
-// 真崩边界：第一条 Propose 已返回 success（客户端拿到 ACK），在第二次 Propose 的
-// `after_apply_before_ack` 指令边界真崩（= ACK 之后最近的进程内指令边界）。
+// 本用例不是“任意时刻/全集群”的穷举：它在单个 NodeRig 上，第一条 Propose 已返回
+// success（客户端拿到 ACK），然后在第二次 Propose 的 `after_apply_before_ack` 指令边界
+// 真崩（= ACK 之后最近的进程内指令边界）。测试名沿用历史命名，实际只覆盖上述单一
+// 节点、单一边界的真崩。
 TEST(CrashPointsTest, A4_ClusterKeepsAllAckedWritesAcrossPointCrashes) {
   CrashHarness harness;
   if (!harness.Supported()) {

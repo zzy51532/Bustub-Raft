@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real-time terminal dashboard for the e-commerce showcase (Step 7).
+"""Real-time terminal dashboard for the e-commerce showcase (Act 1/6).
 
 Python 3 standard library only.  Starts its own fresh local 3-node
 ``bustub-replica`` cluster on dynamically chosen loopback ports, creates

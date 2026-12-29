@@ -10,9 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// P1-S3（49b §3.5）：ReplicaServer 装配 / 生命周期 / Facade 转发（从 tcp_transport.cpp 拆出）。
-// 50 个成员函数定义（ctor/dtor + 48 个方法）逐字搬自拆分前 tcp_transport.cpp 第 151-734 行；
-// 只改文件位置，不改函数体 / 锁序 / 调用点。类声明仍在 tcp_transport.h（零 diff）。
+// ReplicaServer 的装配、生命周期与 Facade 转发；类声明位于 tcp_transport.h。
 //
 //===----------------------------------------------------------------------===//
 
@@ -315,11 +313,8 @@ auto ReplicaServer::ConnectionCount() -> size_t {
   return connections_.size();
 }
 
-// S5b：启动恢复方法体已迁到 RaftNode（快照优先顺序 / 锁内写回段 / WAL writer 启动顺序逐字保留），
-// Facade 只保留一行转发。
 auto ReplicaServer::RecoverFromWal(std::string *error) -> bool { return raft_node_.RecoverFromWal(error); }
 
-// S5b：hard state 恢复方法体已迁到 RaftNode，Facade 只保留一行转发。
 auto ReplicaServer::LoadHardState(std::string *error) -> bool { return raft_node_.LoadHardState(error); }
 
 void ReplicaServer::SetWalStorage(WalStorage *wal_storage) {
@@ -353,10 +348,8 @@ void ReplicaServer::SetWalFile(WalFile *wal_file) { SetWalStorage(wal_file); }
 #pragma warning(pop)
 #endif
 
-// S5b：WAL GC 方法体已迁到 RaftNode（不持 latch_，只做 WAL IO），Facade 只保留一行转发。
 auto ReplicaServer::CompactWal(int upto_index) -> bool { return raft_node_.CompactWal(upto_index); }
 
-// S5b：fsync 计数方法体已迁到 RaftNode，Facade 只保留一行转发。
 auto ReplicaServer::WalFsyncCount() const -> std::uint64_t { return raft_node_.WalFsyncCount(); }
 
 void ReplicaServer::SetSnapshotStore(SnapshotStore *snapshot_store) {
@@ -423,7 +416,6 @@ auto ReplicaServer::HandleSql(const SqlRequest &request) -> SqlReply {
   return sql_handler_(request);
 }
 
-// S5a：观测方法体已迁到 RaftNode，Facade 只保留一行转发。
 auto ReplicaServer::LastApplied() -> int { return raft_node_.LastApplied(); }
 
 auto ReplicaServer::CurrentTermCommitted() -> bool { return raft_node_.CurrentTermCommitted(); }
@@ -667,23 +659,15 @@ void ReplicaServer::Shutdown() {
   shutdown_done_.store(true);
 }
 
-// S5a：观测方法体已迁到 RaftNode，Facade 只保留一行转发。
 auto ReplicaServer::GetRole() -> Role { return raft_node_.GetRole(); }
 
 auto ReplicaServer::LeaderId() -> int { return raft_node_.LeaderId(); }
-
-// S6：S5b/S5d 的私有转发已删除（RaftLoop / StartElection / ReplicateOnce /
-// ResetElectionDeadlineLocked / MajorityIndexLocked / AdvanceCommitLocked 只由 RaftNode
-// 内部调用，ReplicaServer 侧无调用者；RaftNode 的 friend 一并删除）。
 
 auto ReplicaServer::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
   return raft_node_.Propose(payload, lsn);
 }
 
 auto ReplicaServer::Query(const QueryRequest &request) -> QueryReply { return raft_node_.Query(request); }
-
-// S6：S5b/S5c 的私有转发已删除（PersistHardStateLocked / BecomeFollowerLocked / StepDownLocked
-// 只由 RaftNode 内部调用，ReplicaServer 侧无调用者）。
 
 // S5c：follower 侧投票方法体已迁到 RaftNode（PreVote 分支 / 先 fsync 再 granted=true /
 // 落盘失败回滚 voted_for 的语义逐字保留），Facade 只保留一行转发。
@@ -737,7 +721,6 @@ void ReplicaServer::ReapWorkers() {
   }
 }
 
-// S5a：观测方法体已迁到 RaftNode，Facade 只保留一行转发。
 auto ReplicaServer::LogSize() -> int { return raft_node_.LogSize(); }
 
 auto ReplicaServer::InMemoryLogSize() -> std::size_t { return raft_node_.InMemoryLogSize(); }

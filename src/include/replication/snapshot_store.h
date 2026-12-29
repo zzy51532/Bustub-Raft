@@ -15,7 +15,8 @@
 //      目录名带 index，恢复天然知道"最新到哪"，不用解析内容。
 // INVARIANT: 发布顺序固定 state.bin → MANIFEST → fsync(tmp) → rename → fsync(父目录)；
 //            崩溃窗口只能落在"旧代完好"或"新代完好"两侧。
-// CONTRACT: 保留最近 kKeepGenerations 代，避免正在发快照的 leader / 正在安装的 follower 读到被删代。
+// CONTRACT: 默认保留最近 2 代（`keep_generations_`，可通过 `SetKeepGenerations` 调整），
+//           避免正在发快照的 leader / 正在安装的 follower 读到被删代。
 // 文档：docs/整合/34_崩溃矩阵与恢复语义.md §4/§8；32_系统SLO与一致性契约.md（SLO-C6）。
 //===----------------------------------------------------------------------===//
 
@@ -63,8 +64,9 @@ struct SnapshotSelection {
 /**
  * 快照存储 v2：`<dir>/snap-<last_index>/{MANIFEST,state.bin}`。
  *
- * CONTRACT: `MANIFEST` 是文本（version/last_index/last_term/state_bytes/state_crc）；
- * `state.bin` 是状态机序列化字节。与 v1 单文件（只存日志前缀）不同，v2 体积由状态决定。
+ * CONTRACT: `MANIFEST` 是文本：v2 含 version/last_index/last_term/state_bytes/state_crc；
+ * v3 另含 config_bytes/config_crc，并附带同代 CONFIG 文件。`state.bin` 是状态机序列化字节。
+ * 与 v1 单文件（只存日志前缀）不同，v2 体积由状态决定。
  */
 class SnapshotStore {
  public:
@@ -75,7 +77,8 @@ class SnapshotStore {
   auto operator=(const SnapshotStore &) -> SnapshotStore & = delete;
 
   /**
-   * 原子地写一代快照；成功后回收更旧的代（保留最近 `kKeepGenerations` 代）。
+   * 原子地写一代快照；成功后回收更旧的代（默认保留最近 `keep_generations_` 代，
+   * 可通过 `SetKeepGenerations` 调整）。
    *
    * INVARIANT: 发布顺序固定 `tmp → state.bin(fsync) → MANIFEST(fsync) → fsync(tmp) →
    * rename → fsync(父目录) → 清理旧代`；崩溃窗口只能落在"旧代完好"/"新代完好"两侧。

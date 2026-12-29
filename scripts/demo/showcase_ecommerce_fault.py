@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Step 6 e-commerce showcase: concurrent leader kill, retry/dedup and refund/replay verification.
+"""Act 3/6 e-commerce showcase: concurrent leader kill, retry/dedup and refund/replay verification.
 
 Python 3 standard library only.  One command runs a clean, reproducible fault scenario:
 

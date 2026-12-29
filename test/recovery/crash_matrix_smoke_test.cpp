@@ -161,7 +161,9 @@ TEST(CrashMatrixSmokeTest, ChildCrashWorkload) {
     ASSERT_TRUE(wal.Open(&error)) << error;
     ASSERT_TRUE(wal.Append(MakeEntry(1), &error)) << error;
     ASSERT_TRUE(wal.Append(MakeEntry(2), &error)) << error;
-    // doc34 P-2：Propose 已入队、WAL 尚未完成第 3 条的 write+fsync。此处崩溃 → 只能丢第 3 条。
+    // doc34 P-2（WAL 层模拟）：测试侧直接用 WalLog 写入前两条，模拟第 3 条尚未完成
+    // write+fsync 的崩溃输入；完整的 Propose/持久化语义由 crash_points_test 的真崩用例验证。
+    // 此处崩溃 → 只能丢第 3 条。
     MaybeCrash(CrashPointId::kP2);
     FAIL() << "崩溃点 P-2 未命中（BUSTUB_CRASH_POINT=" << GetEnv(kCrashPointEnv) << "）";
   } else if (scenario == kScenarioWalFsyncAfter) {
@@ -200,8 +202,9 @@ TEST(CrashMatrixSmokeTest, ChildCrashWorkload) {
     for (int index = 1; index <= 3; index++) {
       ASSERT_TRUE(wal.Append(MakeEntry(index), &error)) << error;
     }
-    // doc34 P-5：commit_index 已推进（内存态）、ApplyCommitted 尚未执行。commit/last_applied
-    // 不持久化，崩溃后重启应从 base 重新推进；已 fsync 的日志尾部仍必须在。
+    // doc34 P-5（WAL 层模拟）：测试侧直接用 WalLog 写入并 fsync 三条记录，模拟“commit_index
+    // 已推进、ApplyCommitted 尚未执行”的崩溃输入；本用例验证已 fsync 的日志尾部保留，
+    // Raft 层 commit/apply 的重启语义由 crash_points_test 的对应真崩用例验证。
     MaybeCrash(CrashPointId::kP5);
     FAIL() << "崩溃点 P-5 未命中（BUSTUB_CRASH_POINT=" << GetEnv(kCrashPointEnv) << "）";
   } else {

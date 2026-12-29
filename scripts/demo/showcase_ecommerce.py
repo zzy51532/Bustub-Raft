@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command orchestrator for the six-act e-commerce showcase (Step 7).
+"""One-command orchestrator for the six-act e-commerce showcase (Acts 1–6).
 
 Python 3 standard library only.  Runs the six independent showcase scripts in
 order, each as its own child process (``sys.executable``):
@@ -261,7 +261,7 @@ def build_act_command(act, opts, ci):
         cmd += ["--seed", str(opts["seed"]), "--out-root", out_root, "--timeout", f"{timeout:g}"]
         cmd += keep + ci_flag
     elif act["id"] == "pitr":
-        # PITR is pinned to the verified smoke ledger seed and to --timeout 60 (documented Step 8 runs).
+        # PITR is pinned to the verified smoke ledger seed and to --timeout 60 (documented Act 4 runs).
         cmd += ["--seed", str(PITR_SEED), "--profile", "smoke", "--out-root", out_root, "--timeout", f"{PITR_TIMEOUT:g}"]
         cmd += keep + ci_flag
     elif act["id"] == "ingress":
@@ -414,7 +414,23 @@ def _int_or_none(value):
 
 
 def extract_checks(act_id, parsed, child_run_dir):
-    """Normalize each script's native checks reporting into {passed,total,detail,source}."""
+    """Normalize one act's native checks reporting into {passed, total, detail, source}.
+
+    Source priority is act-specific:
+      * live / pitr / http: prefer counters already in parsed stdout JSON; fall back
+        to the act's summary JSON when those counters are missing.
+      * scale / fault / ingress: prefer the act's summary JSON when it has the
+        expected structure; otherwise fall back to parsed stdout JSON.
+
+    Counts come from each child script's own accounting. scale sums per-tier
+    counters plus top-level counters when present (the parsed-JSON fallback sums
+    tiers only); ingress sums per-run counters plus top-level counters; fault uses
+    summary totals (or the parsed final-attempt + top-level counters). aggregate()
+    adds these per-act totals across acts without cross-act, cross-tier or
+    cross-run de-duplication. Thus the six-act aggregate (785 in the current
+    baseline) is an aggregate orchestration-check count, not 785 distinct unit
+    tests. If no source yields integer counters, this returns None.
+    """
     base = None
     if isinstance(child_run_dir, str):
         base = Path(child_run_dir)

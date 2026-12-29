@@ -74,8 +74,9 @@ struct HttpServerOptions {
  *
  * Stop() 可从外部线程调用且可重复调用；不要在 handler/事件循环线程里同步调用 Stop()。
  * 启用 handler 线程池时，handler 在线程池 worker 上执行；从某个 handler 内调用 Stop()
- * 只登记停止请求并立即返回，由外部线程之后的 Stop()/析构完成 join。Stop() 会等待正在
- * 执行（以及池内已排队）的 handler 结束，因此长耗时 handler 会相应拖长 Stop() 的耗时。
+ * 只登记停止请求并立即返回，由外部线程之后的 Stop()/析构完成 join。外部 Stop() 会等待
+ * 正在执行的 handler 结束；线程池内尚未开始的排队任务会被丢弃（其 future 变为
+ * broken_promise），因此等待时间不会被排队的 handler 拖长。
  */
 class HttpServer {
  public:

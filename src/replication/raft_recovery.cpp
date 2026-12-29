@@ -10,11 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// P1-S4（49b §3.6）：RaftNode 的持久化 / 启动恢复 / WAL GC（从 raft_node.cpp 拆出）。
-// 9 个成员函数定义（PersistTermVoteLocked / PersistHardStateLocked / LoadHardState /
-// CompactWal / WalFsyncCount / RecoverFromWal / RecoveryDiag / FailRecovery / FinishRecovery）
-// 逐字搬自拆分前 raft_node.cpp 第 319-629 行；只改文件位置，不改函数体 / 锁序 / 调用点。
-// 启动期单线程恢复序列（RecoverFromWal）与落盘原语（latch_ 内 fsync 的 Persist*）同文件可见。
+// RaftNode 持久化、启动恢复与 WAL GC：RecoverFromWal 在启动期单线程运行，
+// Persist* 在 latch_ 内 fsync；CompactWal 只做 WAL IO。
 //
 //===----------------------------------------------------------------------===//
 

@@ -118,6 +118,9 @@ void HookInstallConfigPublished(SnapshotTestStage stage) {
   }
 }
 
+// 名称沿用旧编号（M9）；此函数只安装配置变更阶段的探针：M-1…M-4、M-6。
+// M-5 通过 SnapshotService 的 SnapshotTestStage::kInstallConfigPublished，由下方
+// SnapshotReceiver 单独接入。
 void InstallAllM9Hooks(RaftNode *node) {
   auto &hooks = node->Deps().test_hooks;
   hooks.before_config_wal_append = &HookConfigBeforeWalAppend;

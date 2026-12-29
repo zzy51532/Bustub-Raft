@@ -158,7 +158,7 @@ step "build (RelWithDebInfo)"
 if build_targets build-linux; then
   # P0-5：recovery_e2e_test 的 PITR 子用例是**进程级** e2e，需要真实 `bustub-pitr` CLI。
   # 在单测阶段之前构建它，并通过 BUSTUB_PITR_BIN 传给 gtest（构建失败只降级为 SKIP，
-  # 不影响其它 63 个 target 的判定）。
+  # 不影响其它 target 的判定）。
   if cmake --build build-linux -j"$(nproc)" --target bustub-pitr >/tmp/ci_build_pitr.log 2>&1; then
     export BUSTUB_PITR_BIN="$ROOT/build-linux/bin/bustub-pitr"
     record "build (pitr cli)" "ok"
@@ -439,7 +439,7 @@ rm -rf "$backup_work"
 step "p6 pitr e2e"
 pitr_rc=0
 # pitr_test.py 需要 bin/replicationd + bin/raftctl（test target 构建不会产出它们）；
-# P4c 起同时构建并运行 C++ PITR 内核自测（bustub-pitr-test，16 例错误路径/退出码契约）。
+# P4c 起同时构建并运行 C++ PITR 内核自测（bustub-pitr-test，覆盖错误路径/退出码契约）。
 cmake --build "$ROOT/build-linux" -j"$(nproc)" --target replicationd raftctl bustub-pitr-test >/tmp/ci_pitr_build.log 2>&1 ||
   pitr_rc=1
 if [[ "$pitr_rc" -eq 0 ]] &&
