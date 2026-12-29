@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/raft_recovery_membership.cpp
 //
-// M1 recovery helpers extracted from RecoverFromWal: restore v2 state + CONFIG
+// Membership recovery helpers for RecoverFromWal: restore v2 state + CONFIG
 // (applied=committed=latest) or v1 log-prefix snapshot (config entries filtered
 // out of the state machine and replayed into the config state).
 //===----------------------------------------------------------------------===//
@@ -35,7 +35,7 @@ auto RaftNode::RestoreV2SnapshotForRecovery(const SnapshotSelection &selection, 
   const int base_index = selection.last_index;
   if (membership_enabled_) {
     if (!selection.has_config) {
-      // M3 升级边界：成员模式下旧 v2 代（MANIFEST version=2，无 CONFIG）无法证明
+      // 升级边界：成员模式下旧 v2 代（MANIFEST version=2，无 CONFIG）无法证明
       // 快照基座对应哪一份成员配置（状态已经压缩、日志前缀不再可得）；回退到
       // --peers/bootstrap 可能静默恢复出错误配置，因此显式 FENCE。
       return FailRecovery(

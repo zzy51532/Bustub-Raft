@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# scripts/demo/showcase_system.sh — 静态 SQL 基线演示（P0–P4，5 幕，默认关闭动态成员）
+# scripts/demo/showcase_system.sh — 静态 SQL 基线演示（5 幕，默认关闭动态成员）
 #
 # 静态 SQL 基线：固定 --peers 的 3 节点启动 → SQL 写 → kill/重启追平 → 快照 + PITR →
 # 探针/FENCE 负例（5 幕、84 断言；不启用 --membership，静态行为不变）。
@@ -510,7 +510,7 @@ act4_snapshot_pitr() {
   assert_eq "sum_after_post_writes" "$((sum_before + 5 * post_start + 10))" "$sum_after"
   obs "after_post_writes" "COUNT=$count_after SUM=$sum_after"
 
-  # 4) 停机前采集指标（幕 5 回放用，来源方案 §3.4.4）
+  # 4) 停机前采集指标（幕 5 回放用）
   for i in 0 1 2; do metrics_dump "$i" || true; done
 
   # 5) 停机（优雅优先，再兜底 KILL）

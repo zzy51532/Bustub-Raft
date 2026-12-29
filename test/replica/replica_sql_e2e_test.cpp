@@ -6,11 +6,11 @@
 //
 // Identification: test/replica/replica_sql_e2e_test.cpp
 //
-// Phase 5 S6：3 节点 SQL 集群端到端测试（真实 loopback TCP，复用既有集群测试风格）。
+// 3 节点 SQL 集群端到端测试（真实 loopback TCP，复用既有集群测试风格）。
 //
 // 与 test/recovery/chunked_snapshot_test.cpp / multi_node_test.cpp 的差别：
 //   - 集群不是手工 new ReplicaServer + 逐 setter 装配，而是每个节点都走
-//     ReplicaBuilder::WithOwnedRuntime()（Phase 5 的 production 装配路径：
+//     ReplicaBuilder::WithOwnedRuntime()（production 装配路径：
 //     SQL 状态机 / 分段 WAL / 快照存储 / hard state / TcpTransport / SQL 服务
 //     全部由 Builder 创建并移交 ReplicaApp 拥有）；
 //   - 客户端请求走 TcpTransport 的 SqlQuery（wire RPC），验证 SQL 复制链路。
@@ -22,7 +22,7 @@
 //   3. 停掉一个 follower → leader 继续提交并打快照 → 用空目录重建该 follower，
 //      它必须通过 leader 的 InstallSnapshot（分块）追上，并在追平后能本地 SQL 查询
 //      （快照追平）。
-//      为了让"必须走 InstallSnapshot"在 Windows 切主下仍然确定成立（P6 S7 flake 根因：
+//      为了让"必须走 InstallSnapshot"在 Windows 切主下仍然确定成立（既有 Windows flake 根因：
 //      快照后换 leader，新 leader 日志未压缩 → 重建节点靠普通日志复制追平、不装快照），
 //      两个存活节点都会在追平提交点后各自打一份快照，使任意新 leader 的日志 base 都
 //      已越过起点，空目录节点只能安装快照。
@@ -76,7 +76,7 @@ auto WaitUntil(const std::function<bool()> &predicate, int timeout_ms) -> bool {
 /**
  * 快照追平等待窗口：用 WaitUntil 轮询（20ms/次）而不是固定 sleep，超时后失败并打印诊断。
  *
- * Windows 上分块快照传输 + 线程调度明显更慢（P6 S7：30s 窗口 3 轮仅 1 绿），放宽到 120s；
+ * Windows 上分块快照传输 + 线程调度明显更慢（30s 窗口 3 轮仅 1 绿），放宽到 120s；
  * Linux 保持 30s。两者都是**有限等待**，不会无限重试/挂死。
  */
 #if defined(_WIN32)
@@ -451,7 +451,7 @@ TEST(ReplicaSqlE2ETest, ThreeNodesReplicateSqlAndCatchUpBySnapshot) {
       << "leader 的状态机没有追平提交点：" << DescribeCluster(apps);
 
   // 快照必须打在"当前 leader"上（4 次写入期间 leader 可能已经换人）。
-  // P6 S7 Windows flake 根因：快照后偶发切主，若新 leader 是"日志没被压缩过"的节点，
+  // Windows flake 根因：快照后偶发切主，若新 leader 是"日志没被压缩过"的节点，
   // 空目录重建的 follower 会靠普通 AppendEntries 追平、永远不安装快照，原断言
   // （follower SnapshotIndex >= snapshot_index）就会误报超时。修复不靠放宽断言：
   // 让两个存活节点都先追平提交点、再各自打一份快照 —— 之后无论谁当 leader，其日志

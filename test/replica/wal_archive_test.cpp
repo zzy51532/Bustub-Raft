@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/wal_archive_test.cpp
 //
-// Phase 6：WAL 归档读取/校验模块（`wal_archive`）的单元测试。
+// WAL 归档读取/校验模块（`wal_archive`）的单元测试。
 //
 // 覆盖：
 //   - 与真实 `WalLog` 的交叉测试：用 `WalLog` + `TruncateBefore` 生成归档段，
@@ -750,7 +750,7 @@ TEST(WalArchiveTest, CopyRefreshesStaleManifest) {
 }
 
 //===----------------------------------------------------------------------===//
-// P4c：manifest 反序列化错误路径（表驱动，覆盖 ParseManifestText 每个拒绝分支）
+// manifest 反序列化错误路径（表驱动，覆盖 ParseManifestText 每个拒绝分支）
 //===----------------------------------------------------------------------===//
 
 namespace {

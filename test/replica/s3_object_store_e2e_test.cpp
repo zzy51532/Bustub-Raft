@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/s3_object_store_e2e_test.cpp
 //
-// P3：S3 Adapter 的 **end-to-end** 测试（真实网络 I/O，跑 MinIO / S3 兼容服务）。
+// S3 Adapter 的 **end-to-end** 测试（真实网络 I/O，跑 MinIO / S3 兼容服务）。
 //
 // 运行前置（全部通过环境变量提供；缺任何一项 => GTEST_SKIP，**不伪造通过**）：
 //   - 构建：`cmake -S . -B build-linux -DBUSTUB_ENABLE_S3=ON`（OFF 构建恒 SKIP）；

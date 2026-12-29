@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/s3_sigv4_test.cpp
 //
-// P3：内置 SigV4 签名实现的单测（AWS 官方测试向量 + 结构断言）。
+// 内置 SigV4 签名实现的单测（AWS 官方测试向量 + 结构断言）。
 //
 // 默认构建（BUSTUB_ENABLE_S3=OFF）也会编译并通过：s3_sigv4.cpp / 共享层是纯标准库
 // 实现、与第三方 SDK 无关，因此签名正确性不依赖"是否装了 SDK/是否有网络"。

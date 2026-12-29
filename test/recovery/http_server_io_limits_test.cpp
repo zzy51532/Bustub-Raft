@@ -4,7 +4,7 @@
 //
 // http_server_io_limits_test.cpp
 //
-// T06, T13-T16: header-size boundary, header/write timeouts, pending-output cap and connection limit.
+// Tests cover header-size boundary, header/write timeouts, pending-output cap and connection limit.
 //
 //===----------------------------------------------------------------------===//
 

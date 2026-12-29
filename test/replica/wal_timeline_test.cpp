@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/wal_timeline_test.cpp
 //
-// Phase 7 P2a：WAL 时间线 sidecar。
+// WAL 时间线 sidecar。
 //
 // 覆盖范围（纯本地文件，不建 socket、不启动服务）：
 //   1) JSONL 追加 / Load / Scan；
@@ -135,7 +135,7 @@ class MemoryWalStorage : public WalStorage {
 // ────────────────────────────────────────────────────────────────────────────
 TEST(WalTimelineTest, PathForWalDir) {
   // 期望值统一用 `std::filesystem::path` 拼（TimelinePath），不要把分隔符硬编码成 '/'：
-  // Windows 的 `path::string()` 是原生 '\\' 分隔符，硬编码 POSIX 断言会误红（P0-3）。
+  // Windows 的 `path::string()` 是原生 '\\' 分隔符，硬编码 POSIX 断言会误红。
   EXPECT_EQ(WalTimeline::PathForWalDir("/tmp/wal"), TimelinePath("/tmp/wal"));
   EXPECT_EQ(WalTimeline::PathForWalDir("wal"), TimelinePath("wal"));
   EXPECT_EQ(WalTimeline::PathForWalDir(""), "wal_timeline.jsonl");
@@ -624,7 +624,7 @@ TEST(WalTimelineConfigTest, LoadFromFileParsesTimelineKeys) {
 }
 
 //===----------------------------------------------------------------------===//
-// P4c：WalTimeline 真实错误路径（非法路径 / 不可读文件 / 截断重写失败 / 报告上限）
+// WalTimeline 真实错误路径（非法路径 / 不可读文件 / 截断重写失败 / 报告上限）
 //===----------------------------------------------------------------------===//
 
 namespace {

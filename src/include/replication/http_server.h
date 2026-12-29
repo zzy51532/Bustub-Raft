@@ -40,7 +40,7 @@ enum class HttpIoBackend : std::uint8_t {
  *
  * The limits/timeouts and handler offload are enforced by the Linux epoll backend only;
  * the blocking backend deliberately ignores them so it stays a faithful A/B baseline of
- * the pre-Phase-1 code (its handlers always run inline). Values are clamped to safe ranges:
+ * the original blocking code (its handlers always run inline). Values are clamped to safe ranges:
  * timeouts to [1 ms, 24 h], max_connections to >= 1. max_pending_output_bytes may be 0
  * (then every application response is replaced by the fixed 503).
  *

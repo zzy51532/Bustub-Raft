@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# 在线快照备份 MVP 的端到端验证：
+# 在线快照备份的端到端验证：
 #   1) 起 3 节点、写入并触发快照备份；
 #   2) 备份后继续写（不应进入备份）；
 #   3) 用备份恢复一个单节点，校验快照点状态可读、备份之后的写不可见；
@@ -114,7 +114,7 @@ echo "[verify] 备份后再写 k0=after ..."
 
 echo "[verify] 恢复到一个全新单节点 ..."
 bash "$RESTORE" --backup-dir "$WORK/backup" --snapshot-dir "$WORK/restore/snap"
-# 方向一 C4（docs/整合/34 §12.2）：RecoverFromWal 现在要求 HST1.term ≥ 快照/日志最大 term。
+# RecoverFromWal 要求 HST1.term ≥ 快照/日志最大 term。
 # 恢复节点的 hard state 是全新的（不存在 = term 0），而备份快照的 MANIFEST 带 last_term：
 # 直接启动会被正确的"term 回退"保护 FENCE。恢复工具的正确行为是**按备份点初始化 hard state**，
 # 因此这里从 MANIFEST 读 last_term 生成一份合法的 20 字节 HST1
@@ -141,7 +141,7 @@ with open(output_path, "wb") as out:
 PY
 echo "[restore] 已按备份点 last_term 初始化 hard state：$WORK/restore/hard_state.bin"
 
-# 方向一 C4 后复验（docs/整合/37 P0-6）：脚本生成的"启动前 HST1"必须合法——
+# 复验脚本生成的"启动前 HST1"必须合法——
 # 20 字节 / magic 'HST1' / version 1 / term == MANIFEST.last_term / voted_for=-1 / CRC32，
 # 否则严格 FENCE 会拒绝启动。这里留档 + 断言，避免"恢复成功"只靠进程行为反推。
 cp "$WORK/restore/hard_state.bin" "$WORK/restore/hard_state.pre_start.bin"

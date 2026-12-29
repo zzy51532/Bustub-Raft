@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/membership_wire.cpp
 //
-// M1 membership admin message codecs. Kept out of wire_codec.cpp so the frozen
+// Membership admin message codecs. Kept out of wire_codec.cpp so the frozen
 // frame format/constants and the existing 42 codec pairs stay byte-identical.
 //===----------------------------------------------------------------------===//
 
@@ -145,9 +145,9 @@ void PutLeaderFields(int leader_id, const std::string &leader_host, int leader_p
   body->PutI32(leader_port);
 }
 
-// M4: append-only capability block (shared layout by JoinReply / MembershipStatusReply;
+// Append-only capability block (shared layout by JoinReply / MembershipStatusReply;
 // JoinRequest sends the same 5 u32 values followed by two zero flag bytes). A block is
-// emitted only when `protocol_version != 0`; legacy peers therefore see the exact M1-M3
+// emitted only when `protocol_version != 0`; legacy peers therefore see the exact legacy
 // bytes, and new encoders can still produce legacy-format replies for tests.
 constexpr std::uint32_t kCapabilityBlockVersion = 1;
 
@@ -217,7 +217,7 @@ auto DecodeJoinRequest(const std::vector<char> &body, JoinRequest *request) -> b
     return false;
   }
   if (reader.AtEnd()) {
-    return true;  // M1-M3 JoinRequest: no capability announcement
+    return true;  // legacy JoinRequest: no capability announcement
   }
   CapabilityBlock block;
   if (!GetCapabilityBlock(&reader, &block) || !reader.AtEnd()) {
@@ -285,7 +285,7 @@ auto EncodeMembershipChangeRequest(const MembershipChangeRequest &request, ByteW
   body->PutI32(request.node_id);
   PutString(request.host, body);
   body->PutI32(request.port);
-  // M2: append-only promote id list. When empty we emit the exact M1 bytes so
+  // Append-only promote id list. When empty we emit the exact legacy bytes so
   // existing messages remain byte-identical; decoders accept both forms.
   if (!request.node_ids.empty() || !request.replace_ids.empty()) {
     body->PutU32(static_cast<std::uint32_t>(request.node_ids.size()));
@@ -293,7 +293,7 @@ auto EncodeMembershipChangeRequest(const MembershipChangeRequest &request, ByteW
       body->PutI32(id);
     }
   }
-  // M3: append-only replace target list (paired with node_ids = old ids).
+  // Append-only replace target list (paired with node_ids = old ids).
   if (!request.replace_ids.empty()) {
     body->PutU32(static_cast<std::uint32_t>(request.replace_ids.size()));
     for (const int id : request.replace_ids) {
@@ -325,7 +325,7 @@ auto DecodeMembershipChangeRequest(const std::vector<char> &body, MembershipChan
     request->node_ids.push_back(id);
   }
   if (reader.AtEnd()) {
-    return true;  // M1/M2 request without the M3 replace list
+    return true;  // legacy request without the replace list
   }
   std::uint32_t replace_count = 0;
   if (!reader.GetU32(&replace_count) || replace_count > kMaxWirePeers) {
@@ -458,7 +458,7 @@ auto DecodeMembershipStatusReply(const std::vector<char> &body, MembershipStatus
     reply->peers.push_back(std::move(peer));
   }
   if (reader.AtEnd()) {
-    return true;  // M1-M3 reply without the capability block
+    return true;  // legacy reply without the capability block
   }
   CapabilityBlock block;
   if (!GetCapabilityBlock(&reader, &block) || !reader.AtEnd()) {

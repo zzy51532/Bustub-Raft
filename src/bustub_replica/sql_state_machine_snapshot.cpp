@@ -14,7 +14,6 @@
 //
 // 阅读：SerializeHeaderLocked → Serialize/SerializeToFile 写；Restore 只按 magic 分派，
 //       每个 RestoreSqpN/RestoreSqls2 只解析一代格式。
-// 文档：docs/代码阅读地图.md（主链）、docs/整合/34_崩溃矩阵与恢复语义.md（checkpoint/restore）。
 
 #include "bustub_replica/sql_state_machine.h"
 

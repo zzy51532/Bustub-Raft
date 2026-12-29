@@ -6,9 +6,7 @@
 //
 // Identification: src/replication/membership_ops.cpp
 //
-// M3 configuration builders for remove / replace (pure functions, no IO).
-// Kept in a separate translation unit so membership.cpp stays within the
-// readability file-size gate.
+// Configuration builders for remove / replace (pure functions, no IO).
 //===----------------------------------------------------------------------===//
 
 #include "replication/membership.h"

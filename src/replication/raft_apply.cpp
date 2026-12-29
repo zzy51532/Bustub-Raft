@@ -29,12 +29,12 @@
 #include "replication/state_machine_host.h"
 
 namespace bustub::replication {
-// P1-S4（49b §3.6）：InvokeTestHook 模板移入 raft_node_internal.h；
-// 显式 using 保持原 2 处调用点（ApplyCommitted 内）逐字不变。
+// InvokeTestHook 模板定义在 raft_node_internal.h；
+// 显式 using 保持 2 处调用点（ApplyCommitted 内）不变。
 using raft_internal::InvokeTestHook;
 
 auto RaftNode::ApplyCommitted() -> bool {
-  // R-INV-08：三个调用点都会并发进入本函数——raft 线程的 ReplicateOnce()、客户端
+  // 三个调用点都会并发进入本函数——raft 线程的 ReplicateOnce()、客户端
   // Propose() 线程、worker 线程的 Apply()/AppendEntries。只把 entries 拷贝放在
   // latch_ 里、ApplyBatch 放在锁外，会让两个调用者都读到同一个 last_applied_ = k，各自
   // Apply 同一批 (k, target] → 非幂等状态机重复生效。因此用独立的 apply_mutex_ 把
@@ -47,7 +47,7 @@ auto RaftNode::ApplyCommitted() -> bool {
   // 锁序：apply_latch_ → apply_mutex_ → latch_ → StateMachineHost::latch_（没有反方向路径）。
   // 持锁期间不调用任何 RPC / 快照：只有一次内存 ApplyBatch 和两次极短的 latch_ 区间。
   std::scoped_lock apply_serial(apply_mutex_);
-  // 方向一 C3/C4：安装失败已 fence（restore 之后 WAL reset 失败 = 内存状态机已换新、
+  // 安装失败已 fence（restore 之后 WAL reset 失败 = 内存状态机已换新、
   // 日志 base 未推进的半安装）。此时必须停止一切 apply，否则会把新一批日志应用到
   // 一个"不属于当前 base"的状态机上，重启后重复生效/错位。返回 false 让调用方不得 ACK。
   if (install_fenced_.load(std::memory_order_acquire) || membership_fenced_.load(std::memory_order_acquire)) {
@@ -82,13 +82,13 @@ auto RaftNode::ApplyCommitted() -> bool {
       }
     }
     if (deps_.state_machine_host == nullptr || !deps_.state_machine_host->HasStateMachine()) {
-      // 没有状态机 = 没有 apply 义务：对 ACK 契约（W4）退化为真空成立（配置链仍已校验）。
+      // 没有状态机 = 没有 apply 义务：对 ACK 契约的"已 apply"条件退化为真空成立（配置链仍已校验）。
       return true;
     }
     if (target <= last_applied_) {
       return true;  // 已经 apply 过（幂等空操作）
     }
-    // M1：配置条目（保留前缀）永远不会交给业务状态机（SQL/log/kv 一律跳过）。
+    // 配置条目（保留前缀）永远不会交给业务状态机（SQL/log/kv 一律跳过）。
     CollectApplyEntriesLocked(last_applied_ + 1, target, &entries);
     if (entries.empty()) {
       // 只含配置条目的 apply：仍在同一临界区内推进 last_applied_ 与 applied 配置；
@@ -115,8 +115,8 @@ auto RaftNode::ApplyCommitted() -> bool {
       // 生产路径：一次 ApplyBatch（Host 锁只取一次）。
       deps_.state_machine_host->ApplyBatch(entries);
     } else {
-      // 测试模式（doc34 §6 A-1）：逐条 apply 暴露崩溃点指令边界；仅探针非空时走本分支，
-      // 生产装配方永不设置该钩子（C1 静态门禁检查）。
+      // 测试模式（A-1）：逐条 apply 暴露崩溃点指令边界；仅探针非空时走本分支，
+      // 生产装配方永不设置该钩子（静态门禁检查）。
       int applied_in_batch = 0;
       for (const auto &entry : entries) {
         deps_.state_machine_host->Apply(entry);
@@ -137,7 +137,7 @@ auto RaftNode::ApplyCommitted() -> bool {
         {{"target", std::to_string(target)}, {"last_applied", std::to_string(last_applied_)}, {"error", "unknown"}});
     return false;
   }
-  // 方向一 C5（doc34 §6 A-2）：ApplyBatch 成功、last_applied_ 尚未写回。
+  // A-2：ApplyBatch 成功、last_applied_ 尚未写回。
   // 锁外调用（当前持 apply_mutex_，不持 latch_）；默认 nullptr 生产零行为变化。
   InvokeTestHook(deps_.test_hooks.after_apply_before_last_applied, target);
   std::scoped_lock lock(latch_);

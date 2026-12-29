@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/membership.cpp
 //
-// M1 membership configuration codec + validation. Pure functions (no IO, no lock).
+// Membership configuration codec + validation. Pure functions (no IO, no lock).
 //===----------------------------------------------------------------------===//
 
 #include "replication/membership.h"
@@ -377,7 +377,7 @@ auto ValidateMembershipConfig(const MembershipConfig &config, std::string *error
       return SetError(error, "next_voters and next_learners must be disjoint");
     }
   }
-  // M2/M3 joint invariants:
+  // Joint invariants:
   //   - a voter is never demoted to learner (old voter in next_learners);
   //   - old voters may leave the new core (remove/replace); old learners may be
   //     promoted, stay learners or be removed;
@@ -654,7 +654,7 @@ auto MakeNewConfigFromJoint(const MembershipConfig &joint, int index, int term, 
 
 auto EncodeMembershipConfig(const MembershipConfig &config) -> std::string {
   const auto normalized = NormalizeMembershipConfig(config);
-  // Simple configs keep the M1 version-1 layout byte-for-byte; joint configs use
+  // Simple configs keep the version-1 layout byte-for-byte; joint configs use
   // version 2 which appends the new-core learner list after next_voters.
   const bool version2 = normalized.joint || !normalized.next_learners.empty();
   const std::uint16_t version = version2 ? kMembershipConfigVersionJoint : kMembershipConfigVersionSimple;

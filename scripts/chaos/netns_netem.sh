@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# netns_netem.sh — kernel-level network fault backend for the week-3 chaos lab.
+# netns_netem.sh — kernel-level network fault backend for the chaos lab.
 #
 # Creates three network namespaces (one per Raft node) connected through a Linux
 # bridge with veth pairs, and injects faults with the kernel `tc` netem qdisc:

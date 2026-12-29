@@ -26,8 +26,8 @@
 #include "replication/hard_state.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_file.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 namespace bustub::replication {
@@ -69,7 +69,7 @@ struct Node {
   std::unique_ptr<WalFile> wal;
   std::unique_ptr<HardState> hard_state;
   std::unique_ptr<TcpTransport> transport;
-  /** 拥有 App→Server；声明在借用依赖之后 → 先于它们析构（借用契约 R-TH-07）。 */
+  /** 拥有 App→Server；声明在借用依赖之后 → 先于它们析构（借用约定）。 */
   std::unique_ptr<ReplicaTestEnv> env;
   /** 非拥有便利指针 = env->Server()。 */
   ReplicaServer *server{nullptr};
@@ -99,8 +99,7 @@ TEST(SymmetricRaftTest, ThreeNodesElectReplicateAndFailover) {
     ASSERT_TRUE(node->hard_state->Load(&error)) << error;
     node->transport = std::make_unique<TcpTransport>(ports);
 
-    // P4b：ReplicaTestEnv 装配；WithRecovery(true) 在 Build 内做 RecoverFromWal + LoadHardState
-    // （旧写法是手工 SetWalFile/SetHardState → RecoverFromWal → LoadHardState 序列）。
+    // ReplicaTestEnv 装配；WithRecovery(true) 在 Build 内做 RecoverFromWal + LoadHardState。
     node->env = std::make_unique<ReplicaTestEnv>(i, ports[i]);
     node->env->Config().peers = ports;
     node->env->WithStorageEngine(node->wal.get())
@@ -210,7 +209,7 @@ TEST(SymmetricRaftTest, ThreeNodesElectReplicateAndFailover) {
   Node &restarting = *nodes[old_leader];
   restarting.server = nullptr;
   restarting.env.reset();
-  // P4b：用同一份 WAL/hard state/transport 重新装配（Build 内恢复）。
+  // 用同一份 WAL/hard state/transport 重新装配（Build 内恢复）。
   restarting.env = std::make_unique<ReplicaTestEnv>(old_leader, ports[old_leader]);
   restarting.env->Config().peers = ports;
   restarting.env->WithStorageEngine(restarting.wal.get())

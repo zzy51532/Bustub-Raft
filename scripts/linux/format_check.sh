@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# C12 / P1-4（docs/整合/40 §P1-4.2）：复制/副本层 clang-format 门禁。
+# 复制/副本层 clang-format 门禁。
 #
-# P1-4 之前的问题：本机没有 clang-format，脚本直接 `exit 0` skip，format 阶段形同虚设。
+# 早期问题：本机没有 clang-format，脚本直接 `exit 0` skip，format 阶段形同虚设。
 # 现在：
 #   1) **真实执行**：clang-format 缺失 = 退出码 2（CI 记 FAILED），不再 skip；
 #      安装固定版本：bash scripts/linux/install_clang_format.sh（ci.sh 会自动调用）。
-#   2) **版本固定**：只接受 19.1.5（仓库 D7 格式化用的同版本，跨版本输出不同会误报）。
+#   2) **版本固定**：只接受 19.1.5（仓库统一格式化版本，跨版本输出不同会误报）。
 #      确需放宽时设 FORMAT_CHECK_ALLOW_VERSION_MISMATCH=1（会打印 WARN）。
 #   3) **避免大规模重排**：默认 ratchet 模式，范围只覆盖本项目维护的复制/副本层：
 #        - scripts/linux/format_baseline.txt 里 clean 文件：每次 CI 都检查（防回退）；

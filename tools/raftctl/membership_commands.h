@@ -6,7 +6,7 @@
 //
 // Identification: tools/raftctl/membership_commands.h
 //
-// M1/M2/M3 `raftctl` membership commands: --membership status, --add-learner,
+// `raftctl` membership commands: --membership status, --add-learner,
 // --promote, --remove and --replace. Kept in their own translation unit so the
 // main CLI file stays compact; shared only by tools/raftctl.
 //===----------------------------------------------------------------------===//

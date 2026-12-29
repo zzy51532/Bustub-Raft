@@ -6,7 +6,7 @@
 // 目录：`<p>/snapshots/snap-<index>/{MANIFEST,state.bin,ARCHIVE_META}`、`<p>/wal/wal-<start>.log + wal_timeline.jsonl
 //      + wal_archive.manifest`（`<p>` = archive_prefix）。
 // INVARIANT: 上传顺序 = 段 → timeline → manifest，**manifest 最后发布**（原子发布点）：远端 manifest 存在 =
-// 整份集合完整。 文档：docs/整合/25_Phase6实施计划.md §5.5/§5.6。
+// 整份集合完整。
 //===----------------------------------------------------------------------===//
 
 #pragma once

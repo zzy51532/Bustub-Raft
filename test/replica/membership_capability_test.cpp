@@ -4,7 +4,7 @@
 //
 // membership_capability_test.cpp
 //
-// M4 capability negotiation / gate tests:
+// Capability negotiation / gate tests:
 //   - append-only capability block round-trip + legacy (block-less) decode;
 //   - pure evaluation: legacy binary, unsupported protocol, missing feature bits,
 //     snapshot envelope version;
@@ -294,7 +294,7 @@ TEST(MembershipCapabilityTest, EvaluationRejectsLegacyVersionBitsAndSnapshot) {
   EXPECT_NE(error.find("snapshot_envelope_version"), std::string::npos) << error;
 
   // Per-operation required feature masks (fail-closed: anything that can create a
-  // joint config or retire a node requires the full M4 feature set).
+  // joint config or retire a node requires the full feature set).
   const std::uint32_t add_mask = RequiredCapabilitiesForOp(kMembershipOpAddLearner);
   EXPECT_NE(add_mask & kMembershipCapConfig, 0U);
   EXPECT_NE(add_mask & kMembershipCapSnapshotConfig, 0U);

@@ -6,10 +6,10 @@
 //
 // Identification: tools/bustub-replica/options.h
 //
-// Phase 5 S5：把 `main.cpp` 的命令行解析 / 默认路径推导迁出（doc22 §7）。
-// 15 个既有 flag 的语义与 `main.cpp` 逐字保持；`--check-config` 是新增只读模式。
-// Phase 7 P1：追加 `--archive-now`（一次性归档后退出，0 = 成功 / 1 = 失败）。
-// Phase 2B：追加 `--sql-ingress-port` / `--sql-ingress-workers`（可选事件驱动 SQL 入口，默认关闭）。
+// 把 `main.cpp` 的命令行解析 / 默认路径推导迁出至此。
+// 既有 flag 的语义与 `main.cpp` 逐字保持；`--check-config` 是只读模式。
+// 追加 `--archive-now`（一次性归档后退出，0 = 成功 / 1 = 失败）。
+// 追加 `--sql-ingress-port` / `--sql-ingress-workers`（可选事件驱动 SQL 入口，默认关闭）。
 //
 //===----------------------------------------------------------------------===//
 
@@ -41,19 +41,19 @@ struct Options {
   std::string auth_token;                   ///< --auth-token（transport 与 server 双端）
   std::string pid_file;                     ///< --pid-file（写当前进程 pid）
   std::string archive_dir;                  ///< --archive-dir（WAL 归档目录）
-  std::string object_store_uri;             ///< --object-store-uri（Phase 6：对象存储 URI；空 = 关闭归档）
-  std::string archive_prefix;               ///< --archive-prefix（Phase 6：远端归档命名空间前缀）
+  std::string object_store_uri;             ///< --object-store-uri（对象存储 URI；空 = 关闭归档）
+  std::string archive_prefix;               ///< --archive-prefix（远端归档命名空间前缀）
   int wait_ms{15000};                       ///< --wait-ms（等待选主的最长毫秒数）
   int metrics_port{0};                      ///< --metrics-port（0 = 关）
   int sql_ingress_port{0};                  ///< --sql-ingress-port（可选事件驱动 SQL 入口；0 = 关）
   int sql_ingress_workers{4};               ///< --sql-ingress-workers（1..64；默认 4）
   bool interactive{false};                  ///< --interactive（stdin 逐条执行）
   bool serve{false};                        ///< --serve（stdin 结束后常驻）
-  bool archive_now{false};                  ///< --archive-now（Phase 7 P1：一次性归档后退出，0/1）
+  bool archive_now{false};                  ///< --archive-now（一次性归档后退出，0/1）
   bool check_config{false};                 ///< --check-config（新增：只校验配置/目录后退出）
-  bool membership_enabled{false};           ///< M1/M4 --membership（默认关 = 静态 owned SQL runtime）
-  std::string join_endpoint;                ///< M1/M4 --join host:port（implies --membership）
-  std::string advertise_host{"127.0.0.1"};  ///< M1/M4 --advertise-host
+  bool membership_enabled{false};           ///< --membership（默认关 = 静态 owned SQL runtime）
+  std::string join_endpoint;                ///< --join host:port（implies --membership）
+  std::string advertise_host{"127.0.0.1"};  ///< --advertise-host
   bool help{false};                         ///< --help / -h（新增：打印 usage 退出 0）
   bool version{false};                      ///< --version（新增：打印版本退出 0）
 };
@@ -68,7 +68,7 @@ struct Options {
 auto ParseOptions(int argc, char **argv, Options *options, std::string *error) -> bool;
 
 /**
- * Options → ReplicaConfig（doc22 §3.5 的工具层默认值）：
+ * Options → ReplicaConfig（工具层默认值）：
  *   - `state_machine = "sql"`（库层默认仍是 "log"，replicationd 不受影响）；
  *   - 默认路径 `artifacts/sql-replica/node<id>/{bustub.db,raft,snap,hard_state.bin}`；
  *   - 创建父目录（旧 main 的 `create_directories` 副作用，失败交给 ValidateConfig 报错）。

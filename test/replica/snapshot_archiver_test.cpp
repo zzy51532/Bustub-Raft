@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/snapshot_archiver_test.cpp
 //
-// Phase 6 S2：快照归档器单元测试（真实 SnapshotStore ⇄ 真实 LocalObjectStore）。
+// 快照归档器单元测试（真实 SnapshotStore ⇄ 真实 LocalObjectStore）。
 //
 // 覆盖：
 //   - 真实 SnapshotStore 生成 2 代 → ArchiveGeneration → ListArchived → FetchGeneration
@@ -78,7 +78,7 @@ auto TempDir(const std::string &name) -> std::string {
  * 夹具构造用 Save 包装（Windows-only 有限重试）。
  *
  * snapshot_archiver_test 的夹具要先真实写两代 SnapshotStore；Windows 上 SnapshotStore::Save
- * 的目录发布 rename 会与 AV/索引器瞬时冲突（P6-R09），而 snapshot_store.cpp 属冻结的
+ * 的目录发布 rename 会与 AV/索引器瞬时冲突，而 snapshot_store.cpp 属冻结的
  * disk 格式文件（只有 3×10ms 重试，不能改）。这里只在测试侧补一层 10–50ms 退避的有限重试：
  * Save 失败不会发布半代（发布是原子 rename），重试幂等；Linux 保持单次调用、不改被测量语义。
  */
@@ -566,7 +566,7 @@ TEST(SnapshotArchiverTest, UnsupportedObjectStoreIsClassified) {
 }
 
 //===----------------------------------------------------------------------===//
-// P4c：真实错误路径（缺依赖 / 本地与远端元数据损坏 / 列举过滤 / 下载失败）
+// 真实错误路径（缺依赖 / 本地与远端元数据损坏 / 列举过滤 / 下载失败）
 //===----------------------------------------------------------------------===//
 
 namespace {

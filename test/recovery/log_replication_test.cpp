@@ -34,9 +34,9 @@
 #include "storage/table/tuple.h"
 #include "type/value_factory.h"
 
-// P4b：本文件回归的是 legacy 的进程内 Raft harness `ReplicatedWal`（已标 [[deprecated]]：
+// 本文件回归的是 legacy 的进程内 Raft harness `ReplicatedWal`（已标 [[deprecated]]：
 // 仅测试保留，生产 target 不链接）。它把 BusTub LogManager 的 WAL 记录接到进程内 Raft，
-// 语义无法机械迁移到 ReplicaServer 的 socket 语义，因此测试保留，并在本 TU 内局部关闭
+// 语义不适用于 ReplicaServer 的 socket 语义，因此测试保留，并在本 TU 内局部关闭
 // deprecation 警告。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push

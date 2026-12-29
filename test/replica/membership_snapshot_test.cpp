@@ -4,7 +4,7 @@
 //
 // membership_snapshot_test.cpp
 //
-// M1 snapshot tests: config-carrying snapshot envelope, chunked install with
+// Snapshot tests: config-carrying snapshot envelope, chunked install with
 // retransmit/resume, CONFIG semantic install, rejection of raw streams in
 // membership mode, legacy static snapshot path unchanged, CONFIG recovery.
 //===----------------------------------------------------------------------===//

@@ -27,8 +27,8 @@
 #include "replication/state_machine.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_log.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 namespace bustub::replication {
@@ -95,7 +95,7 @@ TEST(FaultInjectionTest, AppendFailureIsNotAcknowledgedAndNotPersisted) {
     plan.fail_append_at = 2;  // 第 1 次成功落盘，第 2 次注入失败
     FaultyWalStorage faulty{&wal, plan};
 
-    // P4b：ReplicaTestEnv 装配；默认 WithRecovery(true) 在 Build 内 RecoverFromWal。
+    // ReplicaTestEnv 装配；默认 WithRecovery(true) 在 Build 内 RecoverFromWal。
     ReplicaTestEnv env{0, port};
     env.WithStorageEngine(&faulty);
     ASSERT_TRUE(env.Build()) << env.Error();
@@ -133,7 +133,7 @@ TEST(FaultInjectionTest, RecoverFailureRefusesToStart) {
   FaultyWalStorage faulty{&wal, plan};
   const int port = PickFreePort(20111);
   ASSERT_GT(port, 0);
-  // P4b：恢复失败 = Build 失败（Build 内 RecoverFromWal 失败会让 Builder 返回 nullptr）。
+  // 恢复失败 = Build 失败（Build 内 RecoverFromWal 失败会让 Builder 返回 nullptr）。
   ReplicaTestEnv env{0, port};
   env.WithStorageEngine(&faulty);
   EXPECT_FALSE(env.Build()) << "恢复失败必须拒绝启动";
@@ -250,7 +250,7 @@ TEST(FaultInjectionTest, InstallChunkWalResetFailureIsReportedAndSurvivesRestart
     std::string error;
     ASSERT_TRUE(wal.Open(&error)) << error;
     FaultPlan plan;
-    plan.fail_reset_at = 1;  // install_base 的 ResetAtBase 第一次就失败（R-SNAP-03）
+    plan.fail_reset_at = 1;  // install_base 的 ResetAtBase 第一次就失败
     FaultyWalStorage faulty{&wal, plan};
 
     SnapshotStore store{snap_dir};
@@ -297,7 +297,7 @@ TEST(FaultInjectionTest, InstallChunkWalResetFailureIsReportedAndSurvivesRestart
   KvStateMachine kv;
   const int port2 = PickFreePort(20151);
   ASSERT_GT(port2, 0);
-  // P4b：恢复成功 = Build 成功（Build 内 RecoverFromWal）。
+  // 恢复成功 = Build 成功（Build 内 RecoverFromWal）。
   ReplicaTestEnv env{0, port2};
   env.WithStorageEngine(&reopened).WithStateMachine(&kv).WithSnapshotStore(&store);
   EXPECT_TRUE(env.Build()) << env.Error();

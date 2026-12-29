@@ -13,7 +13,7 @@ namespace bustub::replication {
 /**
  * Raft 的纯状态集合（role / currentTerm / votedFor / leaderId）。
  *
- * 本类已是 ReplicaServer 这四个状态的唯一真相：S1 单一真相化后，ReplicaServer
+ * 本类已是 ReplicaServer 这四个状态的唯一真相：ReplicaServer
  * 不再保留 role_/current_term_/voted_for_/leader_id_ 字段副本，读写都走这里的
  * 访问器/Setter（读路径用 getter，写路径用 Setter 或 StepDown）。
  *

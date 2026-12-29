@@ -6,10 +6,9 @@
 //
 // Identification: test/recovery/recovery_e2e_test.cpp
 //
-// 方向一 P0-5（docs/整合/37 §2 P0-5）：崩溃 → 重启 → 查询 → 快照 → PITR 的
-// 恢复端到端测试。补齐 doc33 §C6 原计划交付但一直未交付的 `recovery_e2e_test`。
+// 崩溃 → 重启 → 查询 → 快照 → PITR 的恢复端到端测试。
 //
-// 覆盖（验收口径：至少 WAL 恢复 / 快照恢复 / term 不回退）：
+// 覆盖（至少 WAL 恢复 / 快照恢复 / term 不回退）：
 //   1. WalRecoveryAfterRestartKeepsAckedPrefixAndServesQueries
 //      已 ACK 的 KV 写入 → 停机 → 同一目录重启（真实 WalLog 恢复）→ 断言
 //      LastApplied/CommitIndex/状态机内容 → App Start 后 `Query` 读回（read-your-writes）；
@@ -213,7 +212,7 @@ auto FindPitrBinary() -> std::string {
  * ReplicaBuilder 生产装配（WithRecovery=true → Build 内执行 RecoverFromWal/LoadHardState）。
  *
  * 生命周期顺序（成员声明 = 析构逆序）：App（最后声明，最先析构 → 停 server/WAL writer）
- * 先于 borrowed 的 WAL/快照/hard state/状态机析构（C15-6 / R-TH-07 借用约定）。
+ * 先于 borrowed 的 WAL/快照/hard state/状态机析构（借用约定）。
  * `Build()` 只做恢复 + 装配；`Start()` 才 bind 端口/启动 Raft。
  */
 class KvNode {
@@ -323,7 +322,7 @@ class KvNode {
 
   /**
    * 从 `first` 开始连续提出 `count` 条 KV 写（payload = `<prefix><i>=v<i>`，i 从 start 起）。
-   * 每条都等 `Propose` 成功（= 已 fsync + commit + apply，符合 R1 契约），失败重试到超时。
+   * 每条都等 `Propose` 成功（= 已 fsync + commit + apply），失败重试到超时。
    */
   auto ProposeRange(const std::string &prefix, int start, int count, int timeout_ms, std::string *error) -> bool {
     for (int i = start; i < start + count; i++) {
@@ -774,7 +773,7 @@ TEST(RecoveryE2ETest, PitrRestoreToTargetIndexThenQueryAndTerm) {
   }
   ASSERT_GT(first_write_index, 0);
 
-  // 归档集合：快照世代 + 快照之后的 WAL 段 + timeline（P0-2 的三件套）。
+  // 归档集合：快照世代 + 快照之后的 WAL 段 + timeline（归档三件套）。
   std::string error;
   ASSERT_TRUE(CopyWalSegments(wal_dir, final_archive_dir, &error)) << error;
   ASSERT_TRUE(fs::exists(timeline_path)) << "WalWriter 必须写出 timeline sidecar: " << timeline_path;

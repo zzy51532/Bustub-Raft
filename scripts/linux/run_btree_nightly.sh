@@ -2,7 +2,7 @@
 #
 # Minimal B+ tree verification runner (WSL/Linux).
 #
-# Runs the five legacy B+ tree tests, the six W3 concurrent/soak tests, and the
+# Runs the five legacy B+ tree tests, the six concurrent/soak tests, and the
 # opt-in OLC point-read prototype tests for each seed.  It does not modify
 # ci.sh or its existing replication TARGETS.
 #

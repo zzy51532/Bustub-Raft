@@ -6,8 +6,8 @@
 //
 // Identification: tools/bustub-replica/options.cpp
 //
-// Phase 5 S5：`main.cpp` 的 CLI 解析 / 默认路径 / `--check-config` 下沉（doc22 §7）。
-// 既有 15 个 flag 的解析语义与旧 `main.cpp` 逐字一致（同名 flag 第一次出现生效、
+// `main.cpp` 的 CLI 解析 / 默认路径 / `--check-config` 在此实现。
+// 既有 flag 的解析语义与旧 `main.cpp` 逐字一致（同名 flag 第一次出现生效、
 // 未知参数忽略、缺失值回落默认值）。
 //
 //===----------------------------------------------------------------------===//
@@ -115,7 +115,7 @@ auto ParseOptions(int argc, char **argv, Options *options, std::string *error) -
   options->port = GetIntArg(argc, argv, "--port", 0);
   options->wait_ms = GetIntArg(argc, argv, "--wait-ms", 15000);
   options->metrics_port = GetIntArg(argc, argv, "--metrics-port", 0);
-  // Phase 2B：可选事件驱动 SQL 入口（0 = 关闭；主端口路径逐字不变）。
+  // 可选事件驱动 SQL 入口（0 = 关闭；主端口路径逐字不变）。
   options->sql_ingress_port = GetIntArg(argc, argv, "--sql-ingress-port", 0);
   options->sql_ingress_workers = GetIntArg(argc, argv, "--sql-ingress-workers", 4);
   GetArg(argc, argv, "--peers", &peers);
@@ -127,7 +127,7 @@ auto ParseOptions(int argc, char **argv, Options *options, std::string *error) -
   GetArg(argc, argv, "--auth-token", &options->auth_token);
   GetArg(argc, argv, "--pid-file", &options->pid_file);
   GetArg(argc, argv, "--archive-dir", &options->archive_dir);
-  // Phase 6 S5：对象存储归档（可选；空 = 关闭）。旧 15 个 flag 的解析顺序/语义不变。
+  // 对象存储归档（可选；空 = 关闭）。既有 flag 的解析顺序/语义不变。
   GetArg(argc, argv, "--object-store-uri", &options->object_store_uri);
   GetArg(argc, argv, "--archive-prefix", &options->archive_prefix);
   GetArg(argc, argv, "--join", &options->join_endpoint);
@@ -137,7 +137,7 @@ auto ParseOptions(int argc, char **argv, Options *options, std::string *error) -
   options->interactive = HasFlag(argc, argv, "--interactive");
   options->serve = HasFlag(argc, argv, "--serve");
   options->check_config = HasFlag(argc, argv, "--check-config");
-  // Phase 7 P1：一次性归档触发（整串精确匹配，与既有布尔 flag 一致）。
+  // 一次性归档触发（整串精确匹配，与既有布尔 flag 一致）。
   options->archive_now = HasFlag(argc, argv, "--archive-now");
   options->help = HasFlag(argc, argv, "--help") || HasFlag(argc, argv, "-h");
   options->version = HasFlag(argc, argv, "--version");
@@ -178,7 +178,7 @@ auto ParseOptions(int argc, char **argv, Options *options, std::string *error) -
       options->ports[static_cast<std::size_t>(options->id)] == 0) {
     options->ports[static_cast<std::size_t>(options->id)] = options->port;
   }
-  // Phase 2B：可选 SQL 入口参数（显式传入时）必须落在合法范围，且不能与主端口冲突。
+  // 可选 SQL 入口参数（显式传入时）必须落在合法范围，且不能与主端口冲突。
   if (options->sql_ingress_port < 0 || options->sql_ingress_port > 65535) {
     if (error != nullptr) {
       *error = "--sql-ingress-port must be in 0..65535";
@@ -214,7 +214,7 @@ auto MakeReplicaConfig(const Options &options) -> replication::ReplicaConfig {
   config.sql_ingress_workers = options.sql_ingress_workers;
   config.auth_token = options.auth_token;
   config.archive_dir = options.archive_dir;
-  // Phase 6 S5：可选对象存储归档（ValidateConfig 只校验格式；空 URI = 关闭）。
+  // 可选对象存储归档（ValidateConfig 只校验格式；空 URI = 关闭）。
   config.object_store_uri = options.object_store_uri;
   config.archive_prefix = options.archive_prefix;
   config.membership_enabled = options.membership_enabled;

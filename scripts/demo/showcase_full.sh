@@ -2,7 +2,7 @@
 # =============================================================================
 # scripts/demo/showcase_full.sh — 全功能模拟（一条命令跑三套）
 #
-#   第一套：showcase_system.sh（5 幕，静态 SQL 基线 P0–P4，默认关闭动态成员）
+#   第一套：showcase_system.sh（5 幕，静态 SQL 基线，默认关闭动态成员）
 #     启动 / SQL 写 / kill follower+leader / 快照+file://归档+PITR / 指标+FENCE
 #   第二套：sql_raft_checks.sh（3 幕，SQL 事务/Raft 专项）
 #     事务 BEGIN/COMMIT/ABORT / read-your-writes / follower read /

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# demo.sh — week-3 chaos quick demo / calibration.
+# demo.sh — chaos quick demo / calibration.
 #
 # 1. Negative calibration: feed lincheck known-bad / known-uncertain histories
 #    so the checker's exit codes and messages can be inspected directly:

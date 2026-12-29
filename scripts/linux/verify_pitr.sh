@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# P0-6（docs/整合/37 §2 P0-6）真实 3 节点 SQL 集群 → 快照 → `file://` 对象存储归档
+# 真实 3 节点 SQL 集群 → 快照 → `file://` 对象存储归档
 # → 备份恢复 → PITR（`--target-index` / `--target-time`）→ 重启 Query 的端到端复验。
 #
 # 覆盖：
@@ -15,7 +15,7 @@
 #      三种恢复；每种都启动 `bustub-replica`（SQL 状态机）→ `/readyz` → SQL Query；
 #   6) 校验行数 / 精确行集合（checksum）/ WAL 精确截断 / HST1 合法 / term 不回退；
 #   7) 崩溃重启恢复节点后再 Query（term 继续不回退）；
-#   8) C4 严格 FENCE 负例：缺 HST1（term=0）与 HST1 term-1 都必须 FENCE（拒绝启动）。
+#   8) 严格 FENCE 负例：缺 HST1（term=0）与 HST1 term-1 都必须 FENCE（拒绝启动）。
 #
 # 边界（如实登记，不弱化 FENCE）：
 #   * 小集群 WAL 远未达到 64 MiB 段轮转阈值，而 `wal_archive` 口径是"活动段永不归档"，
@@ -28,7 +28,7 @@
 #
 # 用法（WSL Linux，仓库根目录；build-linux 已构建）：
 #   bash scripts/linux/verify_pitr.sh
-#   bash scripts/linux/verify_pitr.sh --work-dir artifacts/p0_6/verify_pitr --keep
+#   bash scripts/linux/verify_pitr.sh --work-dir artifacts/verify_pitr --keep
 #
 # 环境变量：BUILD_DIR（默认 <root>/build-linux）、WORK_DIR、BASE_PORT（默认 35200）。
 # 退出码：0 = 全 PASS；1 = 有 FAIL。
@@ -560,8 +560,8 @@ start_restored_node() { # <dir> <rag_port> <metrics_port> <tag> -> pid
 run_restored_query() { # <dir> <tag> <expected_count> <expected_sum> <expected_rows>
   local dir="$1" tag="$2" exp_count="$3" exp_sum="$4" exp_rows="$5"
   local port mport pid
-  # P0-6 留档：启动节点前把"恢复时刻的 HST1"复制一份（节点起来后会按选举 term+1
-  # 覆写 hard_state.bin，留档用于逐字节审计，见 artifacts/p0_6/check_c4_hst1.sh）。
+  # 留档：启动节点前把"恢复时刻的 HST1"复制一份（节点起来后会按选举 term+1
+  # 覆写 hard_state.bin，留档用于逐字节审计）。
   if [[ -f "$dir/hard_state.bin" && ! -f "$dir/hard_state.restore.bin" ]]; then
     cp -p "$dir/hard_state.bin" "$dir/hard_state.restore.bin"
   fi
@@ -741,7 +741,7 @@ RESOLVED_TARGET="$(meta_field "$RESTORE_TIME/PITR_INFO" target_index)"
 check_restore_hst "$RESTORE_TIME" time
 run_restored_query "$RESTORE_TIME" restore_time "$EXPECT_COUNT_IDX" "$EXPECT_SUM_IDX" "$EXPECT_ROWS_IDX"
 
-# ── 7. C4 严格 FENCE 负例（不弱化：缺 HST1 / term 回退都必须拒绝启动）────────
+# ── 7. 严格 FENCE 负例（不弱化：缺 HST1 / term 回退都必须拒绝启动）────────
 fence_case() { # <tag> <src_dir> <term_or_empty>
   local tag="$1" src="$2" term_value="${3:-}"
   local dir="$WORK/fence_$tag"

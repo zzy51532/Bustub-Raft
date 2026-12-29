@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/snapshot_store_config.cpp
 //
-// M1: config-carrying snapshot generations (MANIFEST version=3 + CONFIG file).
+// Config-carrying snapshot generations (MANIFEST version=3 + CONFIG file).
 // Legacy Save/SaveFromFile/SaveFromFile remain in snapshot_store.cpp and keep
 // writing MANIFEST version=2 bytes unchanged.
 //===----------------------------------------------------------------------===//

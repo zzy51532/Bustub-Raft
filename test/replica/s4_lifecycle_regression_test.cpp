@@ -6,23 +6,23 @@
 //
 // Identification: test/replica/s4_lifecycle_regression_test.cpp
 //
-// S4-B0-1（T05T）：把 doc19 §11.1 / doc13 §5.2 要求的 T05 验收用例落成仓库内回归测试。
+// 生命周期/锁序验收用例的仓库内回归测试。
 // 只调用既有公共 API 校验生命周期/锁序语义，不改 Raft 行为：
-//   T-LK-01 / T-14 : HTTP /metrics 持续 scrape 与 SetMetrics 并发（B1 ABBA 回归，deadline 判挂起）
-//   T-11           : blackhole peer + inflight Propose 时 Shutdown() ≤ 2s
-//   T-12           : 二次 Start 返回 false、Stop/Shutdown 幂等、Shutdown 后 RPC 秒失败
-//   T-LK-06        : 并发 Stop()/StartRaft() 不 terminate；worker 线程内 Shutdown() 被拒绝
-//   C3（A-25）     : 运行期 setter 只打 warning、不改行为（C15-8 配置冻结）
+//   HTTP /metrics 持续 scrape 与 SetMetrics 并发（ABBA 回归，deadline 判挂起）
+//   blackhole peer + inflight Propose 时 Shutdown() ≤ 2s
+//   二次 Start 返回 false、Stop/Shutdown 幂等、Shutdown 后 RPC 秒失败
+//   并发 Stop()/StartRaft() 不 terminate；worker 线程内 Shutdown() 被拒绝
+//   运行期 setter 只打 warning、不改行为（配置冻结）
 //
 // 凡"缺陷时表现为挂起"的用例都带 watchdog：到 deadline 未完成直接打印现场并 abort，
 // 让 ctest / `timeout 60` 判红，而不是把 CI 卡死。
-// T-LK-06 子用例③（运行期 setter × 并发 RPC 的 TSan 级配置冻结）按 doc15 §8.5 仍归
-// S4b/T08，本文件不启用（当前预期红，不能作为门禁）。
+// 运行期 setter × 并发 RPC 的 TSan 级配置冻结子用例不在本文件启用
+// （当前预期红，不能作为门禁）。
 //
-// 平台差异（S7 补）：Shutdown()/Stop() 要 join 阻塞在 recv() 上的 worker 线程，而连接 socket 的
+// 平台差异：Shutdown()/Stop() 要 join 阻塞在 recv() 上的 worker 线程，而连接 socket 的
 // 收发超时是 tcp_transport.cpp 的 kSocketTimeoutMs=3000ms。Linux 上 shutdown(SHUT_RDWR)/close 会
-// 立即唤醒阻塞 recv；Windows 上同样路径要等满 3s 超时（S7 实测首次 Shutdown 3003–3007ms）。
-// 因此 T12 / T-LK-06 的停机墙钟阈值按平台给：Linux <2s（不放宽；T-LK-06 由原 3s 收紧），
+// 立即唤醒阻塞 recv；Windows 上同样路径要等满 3s 超时（实测首次 Shutdown 3003–3007ms）。
+// 因此停机墙钟阈值按平台给：Linux <2s（不放宽，由原 3s 收紧），
 // Windows <5s（3s 超时 + 2s 余量），见 kShutdownBudgetMs。
 //
 //===----------------------------------------------------------------------===//
@@ -45,7 +45,7 @@
 #include "replication/metrics.h"
 #include "replication/state_machine.h"
 #include "replication/tcp_transport.h"
-// P4a：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
 // 不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
@@ -80,13 +80,13 @@ auto WaitUntil(const std::function<bool()> &predicate, int timeout_ms) -> bool {
 }
 
 /**
- * 停机墙钟预算（S7 Windows 4 例修复之一）。
+ * 停机墙钟预算（Windows 平台适配）。
  *
  * 根因：tcp_transport.cpp 对连接 socket 设了 SO_RCVTIMEO/SO_SNDTIMEO = kSocketTimeoutMs = 3000ms。
  * Linux 上 Shutdown()/Stop() 里的 shutdown(SHUT_RDWR) 会立即唤醒阻塞在 recv() 的 worker，
- * 停机部分实测远小于 1s；Windows 上同一路径要等满 3s 收发超时才会返回（S7 实测首次 Shutdown
+ * 停机部分实测远小于 1s；Windows 上同一路径要等满 3s 收发超时才会返回（实测首次 Shutdown
  * 3003–3007ms），属平台行为差异、不是生产回归。故 Windows 预算 = 3s 超时 + 2s 余量，
- * Linux 保持严格预算（T-LK-06 由原 3s 收紧到 2s，Linux 断言不放宽）。
+ * Linux 保持严格预算（由原 3s 收紧到 2s，Linux 断言不放宽）。
  */
 #if defined(_WIN32)
 constexpr long kShutdownBudgetMs = 5000;
@@ -142,7 +142,7 @@ class HangWatchdog {
 };
 
 /**
- * 捕获 Logger 输出（C3 告警 / worker 线程拒绝的断言用）。
+ * 捕获 Logger 输出（setter 告警 / worker 线程拒绝的断言用）。
  * Logger::Event 持自己的 sink_latch_ 调 sink，所以 sink 里不得再调 Logger。
  */
 class LogCapture {
@@ -236,7 +236,7 @@ auto HttpGet(int port, const std::string &path, int *status) -> std::string {
  * N 节点真实 socket 集群（POSIX-only：与仓库其它集群测试一致，Windows 调度时序不稳）。
  * 所有节点共享一个 TcpTransport，和 bustub-replica 的装配方式相同。
  *
- * P4a：每个节点用 ReplicaTestEnv（ReplicaBuilder）装配，替代旧的
+ * 每个节点用 ReplicaTestEnv（ReplicaBuilder）装配，替代旧的
  * `ReplicaServer + SetStateMachine/SetClusterPorts/SetTransport/时序 setter` 序列。
  */
 class Cluster {
@@ -309,7 +309,7 @@ class Cluster {
   int nodes_{0};
   std::vector<int> ports_;
   std::unique_ptr<TcpTransport> transport_;
-  /** 声明顺序 = 析构逆序：状态机 / transport 都必须活过 Env（借用契约 R-TH-07）。 */
+  /** 声明顺序 = 析构逆序：状态机 / transport 都必须活过 Env（借用方先析构）。 */
   std::vector<std::unique_ptr<KvStateMachine>> state_machines_;
   std::vector<std::unique_ptr<ReplicaTestEnv>> envs_;
 };
@@ -319,10 +319,10 @@ class Cluster {
 }  // namespace
 
 //===----------------------------------------------------------------------===//
-// T-LK-01 / T-14：SetMetrics 与 /metrics 并发注册（B1 ABBA 回归）
+// SetMetrics 与 /metrics 并发注册（ABBA 回归）
 //===----------------------------------------------------------------------===//
 
-// P4a：本用例**不迁移**到 ReplicaBuilder——断言对象就是"运行期 SetMetrics 与 /metrics
+// 本用例**不迁移**到 ReplicaBuilder——断言对象就是"运行期 SetMetrics 与 /metrics
 // Render 并发"的 ABBA 回归；Builder 只在 Build（Start 之前）注册一次指标，迁移会改变被
 // 测时序。因此保留 setter 兼容路径，并只在用例范围内关闭 deprecation 警告（本文件其余
 // 用例已迁移到 ReplicaTestEnv）。
@@ -354,7 +354,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk01SetMetricsWhileHttpScrapeNoDeadlock) {
   ASSERT_TRUE(WaitUntil([&server] { return server.GetRole() == Role::LEADER; }, 5000)) << "单节点没选出 leader";
 
   // 生产顺序（tools/bustub-replica/main.cpp）：HTTP 先 Start 对外服务，随后才 SetMetrics。
-  // 这正是 LK15-01 的 ABBA 窗口：Render 持 registry 锁回调 gauge（registry → latch_），
+  // 这正是 ABBA 窗口：Render 持 registry 锁回调 gauge（registry → latch_），
   // SetMetrics 旧实现持 latch_ 调 Register*（latch_ → registry）→ 互等挂起。
   HttpServer http{metrics_port};
   http.Route("/metrics", [&registry]() { return HttpResponse{200, registry.Render()}; });
@@ -388,7 +388,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk01SetMetricsWhileHttpScrapeNoDeadlock) {
   EXPECT_NE(rendered.find("raft_term{node=\"0\"}"), std::string::npos) << rendered;
   EXPECT_NE(rendered.find("tcp_connections{node=\"0\"}"), std::string::npos) << rendered;
 
-  http.Stop();  // C15-9：HTTP 必须先于 server Shutdown 停
+  http.Stop();  // HTTP 必须先于 server Shutdown 停
   server.Shutdown();
 #endif
 }
@@ -397,7 +397,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk01SetMetricsWhileHttpScrapeNoDeadlock) {
 #pragma GCC diagnostic pop
 #endif
 
-// P4a：同 T-LK-01，本用例也不迁移——断言对象是"重复 SetMetrics × 并发 Render 不死锁"，
+// 同 SetMetrics 并发用例，本用例也不迁移——断言对象是"重复 SetMetrics × 并发 Render 不死锁"，
 // 依赖运行期再次调用 SetMetrics 的兼容语义。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
@@ -417,7 +417,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk14RepeatedSetMetricsWhileRenderNoDeadlock)
   server.SetTransport(&transport);
   ASSERT_TRUE(server.Start());
 
-  // T-14：一个线程循环 Render，主线程重复 SetMetrics；两线程都必须在 5s 内返回。
+  // 一个线程循环 Render，主线程重复 SetMetrics；两线程都必须在 5s 内返回。
   HangWatchdog watchdog(std::chrono::seconds(20), "T-14: SetMetrics 与 registry.Render 互等");
   std::atomic<bool> renderer_done{false};
   std::thread renderer([&]() {
@@ -445,7 +445,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk14RepeatedSetMetricsWhileRenderNoDeadlock)
 #endif
 
 //===----------------------------------------------------------------------===//
-// T-11：blackhole peer + inflight Propose 时 Shutdown ≤ 2s
+// blackhole peer + inflight Propose 时 Shutdown ≤ 2s
 //===----------------------------------------------------------------------===//
 
 TEST(S4B01LifecycleRegressionTest, T11ShutdownWithInflightProposeUnder2s) {
@@ -509,7 +509,7 @@ TEST(S4B01LifecycleRegressionTest, T11ShutdownWithInflightProposeUnder2s) {
 }
 
 //===----------------------------------------------------------------------===//
-// T-12：生命周期幂等/不可重入 + Shutdown 后不可重启
+// 生命周期幂等/不可重入 + Shutdown 后不可重启
 //===----------------------------------------------------------------------===//
 
 TEST(S4B01LifecycleRegressionTest, T12LifecycleIdempotentAndRestartRejected) {
@@ -518,7 +518,7 @@ TEST(S4B01LifecycleRegressionTest, T12LifecycleIdempotentAndRestartRejected) {
 
   TcpTransport transport{std::vector<int>{port}};
   KvStateMachine state_machine;
-  // P4a：原来逐 Set* 装配；现在用 ReplicaBuilder（固定 B7 序列）在 Build 时完成同样的装配。
+  // 原来逐 Set* 装配；现在用 ReplicaBuilder（固定 setter 序列）在 Build 时完成同样的装配。
   ReplicaTestEnv env{0, port};
   env.Config().peers = std::vector<int>{port};
   env.Config().state_machine = "kv";
@@ -529,7 +529,7 @@ TEST(S4B01LifecycleRegressionTest, T12LifecycleIdempotentAndRestartRejected) {
   auto &server = env.Server();
 
   ASSERT_TRUE(server.Start());
-  // 二次 Start：旧实现会对 joinable 的 std::thread 赋值 = std::terminate；B6 后必须明确返回 false。
+  // 二次 Start：旧实现会对 joinable 的 std::thread 赋值 = std::terminate；现在必须明确返回 false。
   EXPECT_FALSE(server.Start()) << "二次 Start 必须返回 false";
   server.StartRaft();
   ASSERT_TRUE(WaitUntil([&server] { return server.GetRole() == Role::LEADER; }, 5000));
@@ -566,7 +566,7 @@ TEST(S4B01LifecycleRegressionTest, T12LifecycleIdempotentAndRestartRejected) {
 }
 
 //===----------------------------------------------------------------------===//
-// T-LK-06：并发 Stop/StartRaft 不 terminate；worker 线程内 Shutdown 被拒绝
+// 并发 Stop/StartRaft 不 terminate；worker 线程内 Shutdown 被拒绝
 //===----------------------------------------------------------------------===//
 
 TEST(S4B01LifecycleRegressionTest, Tlk06ConcurrentStopAndStartRaftNoTerminate) {
@@ -574,7 +574,7 @@ TEST(S4B01LifecycleRegressionTest, Tlk06ConcurrentStopAndStartRaftNoTerminate) {
   ASSERT_GT(port, 0);
 
   TcpTransport transport{std::vector<int>{port}};
-  // P4a：装配走 ReplicaBuilder；本用例不再关心配置细节，只验证生命周期并发语义。
+  // 装配走 ReplicaBuilder；本用例不再关心配置细节，只验证生命周期并发语义。
   ReplicaTestEnv env{0, port};
   env.Config().peers = std::vector<int>{port};
   env.WithTransport(&transport);
@@ -612,13 +612,13 @@ TEST(S4B01LifecycleRegressionTest, Tlk06ShutdownFromWorkerThreadRejected) {
   ASSERT_GT(port, 0);
 
   TcpTransport transport{std::vector<int>{port}};
-  // P4a：装配走 ReplicaBuilder；SQL handler 通过 Builder::WithSqlHandler 注入，语义与
+  // 装配走 ReplicaBuilder；SQL handler 通过 Builder::WithSqlHandler 注入，语义与
   // 旧 SetSqlHandler 相同（handler 在 worker 线程执行）。
   ReplicaTestEnv env{0, port};
   env.Config().peers = std::vector<int>{port};
   env.WithTransport(&transport);
   // SQL handler 在 worker 线程里执行：它调 Shutdown() 必须被 tls_server_thread 归属检测拒绝，
-  // 否则 Shutdown → Stop → join 当前 worker = 永久挂起（C15-6 第 3 条 / LK15-12）。
+  // 否则 Shutdown → Stop → join 当前 worker = 永久挂起（worker 线程内禁止调用 Shutdown）。
   env.WithSqlHandler([&env](const SqlRequest &) -> SqlReply {
     env.Server().Shutdown();
     SqlReply reply;
@@ -651,11 +651,11 @@ TEST(S4B01LifecycleRegressionTest, Tlk06ShutdownFromWorkerThreadRejected) {
 }
 
 //===----------------------------------------------------------------------===//
-// C3（A-25）：运行期 setter 只告警、不改行为（C15-8 配置冻结）
+// 运行期 setter 只告警、不改行为（配置冻结）
 //===----------------------------------------------------------------------===//
 
-// P4a：本用例**不迁移**——断言对象就是"Start 之后调用配置 setter 只告警、不改行为"
-// （C15-8 配置冻结 / A-25）本身；Builder 的装配发生在 Start 之前，无法表达"运行期 setter"。
+// 本用例**不迁移**——断言对象就是"Start 之后调用配置 setter 只告警、不改行为"
+// （配置冻结）本身；Builder 的装配发生在 Start 之前，无法表达"运行期 setter"。
 // 保留 setter 兼容路径，并局部关闭 deprecation 警告。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
@@ -680,7 +680,7 @@ TEST(S4B01LifecycleRegressionTest, C3SetterAfterStartWarnsWithoutChangingBehavio
   EXPECT_EQ(capture.Count("setter_after_start"), std::size_t{0}) << "Start 之前的 setter 不应告警";
 
   ASSERT_TRUE(server.Start());
-  // 运行期改配置：只打 warn、不 assert、不拒绝、不丢配置（C15-8 目前只"兼容 + 告警"，S4b 才收紧）。
+  // 运行期改配置：只打 warn、不 assert、不拒绝、不丢配置（当前只"兼容 + 告警"）。
   server.SetTransport(&transport);
   server.SetStateMachine(&state_machine);
   server.SetSnapshotStore(nullptr);

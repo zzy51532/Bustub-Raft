@@ -61,7 +61,7 @@ SCOPE_PATTERNS = (
     "test/support/**/*.cpp",
     "test/support/**/*.h",
 )
-# 相对路径包含这些片段即排除（P2-4 起 legacy 迁移目录不应再被本门禁计债）。
+# 相对路径包含这些片段即排除（legacy 迁移目录不应再被本门禁计债）。
 EXCLUDED_SUBSTRINGS = ("/legacy/",)
 CODE_SUFFIXES = (".cpp", ".cc", ".cxx", ".h", ".hpp")
 

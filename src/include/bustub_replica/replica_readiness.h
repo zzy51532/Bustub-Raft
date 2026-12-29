@@ -5,7 +5,7 @@
 // WHY: Builder 的 owned-runtime 路径与 tools/replicationd 曾各自手写判定，出现 follower 未选主仍 200、FENCE 节点仍 200
 // 的漂移。 INVARIANT: FENCE（SQL 持久 FENCE 或安装快照失败 fence）优先于"未选主"；被动模式（start_raft=false）只要求
 // Start 成功。 生命周期：路由回调借用 `ReplicaApp*`；Stop 先停 HTTP 再 Shutdown/reset server，故 HTTP 在跑期间
-// App/server 都存活。 文档：docs/整合/37_未完成项优先级与执行计划.md §2（readyz 语义）。
+// App/server 都存活。
 //===----------------------------------------------------------------------===//
 
 #pragma once

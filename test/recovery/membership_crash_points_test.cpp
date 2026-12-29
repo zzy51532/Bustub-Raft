@@ -6,7 +6,7 @@
 //
 // Identification: test/recovery/membership_crash_points_test.cpp
 //
-// M5：membership 配置变更 / joint→C_new / 自移除 / CONFIG 快照安装的 6 个真崩点
+// membership 配置变更 / joint→C_new / 自移除 / CONFIG 快照安装的 6 个真崩点
 // （M-1…M-6）。每个点用 CrashHarness fork+exec 同一测试二进制、在探针处 `_exit(9)`
 // （跳过析构/close/flush，等价 kill -9），父进程用同一工作目录恢复并按恢复语义断言。
 //
@@ -118,7 +118,7 @@ void HookInstallConfigPublished(SnapshotTestStage stage) {
   }
 }
 
-// 名称沿用旧编号（M9）；此函数只安装配置变更阶段的探针：M-1…M-4、M-6。
+// 此函数只安装配置变更阶段的探针：M-1…M-4、M-6。
 // M-5 通过 SnapshotService 的 SnapshotTestStage::kInstallConfigPublished，由下方
 // SnapshotReceiver 单独接入。
 void InstallAllM9Hooks(RaftNode *node) {

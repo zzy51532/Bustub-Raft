@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/sql_ingress_replica_test.cpp
 //
-// Phase 2B：SqlIngressServer 与 ReplicaServer/ReplicaBuilder 的集成 + 配置测试。
+// SqlIngressServer 与 ReplicaServer/ReplicaBuilder 的集成 + 配置测试。
 //
 // 覆盖：
 //   - ReplicaConfig 默认值（sql_ingress_port=0 / workers=4）、LoadFromFile 解析两个新 key；

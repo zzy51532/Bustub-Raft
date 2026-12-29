@@ -6,8 +6,8 @@
 //
 // Identification: src/include/replication/membership_messages.h
 //
-// M1/M2/M3 membership admin messages (new MsgType values 25..30 appended only).
-// Existing RPC structs, wire constants and the 61 ReplicaServer APIs are untouched.
+// Membership admin messages (new MsgType values 25..30 appended only).
+// Existing RPC structs, wire constants and ReplicaServer public APIs are untouched.
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -18,7 +18,7 @@
 
 namespace bustub::replication {
 
-/** MembershipChange operations. M2: kAddLearner/kPromote; M3: kRemove/kReplace. */
+/** MembershipChange operations: kAddLearner/kPromote, kRemove/kReplace. */
 inline constexpr int kMembershipOpAddLearner = 1;
 inline constexpr int kMembershipOpPromote = 2;
 inline constexpr int kMembershipOpRemove = 3;
@@ -31,8 +31,8 @@ struct JoinRequest {
   std::string host;
   int port{0};
   /**
-   * M4 append-only capability announcement (see membership_capability.h).
-   * An M1-M3 joiner sends none of these (all zero on the wire = legacy) and is
+   * Append-only capability announcement (see membership_capability.h).
+   * A legacy joiner sends none of these (all zero on the wire = legacy) and is
    * rejected by a new leader with `membership_capability_unavailable`.
    */
   std::uint32_t protocol_version{0};
@@ -51,7 +51,7 @@ struct JoinReply {
   int revision{0};
   int config_index{0};
   std::string error;
-  /** M4 capability block (append-only; all zero = legacy reply without the block). */
+  /** Capability block (append-only; all zero = legacy reply without the block). */
   std::uint32_t protocol_version{0};
   std::uint32_t min_protocol_version{0};
   std::uint32_t max_protocol_version{0};
@@ -67,20 +67,20 @@ struct MembershipChangeRequest {
   std::string host;
   int port{0};
   /**
-   * M2: list of learners to promote as one joint change. Appended after `port`
-   * on the wire only when non-empty (old/M1 messages without it still decode).
+   * List of learners to promote as one joint change. Appended after `port`
+   * on the wire only when non-empty (legacy messages without it still decode).
    * When empty, handlers fall back to the single `node_id`.
    *
-   * M3: for kRemove this carries the ids to remove (after port on the wire);
+   * For kRemove this carries the ids to remove (after port on the wire);
    * for kReplace it carries the old voter ids (paired by index with
    * `replace_ids`). The single `node_id` is a fallback for one-element remove
    * requests, mirroring promote.
    */
   std::vector<int> node_ids;
   /**
-   * M3: replacement target ids (new learners, paired with `node_ids` old
-   * voters). Appended after the M2 node_ids block on the wire and only emitted
-   * when non-empty, so M1/M2 messages remain byte-identical and decode unchanged.
+   * Replacement target ids (new learners, paired with `node_ids` old
+   * voters). Appended after the node_ids block on the wire and only emitted
+   * when non-empty, so legacy messages remain byte-identical and decode unchanged.
    */
   std::vector<int> replace_ids;
 };
@@ -140,7 +140,7 @@ struct MembershipStatusReply {
   std::uint64_t snapshot_unavailable_total{0};
   std::string snapshot_unavailable_reason;
   /**
-   * M4 append-only capability / observability block. Decoders of M1-M3 replies
+   * Append-only capability / observability block. Decoders of legacy replies
    * end up with all-zero protocol fields (legacy peer -> gate fails closed).
    */
   std::uint32_t protocol_version{0};

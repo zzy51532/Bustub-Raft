@@ -122,7 +122,7 @@ TEST(StartupTest, ProbeRejectsAPathThatIsAFile) {
   EXPECT_FALSE(error.empty());
 }
 
-// ── Phase 5 S2：daemon 既有校验语义不回退，同时新字段也走同一入口 ──────────
+// ── daemon 既有校验语义不回退，同时新字段也走同一入口 ────────────────────────
 
 TEST(StartupTest, AcceptsPhase5NetworkFieldsAndCreatesArchiveDbDirs) {
   const auto dir = TempDir("phase5-network");
@@ -179,7 +179,7 @@ TEST(StartupTest, RejectsPhase5SqlAndValidatesPhase6ObjectStoreFields) {
     EXPECT_TRUE(std::filesystem::exists(dir + "/sql"));
   }
   {
-    // Phase 6 S5：object_store_uri 从"非空即 error"改为"合法可选配置"（只校验格式）。
+    // object_store_uri 从"非空即 error"改为"合法可选配置"（只校验格式）。
     auto config = MakeConfig(dir);
     config.object_store_uri = "s3://bucket/prefix";
     const auto check = ValidateConfig(config);

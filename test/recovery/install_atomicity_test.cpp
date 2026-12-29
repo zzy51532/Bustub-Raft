@@ -6,7 +6,7 @@
 //
 // Identification: test/recovery/install_atomicity_test.cpp
 //
-// 方向一 C4（docs/整合/33 W4 / docs/整合/34 §5 I 类）：InstallSnapshot 失败语义与原子性。
+// InstallSnapshot 失败语义与原子性。
 //
 // 覆盖：
 //   1. 成功路径顺序契约：restore → publish → install_base；只有 install_base 成功之后
@@ -19,9 +19,9 @@
 //        I-1 staging 写入中途、I-2 staging 完整未 restore、I-3 restore 后未 publish、
 //        I-4 publish 后未 install_base（**最危险窗口**）、I-5 install_base 内 WAL reset 中途、
 //        I-6 install_base 后 reply 前、I-7 v1 全量 log 已 reset、WAL reset 未执行。
-//      每个点的父进程断言对应 doc34 §5 的"期望恢复状态"。
+//      每个点的父进程断言对应"期望恢复状态"。
 //
-// 平台：真崩用例 Windows 上 harness 不支持 → GTEST_SKIP（doc33 §5.3）；软失败/fence 用例跨平台。
+// 平台：真崩用例 Windows 上 harness 不支持 → GTEST_SKIP；软失败/fence 用例跨平台。
 //
 //===----------------------------------------------------------------------===//
 
@@ -148,7 +148,7 @@ auto MakeChunk(const std::vector<char> &state, std::uint64_t offset, std::size_t
   return request;
 }
 
-// ── 探针：安装 stage → crash 点（与 doc34 §5 对应）──────────────────────────────
+// ── 探针：安装 stage → crash 点 ──────────────────────────────────────────────────
 auto InstallStageToCrashPoint(SnapshotTestStage stage) -> std::optional<CrashPointId> {
   switch (stage) {
     case SnapshotTestStage::kInstallStageStart:
@@ -474,7 +474,7 @@ TEST(InstallAtomicityTest, InstallBaseFailureFencesNodeUntilRestart) {
   // 真实重启语义：模拟"进程退出 → 重新拉起"时必须先让旧 rig 析构，释放它持有的 WAL 句柄。
   // Windows 上 fopen 打开的旧段在句柄未关闭时 DeleteFile 会 sharing violation；不释放就
   // 再建一个 rig 等于"两个进程同时打开同一 WAL 目录"，不是本用例要覆盖的产品场景
-  // （P0-1：真正删不掉旧段时的正确行为是 Reset 返回失败 → 恢复 FENCE，见
+  // （真正删不掉旧段时的正确行为是 Reset 返回失败 → 恢复 FENCE，见
   // WalLogTest.ResetRemoveFailure*；不允许静默忽略删除失败留下 wal hole）。
   {
     InstallRig rig;
@@ -696,7 +696,7 @@ TEST(InstallAtomicityTest, CrashMidWalResetDuringInstallBaseRecoversConsistently
   InstallRig rig;
   const bool recovered = rig.Build(dir, /*reset=*/false);
   if (!recovered) {
-    // fail-fast 也是 doc34 I-5 允许的语义（拒绝启动优于静默错恢复），但必须带原因。
+    // fail-fast 也是 I-5 允许的语义（拒绝启动优于静默错恢复），但必须带原因。
     EXPECT_FALSE(rig.Error().empty());
     GTEST_SKIP() << "I-5：本实现选择 fail-fast（允许）：" << rig.Error();
   }

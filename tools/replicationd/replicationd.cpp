@@ -9,11 +9,11 @@
 // One Raft replica per process: owns its log and serves AppendEntries over TCP.
 // Three of these (plus a BusTub leader) form the multi-process replicated WAL.
 //
-// P7 P0-1：装配迁到 `ReplicaBuilder` + `ReplicaApp`（Phase 5 S6 的工具路径）。
+// 装配迁到 `ReplicaBuilder` + `ReplicaApp` 工具路径。
 // 本文件不再手写 `ReplicaServer` 构造/12 个 setter，也不再有"server 构造之后
 // 任何一条 return 跳过 Shutdown"的早退窗口：
 //   - 所有可能失败的装配（WAL 打开、快照/hard state 恢复、server 构造、HTTP）都在
-//     `ReplicaBuilder::Build()` 里，失败返回 nullptr（R-TH-07 的早退 UAF 收口）；
+//     `ReplicaBuilder::Build()` 里，失败返回 nullptr（早退路径的 UAF 收口）；
 //   - 构建成功即由 `ReplicaApp` 托管 server 与全部运行时组件，App 析构自动 `Stop()`；
 //   - 本文件的退出路径只剩：`Build` 失败（无 server）、`Start` 失败（App 已逆序回滚）、
 //     正常停机（先停快照线程，再由 App 按 HTTP → server 顺序停机并打日志）。
@@ -179,7 +179,7 @@ auto main(int argc, char **argv) -> int {
   std::string bind_address{"127.0.0.1"};
   std::string metrics_bind{"127.0.0.1"};
   std::string auth_token;
-  // Phase 6 S5：对象存储配置（与配置文件同名 key；可在命令行覆盖）。
+  // 对象存储配置（与配置文件同名 key；可在命令行覆盖）。
   std::string object_store_uri = config.object_store_uri;
   std::string archive_prefix = config.archive_prefix;
   bool allow_fault_rpc = false;
@@ -399,9 +399,9 @@ auto main(int argc, char **argv) -> int {
     }
     return 2;
   }
-  // Phase 6 S5：object_store_uri/archive_prefix 在本工具里只做解析 + 格式校验；
+  // object_store_uri/archive_prefix 在本工具里只做解析 + 格式校验；
   // replicationd 不运行归档服务（归档由 bustub-replica 的 --object-store-uri 提供），
-  // 因此显式提示，避免"配置了对象存储但静默不归档"（Phase 5 的禁止静默忽略原则）。
+  // 因此显式提示，避免"配置了对象存储但静默不归档"（禁止静默忽略配置）。
   if (!effective.object_store_uri.empty()) {
     std::fprintf(stderr,
                  "replicationd: warning: object_store_uri is parsed and validated but replicationd does not run the "
@@ -435,7 +435,7 @@ auto main(int argc, char **argv) -> int {
   std::signal(SIGINT, HandleStopSignal);
   std::signal(SIGTERM, HandleStopSignal);
 
-  // ---- 装配前的一次性组件（生命周期都长于 ReplicaApp：借用契约 C15-6/R-TH-07）----
+  // ---- 装配前的一次性组件（生命周期都长于 ReplicaApp，借用指针保持有效）----
   // 顺序与迁移前一致：状态机/快照 → WAL → v1 快照粒度 → hard state → transport → HTTP。
   std::unique_ptr<bustub::replication::StateMachine> state_machine;
   if (state_machine_kind == "kv") {
@@ -530,7 +530,7 @@ auto main(int argc, char **argv) -> int {
 
   // ---- 运行时配置：CLI 覆盖配置文件，命令行专属字段（bind/auth/租约/故障注入）
   // 以 CLI 变量为准（迁移前这些字段由各 setter 直接接收 CLI 值，配置文件的同名 key
-  // 在运行时并不生效；保持这一行为，避免修 P0-1 时顺带改变启动语义）。
+  // 在运行时并不生效；保持这一行为，避免调整装配时顺带改变启动语义）。
   bustub::replication::ReplicaConfig runtime_config = effective;
   runtime_config.bind_address = bind_address;
   runtime_config.auth_token = auth_token;
@@ -552,7 +552,7 @@ auto main(int argc, char **argv) -> int {
   //   SetBindAddress/SetAuthToken/SetFaultInjectionEnabled/SetLease* → runtime_config
   //   SetStateMachine/SetSnapshotStore/SetSnapshotFile/SetWalStorage/SetHardState → With*()
   //   SetClusterPorts/SetTransport/SetHeartbeatMs/SetElectionTimeoutMs → runtime_config/With*()
-  //   RecoverFromWal/LoadHardState → WithRecovery()（Build 内按 C15-8 顺序执行）
+  //   RecoverFromWal/LoadHardState → WithRecovery()（Build 内按恢复顺序执行）
   //   Start()/StartRaft()/SetMetrics()/HTTP.Start() → ReplicaApp::Start()
   // 无 --peers 时保持被动副本语义：不合成单节点 peers、不启动选举循环。
   bustub::replica::ReplicaBuilder builder;
@@ -583,12 +583,12 @@ auto main(int argc, char **argv) -> int {
 
   // HTTP 路由在 App::Start 之前注册（Build 只登记 HTTP 对象、不 Start）。
   // 捕获对象由 App 托管：App::Stop 先停 HTTP 再 Shutdown/reset server，registry 晚于
-  // server 析构（C15-9），因此路由回调在生命周期内始终指向存活对象。
+  // server 析构，因此路由回调在生命周期内始终指向存活对象。
   if (http_server != nullptr) {
     auto *metrics = app->Metrics();
     http_server->Route("/metrics", [metrics]() { return bustub::replication::HttpResponse{200, metrics->Render()}; });
     http_server->Route("/healthz", []() { return bustub::replication::HttpResponse{200, "ok\n"}; });
-    // P0-5：/readyz 统一语义（进程存活 + 未 FENCE + Raft 已启动 + 有 leader），
+    // /readyz 统一语义（进程存活 + 未 FENCE + Raft 已启动 + 有 leader），
     // 与 ReplicaBuilder 的 owned-runtime 路径调用同一个 `InstallReadinessRoute`。
     // replicationd 只运行 kv/log 状态机（没有 SQL 状态机），SQL FENCE 源传 nullptr；
     // Raft 安装快照失败 fence 由 ProbeReplicaServer 从 RaftNode 读取。

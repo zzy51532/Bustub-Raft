@@ -212,7 +212,7 @@ def detect_cpu_plan(nodes: int, pin: bool) -> dict:
     ordered = sorted(cores)
     plan["node_cpus"] = [sorted(cores[c])[0] for c in ordered[:nodes]]
     used_cores = set(ordered[:nodes])
-    # 客户端核：未用物理核的第一线程 → 其第二线程 → 节点核的超线程兄弟（与 48c §2.1 一致）
+    # 客户端核：未用物理核的第一线程 → 其第二线程 → 节点核的超线程兄弟
     firsts = [sorted(cores[c])[0] for c in ordered if c not in used_cores]
     seconds = [sorted(cores[c])[1] for c in ordered if c not in used_cores and len(cores[c]) > 1]
     siblings = [cpu for c in ordered[:nodes] for cpu in sorted(cores[c])[1:]]
@@ -859,7 +859,7 @@ def preflight(cfg: Config) -> None:
                 busy.append(port)
     if busy:
         raise SystemExit(f"[perf] 端口被占用：{busy}；检查是否有遗留 replicationd 或换 --port-base/--metrics-port-base")
-    # 构建新鲜度：源码最新 mtime 必须不晚于二进制（注释重构后必须先重建，48c 附录 A.1）
+    # 构建新鲜度：源码最新 mtime 必须不晚于二进制（注释重构后必须先重建）
     probe_env = collect_env(cfg)
     cfg.env = probe_env
     stale = [name for name, flag in probe_env["build_stale"].items() if flag]
@@ -920,7 +920,7 @@ def run_latency_round(cfg: Config, out_dir: Path, concurrency: int, count: int, 
     t0 = time.perf_counter()
     try:
         entry["startup_ms"] = cluster.start()
-        time.sleep(cfg.idle_s)  # 空转 1s（48c §2.4）
+        time.sleep(cfg.idle_s)  # 空转 1s
         status_before = cluster.status()
         leader_before = cluster.leader_id(status_before)
         if leader_before is None:
@@ -1370,7 +1370,7 @@ def compute_summary(cfg: Config, results: dict) -> dict:
         checks.append({"id": check_id, "rule": rule, "threshold": threshold, "actual": actual,
                        "status": status, "detail": detail})
 
-    # A1：C=1 p50 3 次波动 <20%（任务硬门禁）
+    # 检查：C=1 p50 3 次波动 <20%（硬门禁）
     spread = spread_pct(p50_values)
     if len(p50_values) >= 2:
         status = "PASS" if spread is not None and spread < thresholds["p50_spread_pct"] else "FAIL"
@@ -1379,13 +1379,13 @@ def compute_summary(cfg: Config, results: dict) -> dict:
     else:
         add_check("A1", "C=1 写延迟 p50 波动", f"<{thresholds['p50_spread_pct']:.0f}%",
                   f"样本不足（{len(p50_values)} 次）", "N/A")
-    # A2：p99 波动 <20%（文档 A2，软门禁）
+    # 检查：p99 波动 <20%（软门禁）
     spread99 = spread_pct(p99_values)
     if len(p99_values) >= 2:
         status = "PASS" if spread99 is not None and spread99 < thresholds["p99_spread_pct"] else "WARN"
         add_check("A2", "C=1 写延迟 p99 波动", f"<{thresholds['p99_spread_pct']:.0f}%",
                   f"{fmt(spread99)}%（{', '.join(fmt(v) for v in p99_values)} ms）", status)
-    # A4：RTO 3/3 <= 900ms（硬门禁）
+    # 检查：RTO 3/3 <= 900ms（硬门禁）
     failover_entries = results.get("failover", [])
     if failover_entries:
         missing = [entry for entry in failover_entries if entry.get("first_write_ack_ms") is None]
@@ -1399,18 +1399,18 @@ def compute_summary(cfg: Config, results: dict) -> dict:
     else:
         add_check("A4", "kill -9 leader 恢复写入（每次）", f"<={thresholds['rto_ms']:.0f} ms", "未运行 failover",
                   "N/A")
-    # A5：RTO 中位 <= 700ms（文档目标，软）
+    # 检查：RTO 中位 <= 700ms（软目标）
     if rto_values:
         med = statistics.median(rto_values)
         add_check("A5", "RTO 中位目标", "<=700 ms", f"{fmt(med)} ms", "PASS" if med <= 700 else "WARN")
-    # A6：C=1 p50/p99 目标（软）
+    # 检查：C=1 p50/p99 目标（软）
     if p50_values:
         med50 = statistics.median(p50_values)
         med99 = statistics.median(p99_values) if p99_values else None
         ok = med50 <= thresholds["p50_ms"] and (med99 is None or med99 <= thresholds["p99_ms"])
         add_check("A6", "写延迟目标（p50<=10ms, p99<=20ms）", "p50<=10 / p99<=20 ms",
                   f"p50={fmt(med50)} / p99={fmt(med99)} ms", "PASS" if ok else "WARN")
-    # A7：8.7ms 可分解（服务端指标齐备且与客户端 p50 偏差 <10%）
+    # 检查：8.7ms 可分解（服务端指标齐备且与客户端 p50 偏差 <10%）
     decomposition = build_decomposition(results)
     if decomposition.get("complete"):
         error = decomposition.get("client_vs_server_error_pct")
@@ -1422,14 +1422,14 @@ def compute_summary(cfg: Config, results: dict) -> dict:
     else:
         add_check("A7", "8.7 ms 可分解", "metrics 齐备", "指标缺失", "WARN",
                   "需要 latency 阶段 + /metrics")
-    # A8：吞吐（仅存档，不进对外材料）
+    # 检查：吞吐（仅存档，不进对外材料）
     if throughput_median:
         values = [entry["throughput_ops_s"] for entry in throughput if entry.get("throughput_ops_s")]
         med = statistics.median(values) if values else None
         floor = thresholds["throughput_floor"]
         add_check("A8", "C=16 吞吐（仅存档，不对外）", f">={floor:.0f} ops/s（软）",
                   f"中位 {fmt(med, 1)} ops/s（{len(values)} 次）", "PASS" if med and med >= floor else "WARN")
-    # A9：快照安装（仅存档）
+    # 检查：快照安装（仅存档）
     snapshot_entries = results.get("snapshot", [])
     if snapshot_entries:
         installs = [e["install_snapshot_mean_ms"] for e in snapshot_entries if e.get("install_snapshot_mean_ms")]
@@ -1439,7 +1439,7 @@ def compute_summary(cfg: Config, results: dict) -> dict:
         add_check("A9", "快照安装（仅存档）", "install<=100ms @ <=1MB",
                   f"{len(oks)}/{len(snapshot_entries)} 次安装，均值 {fmt(median_of(installs))} ms，"
                   f"快照 {size} B", status)
-    # A10：异常轮
+    # 检查：异常轮
     suspects = [entry for key in ("latency", "failover", "snapshot") for entry in results.get(key, [])
                 if entry.get("suspect")]
     suspect_rounds = []

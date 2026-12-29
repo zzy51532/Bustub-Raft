@@ -6,21 +6,21 @@
 //
 // Identification: src/include/replication/membership.h
 //
-// M1/M2/M3 membership foundation: versioned configuration codec + validation.
+// Membership configuration foundation: versioned codec + validation.
 //
-// M2 adds joint consensus configurations:
+// Joint consensus configurations:
 //   simple C:      members (voters/learners) with joint=false
 //   joint C_old,new: members = old core, next_voters/next_learners = new core,
 //                     joint=true
-// M3 generalizes the joint transition to removals and replacements:
+// Joint transitions cover removals and replacements:
 //   - remove voter(s): new core = old core - removed ids (no voter demotion);
 //   - replace old voter(s) with existing learners: new core swaps old -> new;
 //   - remove learner(s): simple learner-only change (voters unchanged).
 // Every new voter in a joint config must still come from the old core's learners;
 // retained ids keep their endpoints; the target voter set is never empty.
-// Simple configurations keep the exact M1 version-1 byte encoding. Joint
+// Simple configurations keep the exact version-1 byte encoding. Joint
 // configurations use codec version 2 (appends next_learners after next_voters);
-// the decoder still accepts M1 version-1 blobs so old snapshots/logs replay.
+// the decoder still accepts version-1 blobs so old snapshots/logs replay.
 //
 // The configuration is the single source of truth and is persisted in two places:
 //   - Raft log entries whose payload starts with the reserved prefix
@@ -105,7 +105,7 @@ struct MembershipConfig {
   auto VoterIds() const -> std::vector<int>;
   /** Effective learners: members that are not effective voters. */
   auto LearnerIds() const -> std::vector<int>;
-  /** All replica ids (old core for joint; equals new core for M2 promote). */
+  /** All replica ids (old core for joint; equals new core for promote). */
   auto ReplicaIds() const -> std::vector<int>;
   auto OldVoterIds() const -> std::vector<int>;
   auto OldLearnerIds() const -> std::vector<int>;
@@ -116,7 +116,7 @@ struct MembershipConfig {
 };
 
 /**
- * M4 membership observability snapshot (gauges / structured logs; gathered in one
+ * Membership observability snapshot (gauges / structured logs; gathered in one
  * latch_ critical section so multi-field metrics are mutually consistent).
  */
 struct MembershipMetrics {
@@ -154,7 +154,7 @@ struct RaftMetricRefs {
   Counter *lease_renewals_total{nullptr};
   Counter *lease_reads_total{nullptr};
   Counter *readindex_fallbacks_total{nullptr};
-  /** M4: membership change outcomes / capability gate rejections. */
+  /** Membership change outcomes / capability gate rejections. */
   Counter *membership_changes_total{nullptr};
   Counter *membership_change_failures_total{nullptr};
   Counter *membership_capability_rejects_total{nullptr};
@@ -166,7 +166,7 @@ inline constexpr std::string_view kMembershipEntryPrefix{"\x00RCFG\x01", 6};
 
 /** Codec format constants (versioned; anything else is rejected). */
 inline constexpr char kMembershipConfigMagic[] = "BMC1";
-/** Version written for simple configurations (byte-compatible with M1). */
+/** Version written for simple configurations (byte-compatible with version 1). */
 inline constexpr std::uint16_t kMembershipConfigVersionSimple = 1;
 /** Version written for joint configurations (adds next_learners). */
 inline constexpr std::uint16_t kMembershipConfigVersionJoint = 2;
@@ -185,7 +185,7 @@ auto IsMembershipEntryPayload(const std::string &payload) -> bool;
  *   | u32 next_voter_count | next_voters[]
  *   [version 2 only] | u32 next_learner_count | next_learners[]
  *   | u32 crc32(all previous bytes).
- * Simple configs are encoded as version 1 (same bytes as M1); joint configs as
+ * Simple configs are encoded as version 1; joint configs as
  * version 2. `members` are encoded in ascending id order; input is normalized
  * before encoding.
  */
@@ -205,7 +205,7 @@ auto ValidateLearnerOnlyChange(const MembershipConfig &parent, const MembershipC
     -> bool;
 
 /**
- * M3 joint-change rules (stable simple parent -> joint C_old,new):
+ * Joint-change rules (stable simple parent -> joint C_old,new):
  *   - parent is a stable simple config; the joint's old core equals parent exactly;
  *   - new voters are a subset of the old core: retained old voters plus old
  *     learners promoted to voters (a voter is never demoted to learner);
@@ -218,7 +218,7 @@ auto ValidateLearnerOnlyChange(const MembershipConfig &parent, const MembershipC
 auto ValidateJointChange(const MembershipConfig &parent, const MembershipConfig &joint, std::string *error) -> bool;
 
 /**
- * M3 C_new completion rules (joint parent -> simple goal C_new):
+ * C_new completion rules (joint parent -> simple goal C_new):
  *   - next is simple and its member set is exactly the joint's new core
  *     (removed old-core ids are absent, roles follow next_voters/next_learners);
  *   - parent chain (revision/parent_revision/parent_index/index/term) is consistent;
@@ -239,7 +239,7 @@ auto MakeNewConfigFromJoint(const MembershipConfig &joint, int index, int term, 
                             std::string *error) -> bool;
 
 /**
- * M3: build the configuration for a batch remove from stable simple `parent`.
+ * Build the configuration for a batch remove from stable simple `parent`.
  *
  * Every id in `remove_ids` must exist in `parent` (callers implement idempotent
  * "already absent" handling before calling). When only learners are removed the
@@ -252,7 +252,7 @@ auto MakeRemoveConfig(const MembershipConfig &stable, const std::vector<int> &re
                       MembershipConfig *next, std::string *error) -> bool;
 
 /**
- * M3: build a single joint C_old,new that replaces old voter(s) with learners
+ * Build a single joint C_old,new that replaces old voter(s) with learners
  * (old_ids[i] -> new_ids[i]): new.voters = old.voters - old_ids + new_ids;
  * new.learners = old.learners - new_ids. Each old id must be an old voter, each
  * new id an old learner; ids must be non-negative, distinct and old != new.
@@ -282,7 +282,7 @@ auto AdvanceMembershipConfig(const MembershipConfig &current, const MembershipCo
 /** Sort members by id and return the canonical form. */
 auto NormalizeMembershipConfig(MembershipConfig config) -> MembershipConfig;
 
-/** "host:port" helpers (IPv4 literal or host name; no IPv6 brackets in M1). */
+/** "host:port" helpers (IPv4 literal or host name; no IPv6 brackets). */
 auto FormatEndpoint(const ReplicaEndpoint &endpoint) -> std::string;
 auto ParseHostPort(const std::string &text, std::string *host, int *port) -> bool;
 

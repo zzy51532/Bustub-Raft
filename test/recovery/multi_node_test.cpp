@@ -6,7 +6,7 @@
 //
 // Identification: test/recovery/multi_node_test.cpp
 //
-// T1：参数化节点数（N=5）的集群用例，和产品路径一样用真实 socket + ReplicaServer。
+// 参数化节点数（N=5）的集群用例，和产品路径一样用真实 socket + ReplicaServer。
 // 覆盖：
 //   1) 5 节点选举 + 日志复制；
 //   2) 5 节点挂 2 个 follower 仍可提交（quorum=3）；
@@ -29,18 +29,18 @@
 #include "replication/in_memory_raft_transport.h"
 #include "replication/state_machine.h"
 #include "replication/tcp_transport.h"
-// P4b：集群装配统一走 ReplicaBuilder（test/support/replica_test_env.h）。
+// 集群装配统一走 ReplicaBuilder（test/support/replica_test_env.h）。
 #include "../support/replica_test_env.h"
 
 #if !defined(_WIN32)
 
-// P4b 保留的局部 pragma（无法迁移的部分）：
+// 局部 pragma 豁免范围：
 //   - LeaseRejectsUnsafeConfig 在 StartRaft **之后**用运行期 setter 改 election_timeout /
 //     heartbeat / lease_duration / max_clock_drift / lease_read，验证"leader 运行中换 lease
-//     参数 → 准入校验重新判定"。Builder 的配置在 Build 时一次冻结（C15-8：运行期 setter
+//     参数 → 准入校验重新判定"。Builder 的配置在 Build 时一次冻结（运行期 setter
 //     只告警、不拒绝），无法用 Build 表达"运行中换配置再重新校验"；该用例因此保留运行期
 //     setter 并局部关闭告警。
-//   - 其余启动装配（Cluster / 两个定向用例的初始配置）已迁到 ReplicaTestEnv。
+//   - 其余启动装配（Cluster / 两个定向用例的初始配置）走 ReplicaTestEnv。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
@@ -99,7 +99,7 @@ class Cluster {
     transport_ = std::make_unique<TcpTransport>(ports_);
     for (int i = 0; i < nodes; i++) {
       auto state_machine = std::make_unique<KvStateMachine>();
-      // P4b：ReplicaTestEnv 装配（Config 字段 + With* 取代 12 个旧 setter）。
+      // ReplicaTestEnv 装配（Config 字段 + With*）。
       auto env = std::make_unique<ReplicaTestEnv>(i, ports_[i]);
       env->Config().peers = ports_;
       env->Config().election_timeout_ms = 250;
@@ -207,7 +207,7 @@ class Cluster {
   std::vector<int> ports_;
   std::unique_ptr<TcpTransport> transport_;
   // 借用依赖（state machine / transport）先声明 → env（含 App→Server）后声明、先析构，
-  // 保证 server 线程停掉之后才释放它借用的对象（R-TH-07）。
+  // 保证 server 线程停掉之后才释放它借用的对象（借用约定）。
   std::vector<std::unique_ptr<KvStateMachine>> state_machines_;
   std::vector<std::unique_ptr<ReplicaTestEnv>> envs_;
   std::vector<ReplicaServer *> servers_;
@@ -403,10 +403,10 @@ TEST(MultiNodeTest, LeaseReadFastPathAndPartitionFallback) {
 }
 
 //===----------------------------------------------------------------------===//
-// T14 定向测试（doc17 T14 C1/C2，R-INV-11 / R-INV-14）：
-//   T-09 LeaseRejectsUnsafeConfig：lease_duration + max_clock_drift + heartbeat
+// 定向测试（ReadIndex 多数派确认 / lease 准入校验）：
+//   LeaseRejectsUnsafeConfig：lease_duration + max_clock_drift + heartbeat
 //        不满足 < election_timeout 时，SetLeaseReadEnabled 必须拒绝开启（LeaseValid 恒 false）。
-//   T-10 ReadIndexRequiresCurrentTermAck：伪造 peer 回包（旧 term / success=false）不得计入
+//   ReadIndexRequiresCurrentTermAck：伪造 peer 回包（旧 term / success=false）不得计入
 //        ReadIndex 的多数派确认；5 节点只有 2 个真实 ack 时 Query.success 必须为 false。
 // 两个用例都用 InMemoryRaftTransport（不占真实端口，断言确定）。
 //===----------------------------------------------------------------------===//
@@ -447,7 +447,7 @@ class InMemoryQuorumPeers {
 TEST(MultiNodeTest, LeaseRejectsUnsafeConfig) {
   const std::vector<int> ports{27001, 27002, 27003};
   InMemoryQuorumPeers peers;
-  // P4b：初始装配走 ReplicaTestEnv；下面的运行期改配置保留 setter（见文件头局部 pragma 说明）。
+  // 初始装配走 ReplicaTestEnv；下面的运行期改配置保留 setter（见文件头局部 pragma 说明）。
   ReplicaTestEnv env{0, ports[0]};
   env.Config().peers = ports;
   env.Config().election_timeout_ms = 60;
@@ -459,7 +459,7 @@ TEST(MultiNodeTest, LeaseRejectsUnsafeConfig) {
   ASSERT_TRUE(WaitUntil([&server] { return server.GetRole() == Role::LEADER; }, 5000));
   ASSERT_TRUE(WaitUntil([&server] { return server.CurrentTermCommitted(); }, 5000));
 
-  // 非法配置（doc17 T-09 原例的边界）：lease(400) + drift(20) + heartbeat(5) = 425ms，
+  // 非法配置边界：lease(400) + drift(20) + heartbeat(5) = 425ms，
   // 不小于 election_timeout(300ms) → 必须拒绝开启，且多轮心跳后 LeaseValid 仍恒 false。
   server.SetElectionTimeoutMs(300);
   server.SetHeartbeatMs(5);
@@ -530,7 +530,7 @@ TEST(MultiNodeTest, ReadIndexRequiresCurrentTermAck) {
   const std::vector<int> ports{27011, 27012, 27013, 27014, 27015};
   ForgingPeers peers;
   KvStateMachine state_machine;  // 没有状态机时 ApplyCommitted 直接跳过，LastApplied 永远追不平
-  // P4b：装配走 ReplicaTestEnv；后续无运行期 setter。
+  // 装配走 ReplicaTestEnv；后续无运行期 setter。
   ReplicaTestEnv env{0, ports[0]};
   env.Config().peers = ports;
   env.Config().election_timeout_ms = 100;

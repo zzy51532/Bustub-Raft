@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/wal_archive.cpp
 //
-// Phase 6：WAL 归档目录的只读读取/校验 + manifest + 对象存储搬运。
+// WAL 归档目录的只读读取/校验 + manifest + 对象存储搬运。
 // 盘上格式的"单一实现"仍是 `wal_log.cpp`（段头）与 `wal_record.cpp`（记录），
 // 本文件只按同样的字节布局做**严格解析**，不写 `WalLog`、不改 disk 格式：
 //   - 段头 20B：magic 'WLS1'(0x31534C57) / version 1 / reserved 3 / start_index 4

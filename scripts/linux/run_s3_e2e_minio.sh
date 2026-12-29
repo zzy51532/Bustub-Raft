@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ===----------------------------------------------------------------------===#
-#  P3：S3 Adapter 的 MinIO（docker）e2e 一键脚本
+#  S3 Adapter 的 MinIO（docker）e2e 一键脚本
 #
 #  作用：起一个临时 MinIO 容器 → 建 bucket → 以 ON 构建跑
 #        `build-linux/test/s3_object_store_e2e_test`（真实 Put/Get/List 分页/文件往返）。

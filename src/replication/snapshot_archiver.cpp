@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/snapshot_archiver.cpp
 //
-// Phase 6 S2：快照归档器实现（README 见 snapshot_archiver.h）。
+// 快照归档器实现（README 见 snapshot_archiver.h）。
 //
 // 实现要点：
 //   - 远端对象布局 = `<key_prefix>/snapshots/snap-<index>/{MANIFEST,state.bin,ARCHIVE_META}`；
@@ -248,7 +248,7 @@ auto SnapshotArchiver::ValidateOptions(std::string *error) const -> bool {
   }
   // `snapshot_store_dir_` 只对"本地 → 远端"的上传（ArchiveGeneration）必需；
   // 远端列举/下载（ListArchived / FetchGeneration / Verify）不需要本地快照目录，
-  // 因此这里不拒绝空目录（Phase 6 S5：归档服务可以在没有本地快照目录时列举/恢复）。
+  // 因此这里不拒绝空目录（归档服务可以在没有本地快照目录时列举/恢复）。
   return true;
 }
 

@@ -4,9 +4,9 @@
 //
 // http_experiment_server.cpp
 //
-// Phase 0/1 experiment-only process: a fixed-route bustub::replication::HttpServer
+// Experiment-only process: a fixed-route bustub::replication::HttpServer
 // with no Raft/WAL/S3 wiring, so client-side benchmarking and /proc sampling can
-// observe the HTTP I/O layer in isolation.
+// observe the HTTP I/O layer (blocking vs epoll) in isolation.
 //
 //===----------------------------------------------------------------------===//
 

@@ -21,7 +21,7 @@ namespace bustub::replication {
  * CRC32 (IEEE 802.3)。按位实现，足够小、足够快——落盘的瓶颈在 fsync，不在 CRC。
  * 用 inline 是为了让 wal_file / hard_state 共享同一份实现，避免两份多项式写岔。
  *
- * 方向一 C4：拆出 Init/Update/Final 三个纯函数，供**流式校验**（大快照 state.bin 不整份
+ * 拆出 Init/Update/Final 三个纯函数，供**流式校验**（大快照 state.bin 不整份
  * 进内存）复用同一份多项式；`Crc32(data, length)` 的返回值与拆分前逐位相同。
  */
 inline auto Crc32Init() -> uint32_t { return 0xFFFFFFFFU; }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# 在线快照备份 MVP：恢复脚本。
+# 在线快照备份：恢复脚本。
 # 把 backup_snapshot.sh 产出的 snap-<index> 世代复制到目标节点的 snapshot 目录。
 # 目标快照目录必须为空（或显式 --force）；WAL 目录可以新建为空，节点会从快照 base 启动。
 #

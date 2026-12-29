@@ -40,9 +40,9 @@
 #include "replication/wal_storage.h"
 #include "replication/wal_timeline.h"
 
-// P4a：ReplicaServer 的 20 个装配 setter 已标 [[deprecated("use ReplicaBuilder/ReplicaApp")]]。
-// 本文件是这些 setter 的**唯一合法调用方**（doc22 §4.3 B7 的固定装配序列），这些调用属于
-// Builder 的实现细节而不是"待迁移代码"；因此在这个 TU 内局部关闭 deprecation 警告，
+// ReplicaServer 的 20 个装配 setter 已标 [[deprecated("use ReplicaBuilder/ReplicaApp")]]。
+// 本文件是这些 setter 的**唯一合法调用方**（固定装配序列），这些调用属于
+// Builder 的实现细节；因此在这个 TU 内局部关闭 deprecation 警告，
 // 避免 -Werror=deprecated-declarations 把唯一装配入口判成编译错误。
 // 注意：不要把这个 push 挪进头文件——否则所有调用点的废弃告警都会被一起吞掉。
 #if defined(__GNUC__)
@@ -59,7 +59,7 @@ namespace bustub::replica {
 namespace {
 
 /**
- * B0：拷贝/规范化配置（doc22 §4.3 B0 / §3.5 派生规则）。
+ * 拷贝/规范化配置。
  *
  *   - `peers` 为空 → 单节点 `{port}`；
  *   - `peers[node_id] == 0` → 自己那一项填 `port`。
@@ -67,7 +67,7 @@ namespace {
  * 只做与"装配语义"有关的派生；路径默认值属于工具层（options.cpp），Builder 不做隐式默认。
  */
 void NormalizeConfig(replication::ReplicaConfig *config) {
-  // M4：成员模式的拓扑由 --peers（显式 bootstrap）或 --join（空配置入群）决定，
+  // 成员模式的拓扑由 --peers（显式 bootstrap）或 --join（空配置入群）决定，
   // 绝不能把空 peers 合成为 {port}：
   //   - join 节点必须在收到首个配置/快照前保持"没有任何成员配置"（不竞选、不接收复制）；
   //   - 无 peers 且无 join 的成员节点由 ConfigureMembership 生成 provisional 单节点
@@ -110,7 +110,7 @@ auto JoinErrors(const std::vector<std::string> &errors) -> std::string {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Phase 7 P2a：WAL 时间线 sidecar（纯旁路；不改 WAL 磁盘格式/wire）
+// WAL 时间线 sidecar（纯旁路；不改 WAL 磁盘格式/wire）
 //
 // Builder 的职责只有三件：①按配置推导路径并打开（失败只告警）；②把配置注入
 // `WalStorage`（`WalWriter` 构造时复用同一实例）；③注册 append/error 累计 gauge。
@@ -156,7 +156,7 @@ void RegisterWalTimelineMetrics(replication::MetricsRegistry *metrics, const std
 }
 
 /**
- * M4：创建 owned runtime 的出站 transport。
+ * 创建 owned runtime 的出站 transport。
  *
  * 静态模式保持 TcpTransport + FaultyRaftTransport 装饰器（默认 owned SQL runtime 行为不变）；
  * 成员模式用 DynamicTcpTransport（按 ReplicaId 解析可变 endpoint 表，Join/learner/voter/换机都走它）。
@@ -276,7 +276,7 @@ auto ReplicaBuilder::Fail(std::string *error, ReplicaBuildFailure failure, const
 }
 
 auto ReplicaBuilder::ValidateInputs(const replication::ReplicaConfig &config, std::string *error) -> bool {
-  // B1：唯一配置校验入口（与 replicationd --check-config 同源，doc22 §3.4/§8.1）。
+  // 唯一配置校验入口（与 replicationd --check-config 同源）。
   const auto check = replication::ValidateConfig(config);
   if (!check.Ok()) {
     Fail(error, ReplicaBuildFailure::kConfigInvalid, "config invalid: " + JoinErrors(check.errors));
@@ -314,7 +314,7 @@ auto ReplicaBuilder::ValidateInputs(const replication::ReplicaConfig &config, st
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Phase 6 S5：可选对象存储归档组件（两条装配路径共用）
+// 可选对象存储归档组件（两条装配路径共用）
 //
 // 借用/所有权契约：
 //   - `ObjectStore` 由 Builder 创建（MakeObjectStore 纯构造，不做 IO），所有权经
@@ -330,7 +330,7 @@ auto ReplicaBuilder::BuildArchiveComponents(const replication::ReplicaConfig &co
   object_store->reset();
   archive_service->reset();
   if (config.object_store_uri.empty()) {
-    return true;  // 未配置 = Phase 5 行为（不创建任何对象存储对象）
+    return true;  // 未配置 = 不创建任何对象存储对象
   }
   std::string store_error;
   auto store = replication::MakeObjectStore(config.object_store_uri, &store_error);
@@ -346,7 +346,7 @@ auto ReplicaBuilder::BuildArchiveComponents(const replication::ReplicaConfig &co
   ReplicaArchiveOptions options;
   options.snapshot_dir = config.snapshot_dir;
   options.wal_archive_dir = config.archive_dir;
-  // P0-2：把节点 WAL 目录里的时间线 sidecar 一并归档（ArchiveWal 严格校验后上传，
+  // 把节点 WAL 目录里的时间线 sidecar 一并归档（ArchiveWal 严格校验后上传，
   // manifest 记录其指纹）；路径推导与 `WalWriter` 注入的时间线路径同一口径。
   options.wal_timeline_path = replication::ResolveWalTimelinePath(config);
   options.archive_prefix = config.archive_prefix;
@@ -386,7 +386,7 @@ auto ReplicaBuilder::Validate(std::string *error) -> bool {
     NormalizeConfig(&config);
   }
   if (owned_runtime_) {
-    // S5：owned 模式只校验配置；依赖由 Build 创建，不存在"漏注入"问题。
+    // owned 模式只校验配置；依赖由 Build 创建，不存在"漏注入"问题。
     const auto check = replication::ValidateConfig(config);
     if (!check.Ok()) {
       if (error != nullptr) {
@@ -418,7 +418,7 @@ auto ReplicaBuilder::MakeReplicaServer(const replication::ReplicaConfig &config,
     }
     return nullptr;
   }
-  // Phase 2B：可选事件驱动 SQL 入口的私有装配字段（0 = 关闭）；Start() 时才 bind/listen。
+  // 可选事件驱动 SQL 入口的私有装配字段（0 = 关闭）；Start() 时才 bind/listen。
   server->sql_ingress_port_ = config.sql_ingress_port;
   server->sql_ingress_workers_ = config.sql_ingress_workers;
   return server;
@@ -438,13 +438,13 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
     return Fail(error, ReplicaBuildFailure::kConfigMissing, "config is not set: call WithConfig() before Build()");
   }
 
-  // B0 + B1：规范化副本 + 校验；失败时还没有创建任何组件/线程/socket。
+  // 规范化副本 + 校验；失败时还没有创建任何组件/线程/socket。
   auto config = config_;
   if (normalize_peers_) {
     NormalizeConfig(&config);
   }
   if (owned_runtime_) {
-    // S5/M4：生产/工具路径——Build 创建并移交全部运行时组件（App 拥有）。成员模式
+    // 生产/工具路径——Build 创建并移交全部运行时组件（App 拥有）。成员模式
     // （--membership/--join）与静态模式共用同一 owned runtime，出站 transport 在
     // BuildOwnedRuntime 内选择 DynamicTcpTransport，SQL 服务/快照/Host 装配不变。
     return BuildOwnedRuntime(std::move(config), error);
@@ -453,15 +453,15 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
     return nullptr;
   }
 
-  // B2（S4）：metrics registry。调用方显式 WithMetrics() 时是"借用 + Build 内注册"的
+  // metrics registry。调用方显式 WithMetrics() 时是"借用 + Build 内注册"的
   // 兼容路径；否则由 Build 创建并随 App 一起移交所有权，App 在 Start 第 4 步才
-  // SetMetrics（doc22 §5.2 S4；声明顺序保证 registry 晚于 server 析构，C15-9）。
+  // SetMetrics（声明顺序保证 registry 晚于 server 析构）。
   std::unique_ptr<replication::MetricsRegistry> owned_metrics;
   if (deps_.metrics == nullptr) {
     owned_metrics = std::make_unique<replication::MetricsRegistry>();
   }
 
-  // B6：ReplicaServer 构造（doc22 §1.2.1：构造只装配回调，不启动线程）。用局部 unique_ptr：
+  // ReplicaServer 构造（构造只装配回调，不启动线程）。用局部 unique_ptr：
   // 后续任何异常/早退都由 ~ReplicaServer → Shutdown() 清理，不会留下半初始化对象。
   std::string server_error;
   auto server = MakeReplicaServer(config, &server_error);
@@ -469,30 +469,30 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
     return Fail(error, ReplicaBuildFailure::kServerCreateFailed, server_error);
   }
 
-  // ── B7：固定 setter 序列（顺序即不变量，doc22 §4.3 B7）─────────────────────
+  // ── 固定 setter 序列（顺序即不变量）─────────────────────
   // 1) 网络/背压/认证：必须在 Start() 前生效。
-  server->SetBindAddress(config.bind_address);                                  // B7-1
-  server->SetMaxConnections(static_cast<std::size_t>(config.max_connections));  // B7-2
-  server->SetAuthToken(config.auth_token);                                      // B7-3
-  server->SetFaultInjectionEnabled(config.fault_injection_enabled);             // B7-4
-  // 2) 时序/lease：先设时序再开 lease，保证 R-INV-14 的准入校验用的是最终参数
+  server->SetBindAddress(config.bind_address);
+  server->SetMaxConnections(static_cast<std::size_t>(config.max_connections));
+  server->SetAuthToken(config.auth_token);
+  server->SetFaultInjectionEnabled(config.fault_injection_enabled);
+  // 2) 时序/lease：先设时序再开 lease，保证 lease 准入校验用的是最终参数
   //    （相反顺序下，先按默认 election_timeout=300ms 拒绝过的 lease 不会因为后设
   //    更大的选举超时而自动恢复，属于静默丢配置）。
-  server->SetHeartbeatMs(config.heartbeat_ms);               // B7-17（提前到 lease 之前）
-  server->SetElectionTimeoutMs(config.election_timeout_ms);  // B7-17（提前到 lease 之前）
-  server->SetLeaseDurationMs(config.lease_duration_ms);      // B7-6
-  server->SetMaxClockDriftMs(config.max_clock_drift_ms);     // B7-7
-  server->SetLeaseReadEnabled(config.lease_read);            // B7-5（最后开关：用最终时序参数校验）
+  server->SetHeartbeatMs(config.heartbeat_ms);               // 提前到 lease 之前
+  server->SetElectionTimeoutMs(config.election_timeout_ms);  // 提前到 lease 之前
+  server->SetLeaseDurationMs(config.lease_duration_ms);
+  server->SetMaxClockDriftMs(config.max_clock_drift_ms);
+  server->SetLeaseReadEnabled(config.lease_read);            // 最后开关：用最终时序参数校验
   // 3) 状态机/持久化：必须在恢复与 Start() 前挂上；SetWalStorage 只创建 WalWriter（不启动线程）。
-  server->SetStateMachine(deps_.state_machine);  // B7-8
-  // P2a：WAL 时间线 sidecar —— Builder 打开 + 注入储层，WalWriter 构造时复用同一实例；
+  server->SetStateMachine(deps_.state_machine);
+  // WAL 时间线 sidecar —— Builder 打开 + 注入储层，WalWriter 构造时复用同一实例；
   // 默认按 config.data_dir/wal_path 推导路径（空 = 关闭），打开失败只告警不阻塞 Build。
   const auto wal_timeline = MakeWalTimeline(config);
   deps_.storage_engine->SetTimelineOptions(MakeWalTimelineOptions(config, wal_timeline));
-  server->SetWalStorage(deps_.storage_engine);  // B7-11
-  // 3b) S6：持久化恢复输入 + 恢复（Set* → RecoverFromWal → LoadHardState → 集群/时序）。
-  //     方向一 C4：RecoverFromWal 已固定「快照→WAL→term 校验→重放→HST1」顺序并 fail-fast；
-  //     只有显式 WithRecovery() 才执行（默认保持 S3/S4 "调用方自己恢复"语义）。
+  server->SetWalStorage(deps_.storage_engine);
+  // 3b) 持久化恢复输入 + 恢复（Set* → RecoverFromWal → LoadHardState → 集群/时序）。
+  //     RecoverFromWal 已固定「快照→WAL→term 校验→重放→HST1」顺序并 fail-fast；
+  //     只有显式 WithRecovery() 才执行（默认保持"调用方自己恢复"语义）。
   if (deps_.snapshot_store != nullptr) {
     server->SetSnapshotStore(deps_.snapshot_store);
   }
@@ -515,16 +515,16 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
     }
   }
   // 4) 集群/出站 RPC：per-peer 容器与 transport 必须在 StartRaft() 前就绪。
-  server->SetClusterPorts(config.peers);  // B7-15
-  server->SetTransport(deps_.transport);  // B7-16
+  server->SetClusterPorts(config.peers);
+  server->SetTransport(deps_.transport);
   // 5) 其余装配参数。
-  server->SetSnapshotChunkBudget(config.snapshot_chunk_budget);  // B7-18
+  server->SetSnapshotChunkBudget(config.snapshot_chunk_budget);
   // 6) 可选观测/服务端 handler：SetMetrics 在 SetClusterPorts/SetTransport 之后、锁外注册
-  //    （B1/C15-9：per-peer / RPC 指标才齐），SQL handler 必须在 Start() 前设置（B7-19）。
+  //    （per-peer / RPC 指标才齐），SQL handler 必须在 Start() 前设置。
   if (deps_.metrics != nullptr) {
     server->SetMetrics(deps_.metrics);
   }
-  // P2a：时间线 gauges。外部 registry 与 App 自有 registry 都注册在同一个 MetricsRegistry 上
+  // 时间线 gauges。外部 registry 与 App 自有 registry 都注册在同一个 MetricsRegistry 上
   // （App 自有 registry 在 Start 第 4 步才 SetMetrics，但 RegisterGauge 不依赖 server）。
   RegisterWalTimelineMetrics(deps_.metrics != nullptr ? deps_.metrics : owned_metrics.get(),
                              "node=\"" + std::to_string(config.node_id) + "\"", wal_timeline);
@@ -532,13 +532,13 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
     server->SetSqlHandler(deps_.sql_handler);
   }
 
-  // S4：识别 SQL 状态机（借用指针），供 App 的 txn monitor 与 Run() 使用；不改变所有权。
+  // 识别 SQL 状态机（借用指针），供 App 的 txn monitor 与 Run() 使用；不改变所有权。
   deps_.sql_state_machine = nullptr;
   if (config.state_machine == "sql") {
     deps_.sql_state_machine = dynamic_cast<SqlCommandStateMachine *>(deps_.state_machine);
   }
 
-  // Phase 6 S5：可选对象存储归档（空 URI = 不启用；失败分类 kObjectStore）。
+  // 可选对象存储归档（空 URI = 不启用；失败分类 kObjectStore）。
   // ObjectStore 所有权随 App 移交；ReplicaArchiveService 只借用它。
   std::unique_ptr<replication::ObjectStore> object_store;
   std::unique_ptr<ReplicaArchiveService> archive_service;
@@ -546,7 +546,7 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
     return nullptr;
   }
 
-  // B10：移交给 App；到这一步所有可失败步骤已经完成，App 构造不抛（只 move 成员）。
+  // 移交给 App；到这一步所有可失败步骤已经完成，App 构造不抛（只 move 成员）。
   // `MarkReady()` 是 Builder 的最后一步：App 状态 kNew → kReady（Build 成功的可 Start 状态）。
   auto app = std::unique_ptr<ReplicaApp>(new ReplicaApp(std::move(config), deps_, std::move(server),
                                                         std::move(owned_metrics), ReplicaOwnedRuntime{},
@@ -557,21 +557,20 @@ auto ReplicaBuilder::Build(std::string *error) -> std::unique_ptr<ReplicaApp> {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// S5：owned runtime（生产/工具路径）——按 doc22 §4.3 B2–B10 创建组件并移交 App。
+// owned runtime（生产/工具路径）——按固定装配顺序创建组件并移交 App。
 //
-// 与旧 tools/bustub-replica/main.cpp A6–A13 逐段对应；唯一差别是所有权从 main 的
-// 局部变量搬到 App 的 ReplicaOwnedRuntime（R-TH-07：组件必须晚于 server 析构），
+// 组件所有权归 App 的 ReplicaOwnedRuntime（组件必须晚于 server 析构），
 // 启动失败由局部 unique_ptr 逆序析构 + ~ReplicaServer→Shutdown 兜底。
 // ────────────────────────────────────────────────────────────────────────────
 
 auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::string *error)
     -> std::unique_ptr<ReplicaApp> {
-  // B1：唯一配置校验入口（与 --check-config / replicationd 同源）。
+  // 唯一配置校验入口（与 --check-config / replicationd 同源）。
   const auto check = replication::ValidateConfig(config);
   if (!check.Ok()) {
     return Fail(error, ReplicaBuildFailure::kConfigInvalid, "config invalid: " + JoinErrors(check.errors));
   }
-  // 本步只实现 bustub-replica 工具需要的 SQL 模式；其他状态机走显式注入（S6）。
+  // 本步只实现 bustub-replica 工具需要的 SQL 模式；其他状态机走显式注入。
   if (config.state_machine != "sql") {
     return Fail(error, ReplicaBuildFailure::kOwnedRuntimeUnsupported,
                 "owned runtime requires state_machine 'sql' (got '" + config.state_machine + "')");
@@ -584,10 +583,10 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
                 "WithOwnedRuntime() cannot be combined with explicit With*() dependencies");
   }
 
-  // B2：指标注册表（App 拥有；Start 第 4 步 SetMetrics，与旧 main 的登记时机一致）。
+  // 指标注册表（App 拥有；Start 第 4 步 SetMetrics，保持既有登记时机）。
   auto metrics = std::make_unique<replication::MetricsRegistry>();
 
-  // B3：SQL 状态机（BusTub 实例；借用给 server 的 StateMachineHost 与应用层 Run）。
+  // SQL 状态机（BusTub 实例；借用给 server 的 StateMachineHost 与应用层 Run）。
   std::unique_ptr<SqlCommandStateMachine> sql_state_machine;
   try {
     sql_state_machine = std::make_unique<SqlCommandStateMachine>(config.db_path, config.node_id);
@@ -600,13 +599,13 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
   auto *sql_state_machine_ptr = sql_state_machine.get();
   std::string component_error;
 
-  // B4：持久化组件（WAL/快照/硬状态）。构造顺序与旧 main 一致：WAL Open 失败在任何
+  // 持久化组件（WAL/快照/硬状态）。构造顺序保证 WAL Open 失败在任何
   // 线程启动之前；快速失败路径没有需要 Shutdown 的资源。
   auto wal_log = std::make_unique<replication::WalLog>(config.data_dir);
   if (!config.archive_dir.empty()) {
     wal_log->SetArchiveDir(config.archive_dir);
   }
-  // P2a：WAL 时间线 sidecar（默认开启；路径由 data_dir 推导）。打开失败只告警：
+  // WAL 时间线 sidecar（默认开启；路径由 data_dir 推导）。打开失败只告警：
   // 时间线是旁路，不允许把"WAL 都还没打开"的失败归因/升级成启动失败。
   const auto wal_timeline = MakeWalTimeline(config);
   wal_log->SetTimelineOptions(MakeWalTimelineOptions(config, wal_timeline));
@@ -620,21 +619,21 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
     return Fail(error, ReplicaBuildFailure::kHardState, "hard state: " + component_error);
   }
 
-  // B5：出站 RPC（静态 = TcpTransport + Faulty 装饰器；成员模式 = DynamicTcpTransport）。
+  // 出站 RPC（静态 = TcpTransport + Faulty 装饰器；成员模式 = DynamicTcpTransport）。
   std::unique_ptr<replication::TcpTransport> tcp_transport;
   std::unique_ptr<replication::FaultyRaftTransport> faulty_transport;
   std::unique_ptr<replication::DynamicTcpTransport> dynamic_transport;
   replication::RaftTransport *transport = nullptr;
   MakeOwnedTransport(config, &tcp_transport, &faulty_transport, &dynamic_transport, &transport);
 
-  // B6：ReplicaServer（构造只装配回调，不启动线程；含 Phase 2B 可选 SQL ingress 私有字段）。
+  // ReplicaServer（构造只装配回调，不启动线程；含可选 SQL ingress 私有字段）。
   std::string server_error;
   auto server = MakeReplicaServer(config, &server_error);
   if (server == nullptr) {
     return Fail(error, ReplicaBuildFailure::kServerCreateFailed, server_error);
   }
 
-  // B7：固定 setter 序列（与显式注入路径同一顺序；持久化组件按旧 main 次序挂载）。
+  // 固定 setter 序列（与显式注入路径同一顺序；持久化组件按既有次序挂载）。
   server->SetBindAddress(config.bind_address);
   server->SetMaxConnections(static_cast<std::size_t>(config.max_connections));
   server->SetAuthToken(config.auth_token);
@@ -648,17 +647,17 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
   server->SetSnapshotStore(snapshot_store.get());
   server->SetWalStorage(wal_log.get());
   server->SetHardState(hard_state.get());
-  // M4：成员模式在恢复前注入 bootstrap/join 与动态 transport（同显式注入路径的顺序）。
+  // 成员模式在恢复前注入 bootstrap/join 与动态 transport（同显式注入路径的顺序）。
   deps_.transport = transport;
   if (config.membership_enabled && !SetupMembership(*server, config, error)) {
     return nullptr;  // SetupMembership 已填写 error 与 failure_（局部 unique_ptr 逆序清理）
   }
-  // B7-13/B7-14：恢复（旧 main 次序：先 RecoverFromWal、再 LoadHardState；均在
-  // SetClusterPorts/SetTransport 之前，与 items 重建 per-peer 容器前的恢复一致）。
-  // 方向一 C4：`RecoverFromWal` 已按统一顺序完成「快照（CRC 校验/回退）→ WAL 尾部（torn
+  // 恢复（先 RecoverFromWal、再 LoadHardState；均在
+  // SetClusterPorts/SetTransport 之前，确保 per-peer 容器建立前完成恢复）。
+  // `RecoverFromWal` 按统一顺序完成「快照（CRC 校验/回退）→ WAL 尾部（torn
   // tail 截断、缺段/空洞 FENCE）→ 下标连续/term 不回退 → commit/applied=base → HST1」；
   // 失败即 kRecovery（FENCE，拒绝启动）。第二个 LoadHardState 是对同一份磁盘 HST1 的
-  // 幂等重读（保持旧 main 的显式语义；不会改变已校验过的 term/vote）。
+  // 幂等重读（保持既有显式语义；不会改变已校验过的 term/vote）。
   if (!server->RecoverFromWal(&component_error)) {
     return Fail(error, ReplicaBuildFailure::kRecovery, "recover: " + component_error);
   }
@@ -669,7 +668,7 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
   server->SetTransport(transport);
   server->SetSnapshotChunkBudget(config.snapshot_chunk_budget);
 
-  // B8：SQL 服务（旧 main A8：consensus 端口 → service → RegisterMetrics → gauges → handler）。
+  // SQL 服务（consensus 端口 → service → RegisterMetrics → gauges → handler）。
   auto sql_consensus = std::make_unique<ServerSqlConsensus>(server.get());
   auto sql_service = std::make_unique<SqlReplicaService>(sql_state_machine_ptr, sql_consensus.get(),
                                                          SqlReplicaOptions{config.node_id});
@@ -681,13 +680,13 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
   metrics->RegisterGauge("sql_apply_lag", node_label, [server_ptr = server.get()] {
     return static_cast<double>(std::max(0, server_ptr->CommitIndex() - server_ptr->LastApplied()));
   });
-  // P2a：时间线 gauges（append/error 累计计数；未启用时 RegisterWalTimelineMetrics 为空操作）。
+  // 时间线 gauges（append/error 累计计数；未启用时 RegisterWalTimelineMetrics 为空操作）。
   RegisterWalTimelineMetrics(metrics.get(), node_label, wal_timeline);
   server->SetSqlHandler([sql_service_ptr](const replication::SqlRequest &request) -> replication::SqlReply {
     return sql_service_ptr->Handle(request);
   });
 
-  // B9：HTTP（只创建对象 + 注册路由，不 Start；App::Start 第 3 步启动、Stop 第 3 步先停）。
+  // HTTP（只创建对象 + 注册路由，不 Start；App::Start 第 3 步启动、Stop 第 3 步先停）。
   std::unique_ptr<replication::HttpServer> http;
   if (config.metrics_port > 0) {
     http = std::make_unique<replication::HttpServer>(config.metrics_port);
@@ -695,19 +694,19 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
     auto *metrics_ptr = metrics.get();
     http->Route("/metrics", [metrics_ptr] { return replication::HttpResponse{200, metrics_ptr->Render()}; });
     http->Route("/healthz", [] { return replication::HttpResponse{200, "ok\n"}; });
-    // P0-5：/readyz 在 App 构造之后统一注册（见下方 `InstallReadinessRoute`），
+    // /readyz 在 App 构造之后统一注册（见下方 `InstallReadinessRoute`），
     // 与 `tools/replicationd` 共用同一判定；这里不手写 Fenced()/LeaderId() 逻辑。
   }
 
-  // Phase 6 S5：可选对象存储归档（空 URI = 不启用；失败分类 kObjectStore）。
-  // 在 B10 移交前创建：失败时局部 unique_ptr 逆序析构，不留下半初始化资源。
+  // 可选对象存储归档（空 URI = 不启用；失败分类 kObjectStore）。
+  // 在移交 App 前创建：失败时局部 unique_ptr 逆序析构，不留下半初始化资源。
   std::unique_ptr<replication::ObjectStore> object_store;
   std::unique_ptr<ReplicaArchiveService> archive_service;
   if (!BuildArchiveComponents(config, &object_store, &archive_service, error)) {
     return nullptr;
   }
 
-  // B10：借用视图 + 所有权移交。deps_.metrics 保持空 = App 自有 registry（Start 注册）。
+  // 借用视图 + 所有权移交。deps_.metrics 保持空 = App 自有 registry（Start 注册）。
   deps_.state_machine = sql_state_machine_ptr;
   deps_.storage_engine = wal_log.get();
   deps_.transport = transport;
@@ -731,9 +730,9 @@ auto ReplicaBuilder::BuildOwnedRuntime(replication::ReplicaConfig config, std::s
   auto app = std::unique_ptr<ReplicaApp>(new ReplicaApp(std::move(config), deps_, std::move(server), std::move(metrics),
                                                         std::move(runtime), std::move(object_store),
                                                         std::move(archive_service)));
-  // P0-5：/readyz 统一语义（进程存活 + 未 FENCE + Raft 已启动 + 有 leader），
+  // /readyz 统一语义（进程存活 + 未 FENCE + Raft 已启动 + 有 leader），
   // 与 tools/replicationd 调用同一个 `InstallReadinessRoute`；必须在 App 构造后注册，
-  // 因为路由回调要捕获 App 指针（App::Stop 先停 HTTP 再 reset server，C15-9 保证安全）。
+  // 因为路由回调要捕获 App 指针（App::Stop 先停 HTTP 再 reset server，保证回调不会访问已释放对象）。
   InstallReadinessRoute(app->Http(), app.get(), sql_state_machine_ptr);
   app->MarkReady();
   built_ = true;
@@ -756,7 +755,7 @@ auto ReplicaBuilder::SetupMembership(replication::ReplicaServer &server, const r
 
 }  // namespace bustub::replica
 
-// P4a：与文件开头的 push 配对，恢复默认的 deprecation 警告状态。
+// 与文件开头的 push 配对，恢复默认的 deprecation 警告状态。
 #if defined(__GNUC__)
 #pragma GCC diagnostic pop
 #endif

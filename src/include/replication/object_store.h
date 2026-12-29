@@ -6,13 +6,13 @@
 //
 // Identification: src/include/replication/object_store.h
 //
-// Phase 6 S1：对象存储 Port。
+// 对象存储 Port。
 //
 // 定位：快照 / WAL 归档的**旁路**存储抽象；数据面（SnapshotStore / WalLog /
 // wire / disk 格式）零改动。当前只有 `LocalObjectStore`（`file://` 本地目录）；
 // `s3://` 在本 build 里**明确 unsupported**，绝不伪造就绪。
 //
-// 契约（与 docs/整合/25_Phase6实施计划.md §3 对齐）：
+// 契约：
 //   1) 无异常：所有方法 `bool` 返回 + `std::string *error`（可为 nullptr）；
 //   2) not-found 可区分：失败串以 `not found: ` 开头，用 `IsObjectNotFound` 判定；
 //   3) 存在性不歧义：`Exists` 的 bool 表示"查询调用成功"，`*exists` 仅在成功时有效；

@@ -2000,7 +2000,7 @@ class Orchestrator:
         }
         self._check_invariants("invariant")
 
-    # ---- week-2 fault scenarios ---------------------------------------------------
+    # ---- proxy fault scenarios ---------------------------------------------------
     def _safe_proxy_snapshot(self) -> dict:
         snapshot: dict[str, dict] = {}
         for link in LINKS:
@@ -2345,7 +2345,7 @@ class Orchestrator:
                      + "; ".join(reasons))
         self._check_invariants("invariant")
 
-    # ---- week-3 kernel netem/tc scenarios (--network netns) ------------------------
+    # ---- kernel netem/tc scenarios (--network netns) ------------------------
     @staticmethod
     def _netem_qdiscs(node: dict, side: str) -> list[dict]:
         return [q for q in (node.get(f"{side}_qdisc") or [])

@@ -35,8 +35,8 @@
 #include "replication/tcp_transport.h"
 #include "replication/wal_log.h"
 #include "replication/wal_record.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 namespace bustub::replication {
@@ -101,7 +101,7 @@ auto MakeEntries(int term, int count, lsn_t base_lsn) -> std::vector<WalEntry> {
 }
 
 /**
- * P0-1 删除失败注入：只让"第一段"（`wal-000000001.log`）的删除失败一次。
+ * 删除失败注入：只让"第一段"（`wal-000000001.log`）的删除失败一次。
  *
  * 用于在两个平台确定性覆盖 Reset / TruncateBefore / RewindTo 的"删旧段失败 → 返回失败"
  * 路径，以及"失败时绝不创建新段制造 wal hole"的不变量。
@@ -110,7 +110,7 @@ auto InjectFirstSegmentRemoveFailure(const std::string &path) -> bool {
   return path.find("wal-000000001.log") != std::string::npos;
 }
 
-/** P0-1 删除失败注入：只让 `wal-000000003.log` 的删除失败（RewindTo 不删第一段，用它）。 */
+/** 删除失败注入：只让 `wal-000000003.log` 的删除失败（RewindTo 不删第一段，用它）。 */
 auto InjectSegment3RemoveFailure(const std::string &path) -> bool {
   return path.find("wal-000000003.log") != std::string::npos;
 }
@@ -458,7 +458,7 @@ TEST(WalLogTest, ServerRecoversSegmentedLogAfterRestart) {
     std::string error;
     ASSERT_TRUE(log.Open(&error)) << error;
 
-    // P4b：ReplicaTestEnv 装配；默认 WithRecovery(true) 在 Build 内 RecoverFromWal。
+    // ReplicaTestEnv 装配；默认 WithRecovery(true) 在 Build 内 RecoverFromWal。
     ReplicaTestEnv env{0, port};
     env.WithStorageEngine(&log);
     ASSERT_TRUE(env.Build()) << env.Error();
@@ -478,7 +478,7 @@ TEST(WalLogTest, ServerRecoversSegmentedLogAfterRestart) {
   ASSERT_TRUE(reopened.Open(&error)) << error;
   const int port2 = PickFreePort(19711);
   ASSERT_GT(port2, 0);
-  // P4b：ReplicaTestEnv 装配，Build 内 RecoverFromWal（旧代码手工调用）。
+  // ReplicaTestEnv 装配，Build 内 RecoverFromWal。
   ReplicaTestEnv restored_env{0, port2};
   restored_env.WithStorageEngine(&reopened);
   ASSERT_TRUE(restored_env.Build()) << restored_env.Error();
@@ -502,7 +502,7 @@ TEST(WalLogTest, SnapshotBaseIndexSkipsCompactedSegments) {
 
   const int port = PickFreePort(19801);
   ASSERT_GT(port, 0);
-  // P4b：ReplicaTestEnv 装配，Build 内 RecoverFromWal（旧代码手工调用）。
+  // ReplicaTestEnv 装配，Build 内 RecoverFromWal。
   ReplicaTestEnv env{0, port};
   env.WithStorageEngine(&log).WithSnapshotFile(&snapshot);
   ASSERT_TRUE(env.Build()) << env.Error();
@@ -529,7 +529,7 @@ TEST(WalLogTest, RecoveryRejectsSnapshotOlderThanCompactedWal) {
 
   const int port = PickFreePort(19811);
   ASSERT_GT(port, 0);
-  // P4b：恢复失败 = Build 失败（Build 内 RecoverFromWal 失败会让 Builder 返回 nullptr）。
+  // 恢复失败 = Build 失败（Build 内 RecoverFromWal 失败会让 Builder 返回 nullptr）。
   ReplicaTestEnv env{0, port};
   env.WithStorageEngine(&log).WithSnapshotFile(&snapshot);
   EXPECT_FALSE(env.Build()) << "中段已经被删掉，装出来的状态一定是错的";
@@ -546,7 +546,7 @@ TEST(WalLogTest, ServerCompactsWholeSegmentsAndExposesMetrics) {
   ASSERT_TRUE(log.Open(&error)) << error;
 
   MetricsRegistry metrics;
-  // P4b：ReplicaTestEnv 装配；Build 内 RecoverFromWal + 注册外部 metrics（WithMetrics）。
+  // ReplicaTestEnv 装配；Build 内 RecoverFromWal + 注册外部 metrics（WithMetrics）。
   ReplicaTestEnv env{0, port};
   env.WithStorageEngine(&log).WithMetrics(&metrics);
   ASSERT_TRUE(env.Build()) << env.Error();
@@ -660,11 +660,11 @@ TEST(WalLogTest, ResetStartsAtSnapshotBoundary) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// P0-1（docs/整合/37）：旧段删除失败不得静默忽略
+// 旧段删除失败不得静默忽略
 //
 // Reset 的契约："旧段全删干净 → 才创建 base+1 的新段"；任何一个旧段删不掉都必须返回
 // false + error（调用方 FENCE/拒绝安装），绝不允许继续建新段。否则磁盘上"旧段 + 新段"
-// 并存，下次恢复的段链校验会判 wal hole，二次重启也起不来（doc35 R35-14）。
+// 并存，下次恢复的段链校验会判 wal hole，二次重启也起不来。
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST(WalLogTest, ResetReportsRemoveFailureAndCreatesNoNewSegment) {
@@ -702,7 +702,7 @@ TEST(WalLogTest, ResetReportsRemoveFailureAndCreatesNoNewSegment) {
 }
 
 TEST(WalLogTest, ResetRemoveFailureDuringRecoveryFencesInsteadOfWalHole) {
-  // 真实恢复窗口（doc34 I-4）：快照 base=6 已 publish，WAL 物理位置还停在 1..5
+  // 真实恢复窗口（I-4）：快照 base=6 已 publish，WAL 物理位置还停在 1..5
   // （NextAppendIndex=6 <= base）→ RecoverFromWal 必须把 WAL rebase 到 base=6。
   // 让这次 rebase 的旧段删除失败：恢复必须 FENCE（Build 失败），且不得造出新段。
   const auto dir = TempDir("reset-remove-fence");

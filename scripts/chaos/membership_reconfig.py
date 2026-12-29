@@ -976,7 +976,7 @@ class MembershipScenario:
         self.require(result["rc"] == 0, "remove", f"raftctl --remove 3,4 failed: {result}")
         retained_statuses, final_cfg = self.wait_simple(
             list(INITIAL_VOTERS), RETAINED_VOTERS, [], timeout=25.0, desc="5->3 remove")
-        # Non-leader removed voters keep their last joint config by design (M3): they must
+        # Non-leader removed voters keep their last joint config by design: they must
         # not become leader and must not serve proposes/reads; retained nodes ignore them.
         removed_statuses: dict[int, dict | None] = {}
         probes: dict = {}

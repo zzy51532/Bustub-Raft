@@ -4,7 +4,7 @@
 //
 // membership_test.cpp
 //
-// M1 unit tests: membership config codec golden bytes / CRC / validation /
+// Unit tests: membership config codec golden bytes / CRC / validation /
 // reserved prefix / three-state advance rules / snapshot envelope / CONFIG snapshots.
 //===----------------------------------------------------------------------===//
 
@@ -163,7 +163,7 @@ TEST(MembershipTest, StructuralValidationAndLearnerOnlyRule) {
   MembershipConfig removed = next;
   removed.members.pop_back();
   EXPECT_FALSE(ValidateLearnerOnlyChange(config, removed, &error));
-  // M3: removing an existing learner is a valid learner-only simple change.
+  // Removing an existing learner is a valid learner-only simple change.
   MembershipConfig learner_removed = next;
   learner_removed.revision = next.revision + 1;
   learner_removed.index = 6;
@@ -398,7 +398,7 @@ TEST(MembershipTest, JointCodecGoldenRoundTripAndCrc) {
   std::string bad_body = bytes;
   bad_body[24] = static_cast<char>(bad_body[24] ^ 0x01);
   EXPECT_FALSE(DecodeMembershipConfig(bad_body, &decoded, &error));
-  // A joint-flagged blob claiming version 1 is rejected (M1 had no joint configs).
+  // A joint-flagged blob claiming version 1 is rejected (version 1 had no joint configs).
   std::string old_version = bytes;
   old_version[4] = 1;
   old_version[5] = 0;
@@ -422,7 +422,7 @@ TEST(MembershipTest, JointCodecGoldenRoundTripAndCrc) {
   EXPECT_FALSE(partial_decoded.IsVoter(101));
   EXPECT_EQ(EncodeMembershipConfig(partial_decoded), partial_bytes);
 
-  // Simple configs still encode as M1 version 1 (existing golden test above); a
+  // Simple configs still encode as version 1 (existing golden test above); a
   // non-joint config carrying next-core ids is rejected by validation.
   MembershipConfig stray = stable;
   stray.next_voters = {100};
@@ -479,7 +479,7 @@ TEST(MembershipTest, JointChangeAndCNewValidationRules) {
     bad.members[0].role = MemberRole::kLearner;  // old voter 0 relabeled as learner
     EXPECT_FALSE(ValidateJointChange(stable, bad, &error));
   }
-  // M3: old voters may leave the new core (remove/replace). A joint that drops
+  // Old voters may leave the new core (remove/replace). A joint that drops
   // voter 0 while adding learner 100 is a valid replace-style transition.
   {
     MembershipConfig replace_style = joint;

@@ -4,7 +4,7 @@
 //
 // durability_test.cpp
 //
-// P0-1 / P0-2 的回归测试：
+// 持久性回归测试：
 //   1) follower 必须"先 fsync 再回 ACK"（回 ACK 后立刻 kill -9，重启仍能读回）；
 //   2) 日志冲突截断时，磁盘上的 WAL 也必须一起回退；
 //   3) 投票记录（term + voted_for）必须先落盘再回 granted=true；
@@ -28,8 +28,8 @@
 #include "replication/hard_state.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_file.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 #if !defined(_WIN32)
@@ -105,7 +105,7 @@ TEST(DurabilityTest, FollowerPersistsBeforeAck) {
   ASSERT_TRUE(wal.Open(&error)) << error;
 
   {
-    // P4b：ReplicaTestEnv 装配（Build 内 RecoverFromWal，等价旧写法 SetWalFile + RecoverFromWal）。
+    // ReplicaTestEnv 装配（Build 内 RecoverFromWal）。
     ReplicaTestEnv env{0, port};
     env.WithStorageEngine(&wal);
     ASSERT_TRUE(env.Build()) << env.Error();
@@ -171,8 +171,7 @@ TEST(DurabilityTest, VotePersistsTermAndVoteBeforeReply) {
   {
     HardState hard_state{hs_path};
     ASSERT_TRUE(hard_state.Load(&error)) << error;
-    // P4b：WithHardState + 默认 WithRecovery(true)：Build 内 RecoverFromWal → LoadHardState
-    // （旧写法的手工 SetHardState + LoadHardState 序列）。
+    // WithHardState + 默认 WithRecovery(true)：Build 内 RecoverFromWal → LoadHardState。
     ReplicaTestEnv env{0, port};
     env.WithHardState(&hard_state);
     ASSERT_TRUE(env.Build()) << env.Error();

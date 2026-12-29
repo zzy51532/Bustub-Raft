@@ -6,10 +6,10 @@
 //
 // Identification: test/recovery/snapshot_atomicity_test.cpp
 //
-// 方向一 C4（docs/整合/33 W4 / docs/整合/34 §4 S 类）：快照"生成 → 发布 → 回收"全链路原子性。
+// 快照"生成 → 发布 → 回收"全链路原子性。
 //
 // 覆盖：
-//   1. 发布顺序（C4 冻结）：tmp → state.bin(write+fsync) → MANIFEST(write+fsync) →
+//   1. 发布顺序：tmp → state.bin(write+fsync) → MANIFEST(write+fsync) →
 //      fsync(tmp) → rename → fsync(父目录) → 清理旧代；`take-*`/`incoming-*`/`snap-*.tmp`
 //      永远不是正式代。
 //   2. 保存失败**不** CompactTo/CompactWal（失败保留旧代与 WAL，重启仍有唯一真相）。
@@ -22,7 +22,7 @@
 //   4. 同一 index 重发布（安装重试）不得"先删旧代再 rename"：replacement 通过
 //      `<final>.retired-*` 过渡，任何时刻都有一代完整快照可读。
 //
-// 平台：真崩用例 Windows 上 harness 不支持 → GTEST_SKIP（doc33 §5.3 平台差异）；
+// 平台：真崩用例 Windows 上 harness 不支持 → GTEST_SKIP（平台差异）；
 // 其余断言在 Windows 也可跑。
 //
 //===----------------------------------------------------------------------===//
@@ -748,7 +748,7 @@ TEST(SnapshotAtomicityTest, CrashMidWalTruncationEitherRecoversOrRefuses) {
   CrashChildResult result;
   ASSERT_TRUE(harness.RunAndValidate(spec, &result)) << result.Describe();
 
-  // 优先自洽恢复；若实现选择 fail-fast，则必须给出明确错误（doc34：拒绝启动优于静默错恢复）。
+  // 优先自洽恢复；若实现选择 fail-fast，则必须给出明确错误（拒绝启动优于静默错恢复）。
   SnapshotRig rig;
   const bool recovered = rig.Build(dir, /*reset=*/false);
   if (!recovered) {

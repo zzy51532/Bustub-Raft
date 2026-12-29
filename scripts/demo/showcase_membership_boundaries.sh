@@ -29,7 +29,7 @@
 #     步骤 1 有真实 loopback socket RPC、步骤 2 有临时目录落盘 SnapshotStore，
 #     但都不是独立 bustub-replica 进程 e2e。步骤 name / title / 输出明确标注“自动测试”。
 #   - 仅步骤 4 是真实独立进程负例；它只证明上述拒绝/幂等语义，不表示支持 ID 重用、
-#     原地改 endpoint、leader transfer、多 Raft 组或真实 S3（见 docs/动态成员变更.md §9）。
+#     原地改 endpoint、leader transfer、多 Raft 组或真实 S3。
 #
 # 不编译、不修改仓库文件、不联网、不依赖 jq；运行临时文件只写 /var/tmp 与 --out。
 # 退出码：0=PASS，1=FAIL（断言失败 / 命令超时 / --deadline 耗尽），2=参数或预检错误。

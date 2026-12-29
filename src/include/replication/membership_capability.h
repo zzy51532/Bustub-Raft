@@ -6,22 +6,22 @@
 //
 // Identification: src/include/replication/membership_capability.h
 //
-// M4 membership capability negotiation / gate (pure functions + constants).
+// Membership capability negotiation / gate (pure functions + constants).
 //
-// The capability announcement is an append-only trailing block on the M1-M3
+// The capability announcement is an append-only trailing block on the
 // membership admin messages (JoinRequest / JoinReply / MembershipStatusReply).
 // It is NOT part of the frozen Raft/SQL wire protocol: existing MsgTypes, frame
-// headers, the 61 ReplicaServer APIs and the SQL SQP6 protocol are untouched.
+// headers, ReplicaServer public APIs and the SQL SQP6 protocol are untouched.
 //
 // Compatibility rules:
 //   - a new decoder accepts replies without the block (protocol_version == 0)
 //     as a legacy peer; the capability gate then fails closed with
 //     membership_capability_unavailable;
-//   - an old (M1-M3) decoder rejects the trailing block (its decoder requires
+//   - a legacy decoder rejects the trailing block (its decoder requires
 //     end-of-body), so an old node probing a new voter sees an RPC/decode
 //     failure and ALSO fails closed (it cannot append a config entry).
 //
-// Rolling upgrade order (see docs/动态成员变更.md):
+// Rolling upgrade order:
 //   1. replace every current voter binary with the new one (no membership change);
 //   2. confirm every voter reports the new protocol/capabilities via raftctl;
 //   3. only then add learners / promote / remove / replace / join.
@@ -39,7 +39,7 @@
 
 namespace bustub::replication {
 
-/** Membership admin protocol version announced by this binary (M4). */
+/** Membership admin protocol version announced by this binary. */
 inline constexpr std::uint32_t kMembershipProtocolVersion = 1;
 inline constexpr std::uint32_t kMembershipProtocolVersionMin = 1;
 inline constexpr std::uint32_t kMembershipProtocolVersionMax = 1;
@@ -58,7 +58,7 @@ enum : std::uint32_t {
   kMembershipCapRetired = 1U << 4U,
 };
 
-/** Everything an M4 binary advertises. */
+/** Everything the current binary advertises. */
 inline constexpr std::uint32_t kMembershipCapabilitiesCurrent = kMembershipCapConfig | kMembershipCapJoint |
                                                                 kMembershipCapRemoveReplace |
                                                                 kMembershipCapSnapshotConfig | kMembershipCapRetired;

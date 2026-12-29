@@ -6,7 +6,6 @@
 //      已备份。ON 构建配置阶段找不到后端直接 FATAL_ERROR，也不静默退回占位。
 // CONTRACT: 与 object_store.h 一致：无异常、bool 返回 + `std::string *error`、失败
 //      分类前缀可辨（unsupported/not-found/io/checksum）；凭据值永不进日志/错误串。
-// 文档：docs/整合/29_Phase7_P3_S3真实适配.md（后端/配置/凭据链）。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -58,7 +57,6 @@ auto S3AdapterBackendName() -> const char *;
 //   凭据链:   AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN；
 //             AWS_SHARED_CREDENTIALS_FILE（默认 ~/.aws/credentials）/ AWS_CONFIG_FILE + AWS_PROFILE；
 //             容器/EC2 IAM（AWS_CONTAINER_CREDENTIALS_*、EC2 IMDSv2，AWS_EC2_METADATA_DISABLED 可关）。
-//   详见 docs/整合/29_Phase7_P3_S3真实适配.md §4。
 
 /**
  * 构造可选的 S3 Adapter（工厂）。

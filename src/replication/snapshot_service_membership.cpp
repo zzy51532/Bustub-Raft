@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/snapshot_service_membership.cpp
 //
-// M1 config-carrying snapshot send helpers (envelope prefix + chunk source).
+// Config-carrying snapshot send helpers (envelope prefix + chunk source).
 // Static snapshots keep sending raw state.bin bytes (envelope_prefix empty).
 //===----------------------------------------------------------------------===//
 

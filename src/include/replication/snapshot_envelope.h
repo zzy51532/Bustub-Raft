@@ -6,7 +6,7 @@
 //
 // Identification: src/include/replication/snapshot_envelope.h
 //
-// M1: versioned chunk stream envelope for config-carrying snapshots.
+// Versioned chunk stream envelope for config-carrying snapshots.
 //
 // The existing SnapshotChunkRequest layout (64 KiB chunks, offset, chunk_crc,
 // resume) is NOT changed. In membership mode the chunk payload is a stream:

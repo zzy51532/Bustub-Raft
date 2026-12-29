@@ -4,7 +4,7 @@
 //
 // http_server_io_test_helpers.h
 //
-// Shared helpers for the replication::HttpServer Phase 1 test matrix (T01-T21).
+// Shared helpers for the replication::HttpServer I/O test matrix.
 // POSIX-only header included by test/recovery/http_server_io*_test.cpp. It is not
 // named *_test.cpp, so CMake's test glob does not create a target for it.
 //

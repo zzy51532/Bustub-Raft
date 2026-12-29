@@ -15,8 +15,6 @@
 //      不再是文件内偏移，而是"段起始 + 段内序号"（隐式），必须靠段链校验兜底。
 // INVARIANT: 段间下标连续、无空洞/重叠；恢复只允许截断最后一段的 torn tail，其余
 //            段头 CRC/段链异常一律 FENCE（拒绝启动，绝不静默跳过缺段）。
-//
-// 文档：docs/整合/34_崩溃矩阵与恢复语义.md §4/§8；32_系统SLO与一致性契约.md §3.1。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -37,7 +35,7 @@ namespace bustub::replication {
  *
  * kResetSegmentsRemoved / kResetNewSegmentCreated 对应 Reset() 的"旧段已删、新段已建"
  * 两个半重置窗口；kTruncateSegmentsRemoved 对应 TruncateBefore() 的"段已删、base 未前移"。
- * 语义与 docs/整合/34 §4/§5 一一对应；只有 POSIX 真崩测试接入。
+ * 只有 POSIX 真崩测试接入。
  */
 enum class WalLogTestStage : int {
   kResetSegmentsRemoved = 1,

@@ -4,7 +4,7 @@
 //
 // http_server_io_lifecycle_test.cpp
 //
-// T17-T19 and T21: fd churn, reconnect/fd-reuse safety, Stop() with active clients and Start/Stop lifecycle.
+// Tests cover fd churn, reconnect/fd-reuse safety, Stop() with active clients and Start/Stop lifecycle.
 //
 //===----------------------------------------------------------------------===//
 

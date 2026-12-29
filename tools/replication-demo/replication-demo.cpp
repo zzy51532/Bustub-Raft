@@ -6,7 +6,7 @@
 //
 // Identification: tools/replication-demo/replication-demo.cpp
 //
-// Multi-process demo（P4b 迁移版）：本进程是**客户端**；四个 `replicationd` 进程
+// Multi-process demo：本进程是**客户端**；四个 `replicationd` 进程
 // （ReplicaApp 工具路径，每个进程一个副本）组成自选举的 4 副本 Raft 集群。
 //
 //   - Cluster: 4 replicas（id 0..3），quorum = 3；
@@ -15,7 +15,7 @@
 //   - 场景   : A) 正常复制 50 条；B) kill 一个 follower，仍可提交（3/4 满足 quorum）；
 //              C) 重启该 follower，验证它追上全部日志并继续复制。
 //
-// P4b 迁移说明：旧版 demo 在**本进程内**构造 legacy 的进程内 Raft harness
+// 迁移说明：旧版 demo 在**本进程内**构造 legacy 的进程内 Raft harness
 // `ReplicatedWal`（现 [[deprecated]]、test-only，见 src/include/replication/replicated_wal.h），
 // 再用 3 个 replicationd 当 follower。现在 demo 不再依赖任何 legacy 组件：
 //   - leader 由 replicationd（ReplicaApp）自己选出来，不再是本进程里的模拟对象；

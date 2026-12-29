@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/membership_test_support.h
 //
-// Shared M2 test doubles for membership joint-consensus tests: scriptable
+// Shared test doubles for membership joint-consensus tests: scriptable
 // single-node fake transport, recording/flaky WAL state, and the multi-node
 // persistent cluster used for crash/restart recovery tests.
 //===----------------------------------------------------------------------===//

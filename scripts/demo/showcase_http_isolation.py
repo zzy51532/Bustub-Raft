@@ -138,7 +138,7 @@ def validate_slow_probe(summary: dict | None, trials: int, probes: int, recovery
             errs.append(f"trials valid={block.get('trials_valid')}/{block.get('trials_total')} expected {trials}/{trials}")
         if block.get("trials_with_all_recovery_probes_ok") != trials:
             errs.append(f"trials with all recovery probes ok={block.get('trials_with_all_recovery_probes_ok')}/{trials}")
-        # The blocking backend is the Phase 0 control: its hold probes are expected
+        # The blocking backend is the baseline control: its hold probes are expected
         # to stall behind slow client A. Only epoll must keep answering during the hold.
         if backend == "epoll" and block.get("trials_with_all_hold_probes_ok") != trials:
             errs.append(f"trials with all hold probes ok={block.get('trials_with_all_hold_probes_ok')}/{trials}")

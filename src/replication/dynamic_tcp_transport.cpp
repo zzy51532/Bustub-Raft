@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/dynamic_tcp_transport.cpp
 //
-// M1 dynamic outbound transport keyed by ReplicaId (see dynamic_tcp_transport.h).
+// Dynamic outbound transport keyed by ReplicaId (see dynamic_tcp_transport.h).
 //===----------------------------------------------------------------------===//
 
 #include "replication/dynamic_tcp_transport.h"

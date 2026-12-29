@@ -4,11 +4,11 @@
 //
 // replica_config_test.cpp
 //
-// Phase 5 S2：ReplicaConfig 字段/默认值/新 key 解析 + ValidateConfig 校验规则。
+// ReplicaConfig 字段/默认值/新 key 解析 + ValidateConfig 校验规则。
 //
 // 测试边界：本文件只依赖 std::filesystem（不建 socket、不启动服务），
 // 既能覆盖 `replicationd --check-config` 的既有语义（legacy key），也能覆盖
-// Phase 5 新增的 13 个字段（doc22 §3.3/§3.4/§8.1）。
+// 新增的 13 个字段。
 //
 //===----------------------------------------------------------------------===//
 
@@ -80,12 +80,12 @@ auto MakeValidConfig(const std::string &dir) -> ReplicaConfig {
 }  // namespace
 
 // ────────────────────────────────────────────────────────────────────────────
-// 1. 默认值（doc22 §3.3：27 字段 = 14 旧 + 13 新）
+// 1. 默认值（27 字段 = 14 旧 + 13 新）
 // ────────────────────────────────────────────────────────────────────────────
 TEST(ReplicaConfigTest, DefaultsMatchDocumentedTable) {
   const ReplicaConfig config;
 
-  // 14 个旧字段：默认值与 Phase 5 前一致（replicationd 兼容，doc22 §3.6）。
+  // 14 个旧字段：默认值与扩展前一致（replicationd 兼容）。
   EXPECT_EQ(config.node_id, -1);
   EXPECT_EQ(config.port, 0);
   EXPECT_TRUE(config.peers.empty());
@@ -101,7 +101,7 @@ TEST(ReplicaConfigTest, DefaultsMatchDocumentedTable) {
   EXPECT_EQ(config.election_timeout_ms, 300);
   EXPECT_EQ(config.heartbeat_ms, 50);
 
-  // 13 个 Phase 5 新字段。
+  // 13 个新字段。
   EXPECT_TRUE(config.peer_hosts.empty());
   EXPECT_EQ(config.bind_address, "127.0.0.1");
   EXPECT_TRUE(config.auth_token.empty());
@@ -214,7 +214,7 @@ TEST(ReplicaConfigTest, LoadFromFileParsesNewKeys) {
   EXPECT_EQ(config.object_store_uri, "s3://bucket/prefix");
   EXPECT_EQ(config.archive_prefix, "cluster-a/node-0");
 
-  // bool 也接受 0/1/false（doc22 §3.6：bool 接受 0/1/true/false）。
+  // bool 也接受 0/1/false（即 0/1/true/false 均可）。
   const auto bool_path = ConfigPath(dir, "bools.conf");
   WriteFile(bool_path, "lease_read = false\nfault_injection = 0\n");
   ReplicaConfig bools;
@@ -260,7 +260,7 @@ TEST(ReplicaConfigTest, LoadFromFileRejectsInvalidBoolean) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// 4. 校验：合法配置 + 目录创建（沿用 startup_test 语义，证明 S2 未回退）
+// 4. 校验：合法配置 + 目录创建（沿用 startup_test 语义，既有校验未回退）
 // ────────────────────────────────────────────────────────────────────────────
 TEST(ReplicaConfigValidationTest, AcceptsValidConfigAndCreatesDirectories) {
   const auto dir = TempDir("valid");
@@ -374,7 +374,7 @@ TEST(ReplicaConfigValidationTest, AcceptsSqlWithWritableDbPath) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// 5. lease 安全边界（T14 前置后为 error：lease + drift + 20 < election_timeout）
+// 5. lease 安全边界（校验生效后为 error：lease + drift + 20 < election_timeout）
 // ────────────────────────────────────────────────────────────────────────────
 TEST(ReplicaConfigValidationTest, RejectsUnsafeLeaseConfig) {
   const auto dir = TempDir("bad-lease");
@@ -415,7 +415,7 @@ TEST(ReplicaConfigValidationTest, AcceptsSafeLeaseConfigAtBoundary) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// 6. 网络 / 目录 / Phase 6 预留 / 警告分离
+// 6. 网络 / 目录 / 对象存储预留 / 警告分离
 // ────────────────────────────────────────────────────────────────────────────
 TEST(ReplicaConfigValidationTest, RejectsInvalidBindAddressAndPeerHosts) {
   const auto dir = TempDir("bad-network");
@@ -455,7 +455,7 @@ TEST(ReplicaConfigValidationTest, RejectsInvalidBindAddressAndPeerHosts) {
 
 TEST(ReplicaConfigValidationTest, ObjectStoreUriIsOptionalButFormatChecked) {
   const auto dir = TempDir("object-store");
-  // Phase 6 S5：合法 URI = 可选配置（不再"非空即拒绝"）。
+  // 合法 URI = 可选配置（不再"非空即拒绝"）。
   {
     auto config = MakeValidConfig(dir);
     config.object_store_uri = "file:///tmp/bustub-object-store";

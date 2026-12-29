@@ -4,7 +4,7 @@
 //
 // membership_recovery_test.cpp
 //
-// M2 WAL/snapshot crash-restart tests: persistent promote + leader failover,
+// WAL/snapshot crash-restart tests: persistent promote + leader failover,
 // recovery auto-completion of a committed joint without C_new, pending C_new
 // recovery, safe overwrite of an uncommitted joint, and WAL append failure rollback.
 //===----------------------------------------------------------------------===//
@@ -124,7 +124,7 @@ auto RecoveryWithBootstrap(SnapshotStore &store, int node_id, const RaftNode::Me
   return true;
 }
 
-/** M4 race test helpers: all nodes stable at one revision with the expected core. */
+/** Race test helpers: all nodes stable at one revision with the expected core. */
 auto PersistentRaceStableAt(PersistentCluster &cluster, const std::vector<int> &ids, const std::vector<int> &voters,
                             const std::vector<int> &learners, int *revision_out) -> bool {
   const MembershipConfig committed = DecodeConfigBlob(cluster.Status(ids.front()).committed_config);
@@ -808,7 +808,7 @@ TEST(MembershipRaftTest, PersistentRemoveJointRecoveryCompletesAndRetiredFollowe
   EXPECT_EQ(cluster.Node(leader_id), nullptr);
 }
 
-// M4 regression for the M3 "config index/term does not match its log entry"
+// Regression for the "config index/term does not match its log entry"
 // recovery race: a membership candidate used to be built under one latch hold,
 // then latch_ was released and re-acquired for the append. A concurrent Propose
 // could take the candidate's index in between, leaving a config payload whose

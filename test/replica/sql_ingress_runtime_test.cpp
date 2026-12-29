@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/sql_ingress_runtime_test.cpp
 //
-// Phase 2B：SqlIngressServer 的线程/背压/超时/停机语义测试（真实 loopback TCP）。
+// SqlIngressServer 的线程/背压/超时/停机语义测试（真实 loopback TCP）。
 //
 // 覆盖：
 //   - handler 卸载到 worker 池：慢 handler 占住一个 worker 时，第二个连接快速得到应答；

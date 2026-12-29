@@ -6,7 +6,7 @@
 //
 // Identification: test/recovery/log_test.cpp
 //
-// U10 回归：日志级别过滤、SetSink 捕获、JSON 字段/转义。
+// 回归：日志级别过滤、SetSink 捕获、JSON 字段/转义。
 // 默认（未 Configure）只输出 warn+，避免测试/嵌入方被 info 刷屏。
 //
 //===----------------------------------------------------------------------===//

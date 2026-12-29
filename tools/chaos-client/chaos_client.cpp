@@ -6,7 +6,7 @@
 //
 // Identification: tools/chaos-client/chaos_client.cpp
 //
-// Week-1/3 chaos workload client.  It reuses TcpTransport/TcpClientTransport
+// Chaos workload client.  It reuses TcpTransport/TcpClientTransport
 // (the real wire protocol) and drives one key "k" from concurrent writer and
 // reader threads.  Two modes are supported:
 //   * --mode kv (default):

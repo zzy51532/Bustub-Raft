@@ -6,9 +6,9 @@
 //
 // Identification: test/replica/archive_coordinator_test.cpp
 //
-// Phase 7 P1：ArchiveCoordinator（后台单线程归档调度器）契约测试。
+// ArchiveCoordinator（后台单线程归档调度器）契约测试。
 //
-// 覆盖五类验收（与 P1 任务书对齐）：
+// 覆盖五类验收：
 //   1. 周期归档：按 interval_ms 扫描 SnapshotStore 完整代 + WAL 归档段并上传对象存储
 //      （半截代不上传；周期持续工作）；
 //   2. 失败重试：对象存储不可写时按次数重试 + 指数退避，状态记录 last_error / retries，
@@ -577,7 +577,7 @@ TEST(ArchiveCoordinatorTest, RunOnceArchivesAndPersistsWithoutWorker) {
 }
 
 TEST(ArchiveCoordinatorTest, RunOnceArchivesWalTimelineIntoArchiveCollection) {
-  // P0-2：协调器归档 WAL 时，把节点 WAL 目录里的 timeline 一起严格校验上传，
+  // 协调器归档 WAL 时，把节点 WAL 目录里的 timeline 一起严格校验上传，
   // manifest 记录其指纹（target-time PITR 的闭环入口）。
   const auto wal = BuildWalFixture("run-once-timeline-wal", 5, 2, 4);  // 归档段：1-2 / 3-4
   const auto case_dir = TempDir("run-once-timeline");
@@ -657,7 +657,7 @@ TEST(ArchiveCoordinatorTest, EnabledWithoutLocalArchiveDirsIsInertNoOp) {
 }
 
 //===----------------------------------------------------------------------===//
-// P4c：生命周期 / 选项夹紧 / 状态文件损坏 / 扫描与持久化错误路径
+// 生命周期 / 选项夹紧 / 状态文件损坏 / 扫描与持久化错误路径
 //===----------------------------------------------------------------------===//
 
 TEST(ArchiveCoordinatorTest, OptionsAreClampedAndStatePathIsDerived) {

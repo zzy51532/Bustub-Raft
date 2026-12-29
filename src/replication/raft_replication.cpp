@@ -35,10 +35,10 @@
 #include "replication/wal_writer.h"
 
 namespace bustub::replication {
-using raft_internal::InvokeTestHook;  // P1-S4 起模板在 raft_node_internal.h
+using raft_internal::InvokeTestHook;  // 模板在 raft_node_internal.h
 
 auto RaftNode::MajorityIndexLocked() -> int {
-  // R-INV-09：自己的进度取 min(内存 LastIndex, persisted_index_)——刚 append、WAL 未 fsync 的
+  // 自己的进度取 min(内存 LastIndex, persisted_index_)——刚 append、WAL 未 fsync 的
   // 条目若算作已复制，单节点 commit 会越过持久点，崩溃后丢"已提交"数据；min 同时防御
   // persisted_index_ 因截断/安装快照暂时超过内存末尾的窗口。
   // 算法与 n==0（单节点）语义由纯函数 MajorityIndex 负责（SetClusterPorts 保证两者同尺寸）。
@@ -49,7 +49,7 @@ auto RaftNode::MajorityIndexLocked() -> int {
   if (latest_config_.Empty()) {
     return 0;  // 还没有配置（空盘 join）：不能推进 commit
   }
-  // M1/M2：多数派只由 voter 组成；learner 的 match_index 再高也不参与 commit 候选。
+  // 多数派只由 voter 组成；learner 的 match_index 再高也不参与 commit 候选。
   // joint 配置对 old voters 与 new voters 分别取多数派下标，再取较小值
   // （= old majority AND new majority，绝不是按并集取多数派）。
   //
@@ -78,7 +78,7 @@ void RaftNode::AdvanceCommitLocked() {
   }
   if (membership_enabled_ && raft_state_.RoleValue() == Role::LEADER && !committed_config_.Empty() &&
       !committed_config_.IsVoter(node_id_) && !latest_config_.IsVoter(node_id_)) {
-    // M5 fix: a learner promoted by an uncommitted joint config may legally win
+    // A learner promoted by an uncommitted joint config may legally win
     // a joint-quorum election.  Its committed config is still the pre-promotion
     // simple config (where it is only a learner), so checking committed alone
     // made it step down on the first replication tick, before joint/C_new could
@@ -86,7 +86,7 @@ void RaftNode::AdvanceCommitLocked() {
     // committed nor the latest configuration lists this node as a voter.
     // M-6：C_new 已提交且 committed config 不再包含自己，退位/retired 之前的崩溃点。
     InvokeTestHook(deps_.test_hooks.leader_c_new_committed_before_retire, committed_config_.index);
-    // M3 自移除的前置保障：new voters 不含自己时，只在 C_new 已提交（committed
+    // 自移除的前置保障：new voters 不含自己时，只在 C_new 已提交（committed
     // 配置不再把自己算作 voter）后停止服务，绝不用旧配置继续当 leader。
     BecomeFollowerLocked(-1);
     Logger::Event(LogLevel::kInfo, "step_down", {{"reason", "leader_removed_by_committed_config"}});
@@ -94,14 +94,14 @@ void RaftNode::AdvanceCommitLocked() {
 }
 
 //===----------------------------------------------------------------------===//
-// follower 入站（S5c：方法体自 ReplicaServer 迁入；锁结构 / 临界区范围 / 错误路径逐字保留，
-// 只把状态前缀换成 RaftNode 直接成员、ReplicaServer 成员依赖换成 deps_ 借来的指针）
+// follower 入站（状态为 RaftNode 直接成员，ReplicaServer 成员依赖经 deps_ 借用；
+// 锁结构 / 临界区范围 / 错误路径保持不变）
 //===----------------------------------------------------------------------===//
 
 /**
  * Apply one AppendEntries request to the local log (paper Figure 2, follower side).
  *
- * M4 race fix: the whole follower append + WAL persist is serialized with leader-side
+ * The whole follower append + WAL persist is serialized with leader-side
  * appends (Propose / StartElection no-op / config append) via log_append_latch_.
  * Without this, a node that just won an election and queued its no-op in WAL but has
  * not yet advanced persisted_index_ can also process an AppendEntries from another
@@ -111,7 +111,7 @@ void RaftNode::AdvanceCommitLocked() {
  * its log entry". Lock order: log_append_latch_ -> apply_latch_ -> latch_ (no path
  * holding apply_latch_ ever waits for log_append_latch_).
  *
- * M5: `RewindTo(records)` takes a count of records after the snapshot base, never
+ * `RewindTo(records)` takes a count of records after the snapshot base, never
  * an absolute index; truncating a conflicting tail with base>0 must subtract
  * `log_.BaseIndex()` or the follow-up persist fails forever.  ACK visibility:
  * `after_apply_before_reply` (A-3) and `after_apply_before_ack` (A-4) fire after
@@ -129,7 +129,7 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
     reply.success = false;
     return reply;
   }
-  // T05/C15-6：停机中快速失败——不再截断/追加日志、不再写 WAL，让 Stop() 的 worker join
+  // 停机中快速失败——不再截断/追加日志、不再写 WAL，让 Stop() 的 worker join
   // 尽快返回。reply.success=false 是安全的：leader 会把这条当丢包，恢复后重发。
   if (deps_.stopping != nullptr && deps_.stopping->load()) {
     AppendEntriesReply reply;
@@ -158,13 +158,13 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
       reply.success = false;
       return reply;
     }
-    // M3: retired nodes ignore replication and never bump their term for it.
+    // Retired nodes ignore replication and never bump their term for it.
     if (IsRetiredLocked() || request.term < raft_state_.CurrentTerm()) {
       reply.term = raft_state_.CurrentTerm();
       return reply;
     }
     if (request.term > raft_state_.CurrentTerm()) {
-      // P0-1：更高任期统一降级（清票 / 失效 lease / 清 current_term_committed_ / 落盘）。
+      // 更高任期统一降级（清票 / 失效 lease / 清 current_term_committed_ / 落盘）。
       // 落盘失败就不认这个 leader：后面的截断/追加也不能做，否则会用未持久化的 term 回 ACK。
       if (!StepDownLocked(request.term, request.leader_id)) {
         reply.term = raft_state_.CurrentTerm();
@@ -208,7 +208,7 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
       }
       if (index <= log_.LastIndex()) {
         if (log_.TermAt(index) != entry.term) {
-          // 方向一 C2：第一次冲突截断前保存被覆盖的旧尾部（F-2 回滚用）。
+          // 第一次冲突截断前保存被覆盖的旧尾部（F-2 回滚用）。
           if (conflict_index < 0) {
             conflict_index = index;
             replaced_tail = log_.Slice(index, before_last_index);
@@ -244,7 +244,7 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
 
   // ---- 锁外落盘：一次组提交把这一批记录 fsync 掉 ----
   if (deps_.wal_writer != nullptr) {
-    // 方向一 C2：F-1 崩溃点探针——内存日志已改、WAL 尚未写（只在确实有 WAL 动作时触发）。
+    // F-1 崩溃点探针——内存日志已改、WAL 尚未写（只在确实有 WAL 动作时触发）。
     if (rewind_records >= 0 || !to_persist.empty()) {
       InvokeTestHook(deps_.test_hooks.follower_before_wal_write, after_last_index);
     }
@@ -254,14 +254,14 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
       ok = deps_.wal_writer->RewindTo(static_cast<std::size_t>(rewind_records), nullptr);
       rewind_applied = ok;
       if (ok) {
-        // 方向一 C2：F-2 崩溃点探针——冲突截断已落盘、re-append 尚未完成。
+        // F-2 崩溃点探针——冲突截断已落盘、re-append 尚未完成。
         InvokeTestHook(deps_.test_hooks.follower_after_rewind, after_last_index);
       }
     }
     if (ok && !to_persist.empty()) {
       ok = deps_.wal_writer->AppendBatch(to_persist, nullptr);
       if (ok) {
-        // 方向一 C2：F-3 崩溃点探针——WAL fsync 成功、reply.success=true 尚未发出。
+        // F-3 崩溃点探针——WAL fsync 成功、reply.success=true 尚未发出。
         InvokeTestHook(deps_.test_hooks.follower_after_wal_fsync, after_last_index);
         if (has_config_entry) {
           InvokeTestHook(deps_.test_hooks.follower_after_config_fsync, after_last_index);
@@ -270,7 +270,7 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
     }
     wal_append_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - wal_started).count());
     if (!ok) {
-      // C2（W2/R-INV-06）：WAL 失败不得 ACK，回滚内存日志并让 leader 重发。
+      // 写路径 ACK 契约：WAL 失败不得 ACK，回滚内存日志并让 leader 重发。
       persist_errors_++;
       Logger::Event(LogLevel::kError, "persist_fail",
                     {{"op", "append_entries"}, {"match_index", std::to_string(after_last_index)}});
@@ -353,9 +353,9 @@ auto RaftNode::AppendEntries(const AppendEntriesRequest &request) -> AppendEntri
 }
 
 //===----------------------------------------------------------------------===//
-// leader 循环与客户端路径（S5d：方法体自 ReplicaServer 迁入；锁结构 / 临界区范围 /
-// 错误路径 / 时序常量逐字保留，只把状态前缀换成 RaftNode 直接成员、ReplicaServer
-// 成员依赖换成 deps_ 借来的指针 / 钩子；Raft 线程对象仍由本类拥有）
+// leader 循环与客户端路径（状态为 RaftNode 直接成员，ReplicaServer 成员依赖经 deps_
+// 借用 / 钩子；锁结构 / 临界区范围 / 错误路径 / 时序常量保持不变；
+// Raft 线程对象仍由本类拥有）
 //===----------------------------------------------------------------------===//
 
 void RaftNode::RenewLeaseIfQuorumLocked(int round_term, const std::vector<int> &round_acked) {
@@ -372,7 +372,7 @@ void RaftNode::RenewLeaseIfQuorumLocked(int round_term, const std::vector<int> &
 }
 
 void RaftNode::ReplicateOnce() {
-  // T05/C15-6：停机中不再组包、不再发 RPC、不再推进 commit/lease（LK15-15）。
+  // 停机中不再组包、不再发 RPC、不再推进 commit/lease。
   if (deps_.stopping != nullptr && deps_.stopping->load()) {
     return;
   }
@@ -434,21 +434,21 @@ void RaftNode::ReplicateOnce() {
       return;
     }
     if (reply.term > raft_state_.CurrentTerm()) {
-      // P0-1：AE 回复里看到更高任期，统一降级（含失效 lease / 清 current_term_committed_）。
+      // AE 回复里看到更高任期，统一降级（含失效 lease / 清 current_term_committed_）。
       (void)StepDownLocked(reply.term, -1);
       return;
     }
-    // R-INV-11：只有"reply.term == 本轮 term"的回包才作数：
+    // 只有"reply.term == 本轮 term"的回包才作数：
     //   - term 更小 = 对旧一轮请求的延迟/伪造回复：不能推进 match/next/lease，更不能推进 commit；
     //   - term 相同 = 对端在当前任期回应了本 leader（check-quorum 的"peer 活着"证据）。
     // success 决定的是"日志是否被接受"：只有 success==true 才能推进 match/next 与 lease
-    // 的多数派确认（R-INV-15）；success==false 只能用于日志回退，不能算作"承认本任期领导权"。
+    // 的多数派确认；success==false 只能用于日志回退，不能算作"承认本任期领导权"。
     if (reply.term != round_term) {
       continue;
     }
     last_ack_[item.peer] = MonotonicNow();
     if (reply.success) {
-      // M1：只有 voter 的 ACK 才计入当前任期多数派确认（learner 不计票）。
+      // 只有 voter 的 ACK 才计入当前任期多数派确认（learner 不计票）。
       if (IsVoterLocked(item.peer)) {
         round_acked.push_back(item.peer);
       }
@@ -496,7 +496,7 @@ void RaftNode::ReplicateOnce() {
     AdvanceCommitLocked();
   }
   // commit 推进后要把状态机推到新的 commit 点，否则 ReadIndex 等 last_applied 会超时。
-  // 方向一 C2：apply 失败不影响复制/提交本身（Raft 语义），只由 ApplyCommitted 内部
+  // apply 失败不影响复制/提交本身（Raft 语义），只由 ApplyCommitted 内部
   // apply_errors_ + `apply_fail` 事件观测；下一个 tick / Propose 会再重试。
   if (membership_fenced_.load(std::memory_order_acquire)) {
     return;
@@ -508,7 +508,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
   const auto propose_start = std::chrono::steady_clock::now();
   ProposeReply reply;
   WalEntry entry;
-  // M1：配置条目的保留前缀只允许内部成员变更路径写入，客户端 Propose 一律拒绝。
+  // 配置条目的保留前缀只允许内部成员变更路径写入，客户端 Propose 一律拒绝。
   if (IsMembershipEntryPayload(payload)) {
     return RejectMembershipProposal(&reply, propose_start);
   }
@@ -528,7 +528,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
     propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());
     return reply;
   }
-  // P0-2：log_.Append 的"逻辑下标顺序"必须和 deps_.wal_writer->Append 的"入队顺序"一致。
+  // log_.Append 的"逻辑下标顺序"必须和 deps_.wal_writer->Append 的"入队顺序"一致。
   // WAL 记录不带 Raft index（恢复时下标 = base + 文件物理顺序），两个并发 Propose
   // 若各自在 latch_ 里拿到 index 5/6、却在释放锁后按抢 WalWriter 队列的顺序入队，
   // 重启后 index 5/6 的 payload 会互换；同 term 的分叉不会被冲突检测发现。
@@ -554,7 +554,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
       reply.index = log_.LastIndex();
     }
 
-    // 方向一 C2：P-1 崩溃点探针——内存日志已 append、wal_writer->Append 尚未调用。
+    // P-1 崩溃点探针——内存日志已 append、wal_writer->Append 尚未调用。
     // 锁外调用（此时只持 log_append_latch_，不持 latch_），默认 nullptr 生产零变化。
     if (deps_.wal_writer != nullptr) {
       InvokeTestHook(deps_.test_hooks.before_wal_append, reply.index);
@@ -570,7 +570,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
       propose_failures_total_.Inc();
       persist_errors_++;
       Logger::Event(LogLevel::kError, "persist_fail", {{"op", "propose"}, {"index", std::to_string(reply.index)}});
-      // R-INV-06：WAL append/fsync 失败必须把刚 append 进内存的条目回滚掉，且不得返回成功。
+      // WAL append/fsync 失败必须把刚 append 进内存的条目回滚掉，且不得返回成功。
       // 还持有 log_append_latch_，所以能安全地把 log_ 截回本条之前（并发 Propose 不可能
       // 在这条之后追加）；不回滚会让内存日志比 WAL 多一条：重启前后 LastIndex 不一致，
       // 而且这条未持久化条目可能被复制到 follower 后被当成"已提交"。
@@ -582,7 +582,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
         }
         // 该条目可能已被并发的 ReplicateOnce 复制出去并推进过 per-peer 进度：
         // 内存日志已撤销它，就必须把 match/next 一并夹回"本条之前"，否则后续提交
-        // 会把这个不存在的下标当成已复制（R-INV-09 的 per-peer 版本）。
+        // 会把这个不存在的下标当成已复制（与自己的进度只认 persisted_index_ 同一原则）。
         for (auto &match : match_index_) {
           match = std::min(match, reply.index - 1);
         }
@@ -594,7 +594,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
       reply.success = false;
       return reply;
     }
-    // 方向一 C2：P-3 崩溃点探针——WAL write+fsync 已成功、persisted_index_ 尚未更新（仍持 log_append_latch_）。
+    // P-3 崩溃点探针——WAL write+fsync 已成功、persisted_index_ 尚未更新（仍持 log_append_latch_）。
     if (deps_.wal_writer != nullptr) {
       InvokeTestHook(deps_.test_hooks.after_wal_append, reply.index);
     }
@@ -607,7 +607,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(10000);
   bool committed = false;
   // 停机时立即跳出等待循环：最后一个未提交的 Propose 不应把 Shutdown 拖住 10s。
-  // 方向一 W3：commit_index_ >= reply.index 才说明多数派 match 已过该下标，且
+  // 提交点条件：commit_index_ >= reply.index 才说明多数派 match 已过该下标，且
   // AdvanceCommitLocked 只提交当前任期条目；在满足前绝不返回 success。
   while (!(deps_.stopping != nullptr && deps_.stopping->load()) && std::chrono::steady_clock::now() < deadline) {
     {
@@ -618,7 +618,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
         return reply;
       }
       if (commit_index_ >= reply.index) {
-        // INVARIANT：此处只记"已提交"，success 要等 W4（apply 完成）之后才置位。
+        // INVARIANT：此处只记"已提交"，success 要等 apply 完成之后才置位。
         reply.term = raft_state_.CurrentTerm();
         committed = true;
         break;
@@ -632,7 +632,7 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
   }
   if (committed) {
     // 返回 success 之前把状态机推到该下标：调用方看到成功即可读到自己写的数据。
-    // 方向一 C2（G1 / ACK W4）：apply 失败时绝不能返回 success —— 否则客户端以为
+    // 写路径 ACK 契约：apply 失败时绝不能返回 success —— 否则客户端以为
     // "写成功"但本节点状态机没有这一条，违反"ACK ⇒ 本节点状态机已可见"。
     if (!ApplyCommitted()) {
       propose_failures_total_.Inc();
@@ -643,11 +643,11 @@ auto RaftNode::Propose(const std::string &payload, lsn_t lsn) -> ProposeReply {
       reply.leader_id = raft_state_.LeaderId();
       return reply;
     }
-    // 四条件全部成立（W1 已在入口检查、W2 WAL 已 fsync、W3 多数派已提交、W4 已 apply）。
-    // 方向一 C5（doc34 §6 A-3）：last_applied_ 已写回、ACK 结论尚未 finalize。
+    // 四个 ACK 条件全部成立（入口已检查本节点是 leader、WAL 已 fsync、多数派已提交、已 apply）。
+    // A-3：last_applied_ 已写回、ACK 结论尚未 finalize。
     InvokeTestHook(deps_.test_hooks.after_apply_before_reply, reply.index);
     reply.success = true;
-    // 方向一 C5（doc34 §6 A-4）：ACK 已 finalize、即将 return（客户端收到 ACK 的最近指令边界）。
+    // A-4：ACK 已 finalize、即将 return（客户端收到 ACK 的最近指令边界）。
     InvokeTestHook(deps_.test_hooks.after_apply_before_ack, reply.success, reply.index);
     appends_total_.Inc();
     propose_latency_.Observe(std::chrono::duration<double>(std::chrono::steady_clock::now() - propose_start).count());

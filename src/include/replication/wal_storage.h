@@ -63,7 +63,7 @@ class WalStorage {
     return true;
   }
 
-  // ── Phase 7 P2a：WAL 时间线 sidecar（纯旁路；不影响任何磁盘格式）──────────────
+  // ── WAL 时间线 sidecar（纯旁路；不影响任何磁盘格式）──────────────────────────
   /**
    * Builder 在 `SetWalStorage` 之前注入时间线配置（空 path = 关闭）。
    *
@@ -82,7 +82,7 @@ class WalStorage {
   virtual auto NextAppendIndex() const -> int { return BaseIndex() + static_cast<int>(RecordCount()) + 1; }
 
  private:
-  /** P2a：时间线 sidecar 配置（默认空 = 关闭，测试/嵌入式内存实现零行为变化）。 */
+  /** 时间线 sidecar 配置（默认空 = 关闭，测试/嵌入式内存实现零行为变化）。 */
   WalTimelineOptions timeline_options_;
 };
 

@@ -6,7 +6,7 @@
 //
 // Identification: tools/raftctl/membership_commands.cpp
 //
-// M1/M2/M3 `raftctl` membership commands. The M3 remove/replace commands use an
+// `raftctl` membership commands. The remove/replace commands use an
 // idempotent retry loop: if the RPC response is lost (e.g. the leader removed
 // itself and stepped down), the client re-resolves the new leader or confirms
 // the terminal membership state through --membership status.

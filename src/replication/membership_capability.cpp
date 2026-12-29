@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/membership_capability.cpp
 //
-// M4 membership capability negotiation / gate (pure functions, no IO, no locks).
+// Membership capability negotiation / gate (pure functions, no IO, no locks).
 //===----------------------------------------------------------------------===//
 
 #include "replication/membership_capability.h"

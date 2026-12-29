@@ -118,7 +118,7 @@ struct HttpServerImpl {
 namespace {
 
 // ---------------------------------------------------------------------------
-// Shared response serialization (identical to the pre-Phase-1 byte format).
+// Shared response serialization (identical to the original blocking byte format).
 // ---------------------------------------------------------------------------
 
 auto SerializeResponse(const HttpResponse &response) -> std::string {
@@ -223,7 +223,7 @@ auto HandleOneBlocking(HttpServerImpl &impl, Socket connection) -> bool {
 
   HttpResponse response;
   {
-    // The baseline deliberately keeps the pre-Phase-1 behavior of invoking the handler
+    // The baseline deliberately keeps the original blocking behavior of invoking the handler
     // while holding latch; the epoll backend copies the handler and releases it first.
     std::scoped_lock lock(impl.latch);
     const auto it = impl.routes.find(path);
@@ -285,7 +285,7 @@ auto StartBlocking(HttpServerImpl &impl, int port, std::string *error) -> bool {
 
 #if defined(__linux__)
 // ---------------------------------------------------------------------------
-// Linux epoll backend (Phase 1).
+// Linux epoll backend.
 //
 // One event-loop thread owns epoll_fd, wake_fd, the listener and every Connection.
 // Level-triggered epoll is used everywhere (no EPOLLET):

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# P2-5c（docs/整合/_drafts/49c_readability_p2.md §6.5）：复制/副本层命名门禁的薄包装。
+# 复制/副本层命名门禁的薄包装。
 #
 # 真正的检查逻辑在 scripts/readability/naming_check.py（纯标准库、只读仓库）：
 #   类型 PascalCase / 常量与枚举值 kCamel / 函数 PascalCase / 变量 snake_case /

@@ -4,7 +4,7 @@
 //
 // membership_sql_e2e_test.cpp
 //
-// M4 end-to-end: three real `bustub-replica --membership` SQL processes (owned
+// End-to-end: three real `bustub-replica --membership` SQL processes (owned
 // SQL runtime, DynamicTcpTransport) with real TCP SQL RPCs + real raftctl admin
 // commands:
 //   1. 3-voter SQL cluster: CREATE TABLE / INSERT / SELECT; request_id dedup;

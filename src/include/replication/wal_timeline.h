@@ -97,7 +97,7 @@ struct WalTimelineScanReport {
 };
 
 /**
- * WAL 时间线 sidecar（Phase 7 P2a，**纯旁路**）。
+ * WAL 时间线 sidecar（**纯旁路**）。
  *
  * 目的：给"按时间点找回 Raft index"这类运维/审计查询一个**只读**的数据源，
  * 同时**完全不碰** WAL 磁盘格式：`WalRecord`/`WalLog` 的编码、文件头、CURRENT

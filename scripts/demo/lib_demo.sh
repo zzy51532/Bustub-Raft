@@ -6,13 +6,12 @@
 # 依赖：bash / curl / python3，以及 build-linux/bin 下已有的四个二进制
 #       （bustub-replica、bustub-sql-client、raftctl、bustub-pitr）。
 #
-# 设计依据：docs/整合/_drafts/48a_demo_5min.md（5 分钟演示方案）。
 # 关键取舍：
-#   * 不用 set -e：失败要打印现场并继续统计断言，而不是静默退出（方案 §4.6-1）。
+#   * 不用 set -e：失败要打印现场并继续统计断言，而不是静默退出。
 #   * PITR 相关函数（快照/归档/PITR/恢复节点/FENCE）从
-#     scripts/linux/verify_pitr.sh（P0-6 已验收基线，12s/64 断言）移植，
-#     每个函数头标注原脚本行号；不重写 PITR 逻辑（方案 §4.5）。
-#   * 端口默认随机空闲（方案 §4.6-10），--base-port 固定时用
+#     scripts/linux/verify_pitr.sh（已验证基线，12s/64 断言）移植，
+#     每个函数头标注原脚本行号；不重写 PITR 逻辑。
+#   * 端口默认随机空闲，--base-port 固定时用
 #     P/P+1/P+2（raft）与 P+100/P+101/P+102（metrics），恢复节点用 P+200/P+201。
 # =============================================================================
 

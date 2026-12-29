@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/replica_embedded_test.cpp
 //
-// Phase 5 S6：嵌入式（in-process）ReplicaApp 端到端测试。
+// 嵌入式（in-process）ReplicaApp 端到端测试。
 //
 // 覆盖场景（全部经 ReplicaBuilder 装配，不再手工 new ReplicaServer/逐 setter 装配）：
 //   1. KV 状态机 + InMemoryRaftTransport：
@@ -22,7 +22,7 @@
 //   - config.peers 里的 3 个端口只为满足集群配置：出站 RPC 全部走 InMemoryRaftTransport
 //     的假 peer（vote/append 成功），因此不需要真实 socket 集群；
 //   - 入站监听仍是真实 loopback socket（Start 会 bind），所以用 PickFreePort 探测可用端口；
-//   - 依赖对象声明在 App 之前（借用方 App 先析构，满足 C15-6 / R-TH-07）；
+//   - 依赖对象声明在 App 之前（借用方 App 先析构，依赖对象活过 App）；
 //   - 每个用例使用独立端口段与独立临时目录，可重复运行。
 //
 //===----------------------------------------------------------------------===//

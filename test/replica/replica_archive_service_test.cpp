@@ -6,9 +6,9 @@
 //
 // Identification: test/replica/replica_archive_service_test.cpp
 //
-// Phase 6 S5：ReplicaArchiveService（快照/WAL 旁路归档门面）+ 对象存储配置的单元测试。
+// ReplicaArchiveService（快照/WAL 旁路归档门面）+ 对象存储配置的单元测试。
 //
-// 覆盖四类验收（与 docs/整合/25_Phase6实施计划.md S5 / §6 对齐）：
+// 覆盖四类验收：
 //   1. 配置：object_store_uri 从"非空即 error"改为"合法可选（file:///s3://）"，
 //      archive_prefix 追加并只校验格式；旧 key 解析不回退；
 //   2. 归档：ArchiveSnapshots() 枚举 SnapshotStore 完整代并逐代上传（幂等、
@@ -229,7 +229,7 @@ auto TimelineTs(std::int64_t base_ms, int index) -> std::int64_t {
 /**
  * 用真实 `WalLog` 写 `count` 条记录（每段 `per_segment` 条），再 `TruncateBefore`
  * 把"整段都 <= truncate_index 的非活动段"复制到 `archive_dir`（生产归档路径）。
- * 同时用真实 `WalTimeline` 在 WAL 目录写 `wal_timeline.jsonl`（P0-2 的归档输入）。
+ * 同时用真实 `WalTimeline` 在 WAL 目录写 `wal_timeline.jsonl`（归档输入之一）。
  */
 auto BuildWalFixture(const std::string &name, int count, std::size_t per_segment, int truncate_index) -> WalFixture {
   WalFixture fixture;
@@ -297,7 +297,7 @@ auto MakeOptions(const std::string &snapshot_dir, const std::string &wal_archive
   return options;
 }
 
-/** 同 `MakeOptions`，额外配置 WAL 时间线 sidecar（P0-2 归档集合的一部分）。 */
+/** 同 `MakeOptions`，额外配置 WAL 时间线 sidecar（归档集合的一部分）。 */
 auto MakeOptionsWithTimeline(const std::string &snapshot_dir, const std::string &wal_archive_dir,
                              const std::string &timeline_path, const std::string &prefix) -> ReplicaArchiveOptions {
   auto options = MakeOptions(snapshot_dir, wal_archive_dir, prefix);
@@ -428,7 +428,7 @@ TEST(ReplicaArchiveConfigTest, LoadFromFileParsesObjectStoreKeysAndLegacyKeys) {
   EXPECT_EQ(config.port, 7802);
   ASSERT_EQ(config.peers.size(), 3U);
   EXPECT_EQ(config.state_machine, "kv");
-  // Phase 6 key。
+  // 对象存储配置 key。
   EXPECT_EQ(config.object_store_uri, store_uri);
   EXPECT_EQ(config.archive_prefix, "cluster-a/node-2");
 }
@@ -437,7 +437,7 @@ TEST(ReplicaArchiveConfigTest, ValidateConfigAcceptsWellFormedObjectStoreUris) {
   const auto dir = TempDir("config-valid-uri");
   auto config = MakeValidConfig(dir);
 
-  // 空 URI = 关闭（Phase 5 行为）。
+  // 空 URI = 关闭（沿用既有语义）。
   auto check = replication::ValidateConfig(config);
   EXPECT_TRUE(check.Ok()) << replication::FormatConfigCheck(check);
   EXPECT_FALSE(HasWarning(check, "object_store_uri"));
@@ -776,7 +776,7 @@ TEST(ReplicaArchiveServiceTest, FetchWalRestoresVerifiableArchiveDirectory) {
 }
 
 //===----------------------------------------------------------------------===//
-// P4c：参数 / 配置 / 目录扫描 / 远端清单的错误路径
+// 参数 / 配置 / 目录扫描 / 远端清单的错误路径
 //===----------------------------------------------------------------------===//
 
 namespace {
@@ -889,7 +889,7 @@ TEST(ReplicaArchiveServiceTest, ListWalRejectsMalformedRemoteManifest) {
 }
 
 //===----------------------------------------------------------------------===//
-// P0-2：归档 timeline 与快照/WAL 的一致性集合
+// 归档 timeline 与快照/WAL 的一致性集合
 //
 // 覆盖：
 //   1. ArchiveWal 同时上传 wal_timeline.jsonl；manifest 记录 timeline 的

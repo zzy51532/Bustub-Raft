@@ -1381,7 +1381,7 @@ def run_slow_probe_trial(
 
 
 # ---------------------------------------------------------------------------
-# Slow-reader (E3) helpers and trial
+# Slow-reader helpers and trial
 # ---------------------------------------------------------------------------
 
 
@@ -1812,7 +1812,7 @@ def run_slow_reader_trial(
         sampler.set_phase("during", note="slow readers opening")
         open_started_at = time.perf_counter()
         blob_request = build_request(BLOB_PATH)
-        # Phase 1: connect every client while the server is idle. Doing all connects before
+        # Connect every client while the server is idle. Doing all connects before
         # any /blob request keeps the server's work on the first response from filling the
         # listen backlog while later clients are still connecting (which would cost a 1 s
         # SYN retry per dropped SYN on Linux).
@@ -1821,7 +1821,7 @@ def run_slow_reader_trial(
             reader.connect(server.port, args.timeout)
             readers.append(reader)
         connected_at = time.perf_counter()
-        # Phase 2: ask every connected client for /blob in a tight loop. Only ~70 bytes per
+        # Ask every connected client for /blob in a tight loop. Only ~70 bytes per
         # request are written, so all requests are sent even though the server is still
         # building earlier responses; no client reads during the hold/probe window.
         for reader in readers:

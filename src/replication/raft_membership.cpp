@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/raft_membership.cpp
 //
-// M1 learner-only simple membership inside RaftNode:
+// Learner-only simple membership inside RaftNode:
 //   - three config states: latest (on log append) / committed (commit_index) /
 //     applied (last_applied); configuration truth lives only in the Raft log
 //     (reserved payload prefix) and in the CONFIG file of v2 snapshots;
@@ -72,7 +72,7 @@ auto SetError(std::string *error, const std::string &message) -> bool {
   return false;
 }
 
-/** M3: an explicit --peers bootstrap must not contradict a config restored from CONFIG. */
+/** An explicit --peers bootstrap must not contradict a config restored from CONFIG. */
 auto ValidateBootstrapCompatibility(const MembershipConfig &bootstrap, const MembershipConfig &recovered,
                                     std::string *error) -> bool {
   for (const auto &member : bootstrap.members) {
@@ -288,7 +288,7 @@ auto RaftNode::RecentlyAckedIdsLocked(std::chrono::steady_clock::time_point now)
   std::vector<int> acked;
   const auto window = std::chrono::milliseconds(election_timeout_ms_);
   if (membership_enabled_) {
-    // M2: CheckQuorum counts only latest-config voters; the leader counts itself
+    // CheckQuorum counts only latest-config voters; the leader counts itself
     // only when it belongs to the side being counted (HasVoterMajority intersects
     // with the old/new voter sets separately).
     if (!latest_config_.IsVoter(node_id_)) {
@@ -525,7 +525,7 @@ auto RaftNode::RebuildLatestConfigLocked() -> bool {
     cursor = std::move(next);
   }
   latest_config_ = std::move(cursor);
-  // M2/M3: any latest-config change (append, truncation, conflict rollback, snapshot
+  // Any latest-config change (append, truncation, conflict rollback, snapshot
   // base move, remove/replace) invalidates an active leader lease immediately and
   // refreshes the dynamic outbound endpoint table (drops removed ids/connections).
   const bool changed = latest_config_.revision != previous.revision || latest_config_.index != previous.index ||
@@ -575,7 +575,7 @@ auto RaftNode::SyncCommittedConfigLocked() -> bool {
     cursor = std::move(next);
   }
   // 只有整条 [committed_scanned_+1, target] 链都有效才提交进度；失败时上面已返回，
-  // 不会把扫描水位推过非法条目（旧的 break + 无条件覆盖正是 fail-open 点）。
+  // 不会把扫描水位推过非法条目（中途 break + 无条件覆盖会 fail-open）。
   committed_config_ = std::move(cursor);
   committed_scanned_ = std::max(committed_scanned_, target);
   if (committed_config_.revision != previous.revision || committed_config_.index != previous.index ||
@@ -720,7 +720,7 @@ auto RaftNode::ValidateIncomingConfigEntriesLocked(const AppendEntriesRequest &r
     }
     cursor = std::move(next);
     if (!recovered_without_committed_base && index > effective_commit) {
-      // M5: one pending change may span a joint entry followed by its matching
+      // One pending change may span a joint entry followed by its matching
       // simple C_new entry (a retired leader can persist C_new before it commits).
       if (pending_index != 0 && !(pending_joint && !candidate.joint)) {
         return false;
@@ -747,7 +747,7 @@ auto RaftNode::ValidateIncomingConfigEntriesLocked(const AppendEntriesRequest &r
     }
     cursor = std::move(next);
     if (index > effective_commit) {
-      // M5: allow the uncommitted joint→C_new pair in one AppendEntries batch;
+      // Allow the uncommitted joint→C_new pair in one AppendEntries batch;
       // any second distinct pending change is still rejected.
       if (pending_index != 0 && pending_index != index && !(pending_joint && !candidate.joint)) {
         return false;
@@ -1041,7 +1041,7 @@ void RaftNode::RecordSnapshotUnavailableLocked(int peer, const std::string &reas
 auto RaftNode::QueueSnapshotLocked(int peer, std::vector<int> *need_snapshot) -> bool {
   if (!membership_enabled_) {
     if (deps_.snapshot_store == nullptr) {
-      return false;  // 静态模式保持原行为：没有快照存储时不走快照分支
+      return false;  // 静态模式保持现有行为：没有快照存储时不走快照分支
     }
     need_snapshot->push_back(peer);
     return true;

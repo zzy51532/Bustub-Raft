@@ -6,7 +6,7 @@
 //
 // Identification: src/include/replication/local_object_store.h
 //
-// Phase 6 S1：`ObjectStore` 的本地文件系统 Adapter。
+// `ObjectStore` 的本地文件系统 Adapter。
 //
 // 布局（`<root>` = `file:///abs/root` 的 root）：
 //

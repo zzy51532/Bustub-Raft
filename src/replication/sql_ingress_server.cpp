@@ -13,7 +13,7 @@
 // 可选 SQL 客户端事件驱动入口：公开 API、选项夹取与 Linux 生命周期。
 // 本 TU 负责构造/析构、Start/Stop、可观测计数与 Linux 资源生命周期（listener、epoll、
 // eventfd、ThreadPool、reactor 线程）；reactor 与 SQL 协议状态机在 sql_ingress_reactor.cpp，
-// 共享类型在 sql_ingress_internal.h。完整契约见 docs/SQL事件驱动入口协议与边界.md。
+// 共享类型在 sql_ingress_internal.h。
 //
 //===----------------------------------------------------------------------===//
 

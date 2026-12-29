@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# verify_chaos.sh — run week-1..3 chaos scenarios over one or more seeds.
+# verify_chaos.sh — run chaos scenarios over one or more seeds.
 #
 # Usage:
 #   bash scripts/linux/verify_chaos.sh \
@@ -24,8 +24,8 @@
 #   --network netns          kernel network namespaces + tc netem (root required; KV only)
 #
 # Scenario sets:
-#   kv/proxy  (default): the seven week-2 scenarios
-#   kv/proxy optional (M5): membership-reconfig (defaults --ops 900 --op-delay-ms 150;
+#   kv/proxy  (default): the seven baseline scenarios
+#   kv/proxy optional: membership-reconfig (defaults --ops 900 --op-delay-ms 150;
 #                        not part of the default seven-scenario matrix)
 #   kv/netns  (default): healthy,delay-jitter,loss-reorder-dup,isolate-leader
 #                        (+ kill-leader,kill-follower,partition-follower,split-brain-1-vs-2 allowed)
@@ -167,7 +167,7 @@ for scenario in "${scenario_list[@]}"; do
          --backend "$BACKEND" --network "$NETWORK"
          --build-dir "$BUILD_DIR" --work-root "$WORK_ROOT" --out "$run_out")
     if [ "$scenario" = "membership-reconfig" ]; then
-      # M5 optional scenario: needs a longer concurrent workload (defaults 900 ops / 150 ms).
+      # membership-reconfig optional scenario: needs a longer concurrent workload (defaults 900 ops / 150 ms).
       cmd+=(--ops "${OPS:-900}" --op-delay-ms 150)
     else
       [ -n "$OPS" ] && cmd+=(--ops "$OPS")

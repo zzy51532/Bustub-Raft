@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# M5: run the real-process membership-reconfig chaos scenario over one or more seeds.
+# Run the real-process membership-reconfig chaos scenario over one or more seeds.
 #
 # Usage:
 #   bash scripts/chaos/verify_membership_reconfig.sh [--seeds 7,11,23] \

@@ -4,7 +4,7 @@
 //
 // membership_raft_test.cpp
 //
-// M1 in-memory Raft membership tests: learner join via config log entry, learner
+// In-memory Raft membership tests: learner join via config log entry, learner
 // read-only/no-vote, learner not counted in quorum, reserved prefix rejection,
 // config three states, config log recovery from WAL.
 //===----------------------------------------------------------------------===//

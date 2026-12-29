@@ -8,7 +8,6 @@
 // INVARIANT: 只读本地目录 + 对象存储 I/O，**不写** SnapshotStore/WalLog、不改数据面/wire/disk；WAL 归档把 timeline
 //      随段严格校验上传，**manifest 最后发布**（原子发布点：远端 manifest 存在 = 段 + timeline 完整），PITR
 //      只从归档集合恢复；RPO lag 冻结。
-// 文档：docs/整合/25_Phase6实施计划.md §5.5、docs/整合/37_未完成项优先级与执行计划.md。
 //===----------------------------------------------------------------------===//
 
 #pragma once

@@ -4,7 +4,7 @@
 //
 // http_server_io_functional_test.cpp
 //
-// T01-T05, T07 and T08: HTTP wire-format parity, routing, header framing and early-close robustness.
+// Tests cover HTTP wire-format parity, routing, header framing and early-close robustness.
 //
 //===----------------------------------------------------------------------===//
 

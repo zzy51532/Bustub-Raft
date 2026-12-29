@@ -17,7 +17,6 @@
 //            崩溃窗口只能落在"旧代完好"或"新代完好"两侧。
 // CONTRACT: 默认保留最近 2 代（`keep_generations_`，可通过 `SetKeepGenerations` 调整），
 //           避免正在发快照的 leader / 正在安装的 follower 读到被删代。
-// 文档：docs/整合/34_崩溃矩阵与恢复语义.md §4/§8；32_系统SLO与一致性契约.md（SLO-C6）。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -34,8 +33,7 @@ namespace bustub::replication {
  * TEST HOOK: 快照发布阶段的崩溃点标签（生产装配方不设置，默认 nullptr）。
  *
  * kStateWritten / kManifestWritten / kPublished 对应 S-2a/S-2b/S-3：state 已 fsync、
- * MANIFEST 已 fsync、rename 已发布三个窗口。语义映射见 docs/整合/34 §4；只有 POSIX
- * 真崩测试接入 crash_point。
+ * MANIFEST 已 fsync、rename 已发布三个窗口；只有 POSIX 真崩测试接入 crash_point。
  */
 enum class SnapshotStoreTestStage : int {
   kStateWritten = 1,
@@ -56,7 +54,7 @@ struct SnapshotSelection {
   std::string state_path;               ///< 选中代的 state.bin 路径（交给状态机恢复）
   std::size_t generations_seen{0};      ///< 磁盘上"形态完整"的代数（`Scan()` 结果）
   std::size_t generations_rejected{0};  ///< 从新到旧被 MANIFEST/尺寸/CRC 校验拒绝的代数
-  // M1：MANIFEST version=3 的配置代（CONFIG 与 state.bin 同标号同代、CRC 已校验）。
+  // MANIFEST version=3 的配置代（CONFIG 与 state.bin 同标号同代、CRC 已校验）。
   bool has_config{false};
   std::string config_path;  ///< 选中代的 CONFIG 路径（has_config=false 时为空）
 };
@@ -91,7 +89,7 @@ class SnapshotStore {
   auto Load(int *last_index, int *last_term, std::vector<char> *state, std::string *error) -> bool;
 
   /**
-   * M1：带 CONFIG 的原子发布（MANIFEST version=3）。发布顺序与 Save 相同，只是在
+   * 带 CONFIG 的原子发布（MANIFEST version=3）。发布顺序与 Save 相同，只是在
    * state.bin 与 MANIFEST 之间多写一个 fsync 过的 CONFIG；旧 Save/SaveFromFile 仍写
    * MANIFEST version=2 的原有字节，静态路径零变化。
    */
@@ -110,7 +108,7 @@ class SnapshotStore {
   auto SaveFromFile(int last_index, int last_term, const std::string &state_path, std::string *error) -> bool;
 
   /**
-   * 选最新**完整**快照代（docs/整合/34 §8）：从新到旧逐代校验 MANIFEST + 尺寸 + CRC32。
+   * 选最新**完整**快照代：从新到旧逐代校验 MANIFEST + 尺寸 + CRC32。
    *
    * WHY 与 `Load` 分开：`Load` 契约是"最新代坏了就报错，绝不悄悄退旧"（生成/发送路径
    * 不允许静默降级）；恢复路径必须能 CRC 错回退上一代，否则一次半截发布就让节点永久

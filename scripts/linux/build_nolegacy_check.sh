@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# P2-4 L4（docs/整合/_drafts/49c_readability_p2.md §5.3）：no-legacy（默认生产）构建检查。
+# no-legacy（默认生产）构建检查。
 #
 # 目的：证明在 `-DBUSTUB_ENABLE_LEGACY_REPLICATION=OFF` 下，生产 target（bustub /
 # bustub-replica / replicationd）能独立构建、可跑关键冒烟测试，且**不含**任何 legacy

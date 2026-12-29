@@ -47,7 +47,7 @@ auto WalWriter::Start(std::string *error) -> bool {
     return true;
   }
   if (stop_.load()) {
-    // T05：Stop 之后不可重启（与 ReplicaServer 生命周期一致，避免"假启动"）。
+    // Stop 之后不可重启（与 ReplicaServer 生命周期一致，避免"假启动"）。
     if (error != nullptr) {
       *error = "wal writer already stopped";
     }
@@ -60,12 +60,12 @@ auto WalWriter::Start(std::string *error) -> bool {
 }
 
 void WalWriter::Stop() {
-  // T05 竞态修复：Stop 全程被 stop_latch_ 串行化。并发 Stop 的第二个调用在第一个
-  // join 完成后进来，看到 running_ 已为 false 直接返回——旧实现两个线程都会走到
-  // thread_.join()（对同一 std::thread join 两次是 UB / std::terminate）。
+  // Stop 全程被 stop_latch_ 串行化：并发 Stop 的第二个调用在第一个 join 完成后进来，
+  // 看到 running_ 已为 false 直接返回；否则两个线程都会走到 thread_.join()
+  // （对同一 std::thread join 两次是 UB / std::terminate）。
   std::scoped_lock stop_lock(stop_latch_);
   // Stop 是终态：即使 writer 还没 Start（例如 RecoverFromWal 失败后直接析构），也置
-  // stop_，保证之后不会被"重启"（T05 生命周期语义与 ReplicaServer 的 Stop 一致）。
+  // stop_，保证之后不会被"重启"（生命周期语义与 ReplicaServer 的 Stop 一致）。
   {
     std::scoped_lock lock(mutex_);
     stop_ = true;
@@ -97,9 +97,9 @@ void WalWriter::Stop() {
 
 auto WalWriter::Submit(const std::shared_ptr<Task> &task) -> bool {
   std::unique_lock<std::mutex> lock(mutex_);
-  // "停止判定 + 入队"必须是同一个临界区：旧实现先在 mutex_ 下入队、释放后再加锁等 done；
-  // 若 Stop 在这两步之间 join 掉 IO 线程，任务永远不会被消费/置 done → 调用方永久阻塞
-  // （Propose/Apply 在停机中挂死就是这个原因，T05/C15-6）。
+  // "停止判定 + 入队"必须是同一个临界区：若先在 mutex_ 下入队、释放后再加锁等 done，
+  // 而 Stop 在这两步之间 join 掉 IO 线程，任务永远不会被消费/置 done → 调用方永久阻塞
+  // （Propose/Apply 在停机中挂死就是这个原因）。
   if (stop_.load() || !running_.load()) {
     task->ok = false;
     task->error = "wal writer is stopping";
@@ -206,7 +206,7 @@ auto WalWriter::FsyncCount() const -> std::uint64_t { return file_ == nullptr ? 
 void WalWriter::SetIoTestHook(IoTestHook hook) { io_test_hook_.store(hook, std::memory_order_relaxed); }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Phase 7 P2a：WAL 时间线 sidecar（纯旁路）
+// WAL 时间线 sidecar（纯旁路）
 //
 // 契约：时间线只在"物理 append 已经成功"之后追加；它的任何失败（打不开、写失败、
 // fsync 失败、index 重复）都只计 metric + 告警，**不改变** task->ok，也不阻塞组提交。
@@ -353,7 +353,7 @@ void WalWriter::Loop() {
     std::string failure;
     try {
       std::scoped_lock io(io_mutex_);
-      // 方向一 C2/C5：P-2 崩溃点探针——批次已出队、尚无任何物理 write+fsync。
+      // P-2 崩溃点探针——批次已出队、尚无任何物理 write+fsync。
       // 默认 nullptr（生产零行为变化）；在 io 临界区内调用、不持有 mutex_，
       // 回调只允许记录/崩溃，不得重入 writer。
       if (const auto hook = io_test_hook_.load(std::memory_order_relaxed); hook != nullptr) {
@@ -448,7 +448,7 @@ void WalWriter::Loop() {
         }
       }
     } catch (const std::exception &e) {
-      // 方向一 C2：Loop 异常路径审计——异常绝不能穿出 IO 线程（会 std::terminate），
+      // Loop 异常路径审计——异常绝不能穿出 IO 线程（会 std::terminate），
       // 必须转成"本批任务失败 + 唤醒等待者"。已处理成功的任务保持自己的结果。
       failure = std::string("wal io exception: ") + e.what();
       Logger::Event(LogLevel::kError, "wal_io_exception", {{"error", e.what()}});

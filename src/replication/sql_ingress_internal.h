@@ -10,10 +10,10 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// Phase 2B：SqlIngressServer 的内部共享声明（sql_ingress_server.cpp 生命周期 / 公开 API 与
+// SqlIngressServer 的内部共享声明（sql_ingress_server.cpp 生命周期 / 公开 API 与
 // sql_ingress_reactor.cpp epoll reactor / SQL 协议状态机两个 TU 共用）。
 //
-// 不属于公开头（公开头保持平台无关、只暴露 pimpl 前向声明）；也不属于 61 条兼容 API。
+// 不属于公开头（公开头保持平台无关、只暴露 pimpl 前向声明）；也不属于公开兼容 API。
 // 这里不 include 任何平台 socket/epoll 头：只有 Linux 专有类型（Connection/EpollContext/
 // reactor 入口）放在 `#if defined(__linux__)` 里。
 //

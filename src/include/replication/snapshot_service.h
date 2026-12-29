@@ -4,7 +4,6 @@
 // WHY 独立服务：把快照 IO 从 Raft 状态机里拆出来，锁序与阻塞 IO 才可控；install 侧
 //      顺序固定 restore → publish → install_base，破坏性最小的步骤在前。
 // CONTRACT: 回调在调用方锁内执行，只允许短临界区；不得重入 SnapshotService/发起 RPC。
-// 文档：docs/整合/34_崩溃矩阵与恢复语义.md §4/§5；32_系统SLO与一致性契约.md（SLO-C6）。
 //===----------------------------------------------------------------------===//
 
 #pragma once
@@ -30,8 +29,8 @@ namespace bustub::replication {
  * TEST HOOK: 快照/安装指令边界的崩溃点标签（生产装配方不设置，默认 nullptr）。
  *
  * kTake* 对应 S-1/S-4（序列化前后、代已发布）；kInstall* 对应 I-1…I-6（staging 建文件、
- * 块写入、restore 前后、publish 后、install_base 后）。语义映射见 docs/整合/34 §4/§5；
- * 只有 POSIX 真崩测试接到 crash_point，生产代码只判断函数指针非空。
+ * 块写入、restore 前后、publish 后、install_base 后）。只有 POSIX 真崩测试接到
+ * crash_point，生产代码只判断函数指针非空。
  */
 enum class SnapshotTestStage : int {
   kTakeBeforeSerialize = 1,
@@ -100,7 +99,7 @@ struct SnapshotContext {
    * （不得重入 SnapshotService/RaftNode、不得发起 RPC）。
    */
   void (*test_stage)(SnapshotTestStage stage){nullptr};
-  // ── M1：带 CONFIG 的快照 ────────────────────────────────────────────────
+  // ── 带 CONFIG 的快照 ──────────────────────────────────────────────────
   /** 成员模式开：分块流使用 snapshot_envelope（CONFIG + state），安装时发布 CONFIG。 */
   std::function<bool()> membership_enabled;
   /** 当前 applied_config 的规范化 CONFIG 字节（成员模式必须非空，否则快照失败）。 */

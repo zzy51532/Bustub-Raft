@@ -34,7 +34,7 @@ namespace bustub::replication {
  * 当前仓库里有两个实现：
  *   - `LogPrefixStateMachine`：状态 = 日志前缀本身（历史行为，快照大小随日志增长）；
  *   - `KvStateMachine`：状态 = 一个 KV map（快照大小只和 key 数有关），
- *     用来证明"快照不再等于日志"——这是 P3 真正想拿到的东西。
+ *     用来证明"快照不再等于日志"。
  */
 class StateMachine {
  public:

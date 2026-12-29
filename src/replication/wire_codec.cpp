@@ -6,12 +6,11 @@
 //
 // Identification: src/replication/wire_codec.cpp
 //
-// P1-S2（49b §3.4）：wire 编解码实现（帧头 + 42 组 Encode/Decode + FillAppendEntries）。
+// wire 编解码实现（帧头 + 42 组 Encode/Decode + FillAppendEntries）。
 //
-// 本文件的常量块、ByteReader、以及全部函数体逐字来自拆分前的 tcp_transport.cpp；
-// 声明（MsgType / ByteWriter / 46 个函数）在 wire_codec_internal.h，两者同属
-// `bustub::replication::tcp_internal`。帧格式（magic/version/type/reserved/body_len/body）
-// 与 wire 常量一个字节都没动。
+// 本文件含常量块、ByteReader 与全部函数体；声明（MsgType / ByteWriter / 46 个函数）
+// 在 wire_codec_internal.h，两者同属 `bustub::replication::tcp_internal`。
+// 帧格式（magic/version/type/reserved/body_len/body）与 wire 常量必须保持字节级稳定。
 //
 //===----------------------------------------------------------------------===//
 
@@ -554,7 +553,7 @@ auto DecodeTakeSnapshotReply(const std::vector<char> &body, TakeSnapshotReply *r
 }
 
 //===----------------------------------------------------------------------===//
-// C6：SQL RPC 协议版本协商的编解码
+// SQL RPC 协议版本协商的编解码
 //===----------------------------------------------------------------------===//
 //
 // 协商消息只走 MsgType::kProtocolHello / kProtocolReply（新类型），不改变任何既有帧：
@@ -565,7 +564,7 @@ auto DecodeTakeSnapshotReply(const std::vector<char> &body, TakeSnapshotReply *r
 // 声明的 [min,max] 内；无交集时 ok=0 并把原因写进 error（不允许静默降级）。
 //
 // SqlRequest/SqlReply 的 protocol_version 是【体尾追加】的 u32：
-//   - 编码：protocol_version >= 2 才写，v1 编码与 C6 之前逐字节一致；
+//   - 编码：protocol_version >= 2 才写，v1 编码与旧版逐字节一致；
 //   - 解码：体尾没有该字段按 1 处理（新 server 读旧 client 的请求）；有则必须是
 //     完整的 u32（多/少字节都算畸形帧，返回 false，绝不猜）。
 
@@ -628,7 +627,7 @@ auto EncodeSqlRequest(const SqlRequest &request, ByteWriter *body) -> void {
   if (!request.sql.empty()) {
     body->PutBytes(request.sql.data(), request.sql.size());
   }
-  // C6：v2 才在体尾追加版本；v1 编码与旧格式逐字节一致（旧 server 的严格解码可通过）。
+  // v2 才在体尾追加版本；v1 编码与旧格式逐字节一致（旧 server 的严格解码可通过）。
   if (request.protocol_version >= kSqlRpcProtocolVersionV2) {
     body->PutU32(request.protocol_version);
   }
@@ -673,7 +672,7 @@ auto DecodeSqlRequest(const std::vector<char> &body, SqlRequest *request) -> boo
   if (length != 0 && !reader.GetBytes(request->sql.data(), length)) {
     return false;
   }
-  // C6：体尾可选 protocol_version；缺失 = 1（兼容旧 client / legacy 请求）。
+  // 体尾可选 protocol_version；缺失 = 1（兼容旧 client / legacy 请求）。
   if (reader.AtEnd()) {
     request->protocol_version = kSqlRpcProtocolVersionV1;
     return true;
@@ -708,7 +707,7 @@ auto EncodeSqlReply(const SqlReply &reply, ByteWriter *body) -> void {
   if (!reply.error.empty()) {
     body->PutBytes(reply.error.data(), reply.error.size());
   }
-  // C6：只有协商 v2 的应答才追加版本；legacy 应答保持旧字节，旧 client 的
+  // 只有协商 v2 的应答才追加版本；legacy 应答保持旧字节，旧 client 的
   // "读完必须到 body 尾" 解码仍通过（老 client ↔ 新 server 兼容的关键）。
   if (reply.protocol_version >= kSqlRpcProtocolVersionV2) {
     body->PutU32(reply.protocol_version);
@@ -754,7 +753,7 @@ auto DecodeSqlReply(const std::vector<char> &body, SqlReply *reply) -> bool {
   if (error_length != 0 && !reader.GetBytes(reply->error.data(), error_length)) {
     return false;
   }
-  // C6：体尾可选 protocol_version；缺失 = 1（旧 server / legacy 应答）。
+  // 体尾可选 protocol_version；缺失 = 1（旧 server / legacy 应答）。
   if (reader.AtEnd()) {
     reply->protocol_version = kSqlRpcProtocolVersionV1;
     return true;

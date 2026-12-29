@@ -4,7 +4,7 @@
 //
 // membership_joint_test.cpp
 //
-// M2 joint consensus tests: promote (batch 3->5, 1->3), joint commit/election/
+// Joint consensus tests: promote (batch 3->5, 1->3), joint commit/election/
 // CheckQuorum old+new majorities, ReadIndex/lease gates, promote error and
 // pending gates, and log truncation/config filtering behavior.
 //===----------------------------------------------------------------------===//

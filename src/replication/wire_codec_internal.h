@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/wire_codec_internal.h
 //
-// P1-S2（49b §3.4）：wire 编解码的内部声明层。
+// wire 编解码的内部声明层。
 //
 // 本文件只放跨 TU 共用的 wire 类型与声明：
 //   - `MsgType`：帧类型编号（wire 字节级的唯一真源，编号只追加、既有 1..24 不动）；
@@ -15,7 +15,7 @@
 // 实现（常量/帧格式/函数体）逐字放在 `wire_codec.cpp`；`ByteReader` 只被实现使用，
 // 因此留在实现文件里，不进本头。
 //
-// 内部层：不属于 61 条兼容 API（`src/include/replication/tcp_transport.h` 零改动）。
+// 内部层：不属于公开兼容 API。
 //
 //===----------------------------------------------------------------------===//
 
@@ -58,12 +58,12 @@ enum class MsgType : uint8_t {
   kTakeSnapshotReply = 20,
   kSqlQuery = 21,
   kSqlQueryReply = 22,
-  // C6：SQL RPC 版本协商（只追加新类型；既有 1..22 与帧头 kProtocolVersion=3 一个不动）。
+  // SQL RPC 版本协商（只追加新类型；既有 1..22 与帧头 kProtocolVersion=3 一个不动）。
   //   kProtocolHello = client 声明支持区间 [min,max]
   //   kProtocolReply = server 回交集上界（min(client.max, server.max)）或明确错误
   kProtocolHello = 23,
   kProtocolReply = 24,
-  // M1：成员管理 RPC（只追加 25..30；既有 1..24 与帧头 kProtocolVersion=3 一个不动）。
+  // 成员管理 RPC（只追加 25..30；既有 1..24 与帧头 kProtocolVersion=3 一个不动）。
   //   kMembershipStatusRequest -> kMembershipStatusReply
   //   kMembershipChangeRequest -> kMembershipChangeReply（--add-learner 等）
   //   kJoinRequest             -> kJoinReply（空盘 learner 注册）
@@ -155,7 +155,7 @@ auto EncodeRequestVote(const RequestVoteRequest &request, ByteWriter *body) -> v
 auto DecodeRequestVote(const std::vector<char> &body, RequestVoteRequest *request) -> bool;
 auto EncodeRequestVoteReply(const RequestVoteReply &reply, ByteWriter *body) -> void;
 auto DecodeRequestVoteReply(const std::vector<char> &body, RequestVoteReply *reply) -> bool;
-// M1 membership messages (implementation lives in membership_wire.cpp).
+// Membership admin messages (implementation lives in membership_wire.cpp).
 auto EncodeJoinRequest(const JoinRequest &request, ByteWriter *body) -> void;
 auto DecodeJoinRequest(const std::vector<char> &body, JoinRequest *request) -> bool;
 auto EncodeJoinReply(const JoinReply &reply, ByteWriter *body) -> void;

@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/sql_rpc_version_test.cpp
 //
-// 方向一 C6：SQL RPC 协议版本协商（MsgType::kProtocolHello / kProtocolReply +
+// SQL RPC 协议版本协商（MsgType::kProtocolHello / kProtocolReply +
 // SqlRequest/SqlReply 尾部 protocol_version）的 wire 级测试。
 //
 // 覆盖矩阵（需求 4）：
@@ -25,7 +25,7 @@
 // 服务、不跑 Raft 循环，request.allow_follower_read=true 让 SQL 走到注入的 handler）；
 // client 侧同时覆盖真实 TcpTransport::SqlQuery（协商/回退路径）与 raw socket（compat /
 // 畸形帧 / 未知版本）。raw socket 让 Windows 不适用的用例整文件编译掉（POSIX-only，
-// 与 test/recovery/prevote_test.cpp 同一约定；doc33 §5.3 登记平台差异）。
+// 与 test/recovery/prevote_test.cpp 同一约定）。
 //
 //===----------------------------------------------------------------------===//
 
@@ -62,11 +62,11 @@ namespace {
 
 // ── wire 常量（与 src/replication/tcp_transport.cpp 的冻结值逐字一致）──────────
 constexpr uint32_t kFrameMagic = 0x314C5242;  // 'B''R''L''1' 小端
-constexpr uint8_t kFrameVersion = 3;          // 帧头版本：C6 不改
+constexpr uint8_t kFrameVersion = 3;          // 帧头版本：保持不变
 constexpr uint8_t kMsgSqlQuery = 21;
 constexpr uint8_t kMsgSqlQueryReply = 22;
-constexpr uint8_t kMsgProtocolHello = 23;   // C6 新增
-constexpr uint8_t kMsgProtocolReply = 24;   // C6 新增
+constexpr uint8_t kMsgProtocolHello = 23;   // 协议协商新增
+constexpr uint8_t kMsgProtocolReply = 24;   // 协议协商新增
 constexpr std::size_t kFrameHeaderBytes = 12;
 
 // ── 小端字节写/读（测试侧独立实现，故意不复用生产代码，避免"自己测自己"）──────
@@ -311,7 +311,7 @@ auto ConnectTo(int port) -> int {
   return fd;
 }
 
-// ── 消息编解码（与 C6 wire 约定一致）──────────────────────────────────────
+// ── 消息编解码（与协议版本协商 wire 约定一致）────────────────────────────
 
 auto EncodeHelloRequest(uint32_t min_version, uint32_t max_version) -> std::vector<char> {
   std::vector<char> body;
@@ -479,7 +479,7 @@ auto DecodeSqlReply(const std::vector<char> &body, SqlReply *reply, bool *has_ve
 // ── 假 server：模拟"老 server" / "只支持 v1 的新 server" ──────────────────────
 
 /**
- * 老 server（C6 之前的代码）模拟器：
+ * 老 server（不支持协议版本协商的代码）模拟器：
  *   - 收到任何帧先看类型；kProtocolHello 属于未知类型 → 立刻关连接（旧实现行为）；
  *   - 只认识 kSqlQuery，且严格按 legacy 布局解码（体尾多 4 字节就解码失败 = 旧实现行为）；
  *   - 回 legacy SqlReply（不带 protocol_version 尾字段）。

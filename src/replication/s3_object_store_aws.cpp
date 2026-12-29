@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/s3_object_store_aws.cpp
 //
-// P3：`BUSTUB_ENABLE_S3=ON` 的**首选后端** —— AWS SDK for C++（aws-cpp-sdk-s3）。
+// `BUSTUB_ENABLE_S3=ON` 的**首选后端** —— AWS SDK for C++（aws-cpp-sdk-s3）。
 //
 // 只在配置阶段 `find_package(AWSSDK COMPONENTS s3)` 成功时由 CMake 编入。
 // 实现要点：

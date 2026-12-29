@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/s3_object_store_common.cpp
 //
-// P3：S3 Adapter 的共享层实现（配置解析 / 错误串 / key 映射 / 编码 / 重试 /
+// S3 Adapter 的共享层实现（配置解析 / 错误串 / key 映射 / 编码 / 重试 /
 // CRC / 原子落盘 / 时间 / 共享凭据文件解析）。
 //
 // 只依赖标准库与仓库内 `file_util`，默认 OFF 构建也编译（因此可被单测覆盖）；

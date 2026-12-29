@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/sql_ingress_test.cpp
 //
-// Phase 2B：SqlIngressServer 组件级 SQL 协议兼容测试（真实 loopback TCP）。
+// SqlIngressServer 组件级 SQL 协议兼容测试（真实 loopback TCP）。
 //
 // 覆盖：
 //   - 真实 TcpTransport 客户端：自动 hello 协商 v2 + 同一连接多次 SqlQuery（持久连接复用）；

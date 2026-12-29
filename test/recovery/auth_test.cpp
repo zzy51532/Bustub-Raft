@@ -22,8 +22,8 @@
 
 #include "gtest/gtest.h"
 #include "replication/tcp_transport.h"
-// P4b：装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
-// 本文件不再直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
+// 装配统一走 ReplicaBuilder（test/support/replica_test_env.h 暴露 Server/App/Transport），
+// 本文件不直接调用 ReplicaServer 的 20 个 [[deprecated]] 配置 setter。
 #include "../support/replica_test_env.h"
 
 #if !defined(_WIN32)
@@ -53,7 +53,7 @@ TEST(AuthTest, TokenHandshakeAcceptsCorrectAndRejectsMissingOrWrong) {
 
   TcpTransport server_transport{ports};
   server_transport.SetAuthToken("s3cret");
-  // P4b：装配走 ReplicaTestEnv（ReplicaBuilder）：20 个配置 setter 全部变成
+  // 装配走 ReplicaTestEnv（ReplicaBuilder）：20 个配置 setter 全部变成
   // ReplicaConfig 字段 / With*（auth_token / peers / transport / 超时参数）。
   ReplicaTestEnv env{0, port};
   env.Config().peers = ports;

@@ -6,7 +6,7 @@
 //
 // Identification: test/replica/membership_retire_test.cpp
 //
-// M3 tests: remove learner/voter, replace (single + batch), joint quorum on
+// Tests: remove learner/voter, replace (single + batch), joint quorum on
 // remove/replace, leader self-removal step-down after C_new commits, retired
 // node isolation (no campaign/vote/term bump/read/write/admin), pending gates,
 // idempotence/error codes, truncation rollback, and config-entry filtering.

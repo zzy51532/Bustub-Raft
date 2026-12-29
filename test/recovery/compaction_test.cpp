@@ -23,14 +23,14 @@
 #include "replication/snapshot_file.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_file.h"
-// P4b：ReplicaServer 装配统一走 ReplicaBuilder（test/support/replica_test_env.h）。
+// ReplicaServer 装配统一走 ReplicaBuilder（test/support/replica_test_env.h）。
 #include "../support/replica_test_env.h"
 
-// P4b 保留的局部 pragma（无法迁移的部分）：
+// 局部 pragma 豁免范围：
 //   - 本文件同时是 legacy 进程内 Raft harness `ReplicatedWal` 的回归测试；该类已标
 //     [[deprecated]]（仅测试/演示使用，生产 target 不链接），验证的是进程内同步复制
-//     语义，无法迁移到 ReplicaServer 的 socket 语义；
-//   - ReplicaServer 的 20 个配置 setter 在本文件迁移后已不再使用。
+//     语义，不覆盖 ReplicaServer 的 socket 语义；
+//   - ReplicaServer 的 20 个配置 setter 在本文件中不使用。
 // 因此只在本 TU 内局部关闭 deprecation 警告并注明。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
@@ -62,7 +62,7 @@ auto PickFreePort(int base_port) -> int {
 }
 
 struct Cluster {
-  /** WAL 文件必须先于 env 声明 → 后于 env 析构（借用契约 R-TH-07）。 */
+  /** WAL 文件必须先于 env 声明 → 后于 env 析构（借用约定）。 */
   std::vector<std::shared_ptr<WalFile>> files;
   std::vector<std::unique_ptr<ReplicaTestEnv>> envs;
   std::vector<ReplicaServer *> servers;
@@ -160,8 +160,7 @@ TEST(CompactionTest, SnapshotAfterCompactionRestoresFreshFollower) {
   WalFile fresh_wal{TempPath("fresh.wal")};
   std::string error;
   ASSERT_TRUE(fresh_wal.Open(&error)) << error;
-  // P4b：ReplicaTestEnv 装配（默认 WithRecovery(true) 在 Build 内 RecoverFromWal，
-  // 等价于旧写法的 SetWalFile + RecoverFromWal）。
+  // ReplicaTestEnv 装配（默认 WithRecovery(true) 在 Build 内 RecoverFromWal）。
   ReplicaTestEnv fresh_env{1, fresh_port};
   fresh_env.WithStorageEngine(&fresh_wal).WithPeerNormalization(false);
   ASSERT_TRUE(fresh_env.Build()) << fresh_env.Error();

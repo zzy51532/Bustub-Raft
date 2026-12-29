@@ -4,7 +4,7 @@
 //
 // http_server_io_test.cpp
 //
-// Phase 0 baseline tests for replication::HttpServer I/O isolation and Stop(). The Phase 1 matrix lives in
+// Baseline tests for replication::HttpServer I/O isolation and Stop(). The broader I/O matrix lives in
 // http_server_io_{functional,concurrency,limits,lifecycle}_test.cpp.
 //
 //===----------------------------------------------------------------------===//

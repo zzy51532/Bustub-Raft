@@ -4,7 +4,7 @@
 //
 // membership_e2e_test.cpp
 //
-// M1 end-to-end: three real replicationd --membership processes, writes,
+// End-to-end: three real replicationd --membership processes, writes,
 // snapshot + WAL compaction, empty-disk --join learner catches up via the
 // config-carrying snapshot + log tail, raftctl --membership verification,
 // learner/voter restarts recover config from disk.

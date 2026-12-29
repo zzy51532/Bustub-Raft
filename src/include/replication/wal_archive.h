@@ -6,7 +6,6 @@
 // CONTRACT: 归档集合 = `wal-*.log` + 可选 `timeline` + `wal_archive.manifest`；上传顺序
 //      固定 段 → timeline → manifest（manifest 最后发布 = 整份集合已完整）；失败串以
 //      稳定前缀开头（bad segment / record crc mismatch / index discontinuity 等），不抛异常。
-// 文档：docs/整合/32_系统SLO与一致性契约.md（PITR）、37_未完成项优先级与执行计划.md §2。
 //===----------------------------------------------------------------------===//
 
 #pragma once

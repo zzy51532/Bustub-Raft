@@ -6,7 +6,7 @@
 //
 // Identification: src/include/replication/dynamic_tcp_transport.h
 //
-// M1 dynamic outbound transport: RPCs are keyed by ReplicaId and resolved through
+// Dynamic outbound transport: RPCs are keyed by ReplicaId and resolved through
 // a mutable ReplicaId -> Endpoint table (sparse ids, learners, endpoint updates).
 // The legacy TcpTransport (fixed port array, public API) is untouched; static mode
 // keeps using it. One-shot `*At(host, port, ...)` helpers serve the Join RPC and

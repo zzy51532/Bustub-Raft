@@ -4,7 +4,7 @@
 //
 // idempotency_test.cpp
 //
-// P0-6：客户端重试去重。网络超时后客户端会重发同一个 (client_id, seq)，
+// 客户端重试去重。网络超时后客户端会重发同一个 (client_id, seq)，
 // 复制层必须"返回第一次的下标 + 不写第二条"，否则重试就会变成重复写。
 //
 //===----------------------------------------------------------------------===//
@@ -14,8 +14,8 @@
 #include "gtest/gtest.h"
 #include "legacy/replication/replicated_wal.h"
 
-// P4b：本文件回归的是 legacy 的进程内 Raft harness `ReplicatedWal`（已标 [[deprecated]]：
-// 仅测试保留，生产 target 不链接）。它的进程内同步复制语义无法机械迁移到 ReplicaServer
+// 本文件回归的是 legacy 的进程内 Raft harness `ReplicatedWal`（已标 [[deprecated]]：
+// 仅测试保留，生产 target 不链接）。它的进程内同步复制语义不适用于 ReplicaServer
 // 的 socket 语义，因此测试保留，并在本 TU 内局部关闭 deprecation 警告。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push

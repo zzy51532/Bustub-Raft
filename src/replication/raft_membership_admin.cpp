@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/raft_membership_admin.cpp
 //
-// M1/M2 membership admin RPCs (status / add learner / promote / join) and leader
+// Membership admin RPCs (status / add learner / promote / join) and leader
 // configuration-entry persistence helpers. Split out of raft_membership.cpp to
 // keep each translation unit focused and within the readability file-size gate.
 //===----------------------------------------------------------------------===//
@@ -34,7 +34,7 @@
 #include "replication/wal_writer.h"
 
 namespace bustub::replication {
-using raft_internal::InvokeTestHook;  // M5 membership crash-point probes
+using raft_internal::InvokeTestHook;  // Membership crash-point probes
 namespace {
 
 auto BytesOf(const std::string &text) -> std::vector<char> { return std::vector<char>(text.begin(), text.end()); }
@@ -107,7 +107,7 @@ void AppendLearnerProbes(const MembershipChangeRequest &request, const Membershi
 }
 
 /**
- * M4 capability gate (fail-closed, before any config entry is appended): every
+ * Capability gate (fail-closed, before any config entry is appended): every
  * probed voter (and promote/replace learner target) must be reachable, report
  * membership enabled and announce the required protocol / feature bits /
  * snapshot envelope version. On any failure no config entry is written.
@@ -475,7 +475,7 @@ auto RaftNode::BuildReplaceConfigLocked(const std::vector<int> &old_ids, const s
 }
 
 auto RaftNode::AppendConfigEntryLocked(WalEntry *entry, const char *reason) -> bool {
-  // M4 race fix: the caller holds latch_ AND log_append_latch_. The payload was
+  // The caller holds latch_ AND log_append_latch_. The payload was
   // encoded from a candidate built under this same latch hold, so the embedded
   // config index/term equal the (term, index) assigned here. Previously the
   // candidate was built under one latch_ acquisition, then latch_ was released
@@ -584,7 +584,7 @@ auto RaftNode::WaitForCommitIndex(int index, int term, int timeout_ms) -> bool {
       if (membership_fenced_.load(std::memory_order_acquire)) {
         return false;
       }
-      // M4 fix (leader self-removal): commit is final even if this node has already
+      // Leader self-removal: commit is final even if this node has already
       // stepped down after C_new committed. Check commit_index BEFORE role/term: an
       // admin change whose entry is committed must report success (previously the
       // auto-appended C_new could commit and retire the removed leader between two
@@ -740,7 +740,7 @@ auto RaftNode::HandleMembershipChangeInternal(const MembershipChangeRequest &req
   }
   WalEntry entry;
   {
-    // M4 race fix: candidate build, payload encoding and log append happen under one
+    // Candidate build, payload encoding and log append happen under one
     // latch hold (with log_append_latch_ serializing against Propose/C_new appends),
     // so candidate.index/term always equal the actual log position/term.
     std::scoped_lock log_append_lock(log_append_latch_);
@@ -830,7 +830,7 @@ auto RaftNode::HandleJoin(const JoinRequest &request) -> JoinReply {
       return reply;
     }
   }
-  // M4: require the joiner to announce a capable binary before any config entry.
+  // Require the joiner to announce a capable binary before any config entry.
   std::string capability_error;
   if (!EvaluateJoinRequestCapability(request, "joiner " + std::to_string(request.node_id), &capability_error)) {
     reply.success = false;

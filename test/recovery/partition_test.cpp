@@ -22,14 +22,14 @@
 #include "legacy/replication/replicated_wal.h"
 #include "replication/tcp_transport.h"
 #include "replication/wal_file.h"
-// P4b：ReplicaServer 装配统一走 ReplicaBuilder（test/support/replica_test_env.h）。
+// ReplicaServer 装配统一走 ReplicaBuilder（test/support/replica_test_env.h）。
 #include "../support/replica_test_env.h"
 
-// P4b 保留的局部 pragma（无法迁移的部分）：
+// 局部 pragma 豁免范围：
 //   - 本文件同时是 legacy 进程内 Raft harness `ReplicatedWal` 的回归测试；该类已标
 //     [[deprecated]]（仅测试/演示使用，生产 target 不链接），验证的是进程内同步复制
-//     语义，无法迁移到 ReplicaServer 的 socket 语义；
-//   - ReplicaServer 的 20 个配置 setter 在本文件迁移后已不再使用。
+//     语义，不覆盖 ReplicaServer 的 socket 语义；
+//   - ReplicaServer 的 20 个配置 setter 在本文件中不使用。
 // 因此只在本 TU 内局部关闭 deprecation 警告并注明。
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
@@ -84,7 +84,7 @@ TEST(PartitionTest, MinorityCannotCommit) {
 
 TEST(PartitionTest, CrashedFollowerCatchesUpFromWal) {
   constexpr int kBasePort = 19201;
-  /** WAL 文件先于 env 声明 → 后于 env 析构（借用契约 R-TH-07）。 */
+  /** WAL 文件先于 env 声明 → 后于 env 析构（借用约定）。 */
   std::vector<std::unique_ptr<WalFile>> wal_files;
   std::vector<std::unique_ptr<ReplicaTestEnv>> envs;
   std::vector<ReplicaServer *> servers;
@@ -100,8 +100,8 @@ TEST(PartitionTest, CrashedFollowerCatchesUpFromWal) {
     ASSERT_TRUE(wal_file->Open(&error)) << error;
     wal_files.push_back(std::move(wal_file));
     auto *file = wal_files.back().get();
-    // P4b：ReplicaTestEnv 装配（Build 内 RecoverFromWal）。这些节点只被动接收
-    // AppendEntries、不参与选举，保持旧语义（不配置 peers / 关掉 peers 规范化）。
+    // ReplicaTestEnv 装配（Build 内 RecoverFromWal）。这些节点只被动接收
+    // AppendEntries、不参与选举（不配置 peers / 关掉 peers 规范化）。
     auto env = std::make_unique<ReplicaTestEnv>(i, port);
     env->WithStorageEngine(file).WithPeerNormalization(false);
     ASSERT_TRUE(env->Build()) << env->Error();
@@ -136,7 +136,7 @@ TEST(PartitionTest, CrashedFollowerCatchesUpFromWal) {
   auto recovered_file = std::make_unique<WalFile>(wal_paths[2]);  // 同一个文件，别删！
   std::string error;
   ASSERT_TRUE(recovered_file->Open(&error)) << error;
-  // P4b：ReplicaTestEnv 装配，Build 内 RecoverFromWal（旧代码手工调用）。
+  // ReplicaTestEnv 装配，Build 内 RecoverFromWal。
   ReplicaTestEnv recovered_env{2, port2};
   recovered_env.WithStorageEngine(recovered_file.get()).WithPeerNormalization(false);
   ASSERT_TRUE(recovered_env.Build()) << recovered_env.Error();

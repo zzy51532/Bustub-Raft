@@ -4,7 +4,7 @@
 //
 // http_server_io_concurrency_test.cpp
 //
-// T09, T10 (stronger) and T20: slow-client isolation, concurrent normal connections and Route() rewrites.
+// Tests cover slow-client isolation (with stronger variants), concurrent normal connections and Route() rewrites.
 //
 //===----------------------------------------------------------------------===//
 

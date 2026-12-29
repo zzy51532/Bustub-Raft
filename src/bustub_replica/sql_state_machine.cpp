@@ -9,7 +9,6 @@
 //           保证所有副本按同一日志得到同一 watermark（细节见 GcDedupLocked）。
 // CONTRACT: apply 失败不回滚 Raft（日志已提交），只置 FENCE 拒绝服务；FENCE 落盘、跨重启生效。
 // 阅读：只读构造/FENCE/去重与事务/Apply 两段；快照序列化与历史格式兼容见 sql_state_machine_snapshot.cpp。
-// 文档：docs/代码阅读地图.md（主链）、docs/整合/36_系统总体结构.md（分层）、docs/整合/34_崩溃矩阵与恢复语义.md（FENCE）。
 
 #include "bustub_replica/sql_state_machine.h"
 
@@ -424,7 +423,7 @@ auto SqlCommandStateMachine::ExecuteLeaderSql(const SqlCommand &command) -> SqlE
   }
   RecordCommandLocked(command);
   // CONTRACT: 生产调用点都在 Propose 成功之后；Propose 返回 success 前已由 ApplyCommitted 应用过本条
-  //           （W4），因此这里通常命中去重窗口、返回缓存输出——真正执行发生在 Apply。
+  //           （ACK 返回前状态机必须已 apply 到该下标），因此这里通常命中去重窗口、返回缓存输出——真正执行发生在 Apply。
   //           只有单元测试直接调用本函数时，这里才是首次执行（LeaderDuplicateRequestUsesExecutedCache）。
   SqlExecutionResult cached{true, ""};
   if (DedupHitLocked(command.client_id, command.request_id, &cached)) {

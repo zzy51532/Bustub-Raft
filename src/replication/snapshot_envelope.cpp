@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/snapshot_envelope.cpp
 //
-// M1 snapshot chunk-stream envelope codec (see snapshot_envelope.h).
+// Snapshot chunk-stream envelope codec (see snapshot_envelope.h).
 //===----------------------------------------------------------------------===//
 
 #include "replication/snapshot_envelope.h"

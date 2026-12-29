@@ -6,7 +6,7 @@
 //
 // Identification: src/replication/replica_probe.cpp
 //
-// P2-2a（49c §3 方案 A2）：`/readyz` 的 Facade friend 探针独立 TU。
+// `/readyz` 的 Facade friend 探针独立 TU。
 //
 // WHY: 探针需要读取 `ReplicaServer` 的私有 Raft 状态（`raft_node_`），因此必须是 friend；
 // 把它与纯判定分开后，readiness.cpp 不再 include tcp_transport.h，本文件成为唯一

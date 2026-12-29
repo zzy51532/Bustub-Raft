@@ -4,7 +4,7 @@
 //
 // http_server_worker_pool_test.cpp
 //
-// Phase 2A: bounded ThreadPool and optional HttpServer handler offload tests.
+// Bounded ThreadPool and optional HttpServer handler offload tests.
 //
 //===----------------------------------------------------------------------===//
 
