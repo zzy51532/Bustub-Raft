@@ -391,8 +391,14 @@ TEST(MembershipConfigFenceTest, V1InstallSnapshotInvalidConfigFailsWithoutSucces
   EXPECT_TRUE(fixture.node.InstallFenced());
   const auto reason = fixture.node.MembershipFenceReason();
   EXPECT_NE(reason.find("v1 snapshot config invalid at index 1"), std::string::npos) << reason;
-  EXPECT_FALSE(fixture.node.HandleMembershipStatus().success);
-  EXPECT_EQ(fixture.node.CommitIndex(), 1);
+  const auto status = fixture.node.HandleMembershipStatus();
+  EXPECT_FALSE(status.success);
+  EXPECT_EQ(DecodeConfig(status.latest_config).revision, 1);
+  EXPECT_EQ(fixture.node.CommitIndex(), 0);
+  EXPECT_EQ(fixture.node.Log().BaseIndex(), 0);
+  EXPECT_EQ(fixture.node.Log().LastIndex(), 0);
+  EXPECT_EQ(fixture.node.CommittedConfigScanned(), 0);
+  EXPECT_EQ(fixture.node.AppliedConfigScanned(), 0);
   EXPECT_EQ(fixture.node.LastApplied(), 0);
   EXPECT_TRUE(fixture.state_machine.applied.empty());
 
@@ -400,6 +406,40 @@ TEST(MembershipConfigFenceTest, V1InstallSnapshotInvalidConfigFailsWithoutSucces
   EXPECT_FALSE(fixture.node.InstallSnapshot(request).success);
   EXPECT_FALSE(fixture.node.ApplyCommitted());
   EXPECT_FALSE(fixture.node.Propose("blocked", 2).success);
+}
+
+TEST(MembershipConfigFenceTest, V1InstallSnapshotInvalidSecondConfigDoesNotPartiallyApply) {
+  const auto bootstrap = BootstrapMembers();
+  FenceFixture fixture(bootstrap);
+  const auto first = AddLearnerConfigFrom(bootstrap, 1, 1);
+
+  SnapshotRequest request;
+  request.last_index = 2;
+  request.last_term = 1;
+  request.entries.push_back(MakeEntry(1, 1, 1, EncodeMembershipEntry(first)));
+  request.entries.push_back(MakeEntry(1, 2, 2, MalformedConfigEntry()));
+  const auto reply = fixture.node.InstallSnapshot(request);
+  EXPECT_FALSE(reply.success);
+  EXPECT_EQ(reply.term, 0);
+  EXPECT_TRUE(fixture.node.MembershipFenced());
+  EXPECT_NE(fixture.node.MembershipFenceReason().find("v1 snapshot config invalid at index 2"), std::string::npos);
+  // 前缀中第一条是合法配置：失败后仍不得把它写入三态配置，也不得推进 log/commit/scanned。
+  const auto status = fixture.node.HandleMembershipStatus();
+  EXPECT_FALSE(status.success);
+  const MembershipConfig latest = DecodeConfig(status.latest_config);
+  const MembershipConfig committed = DecodeConfig(status.committed_config);
+  const MembershipConfig applied = DecodeConfig(status.applied_config);
+  for (const auto *config : {&latest, &committed, &applied}) {
+    EXPECT_EQ(config->revision, 1);
+    EXPECT_FALSE(config->IsLearner(100));
+  }
+  EXPECT_EQ(fixture.node.CommitIndex(), 0);
+  EXPECT_EQ(fixture.node.Log().BaseIndex(), 0);
+  EXPECT_EQ(fixture.node.Log().LastIndex(), 0);
+  EXPECT_EQ(fixture.node.CommittedConfigScanned(), 0);
+  EXPECT_EQ(fixture.node.AppliedConfigScanned(), 0);
+  EXPECT_EQ(fixture.node.LastApplied(), 0);
+  EXPECT_TRUE(fixture.state_machine.applied.empty());
 }
 
 }  // namespace

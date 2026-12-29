@@ -59,15 +59,27 @@ auto RaftNode::InstallSnapshot(const SnapshotRequest &request) -> SnapshotReply 
       reply.success = true;  // 本地已经不比快照旧：幂等
       return reply;
     }
+    // 成员配置必须在任何内存状态变更之前完成校验：失败时不能推进 log base/commit_index_，
+    // 否则节点虽然已 fence，仍会留下“磁盘未变、内存已前移”的半安装状态。
+    MembershipConfig v1_config;
+    bool v1_saw_config = false;
+    bool v1_saw_self_member = false;
+    if (membership_enabled_) {
+      int invalid_index = 0;
+      std::string error;
+      if (!ComputeV1PrefixConfigLocked(request.entries, &v1_config, &v1_saw_config, &v1_saw_self_member,
+                                       &invalid_index, &error)) {
+        FenceInvalidV1PrefixLocked(invalid_index, error);
+        reply.term = raft_state_.CurrentTerm();
+        reply.success = false;
+        return reply;
+      }
+    }
     // 关键：前缀不再保留在内存里，只记住 base 的 index/term。
     log_.ResetToBase(request.last_index, request.last_term);
     commit_index_ = request.last_index;
-    if (membership_enabled_ && !RebuildConfigsFromV1PrefixLocked(request.entries, request.last_index)) {
-      // 成员配置链非法：helper 已置位成员/安装 fence；不得继续写快照文件或重置 WAL，
-      // 绝对不能向 leader 回报成功（内存日志 base 已前移但节点只能重启恢复）。
-      reply.term = raft_state_.CurrentTerm();
-      reply.success = false;
-      return reply;
+    if (membership_enabled_) {
+      ApplyV1PrefixConfigLocked(v1_config, v1_saw_config, v1_saw_self_member, request.last_index);
     }
   }
   // I-7（v1）：内存 base 已重置、SnapshotFile::Write 尚未开始（崩溃后磁盘仍是旧状态）。

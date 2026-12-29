@@ -684,6 +684,18 @@ class RaftNode {
   void FenceMembershipLocked(const std::string &reason);
   auto ValidateIncomingConfigEntriesLocked(const AppendEntriesRequest &request) const -> bool;
   void CollectApplyEntriesLocked(int from, int to, std::vector<WalEntry> *entries) const;
+  /**
+   * 只计算 v1 快照前缀的成员配置链，不修改节点状态（调用方持 latch_）。
+   *
+   * @return 链合法返回 true 并写出最终配置、是否含配置条目、是否含本节点成员、
+   *         失败下标（结构性问题为 0）；失败返回 false 并写出错误原因。
+   */
+  auto ComputeV1PrefixConfigLocked(const std::vector<WalEntry> &entries, MembershipConfig *config, bool *saw_config,
+                                   bool *saw_self_member, int *invalid_index, std::string *error) const -> bool;
+  /** 记录 v1 前缀配置非法的日志并进入成员 fatal fence（调用方持 latch_）。 */
+  void FenceInvalidV1PrefixLocked(int invalid_index, const std::string &error);
+  /** 把已经校验过的 v1 前缀配置写入三态配置与扫描水位（调用方持 latch_）。 */
+  void ApplyV1PrefixConfigLocked(const MembershipConfig &config, bool saw_config, bool saw_self_member, int last_index);
   auto RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &entries, int last_index) -> bool;
   auto AdvanceRecoveryMembershipLocked(const std::vector<WalEntry> &tail, int base_index) -> bool;
   auto AdvanceImplicitRecoveryMembershipLocked(const std::vector<WalEntry> &tail, int base_index) -> bool;

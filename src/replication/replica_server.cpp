@@ -388,6 +388,13 @@ auto ReplicaServer::HandleSql(const SqlRequest &request) -> SqlReply {
       return reply;
     }
   }
+  // 成员配置链非法会置位成员 fatal fence，并同时置位安装 fence 以复用拒绝入口；
+  // 先报告成员 fence，避免把它误写成 install_base 失败。
+  if (raft_node_.MembershipFenced()) {
+    reply.success = false;
+    reply.error = "node fenced: membership config invalid: " + raft_node_.MembershipFenceReason();
+    return reply;
+  }
   // 安装快照失败（restore 之后 WAL reset 失败）已 fence：本节点内存状态机
   // 可能是"新快照状态"，但日志/WAL base 未推进（半安装），继续执行 SQL 会把错误状态暴露给
   // 客户端甚至写进本地状态机。这里统一拒绝（不区分读写），只能重启恢复。

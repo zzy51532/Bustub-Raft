@@ -759,14 +759,17 @@ auto RaftNode::ValidateIncomingConfigEntriesLocked(const AppendEntriesRequest &r
   return true;
 }
 
-auto RaftNode::RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &entries, int last_index) -> bool {
-  if (!membership_enabled_) {
-    return true;
+auto RaftNode::ComputeV1PrefixConfigLocked(const std::vector<WalEntry> &entries, MembershipConfig *config,
+                                           bool *saw_config, bool *saw_self_member, int *invalid_index,
+                                           std::string *error) const -> bool {
+  if (invalid_index != nullptr) {
+    *invalid_index = 0;
   }
-  if (membership_fenced_.load(std::memory_order_acquire)) {
-    return false;
+  if (error != nullptr) {
+    error->clear();
   }
-  bool saw_config = false;
+  bool local_saw_config = false;
+  bool local_saw_self = false;
   MembershipConfig cursor = bootstrap_implicit_single_ ? MembershipConfig{} : committed_config_;
   for (std::size_t i = 0; i < entries.size(); ++i) {
     if (!IsMembershipEntryPayload(entries[i].payload)) {
@@ -775,45 +778,93 @@ auto RaftNode::RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &ent
     const int index = static_cast<int>(i) + 1;
     MembershipConfig candidate;
     MembershipConfig next;
-    std::string error;
-    if (!DecodeMembershipEntry(entries[i].payload, &candidate, &error) ||
-        !AdvanceMembershipConfig(cursor, candidate, index, entries[i].term, &next, &error)) {
-      Logger::Event(LogLevel::kError, "membership_v1_prefix_invalid",
-                    {{"index", std::to_string(index)}, {"error", error}});
-      FenceMembershipLocked("v1 snapshot config invalid at index " + std::to_string(index) + ": " + error);
+    std::string advance_error;
+    if (!DecodeMembershipEntry(entries[i].payload, &candidate, &advance_error) ||
+        !AdvanceMembershipConfig(cursor, candidate, index, entries[i].term, &next, &advance_error)) {
+      if (invalid_index != nullptr) {
+        *invalid_index = index;
+      }
+      if (error != nullptr) {
+        *error = advance_error;
+      }
       return false;
     }
     if (candidate.IsMember(node_id_)) {
-      ever_member_ = true;
+      local_saw_self = true;
     }
     cursor = std::move(next);
-    saw_config = true;
+    local_saw_config = true;
   }
-  if (bootstrap_implicit_single_) {
-    if (!saw_config && !entries.empty()) {
-      Logger::Event(LogLevel::kError, "membership_v1_prefix_invalid",
-                    {{"reason", "no config entries and only provisional bootstrap"}});
-      FenceMembershipLocked("v1 snapshot config invalid: no config entries and only provisional bootstrap");
-      return false;
+  if (bootstrap_implicit_single_ && !local_saw_config && !entries.empty()) {
+    if (error != nullptr) {
+      *error = "no config entries and only provisional bootstrap";
     }
-    if (saw_config) {
-      bootstrap_config_ = cursor;
-      bootstrap_implicit_single_ = false;
-    }
-  }
-  if (cursor.Empty() && !entries.empty()) {
-    Logger::Event(LogLevel::kError, "membership_v1_prefix_invalid",
-                  {{"reason", "no membership config could be reconstructed"}});
-    FenceMembershipLocked("v1 snapshot config invalid: no membership config could be reconstructed");
     return false;
   }
-  latest_config_ = cursor;
-  committed_config_ = cursor;
-  applied_config_ = cursor;
+  if (cursor.Empty() && !entries.empty()) {
+    if (error != nullptr) {
+      *error = "no membership config could be reconstructed";
+    }
+    return false;
+  }
+  if (config != nullptr) {
+    *config = std::move(cursor);
+  }
+  if (saw_config != nullptr) {
+    *saw_config = local_saw_config;
+  }
+  if (saw_self_member != nullptr) {
+    *saw_self_member = local_saw_self;
+  }
+  return true;
+}
+
+void RaftNode::FenceInvalidV1PrefixLocked(int invalid_index, const std::string &error) {
+  if (invalid_index > 0) {
+    Logger::Event(LogLevel::kError, "membership_v1_prefix_invalid",
+                  {{"index", std::to_string(invalid_index)}, {"error", error}});
+    FenceMembershipLocked("v1 snapshot config invalid at index " + std::to_string(invalid_index) + ": " + error);
+    return;
+  }
+  Logger::Event(LogLevel::kError, "membership_v1_prefix_invalid", {{"reason", error}});
+  FenceMembershipLocked("v1 snapshot config invalid: " + error);
+}
+
+void RaftNode::ApplyV1PrefixConfigLocked(const MembershipConfig &config, bool saw_config, bool saw_self_member,
+                                         int last_index) {
+  if (saw_self_member) {
+    ever_member_ = true;
+  }
+  if (bootstrap_implicit_single_ && saw_config) {
+    bootstrap_config_ = config;
+    bootstrap_implicit_single_ = false;
+  }
+  latest_config_ = config;
+  committed_config_ = config;
+  applied_config_ = config;
   committed_scanned_ = last_index;
   applied_scanned_ = last_index;
   ConfigureMembershipSlotsLocked();
   SyncMembershipEndpointsLocked();
+}
+
+auto RaftNode::RebuildConfigsFromV1PrefixLocked(const std::vector<WalEntry> &entries, int last_index) -> bool {
+  if (!membership_enabled_) {
+    return true;
+  }
+  if (membership_fenced_.load(std::memory_order_acquire)) {
+    return false;
+  }
+  MembershipConfig config;
+  bool saw_config = false;
+  bool saw_self_member = false;
+  int invalid_index = 0;
+  std::string error;
+  if (!ComputeV1PrefixConfigLocked(entries, &config, &saw_config, &saw_self_member, &invalid_index, &error)) {
+    FenceInvalidV1PrefixLocked(invalid_index, error);
+    return false;
+  }
+  ApplyV1PrefixConfigLocked(config, saw_config, saw_self_member, last_index);
   return true;
 }
 
