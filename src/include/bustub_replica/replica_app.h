@@ -199,28 +199,14 @@ struct ReplicaOwnedRuntime {
 };
 
 /**
- * ReplicaApp —— composition root（doc22 §5）。
+ * ReplicaApp —— composition root；完整启动/停止与所有权契约见 docs/ReplicaApp启动与生命周期.md。
  *
- * CONTRACT: `Start()` 顺序固定为 `server.Start() → StartRaft()（start_raft=false 时跳过）
- * → http.Start() → server.SetMetrics() → txn monitor → archive coordinator`；任一步失败
- * 就**逆序回滚**已启动部分，终态 `kFailed`。`Stop()` 顺序固定为 `coordinator.Stop(flush)
- * → txn monitor join → http.Stop() → server.Shutdown() → server.reset()`，幂等且终态
- * `kStopped`（不可再 Start）；析构自动 `Stop()` 并兜底清理（RAII）。`Run()` 是 main 三种
- * 模式（one-shot/interactive/serve）的迁移，非 SQL 状态机返回 2。
- * WHY: 固定顺序 = "依赖先起、消费者后起"——归档线程最后启动（借用的 service/store 已就绪），
- * HTTP 最后停（外部探针不会读到半关闭状态）；逆序回滚让失败路径与析构路径共用一套代码，
- * App 不会停在半启动状态。
- */
-/**
- * 所有权/析构顺序（从"最晚析构"到"最早析构"）：
- *   `config_` → `deps_` → `owned_metrics_` → `owned_runtime_` → `owned_object_store_`
- *   → `archive_service_` → `archive_coordinator_` → `server_` → `txn_monitor_`
- * 逆序析构即：`txn_monitor_` 最先（Stop 已 join）→ `server_` → `archive_coordinator_`
- * （借用 archive_service_，必须先于它析构；Stop 已先停）→ `archive_service_`（借用 store，
- * 必须先于 store 析构）→ `owned_object_store_` → `owned_runtime_`（WAL/快照/transport/HTTP/
- * SQL 服务，必须晚于 server）→ `owned_metrics_`（registry 必须包住 server 与 runtime 的
- * getter 生命周期）→ `deps_`（借用视图，无所有权）→ `config_`。
- * INVARIANT: 成员声明顺序不可随意调整；改顺序前先核对本节与各成员行内注释。
+ * CONTRACT: 仅 `kReady` 可 `Start()` 一次，顺序：`server.Start() → StartRaft()（start_raft=false 跳过）
+ * → http.Start() → server.SetMetrics() → 归档指标注册 → txn monitor → archive coordinator`；
+ * 任一步失败逆序回滚，终态 `kFailed`。`Stop()` 顺序：`coordinator.Stop(flush) → txn monitor join
+ * → http.Stop() → server.Shutdown() → server.reset()`，幂等，终态 `kStopped`（不可再 Start）；
+ * 析构自动 `Stop()` 并兜底清理（RAII）。INVARIANT: 成员声明顺序 = 析构逆序
+ * （`txn_monitor_` 最先，`owned_metrics_` 晚于 server/runtime；详情见文档），不可随意调整。
  */
 class ReplicaApp {
  public:
